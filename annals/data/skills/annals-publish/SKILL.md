@@ -47,6 +47,8 @@ The owner reads on a phone and clicks through. So every time a document mentions
 
 `annals publish` checks markdown and text documents and warns on stderr (`N mentions without a link: line 12 …`) about bare issue references and dated mentions of a message with no link. It publishes anyway. When you see the warning, add the links and republish with `--replace <link>`. `--no-link-check` turns the check off, for a document where those references are not meant to be links.
 
+A report that leaves the owner something to do names the `manual-task` issue(s) you filed for it, as links, so the page and the tracked task point at each other.
+
 ## Living pages: one link that stays current
 
 A guide, a status page or a dashboard you will refresh should keep ONE link. Publish it once, then publish each new version over it:
