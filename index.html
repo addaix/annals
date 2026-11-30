@@ -95,6 +95,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.tags.html">annals.tags</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.target.html">annals.target</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.titles.html">annals.titles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.tokens.html">annals.tokens</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.tools.html">annals.tools</a></li>
 </ul>
 </li>
@@ -130,6 +131,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#spoken-overviews">Spoken overviews</a></li>
 <li><a class="reference internal" href="#audio-what-you-still-have-to-listen-to">Audio: what you still have to listen to</a></li>
 <li><a class="reference internal" href="#highlights-keep-a-passage-find-it-again">Highlights: keep a passage, find it again</a></li>
+<li><a class="reference internal" href="#read-tokens-one-group-for-an-agent-that-cannot-reach-the-store">Read tokens: one group, for an agent that cannot reach the store</a></li>
 <li><a class="reference internal" href="#sharing-one-page">Sharing one page</a></li>
 <li><a class="reference internal" href="#downloads">Downloads</a></li>
 <li><a class="reference internal" href="#one-file-from-many-markdown-pdf-or-a-web-page">One file from many: Markdown, PDF or a web page</a></li>
@@ -385,6 +387,16 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <p>Reading works wherever the documents can be read. Changes are made on the machine that holds them (<code class="docutils literal notranslate"><span class="pre">ssh</span> <span class="pre">&lt;host&gt;</span> <span class="pre">annals</span> <span class="pre">highlight-add</span> <span class="pre">…</span></code>), because the server locks its files and a write from elsewhere would not; <code class="docutils literal notranslate"><span class="pre">--reader</span></code> (the address they sign in with) says whose: it can be left out once one reader, and only one, has highlights, and one reader’s are never listed with another’s. The page side is the <a class="reference external" href="https://github.com/thorwhalen/manicules">manicules</a> widget, vendored under <code class="docutils literal notranslate"><span class="pre">annals/data/ui/vendor/manicules/</span></code> (<code class="docutils literal notranslate"><span class="pre">scripts/vendor-manicules.sh</span></code>); <code class="docutils literal notranslate"><span class="pre">annals.highlights</span></code> is the server side, and <code class="docutils literal notranslate"><span class="pre">mk_api(highlights=...)</span></code> the seam (any <code class="docutils literal notranslate"><span class="pre">(reader)</span> <span class="pre">-&gt;</span> <span class="pre">ReaderHighlights</span></code> callable, or <code class="docutils literal notranslate"><span class="pre">None</span></code> to keep none).</p>
 </section>
+<section id="read-tokens-one-group-for-an-agent-that-cannot-reach-the-store">
+<h2>Read tokens: one group, for an agent that cannot reach the store<a class="headerlink" href="#read-tokens-one-group-for-an-agent-that-cannot-reach-the-store" title="Link to this heading">#</a></h2>
+<p>A cloud session with no ssh and no connector can read one group over HTTPS with a token:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">annals</span> <span class="n">token</span> <span class="n">new</span> <span class="o">&lt;</span><span class="n">group</span><span class="o">-</span><span class="nb">id</span><span class="o">-</span><span class="ow">or</span><span class="o">-</span><span class="n">link</span><span class="o">&gt;</span> <span class="o">--</span><span class="n">name</span> <span class="n">cloud</span><span class="o">-</span><span class="n">agent</span>          <span class="c1"># 14 days; --expires 30d, at most 90d</span>
+</span><span data-line="2"><span class="n">annals</span> <span class="n">tokens</span>                                                   <span class="c1"># live tokens (--all: revoked and expired too)</span>
+</span><span data-line="3"><span class="n">annals</span> <span class="n">token</span><span class="o">-</span><span class="n">revoke</span> <span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span>                                        <span class="c1"># stops working at once</span>
+</span></pre></div>
+</div>
+<p>The token is printed once and only its hash is kept. It is sent as <code class="docutils literal notranslate"><span class="pre">Authorization:</span> <span class="pre">Bearer</span> <span class="pre">&lt;token&gt;</span></code> and reads (<code class="docutils literal notranslate"><span class="pre">GET</span></code>) the API of that group and nothing else: no other group, no publishing, no bin, no shares, no pages. A document tagged <code class="docutils literal notranslate"><span class="pre">private</span></code> or <code class="docutils literal notranslate"><span class="pre">noindex</span></code> is never reachable, and a combined document or overview is reachable only when every document it was made from is. A document dropped from the group, retagged or binned leaves the token’s reach within about two seconds. An agent is never offered <code class="docutils literal notranslate"><span class="pre">token</span> <span class="pre">new</span></code> or <code class="docutils literal notranslate"><span class="pre">token-revoke</span></code> (they are <code class="docutils literal notranslate"><span class="pre">credential</span></code> operations, not served by the MCP surface unless asked).</p>
+</section>
 <section id="sharing-one-page">
 <h2>Sharing one page<a class="headerlink" href="#sharing-one-page" title="Link to this heading">#</a></h2>
 <p>The annals is private; a <strong>share link</strong> lets someone without an account read ONE document (or one group) and nothing else. From the page, <strong>Links › One link</strong> on a document lists its files and the annals pages it links to under “What’s included”, so you choose what goes; from a shell:</p>
@@ -542,7 +554,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-27 12:30 UTC from <a href="https://github.com/thorwhalen/annals/commit/75afcbec841cf6a57d460c1db82dd0dc2a10ea1d">75afcbe</a> (main) · annals 0.0.73 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-30 12:53 UTC from <a href="https://github.com/thorwhalen/annals/commit/524b7859cea597c9a770b3e74ee7bca629879f43">524b785</a> (main) · annals 0.0.74 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -577,7 +589,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=1e158f99"></script>
+      <script src="_static/documentation_options.js?v=d59c1f54"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

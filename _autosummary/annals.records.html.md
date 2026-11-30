@@ -49,8 +49,9 @@ tagged `noindex`; register with full builds). `url` uses this machine’s `base_
 
 ### Functions
 
-| [`records`](#annals.records.records)(\*[, target, to, skip_tags, ...])   | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](#annals.records.METADATA_KEYS).   |
-|----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| [`is_withheld`](#annals.records.is_withheld)(meta, owner[, skip])          | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.   |
+|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| [`records`](#annals.records.records)(\*[, target, to, skip_tags, ...]) | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](#annals.records.METADATA_KEYS).                         |
 
 ### annals.records.DERIVED_TAGS *= frozenset({'combined', 'overview'})*
 
@@ -70,6 +71,14 @@ a text is cut to this many characters, so one huge document cannot swamp an inde
 ### annals.records.METADATA_KEYS *= ('title', 'url', 'kind', 'session', 'tags', 'created', 'updated')*
 
 the record fields that are filters in the index (`ir`’s `metadata_keys`)
+
+### annals.records.is_withheld(meta, owner, skip=frozenset({'noindex', 'private'}))
+
+Whether a document keeps out of an index or a token’s reach: tagged with one of `skip`
+(any case) by the owner or, still, by the publisher. `owner` is the owner’s tag store.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### annals.records.records(, target=None, to=None, skip_tags=frozenset({'noindex', 'private'}), include_derived=False)
 

@@ -47,6 +47,9 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`shares`](#annals.tools.shares)(\*[, all, target, base_url, to])            | List share links, newest first (`all`: revoked and expired ones too).                                     |
 | [`show`](#annals.tools.show)(doc_id, \*[, target, base_url, to])           | A document's metadata, link, the groups it is in, and the annals links in its text.                       |
 | [`tag`](#annals.tools.tag)(doc_id, tags, \*[, target, to])                | Set a document's tags (comma separated; "" clears them), as the page's tag editor does.                   |
+| [`token_new`](#annals.tools.token_new)(group, \*, name[, expires, target, to])  | Make a read token for ONE group: for an agent that cannot reach the store.                                |
+| [`token_revoke`](#annals.tools.token_revoke)(ids, \*[, target, to])                | Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.              |
+| [`tokens`](#annals.tools.tokens)(\*[, all, target, to])                      | List read tokens, newest first (`all`: revoked and expired ones too); never the token.                    |
 | [`tools_with`](#annals.tools.tools_with)([effects])                              | The operations whose effect is in `effects`, in the CLI's order: the list a caller-facing surface serves. |
 | [`trash`](#annals.tools.trash)(doc_ids, \*[, target, to])                   | Move documents to the recycle bin (restorable).                                                           |
 | [`unshare`](#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token or full link): they stop working at once.                                 |
@@ -55,13 +58,14 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 what an agent or a tool is offered unless its host asks for more (MCP reads this)
 
-### annals.tools.EFFECTS *= {'aggregate': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'trash': 'write', 'unshare': 'write'}*
+### annals.tools.EFFECTS *= {'aggregate': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
 
 a surface serves the levels its caller
 allows. `read` changes nothing; `write` changes the store or a setting and can be undone
 or repeated; `file` writes a path on the machine that runs it; `destructive` cannot be
 undone; `spend` costs money or queues work that does; `server` is run by a server or a
-timer, never by a caller.
+timer, never by a caller; `credential` mints or revokes a credential, which a caller
+(an agent) must not do for itself.
 
 * **Type:**
   what a function does to the world, least to most
@@ -457,13 +461,40 @@ outbox or a remote target. `doc_id` may be the document’s link. Returns `{id, 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### annals.tools.token_new(group, , name, expires='14d', target=None, to=None)
+
+Make a read token for ONE group: for an agent that cannot reach the store.
+
+The token reads (`GET`) that group’s documents over the API as
+`Authorization: Bearer <token>`, and nothing else: no other group, no publishing, no
+bin, no shares, and never a document tagged `private` or `noindex`. It is printed
+once (`token`) and only its hash is kept. `name` says who holds it. `expires`
+is 14 days unless told, 90 at most: `7d`, `12h`, a date.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.tools.token_revoke(ids, , target=None, to=None)
+
+Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.tools.tokens(, all=False, target=None, to=None)
+
+List read tokens, newest first (`all`: revoked and expired ones too); never the token.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### annals.tools.tools_with(effects=frozenset({'read', 'write'}))
 
 The operations whose effect is in `effects`, in the CLI’s order: the list a caller-facing surface serves.
 
 ```pycon
 >>> [f.__name__ for f in tools_with({"read"})]
-['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'overview_state', 'highlights']
+['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'tokens', 'overview_state', 'highlights']
 ```
 
 * **Return type:**

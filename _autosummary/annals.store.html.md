@@ -72,10 +72,11 @@ replacement twice and nothing is ever deleted.
 
 ### Classes
 
-| [`DocStore`](#annals.store.DocStore)(target, \*[, settle])   | Publish, list, read, trash, restore and group documents on a `Target`.              |
-|-----------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`HidingStore`](#annals.store.HidingStore)(store, \*, hide)     | The documents of `store` without those `hide(meta)` is true of, on the same target. |
-| [`RoomStore`](#annals.store.RoomStore)(store, \*[, keys])     | The documents of `store` as an outside audience reads them (a room).                |
+| [`DocStore`](#annals.store.DocStore)(target, \*[, settle])                    | Publish, list, read, trash, restore and group documents on a `Target`.              |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`GroupScopedStore`](#annals.store.GroupScopedStore)(store, gid, \*[, withheld, ...]) | What a read token for group `gid` may see: that group's documents, and no others.   |
+| [`HidingStore`](#annals.store.HidingStore)(store, \*, hide)                      | The documents of `store` without those `hide(meta)` is true of, on the same target. |
+| [`RoomStore`](#annals.store.RoomStore)(store, \*[, keys])                      | The documents of `store` as an outside audience reads them (a room).                |
 
 ### annals.store.ARTIFACT_HOSTS *= ('claude.ai',)*
 
@@ -298,6 +299,33 @@ lock’s note carries it, so recovery on another machine knows)
 ### annals.store.GROUP_LOCK_WAIT_S *= 10*
 
 how long a group write waits for another writer of the same group, and how often it looks
+
+### *class* annals.store.GroupScopedStore(store, gid, \*, withheld=<function GroupScopedStore.<lambda>>, ttl_s=2.0, clock=None)
+
+Bases: [`RoomStore`](#annals.store.RoomStore)
+
+What a read token for group `gid` may see: that group’s documents, and no others.
+
+A room’s view (nothing in the bin, no provenance) narrowed to the members of one group,
+minus whatever `withheld(meta)` is true of (documents tagged `private` or
+`noindex`). Every other group is absent, its title included; so is a document that
+is not a member, whichever route asks. Membership is read from the group itself, at
+most once per `ttl_s` seconds, so a document added to or dropped from the group
+changes what the token reaches within that time.
+
+#### group(gid)
+
+One group, by id.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### list_groups()
+
+Every group, newest first.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### annals.store.HEAD_CHARS *= 4000*
 

@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="violet" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.tools - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="For AI agents" href="../ai-agents.html" /><link rel="prev" title="annals.titles" href="annals.titles.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.tools - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="For AI agents" href="../ai-agents.html" /><link rel="prev" title="annals.tokens" href="annals.tokens.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
@@ -95,6 +95,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="annals.tags.html">annals.tags</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.target.html">annals.target</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.titles.html">annals.titles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tokens.html">annals.tokens</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">annals.tools</a></li>
 </ul>
 </li>
@@ -146,6 +147,9 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.tools.shares"><code class="docutils literal notranslate"><span class="pre">shares()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.show"><code class="docutils literal notranslate"><span class="pre">show()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.tag"><code class="docutils literal notranslate"><span class="pre">tag()</span></code></a></li>
+<li><a class="reference internal" href="#annals.tools.token_new"><code class="docutils literal notranslate"><span class="pre">token_new()</span></code></a></li>
+<li><a class="reference internal" href="#annals.tools.token_revoke"><code class="docutils literal notranslate"><span class="pre">token_revoke()</span></code></a></li>
+<li><a class="reference internal" href="#annals.tools.tokens"><code class="docutils literal notranslate"><span class="pre">tokens()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.tools_with"><code class="docutils literal notranslate"><span class="pre">tools_with()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.trash"><code class="docutils literal notranslate"><span class="pre">trash()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.unshare"><code class="docutils literal notranslate"><span class="pre">unshare()</span></code></a></li>
@@ -304,13 +308,22 @@ in parity. Nothing here prints or exits; the surfaces do that.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.tag" title="annals.tools.tag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tag</span></code></a>(doc_id, tags, *[, target, to])</p></td>
 <td><p>Set a document's tags (comma separated; &quot;&quot; clears them), as the page's tag editor does.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.tools_with" title="annals.tools.tools_with"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools_with</span></code></a>([effects])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.token_new" title="annals.tools.token_new"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_new</span></code></a>(group, *, name[, expires, target, to])</p></td>
+<td><p>Make a read token for ONE group: for an agent that cannot reach the store.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.token_revoke" title="annals.tools.token_revoke"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_revoke</span></code></a>(ids, *[, target, to])</p></td>
+<td><p>Revoke read tokens (their id from <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">tokens</span></code>, or the token): they stop working at once.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.tokens" title="annals.tools.tokens"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tokens</span></code></a>(*[, all, target, to])</p></td>
+<td><p>List read tokens, newest first (<code class="docutils literal notranslate"><span class="pre">all</span></code>: revoked and expired ones too); never the token.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.tools_with" title="annals.tools.tools_with"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools_with</span></code></a>([effects])</p></td>
 <td><p>The operations whose effect is in <code class="docutils literal notranslate"><span class="pre">effects</span></code>, in the CLI's order: the list a caller-facing surface serves.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.trash" title="annals.tools.trash"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trash</span></code></a>(doc_ids, *[, target, to])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.trash" title="annals.tools.trash"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trash</span></code></a>(doc_ids, *[, target, to])</p></td>
 <td><p>Move documents to the recycle bin (restorable).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.unshare" title="annals.tools.unshare"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unshare</span></code></a>(links, *[, target, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.unshare" title="annals.tools.unshare"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unshare</span></code></a>(links, *[, target, to])</p></td>
 <td><p>Revoke share links (their token or full link): they stop working at once.</p></td>
 </tr>
 </tbody>
@@ -324,12 +337,13 @@ in parity. Nothing here prints or exits; the surfaces do that.</p>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="annals.tools.EFFECTS">
-<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">EFFECTS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'aggregate':</span> <span class="pre">'file',</span> <span class="pre">'configure':</span> <span class="pre">'write',</span> <span class="pre">'copy':</span> <span class="pre">'write',</span> <span class="pre">'export':</span> <span class="pre">'file',</span> <span class="pre">'group':</span> <span class="pre">'write',</span> <span class="pre">'groups':</span> <span class="pre">'read',</span> <span class="pre">'highlight_add':</span> <span class="pre">'write',</span> <span class="pre">'highlight_edit':</span> <span class="pre">'write',</span> <span class="pre">'highlight_remove':</span> <span class="pre">'destructive',</span> <span class="pre">'highlights':</span> <span class="pre">'read',</span> <span class="pre">'listen':</span> <span class="pre">'spend',</span> <span class="pre">'listen_down':</span> <span class="pre">'spend',</span> <span class="pre">'listen_work':</span> <span class="pre">'server',</span> <span class="pre">'ls':</span> <span class="pre">'read',</span> <span class="pre">'overview_state':</span> <span class="pre">'read',</span> <span class="pre">'page_shell':</span> <span class="pre">'server',</span> <span class="pre">'publish':</span> <span class="pre">'write',</span> <span class="pre">'purge':</span> <span class="pre">'destructive',</span> <span class="pre">'references':</span> <span class="pre">'read',</span> <span class="pre">'rename':</span> <span class="pre">'write',</span> <span class="pre">'restore':</span> <span class="pre">'write',</span> <span class="pre">'serve':</span> <span class="pre">'server',</span> <span class="pre">'share':</span> <span class="pre">'write',</span> <span class="pre">'shareable':</span> <span class="pre">'read',</span> <span class="pre">'shares':</span> <span class="pre">'read',</span> <span class="pre">'show':</span> <span class="pre">'read',</span> <span class="pre">'tag':</span> <span class="pre">'write',</span> <span class="pre">'trash':</span> <span class="pre">'write',</span> <span class="pre">'unshare':</span> <span class="pre">'write'}</span></span><a class="headerlink" href="#annals.tools.EFFECTS" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">EFFECTS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'aggregate':</span> <span class="pre">'file',</span> <span class="pre">'configure':</span> <span class="pre">'write',</span> <span class="pre">'copy':</span> <span class="pre">'write',</span> <span class="pre">'export':</span> <span class="pre">'file',</span> <span class="pre">'group':</span> <span class="pre">'write',</span> <span class="pre">'groups':</span> <span class="pre">'read',</span> <span class="pre">'highlight_add':</span> <span class="pre">'write',</span> <span class="pre">'highlight_edit':</span> <span class="pre">'write',</span> <span class="pre">'highlight_remove':</span> <span class="pre">'destructive',</span> <span class="pre">'highlights':</span> <span class="pre">'read',</span> <span class="pre">'listen':</span> <span class="pre">'spend',</span> <span class="pre">'listen_down':</span> <span class="pre">'spend',</span> <span class="pre">'listen_work':</span> <span class="pre">'server',</span> <span class="pre">'ls':</span> <span class="pre">'read',</span> <span class="pre">'overview_state':</span> <span class="pre">'read',</span> <span class="pre">'page_shell':</span> <span class="pre">'server',</span> <span class="pre">'publish':</span> <span class="pre">'write',</span> <span class="pre">'purge':</span> <span class="pre">'destructive',</span> <span class="pre">'references':</span> <span class="pre">'read',</span> <span class="pre">'rename':</span> <span class="pre">'write',</span> <span class="pre">'restore':</span> <span class="pre">'write',</span> <span class="pre">'serve':</span> <span class="pre">'server',</span> <span class="pre">'share':</span> <span class="pre">'write',</span> <span class="pre">'shareable':</span> <span class="pre">'read',</span> <span class="pre">'shares':</span> <span class="pre">'read',</span> <span class="pre">'show':</span> <span class="pre">'read',</span> <span class="pre">'tag':</span> <span class="pre">'write',</span> <span class="pre">'token_new':</span> <span class="pre">'credential',</span> <span class="pre">'token_revoke':</span> <span class="pre">'credential',</span> <span class="pre">'tokens':</span> <span class="pre">'read',</span> <span class="pre">'trash':</span> <span class="pre">'write',</span> <span class="pre">'unshare':</span> <span class="pre">'write'}</span></span><a class="headerlink" href="#annals.tools.EFFECTS" title="Link to this definition">#</a></dt>
 <dd><p>a surface serves the levels its caller
 allows. <code class="docutils literal notranslate"><span class="pre">read</span></code> changes nothing; <code class="docutils literal notranslate"><span class="pre">write</span></code> changes the store or a setting and can be undone
 or repeated; <code class="docutils literal notranslate"><span class="pre">file</span></code> writes a path on the machine that runs it; <code class="docutils literal notranslate"><span class="pre">destructive</span></code> cannot be
 undone; <code class="docutils literal notranslate"><span class="pre">spend</span></code> costs money or queues work that does; <code class="docutils literal notranslate"><span class="pre">server</span></code> is run by a server or a
-timer, never by a caller.</p>
+timer, never by a caller; <code class="docutils literal notranslate"><span class="pre">credential</span></code> mints or revokes a credential, which a caller
+(an agent) must not do for itself.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>what a function does to the world, least to most</p>
@@ -817,11 +831,49 @@ outbox or a remote target. <code class="docutils literal notranslate"><span clas
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="annals.tools.token_new">
+<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">token_new</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">group</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expires</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'14d'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tools.html#token_new"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tools.token_new" title="Link to this definition">#</a></dt>
+<dd><p>Make a read token for ONE group: for an agent that cannot reach the store.</p>
+<p>The token reads (<code class="docutils literal notranslate"><span class="pre">GET</span></code>) that group’s documents over the API as
+<code class="docutils literal notranslate"><span class="pre">Authorization:</span> <span class="pre">Bearer</span> <span class="pre">&lt;token&gt;</span></code>, and nothing else: no other group, no publishing, no
+bin, no shares, and never a document tagged <code class="docutils literal notranslate"><span class="pre">private</span></code> or <code class="docutils literal notranslate"><span class="pre">noindex</span></code>. It is printed
+once (<code class="docutils literal notranslate"><span class="pre">token</span></code>) and only its hash is kept. <code class="docutils literal notranslate"><span class="pre">name</span></code> says who holds it. <code class="docutils literal notranslate"><span class="pre">expires</span></code>
+is 14 days unless told, 90 at most: <code class="docutils literal notranslate"><span class="pre">7d</span></code>, <code class="docutils literal notranslate"><span class="pre">12h</span></code>, a date.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.tools.token_revoke">
+<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">token_revoke</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ids</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tools.html#token_revoke"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tools.token_revoke" title="Link to this definition">#</a></dt>
+<dd><p>Revoke read tokens (their id from <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">tokens</span></code>, or the token): they stop working at once.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.tools.tokens">
+<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">tokens</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">all</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tools.html#tokens"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tools.tokens" title="Link to this definition">#</a></dt>
+<dd><p>List read tokens, newest first (<code class="docutils literal notranslate"><span class="pre">all</span></code>: revoked and expired ones too); never the token.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="annals.tools.tools_with">
 <span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">tools_with</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">effects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'read',</span> <span class="pre">'write'})</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tools.html#tools_with"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tools.tools_with" title="Link to this definition">#</a></dt>
 <dd><p>The operations whose effect is in <code class="docutils literal notranslate"><span class="pre">effects</span></code>, in the CLI’s order: the list a caller-facing surface serves.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="vm">__name__</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">tools_with</span><span class="p">({</span><span class="s2">"read"</span><span class="p">})]</span>
-</span><span data-line="2"><span class="go">['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'overview_state', 'highlights']</span>
+</span><span data-line="2"><span class="go">['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'tokens', 'overview_state', 'highlights']</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">
@@ -861,10 +913,10 @@ outbox or a remote target. <code class="docutils literal notranslate"><span clas
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="annals.titles.html">
+    <a href="annals.tokens.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">annals.titles</div></div>
+        <span>Previous</span><div class="title">annals.tokens</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="../ai-agents.html">
@@ -895,7 +947,7 @@ outbox or a remote target. <code class="docutils literal notranslate"><span clas
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=1e158f99"></script>
+      <script src="../_static/documentation_options.js?v=d59c1f54"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

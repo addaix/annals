@@ -466,4 +466,5 @@ Move documents to the recycle bin (restorable).
 | [`tags`](annals.tags.html.md#module-annals.tags)                 | The owner's tags: a `MutableMapping` from item key to tag list, kept apart from the items.                                                         |
 | [`target`](annals.target.html.md#module-annals.target)             | The transport seam: a document tree lands in a directory, here or on another machine.                                                              |
 | [`titles`](annals.titles.html.md#module-annals.titles)             | A title for a file whose name says nothing: `overview.mp3`, `output.html`, `index.md`.                                                             |
+| [`tokens`](annals.tokens.html.md#module-annals.tokens)             | Read tokens: a credential for an agent that cannot reach the store (a cloud session).                                                              |
 | [`tools`](annals.tools.html.md#module-annals.tools)               | The operations, as plain functions: JSON-able arguments in, JSON-able dicts out.                                                                   |

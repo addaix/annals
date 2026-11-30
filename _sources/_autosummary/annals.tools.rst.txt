@@ -46,6 +46,9 @@ annals.tools
       shares
       show
       tag
+      token_new
+      token_revoke
+      tokens
       tools_with
       trash
       unshare

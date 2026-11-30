@@ -1,4 +1,4 @@
-> built 2026-11-27 12:30 UTC from 75afcbe (main) · annals 0.0.73. Details: build_info.json
+> built 2026-11-30 12:53 UTC from 524b785 (main) · annals 0.0.74. Details: build_info.json
 
 # index.html.md
 
@@ -220,6 +220,18 @@ annals highlight-remove <highlight id>
 ```
 
 Reading works wherever the documents can be read. Changes are made on the machine that holds them (`ssh <host> annals highlight-add …`), because the server locks its files and a write from elsewhere would not; `--reader` (the address they sign in with) says whose: it can be left out once one reader, and only one, has highlights, and one reader’s are never listed with another’s. The page side is the [manicules](https://github.com/thorwhalen/manicules) widget, vendored under `annals/data/ui/vendor/manicules/` (`scripts/vendor-manicules.sh`); `annals.highlights` is the server side, and `mk_api(highlights=...)` the seam (any `(reader) -> ReaderHighlights` callable, or `None` to keep none).
+
+## Read tokens: one group, for an agent that cannot reach the store
+
+A cloud session with no ssh and no connector can read one group over HTTPS with a token:
+
+```default
+annals token new <group-id-or-link> --name cloud-agent          # 14 days; --expires 30d, at most 90d
+annals tokens                                                   # live tokens (--all: revoked and expired too)
+annals token-revoke <id>                                        # stops working at once
+```
+
+The token is printed once and only its hash is kept. It is sent as `Authorization: Bearer <token>` and reads (`GET`) the API of that group and nothing else: no other group, no publishing, no bin, no shares, no pages. A document tagged `private` or `noindex` is never reachable, and a combined document or overview is reachable only when every document it was made from is. A document dropped from the group, retagged or binned leaves the token’s reach within about two seconds. An agent is never offered `token new` or `token-revoke` (they are `credential` operations, not served by the MCP surface unless asked).
 
 ## Sharing one page
 
@@ -2192,6 +2204,7 @@ Move documents to the recycle bin (restorable).
 | [`tags`](_autosummary/annals.tags.html.md#module-annals.tags)                 | The owner's tags: a `MutableMapping` from item key to tag list, kept apart from the items.                                                         |
 | [`target`](_autosummary/annals.target.html.md#module-annals.target)             | The transport seam: a document tree lands in a directory, here or on another machine.                                                              |
 | [`titles`](_autosummary/annals.titles.html.md#module-annals.titles)             | A title for a file whose name says nothing: `overview.mp3`, `output.html`, `index.md`.                                                             |
+| [`tokens`](_autosummary/annals.tokens.html.md#module-annals.tokens)             | Read tokens: a credential for an agent that cannot reach the store (a cloud session).                                                              |
 | [`tools`](_autosummary/annals.tools.html.md#module-annals.tools)               | The operations, as plain functions: JSON-able arguments in, JSON-able dicts out.                                                                   |
 
 
@@ -3547,8 +3560,9 @@ tagged `noindex`; register with full builds). `url` uses this machine’s `base_
 
 ### Functions
 
-| [`records`](_autosummary/annals.records.html.md#annals.records.records)(\*[, target, to, skip_tags, ...])   | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](_autosummary/annals.records.html.md#annals.records.METADATA_KEYS).   |
-|----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| [`is_withheld`](_autosummary/annals.records.html.md#annals.records.is_withheld)(meta, owner[, skip])          | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.   |
+|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| [`records`](_autosummary/annals.records.html.md#annals.records.records)(\*[, target, to, skip_tags, ...]) | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](_autosummary/annals.records.html.md#annals.records.METADATA_KEYS).                         |
 
 ### annals.records.DERIVED_TAGS *= frozenset({'combined', 'overview'})*
 
@@ -3568,6 +3582,14 @@ a text is cut to this many characters, so one huge document cannot swamp an inde
 ### annals.records.METADATA_KEYS *= ('title', 'url', 'kind', 'session', 'tags', 'created', 'updated')*
 
 the record fields that are filters in the index (`ir`’s `metadata_keys`)
+
+### annals.records.is_withheld(meta, owner, skip=frozenset({'noindex', 'private'}))
+
+Whether a document keeps out of an index or a token’s reach: tagged with one of `skip`
+(any case) by the owner or, still, by the publisher. `owner` is the owner’s tag store.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### annals.records.records(, target=None, to=None, skip_tags=frozenset({'noindex', 'private'}), include_derived=False)
 
@@ -4956,10 +4978,11 @@ replacement twice and nothing is ever deleted.
 
 ### Classes
 
-| [`DocStore`](_autosummary/annals.store.html.md#annals.store.DocStore)(target, \*[, settle])   | Publish, list, read, trash, restore and group documents on a `Target`.              |
-|-----------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`HidingStore`](_autosummary/annals.store.html.md#annals.store.HidingStore)(store, \*, hide)     | The documents of `store` without those `hide(meta)` is true of, on the same target. |
-| [`RoomStore`](_autosummary/annals.store.html.md#annals.store.RoomStore)(store, \*[, keys])     | The documents of `store` as an outside audience reads them (a room).                |
+| [`DocStore`](_autosummary/annals.store.html.md#annals.store.DocStore)(target, \*[, settle])                    | Publish, list, read, trash, restore and group documents on a `Target`.              |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`GroupScopedStore`](_autosummary/annals.store.html.md#annals.store.GroupScopedStore)(store, gid, \*[, withheld, ...]) | What a read token for group `gid` may see: that group's documents, and no others.   |
+| [`HidingStore`](_autosummary/annals.store.html.md#annals.store.HidingStore)(store, \*, hide)                      | The documents of `store` without those `hide(meta)` is true of, on the same target. |
+| [`RoomStore`](_autosummary/annals.store.html.md#annals.store.RoomStore)(store, \*[, keys])                      | The documents of `store` as an outside audience reads them (a room).                |
 
 ### annals.store.ARTIFACT_HOSTS *= ('claude.ai',)*
 
@@ -5182,6 +5205,33 @@ lock’s note carries it, so recovery on another machine knows)
 ### annals.store.GROUP_LOCK_WAIT_S *= 10*
 
 how long a group write waits for another writer of the same group, and how often it looks
+
+### *class* annals.store.GroupScopedStore(store, gid, \*, withheld=<function GroupScopedStore.<lambda>>, ttl_s=2.0, clock=None)
+
+Bases: [`RoomStore`](_autosummary/annals.store.html.md#annals.store.RoomStore)
+
+What a read token for group `gid` may see: that group’s documents, and no others.
+
+A room’s view (nothing in the bin, no provenance) narrowed to the members of one group,
+minus whatever `withheld(meta)` is true of (documents tagged `private` or
+`noindex`). Every other group is absent, its title included; so is a document that
+is not a member, whichever route asks. Membership is read from the group itself, at
+most once per `ttl_s` seconds, so a document added to or dropped from the group
+changes what the token reaches within that time.
+
+#### group(gid)
+
+One group, by id.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### list_groups()
+
+Every group, newest first.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### annals.store.HEAD_CHARS *= 4000*
 
@@ -5852,6 +5902,114 @@ when its folder says nothing either.
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
+# _autosummary/annals.tokens.html.md
+
+# annals.tokens
+
+Read tokens: a credential for an agent that cannot reach the store (a cloud session).
+
+A token is scoped to ONE group, can only read (`GET`), is stored hashed, and expires (14
+days unless told, 90 at most; there is no “never”). It never reaches a document tagged
+`private` or `noindex` ([`annals.records.is_withheld()`](_autosummary/annals.records.html.md#annals.records.is_withheld)), however the group is edited
+later. The server accepts it as `Authorization: Bearer <token>` on the API
+(`annals.api.mk_app()`), where it is answered by a read-only room over the group
+([`annals.store.GroupScopedStore`](_autosummary/annals.store.html.md#annals.store.GroupScopedStore)), so a route added later is out of reach until it is
+named in `annals.api.TOKEN_ROUTES`.
+
+The records are `tokens/<id>.json` under the data root (through the store’s target, so
+`annals token new` works over ssh like `annals publish`):
+
+```default
+{"id": "...", "name": "cloud-agent", "group": "<gid>", "created": "<iso>",
+ "expires": "<iso>", "hash": "<sha256 of the secret>", "revoked": "<iso>" | null}
+```
+
+The token itself, `annt_<id>.<secret>`, is shown once at creation and never stored. The
+secret is 256 random bits, so a plain SHA-256 is enough (there is nothing to guess and
+nothing to stretch); it is compared in constant time.
+
+```pycon
+>>> import tempfile
+>>> from annals.store import DocStore
+>>> store = DocStore(tempfile.mkdtemp())
+>>> d = store.publish(text="# a", title="A")["id"]
+>>> g = store.make_group("G", [d])["id"]
+>>> tokens = ReadTokens(store)
+>>> token, rec = tokens.create(g, name="agent")
+>>> tokens.verify(token)["group"] == g, tokens.verify(token + "x")
+(True, None)
+>>> _ = tokens.revoke(rec["id"]); tokens.verify(token)
+```
+
+### Module Attributes
+
+| [`MAX_DAYS`](_autosummary/annals.tokens.html.md#annals.tokens.MAX_DAYS)   | a long-lived credential is what the scope exists to avoid   |
+|-------------------------------------------------------------|-------------------------------------------------------------|
+
+### Functions
+
+| [`bearer_of`](_autosummary/annals.tokens.html.md#annals.tokens.bearer_of)(header)   | The token in an `Authorization` header, or `None` when it carries none of ours.   |
+|----------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+
+### Classes
+
+| [`ReadTokens`](_autosummary/annals.tokens.html.md#annals.tokens.ReadTokens)(store, \*[, clock, max_days])   | Make, check, list and revoke the read tokens of a `DocStore`'s groups.   |
+|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+
+### annals.tokens.MAX_DAYS *= 90*
+
+a long-lived credential is what the scope exists to avoid
+
+* **Type:**
+  the longest a token may live
+
+### *class* annals.tokens.ReadTokens(store, \*, clock=<function now_utc>, max_days=90)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Make, check, list and revoke the read tokens of a `DocStore`’s groups.
+
+#### create(group, , name, expires='14d')
+
+`(token, record)`: the token is shown once, only its hash is kept.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+#### list(, all=False)
+
+The records without their hash, newest first (`all`: revoked and expired too).
+
+* **Return type:**
+  [`list`](_autosummary/annals.tokens.html.md#annals.tokens.ReadTokens.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+#### revoke(ident)
+
+Stop a token working at once (its id, or the token itself); the record stays.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### verify(token)
+
+The record of a good token, else `None`: unknown, wrong secret, revoked, expired.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.tokens.bearer_of(header)
+
+The token in an `Authorization` header, or `None` when it carries none of ours.
+
+```pycon
+>>> bearer_of("Bearer annt_x.y"), bearer_of("Basic abc"), bearer_of(None)
+('annt_x.y', None, None)
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+
 # _autosummary/annals.tools.html.md
 
 # annals.tools
@@ -5903,6 +6061,9 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`shares`](_autosummary/annals.tools.html.md#annals.tools.shares)(\*[, all, target, base_url, to])            | List share links, newest first (`all`: revoked and expired ones too).                                     |
 | [`show`](_autosummary/annals.tools.html.md#annals.tools.show)(doc_id, \*[, target, base_url, to])           | A document's metadata, link, the groups it is in, and the annals links in its text.                       |
 | [`tag`](_autosummary/annals.tools.html.md#annals.tools.tag)(doc_id, tags, \*[, target, to])                | Set a document's tags (comma separated; "" clears them), as the page's tag editor does.                   |
+| [`token_new`](_autosummary/annals.tools.html.md#annals.tools.token_new)(group, \*, name[, expires, target, to])  | Make a read token for ONE group: for an agent that cannot reach the store.                                |
+| [`token_revoke`](_autosummary/annals.tools.html.md#annals.tools.token_revoke)(ids, \*[, target, to])                | Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.              |
+| [`tokens`](_autosummary/annals.tools.html.md#annals.tools.tokens)(\*[, all, target, to])                      | List read tokens, newest first (`all`: revoked and expired ones too); never the token.                    |
 | [`tools_with`](_autosummary/annals.tools.html.md#annals.tools.tools_with)([effects])                              | The operations whose effect is in `effects`, in the CLI's order: the list a caller-facing surface serves. |
 | [`trash`](_autosummary/annals.tools.html.md#annals.tools.trash)(doc_ids, \*[, target, to])                   | Move documents to the recycle bin (restorable).                                                           |
 | [`unshare`](_autosummary/annals.tools.html.md#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token or full link): they stop working at once.                                 |
@@ -5911,13 +6072,14 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 what an agent or a tool is offered unless its host asks for more (MCP reads this)
 
-### annals.tools.EFFECTS *= {'aggregate': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'trash': 'write', 'unshare': 'write'}*
+### annals.tools.EFFECTS *= {'aggregate': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
 
 a surface serves the levels its caller
 allows. `read` changes nothing; `write` changes the store or a setting and can be undone
 or repeated; `file` writes a path on the machine that runs it; `destructive` cannot be
 undone; `spend` costs money or queues work that does; `server` is run by a server or a
-timer, never by a caller.
+timer, never by a caller; `credential` mints or revokes a credential, which a caller
+(an agent) must not do for itself.
 
 * **Type:**
   what a function does to the world, least to most
@@ -6313,13 +6475,40 @@ outbox or a remote target. `doc_id` may be the document’s link. Returns `{id, 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### annals.tools.token_new(group, , name, expires='14d', target=None, to=None)
+
+Make a read token for ONE group: for an agent that cannot reach the store.
+
+The token reads (`GET`) that group’s documents over the API as
+`Authorization: Bearer <token>`, and nothing else: no other group, no publishing, no
+bin, no shares, and never a document tagged `private` or `noindex`. It is printed
+once (`token`) and only its hash is kept. `name` says who holds it. `expires`
+is 14 days unless told, 90 at most: `7d`, `12h`, a date.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.tools.token_revoke(ids, , target=None, to=None)
+
+Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.tools.tokens(, all=False, target=None, to=None)
+
+List read tokens, newest first (`all`: revoked and expired ones too); never the token.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### annals.tools.tools_with(effects=frozenset({'read', 'write'}))
 
 The operations whose effect is in `effects`, in the CLI’s order: the list a caller-facing surface serves.
 
 ```pycon
 >>> [f.__name__ for f in tools_with({"read"})]
-['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'overview_state', 'highlights']
+['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'tokens', 'overview_state', 'highlights']
 ```
 
 * **Return type:**
@@ -6346,7 +6535,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-11-27 12:30 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/75afcbec841cf6a57d460c1db82dd0dc2a10ea1d"><code>75afcbe</code></a> on branch <code>main</code>, for **annals 0.0.73** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 12:53 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/524b7859cea597c9a770b3e74ee7bca629879f43"><code>524b785</code></a> on branch <code>main</code>, for **annals 0.0.74** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -6355,7 +6544,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/annals/commit/75afcbec841cf6a57d460c1db82dd0dc2a10ea1d"><code>75afcbec841cf6a57d460c1db82dd0dc2a10ea1d</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/annals/commit/524b7859cea597c9a770b3e74ee7bca629879f43"><code>524b7859cea597c9a770b3e74ee7bca629879f43</code></a> |
 | Branch              | <code>main</code>                                                                                                                                        |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -6366,9 +6555,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/annals</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/45998246838">45998246838</a>    |
+| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/46421823564">46421823564</a>    |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>75afcbec841cf6a57d460c1db82dd0dc2a10ea1d</code> (in the history of the built commit) |
+| Event commit | <code>524b7859cea597c9a770b3e74ee7bca629879f43</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -6393,13 +6582,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.73/">0.0.73</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.74/">0.0.74</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/annals && cd annals
-git checkout 75afcbec841cf6a57d460c1db82dd0dc2a10ea1d
+git checkout 524b7859cea597c9a770b3e74ee7bca629879f43
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

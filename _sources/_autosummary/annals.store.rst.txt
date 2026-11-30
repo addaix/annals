@@ -51,6 +51,7 @@ annals.store
    .. autosummary::
    
       DocStore
+      GroupScopedStore
       HidingStore
       RoomStore
    

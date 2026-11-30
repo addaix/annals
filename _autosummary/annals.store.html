@@ -95,6 +95,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="annals.tags.html">annals.tags</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.target.html">annals.target</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.titles.html">annals.titles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tokens.html">annals.tokens</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.tools.html">annals.tools</a></li>
 </ul>
 </li>
@@ -141,6 +142,11 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#annals.store.GROUP_LOCK_STALE_S"><code class="docutils literal notranslate"><span class="pre">GROUP_LOCK_STALE_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.GROUP_LOCK_WAIT_S"><code class="docutils literal notranslate"><span class="pre">GROUP_LOCK_WAIT_S</span></code></a></li>
+<li><a class="reference internal" href="#annals.store.GroupScopedStore"><code class="docutils literal notranslate"><span class="pre">GroupScopedStore</span></code></a><ul>
+<li><a class="reference internal" href="#annals.store.GroupScopedStore.group"><code class="docutils literal notranslate"><span class="pre">GroupScopedStore.group()</span></code></a></li>
+<li><a class="reference internal" href="#annals.store.GroupScopedStore.list_groups"><code class="docutils literal notranslate"><span class="pre">GroupScopedStore.list_groups()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#annals.store.HEAD_CHARS"><code class="docutils literal notranslate"><span class="pre">HEAD_CHARS</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.HidingStore"><code class="docutils literal notranslate"><span class="pre">HidingStore</span></code></a><ul>
 <li><a class="reference internal" href="#annals.store.HidingStore.add_to_group"><code class="docutils literal notranslate"><span class="pre">HidingStore.add_to_group()</span></code></a></li>
@@ -366,10 +372,13 @@ replacement twice and nothing is ever deleted.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.DocStore" title="annals.store.DocStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DocStore</span></code></a>(target, *[, settle])</p></td>
 <td><p>Publish, list, read, trash, restore and group documents on a <code class="xref py py-class docutils literal notranslate"><span class="pre">Target</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.HidingStore" title="annals.store.HidingStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HidingStore</span></code></a>(store, *, hide)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.GroupScopedStore" title="annals.store.GroupScopedStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GroupScopedStore</span></code></a>(store, gid, *[, withheld, ...])</p></td>
+<td><p>What a read token for group <code class="docutils literal notranslate"><span class="pre">gid</span></code> may see: that group's documents, and no others.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.HidingStore" title="annals.store.HidingStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HidingStore</span></code></a>(store, *, hide)</p></td>
 <td><p>The documents of <code class="docutils literal notranslate"><span class="pre">store</span></code> without those <code class="docutils literal notranslate"><span class="pre">hide(meta)</span></code> is true of, on the same target.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.RoomStore" title="annals.store.RoomStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RoomStore</span></code></a>(store, *[, keys])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.RoomStore" title="annals.store.RoomStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RoomStore</span></code></a>(store, *[, keys])</p></td>
 <td><p>The documents of <code class="docutils literal notranslate"><span class="pre">store</span></code> as an outside audience reads them (a room).</p></td>
 </tr>
 </tbody>
@@ -683,6 +692,43 @@ lock’s note carries it, so recovery on another machine knows)</p>
 <dt class="sig sig-object py" id="annals.store.GROUP_LOCK_WAIT_S">
 <span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">GROUP_LOCK_WAIT_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></span><a class="headerlink" href="#annals.store.GROUP_LOCK_WAIT_S" title="Link to this definition">#</a></dt>
 <dd><p>how long a group write waits for another writer of the same group, and how often it looks</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.store.GroupScopedStore">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">GroupScopedStore</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">withheld</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">GroupScopedStore.&lt;lambda&gt;&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ttl_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#GroupScopedStore"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.GroupScopedStore" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#annals.store.RoomStore" title="annals.store.RoomStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">RoomStore</span></code></a></p>
+<p>What a read token for group <code class="docutils literal notranslate"><span class="pre">gid</span></code> may see: that group’s documents, and no others.</p>
+<p>A room’s view (nothing in the bin, no provenance) narrowed to the members of one group,
+minus whatever <code class="docutils literal notranslate"><span class="pre">withheld(meta)</span></code> is true of (documents tagged <code class="docutils literal notranslate"><span class="pre">private</span></code> or
+<code class="docutils literal notranslate"><span class="pre">noindex</span></code>). Every other group is absent, its title included; so is a document that
+is not a member, whichever route asks. Membership is read from the group itself, at
+most once per <code class="docutils literal notranslate"><span class="pre">ttl_s</span></code> seconds, so a document added to or dropped from the group
+changes what the token reaches within that time.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.store.GroupScopedStore.group">
+<span class="sig-name descname"><span class="pre">group</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">gid</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#GroupScopedStore.group"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.GroupScopedStore.group" title="Link to this definition">#</a></dt>
+<dd><p>One group, by id.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.store.GroupScopedStore.list_groups">
+<span class="sig-name descname"><span class="pre">list_groups</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#GroupScopedStore.list_groups"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.GroupScopedStore.list_groups" title="Link to this definition">#</a></dt>
+<dd><p>Every group, newest first.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py data">
@@ -1167,7 +1213,7 @@ whitespace collapsed. <code class="docutils literal notranslate"><span class="pr
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=1e158f99"></script>
+      <script src="../_static/documentation_options.js?v=d59c1f54"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -1,0 +1,24 @@
+annals.tokens
+=============
+
+.. automodule:: annals.tokens
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      MAX_DAYS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      bearer_of
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      ReadTokens
+   
