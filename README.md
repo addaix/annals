@@ -215,6 +215,18 @@ annals highlight-remove <highlight id>
 
 Reading works wherever the documents can be read. Changes are made on the machine that holds them (`ssh <host> annals highlight-add …`), because the server locks its files and a write from elsewhere would not; `--reader` (the address they sign in with) says whose: it can be left out once one reader, and only one, has highlights, and one reader's are never listed with another's. The page side is the [manicules](https://github.com/thorwhalen/manicules) widget, vendored under `annals/data/ui/vendor/manicules/` (`scripts/vendor-manicules.sh`); `annals.highlights` is the server side, and `mk_api(highlights=...)` the seam (any `(reader) -> ReaderHighlights` callable, or `None` to keep none).
 
+## Read tokens: one group, for an agent that cannot reach the store
+
+A cloud session with no ssh and no connector can read one group over HTTPS with a token:
+
+```
+annals token new <group-id-or-link> --name cloud-agent          # 14 days; --expires 30d, at most 90d
+annals tokens                                                   # live tokens (--all: revoked and expired too)
+annals token-revoke <id>                                        # stops working at once
+```
+
+The token is printed once and only its hash is kept. It is sent as `Authorization: Bearer <token>` and reads (`GET`) the API of that group and nothing else: no other group, no publishing, no bin, no shares, no pages. A document tagged `private` or `noindex` is never reachable, and a combined document or overview is reachable only when every document it was made from is. A document dropped from the group, retagged or binned leaves the token's reach within about two seconds. An agent is never offered `token new` or `token-revoke` (they are `credential` operations, not served by the MCP surface unless asked).
+
 ## Sharing one page
 
 The annals is private; a **share link** lets someone without an account read ONE document (or one group) and nothing else. From the page, **Links › One link** on a document lists its files and the annals pages it links to under "What's included", so you choose what goes; from a shell:

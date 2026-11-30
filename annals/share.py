@@ -613,23 +613,23 @@ class _TargetTexts(MutableMapping):
     tombstone).
     """
 
-    def __init__(self, target):
-        self.target = target
+    def __init__(self, target, folder: str = SHARES):
+        self.target, self.folder = target, folder
 
     def __getitem__(self, name: str) -> str:
         try:
-            return self.target.read_text(f"{SHARES}/{name}")
+            return self.target.read_text(f"{self.folder}/{name}")
         except (OSError, RuntimeError, ValueError):  # ValueError: outside the root
             raise KeyError(name) from None
 
     def __setitem__(self, name: str, text: str) -> None:
-        self.target.write_text(f"{SHARES}/{name}", text)
+        self.target.write_text(f"{self.folder}/{name}", text)
 
     def __delitem__(self, name: str) -> None:
         raise TypeError("share records are never deleted; revoke the link instead")
 
     def __iter__(self) -> Iterator[str]:
-        return iter(self.target.list_files(SHARES))
+        return iter(self.target.list_files(self.folder))
 
     def __len__(self) -> int:
         return sum(1 for _ in self)

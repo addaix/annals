@@ -36,7 +36,7 @@ tagged ``noindex``; register with full builds). ``url`` uses this machine's ``ba
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 
 from annals.aggregate import aggregate_markdown, doc_markdown_files
 from annals.catalog import default_tags
@@ -54,6 +54,15 @@ DERIVED_TAGS = frozenset({OVERVIEW_TAG, COMBINED_TAG})
 METADATA_KEYS = ("title", "url", "kind", "session", "tags", "created", "updated")
 #: a text is cut to this many characters, so one huge document cannot swamp an index
 MAX_TEXT_CHARS = MAX_INLINE_TEXT_BYTES
+
+
+def is_withheld(meta: dict, owner: Mapping, skip: Iterable[str] = DFLT_SKIP_TAGS) -> bool:
+    """Whether a document keeps out of an index or a token's reach: tagged with one of ``skip``
+    (any case) by the owner or, still, by the publisher. ``owner`` is the owner's tag store."""
+    own = owner.get(mk_key(PUBLISHED, meta["id"]))
+    tags = list(own) if own is not None else list(meta.get("tags") or [])
+    every = {t.casefold() for t in [*tags, *(meta.get("tags") or [])]}
+    return bool({t.casefold() for t in skip} & every)
 
 
 def _text_of(store: DocStore, meta: dict) -> str:
@@ -102,11 +111,10 @@ def records(
         set() if include_derived else {t.casefold() for t in DERIVED_TAGS}
     )
     for meta in store.list():
+        if is_withheld(meta, owner, skip):  # the publisher's tag counts after a retag
+            continue
         own = owner.get(mk_key(PUBLISHED, meta["id"]))
         tags = list(own) if own is not None else list(meta.get("tags") or [])
-        every = {t.casefold() for t in [*tags, *(meta.get("tags") or [])]}
-        if skip & every:  # the publisher's tag still counts after an owner's retag
-            continue
         yield {
             "id": meta["id"],
             "text": _text_of(store, meta),

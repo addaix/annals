@@ -1292,6 +1292,69 @@ def unshare(
     return {"revoked": [s.revoke(t)["token"] for t in tokens]}
 
 
+def _tokens(settings: Settings):
+    from annals.tokens import ReadTokens
+
+    if settings.outbox:
+        raise ValueError(
+            f"{settings.target} is an outbox (another machine pulls it): make the token "
+            "where the documents live (or pass --to <target>)."
+        )
+    return ReadTokens(_store(settings))
+
+
+def token_new(
+    group: str,
+    *,
+    name: str,
+    expires: str = "14d",
+    target: str | None = None,
+    to: str | None = None,
+) -> dict:
+    """Make a read token for ONE group: for an agent that cannot reach the store.
+
+    The token reads (``GET``) that group's documents over the API as
+    ``Authorization: Bearer <token>``, and nothing else: no other group, no publishing, no
+    bin, no shares, and never a document tagged ``private`` or ``noindex``. It is printed
+    once (``token``) and only its hash is kept. ``name`` says who holds it. ``expires``
+    is 14 days unless told, 90 at most: ``7d``, ``12h``, a date.
+    """
+    settings = load_settings(target=target, to=to)
+    gid = group.strip().rstrip("/").split("/")[-1].split("?")[0]
+    token, rec = _tokens(settings).create(gid, name=name, expires=expires)
+    return {
+        "token": token,
+        "id": rec["id"],
+        "name": rec["name"],
+        "group": rec["group"],
+        "expires": rec["expires"],
+        "note": "keep this token: it is not shown again (revoke it with `annals token-revoke <id>`)",
+    }
+
+
+def tokens(
+    *,
+    all: bool = False,
+    target: str | None = None,
+    to: str | None = None,
+) -> dict:
+    """List read tokens, newest first (``all``: revoked and expired ones too); never the token."""
+    settings = load_settings(target=target, to=to)
+    return {"tokens": _tokens(settings).list(all=all)}
+
+
+def token_revoke(
+    ids: list[str],
+    *,
+    target: str | None = None,
+    to: str | None = None,
+) -> dict:
+    """Revoke read tokens (their id from ``annals tokens``, or the token): they stop working at once."""
+    settings = load_settings(target=target, to=to)
+    t = _tokens(settings)
+    return {"revoked": [t.revoke(i.strip())["id"] for i in _as_list(ids)]}
+
+
 def serve(
     *,
     host: str = "127.0.0.1",
@@ -1714,6 +1777,9 @@ _dispatch_funcs[:] = [
     share,
     shares,
     unshare,
+    token_new,
+    tokens,
+    token_revoke,
     configure,
     serve,
     page_shell,
@@ -1732,7 +1798,8 @@ _dispatch_funcs[:] = [
 #: allows. ``read`` changes nothing; ``write`` changes the store or a setting and can be undone
 #: or repeated; ``file`` writes a path on the machine that runs it; ``destructive`` cannot be
 #: undone; ``spend`` costs money or queues work that does; ``server`` is run by a server or a
-#: timer, never by a caller.
+#: timer, never by a caller; ``credential`` mints or revokes a credential, which a caller
+#: (an agent) must not do for itself.
 EFFECTS = {
     "publish": "write",
     "ls": "read",
@@ -1752,6 +1819,9 @@ EFFECTS = {
     "share": "write",
     "shares": "read",
     "unshare": "write",
+    "token_new": "credential",
+    "tokens": "read",
+    "token_revoke": "credential",
     "configure": "write",
     "serve": "server",
     "page_shell": "server",
@@ -1772,6 +1842,6 @@ def tools_with(effects=DFLT_EFFECTS) -> list:
     """The operations whose effect is in ``effects``, in the CLI's order: the list a caller-facing surface serves.
 
     >>> [f.__name__ for f in tools_with({"read"})]
-    ['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'overview_state', 'highlights']
+    ['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'tokens', 'overview_state', 'highlights']
     """
     return [f for f in _dispatch_funcs if EFFECTS[f.__name__] in effects]

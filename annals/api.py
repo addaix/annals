@@ -86,7 +86,7 @@ from annals.export import (
     trusted_base,
 )
 from annals.combine import supported
-from annals.search import SearchStrategy, default_search
+from annals.search import SearchStrategy, default_search, scan_search
 from annals.sources import (
     PublishedSource,
     Source,
@@ -423,6 +423,11 @@ ROOM_ROUTES = frozenset(
 )
 
 
+#: the routes a read token answers: a room's reading routes, less what lists or searches
+#: beyond the token's group (the tag list, other sources, items, references)
+TOKEN_ROUTES = ROOM_ROUTES - {"/sources", "/items", "/items/{key:path}", "/tags", "/references"}
+
+
 def _mk_room(
     store: DocStore,
     *,
@@ -430,6 +435,7 @@ def _mk_room(
     tags: MutableMapping[str, list[str]] | None,
     search: SearchStrategy | None,
     title: str,
+    allowed: frozenset[str] = ROOM_ROUTES,
 ) -> FastAPI:
     """:func:`mk_api` with ``room=True``: the API over a :class:`RoomStore`, gated by route.
 
@@ -452,7 +458,7 @@ def _mk_room(
         title=title,
         room=True,
     )
-    api.add_middleware(_RoomGate, routes=api.router.routes, allowed=ROOM_ROUTES)
+    api.add_middleware(_RoomGate, routes=api.router.routes, allowed=allowed)
     return api
 
 
@@ -1570,6 +1576,74 @@ class _RoomGate:
         return 404, "Not Found"
 
 
+class _BearerGate:
+    """Pure ASGI middleware: a request with a read token (``Authorization: Bearer annt_...``)
+    is answered by a read-only API over the token's group and nothing else.
+
+    A token that does not check out is a 401 and never falls through to the login: whoever
+    sends one is not the owner. A token reaches only ``GET`` on ``{base}/api`` routes in
+    :data:`TOKEN_ROUTES`; everything else is a 403 (a page, a share, any other method). The
+    scoped API of a group is built once and reads its group and tags on every request.
+    """
+
+    def __init__(self, app, *, store: DocStore, base: str, tags, title: str):
+        from annals.tokens import ReadTokens
+
+        self.app, self.store, self.base, self.title = app, store, base, title
+        self.api_prefix = base + "/api"
+        self.tokens = ReadTokens(store)
+        self.tags = tags
+        self._apis: dict[str, FastAPI] = {}
+
+    def _api_for(self, gid: str) -> FastAPI:
+        from annals.records import is_withheld
+        from annals.store import GroupScopedStore
+
+        if gid not in self._apis:
+            tags = self.tags if self.tags is not None else default_tags(self.store)
+            scoped = GroupScopedStore(
+                self.store, gid, withheld=lambda meta: is_withheld(meta, tags)
+            )
+            self._apis[gid] = _mk_room(
+                scoped,
+                thumbnailer=None,
+                tags=tags,
+                search=scan_search,
+                title=self.title,
+                allowed=TOKEN_ROUTES,
+            )
+        return self._apis[gid]
+
+    async def __call__(self, scope, receive, send):
+        from annals.tokens import bearer_of
+
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        token = bearer_of(Request(scope).headers.get("authorization"))
+        if token is None:
+            await self.app(scope, receive, send)
+            return
+        record = await anyio.to_thread.run_sync(self.tokens.verify, token)
+        path = scope["path"]
+        if record is None:
+            refusal = JSONResponse({"detail": "invalid or expired token"}, 401)
+        elif not path.startswith(self.api_prefix + "/"):
+            refusal = JSONResponse({"detail": "a read token reaches the API only"}, 403)
+        else:
+            refusal = None
+        if refusal is not None:
+            await refusal(scope, receive, send)
+            return
+        inner = {
+            **scope,
+            "path": path[len(self.api_prefix) :],
+            "root_path": scope.get("root_path", "") + self.api_prefix,
+        }
+        inner.setdefault("state", {})["annals_user"] = f"token:{record['id']}"
+        await self._api_for(record["group"])(inner, receive, send)
+
+
 class _AuthGate:
     """Pure ASGI middleware: ask the authorizer, deny like enlace_auth does.
 
@@ -1693,6 +1767,8 @@ def mk_app(
     app.add_middleware(
         _AuthGate, authorizer=authorizer, public=(shared,)
     )  # pure ASGI, never BaseHTTPMiddleware
+    # outermost: a read token is judged before the login is asked
+    app.add_middleware(_BearerGate, store=store, base=base, tags=tags, title=title)
     return app
 
 
