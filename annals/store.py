@@ -1296,3 +1296,76 @@ class RoomStore(HidingStore):
 
     def list_groups(self) -> list[dict]:
         return [g for g in super().list_groups() if g["docs"]]
+
+
+class GroupScopedStore(RoomStore):
+    """What a read token for group ``gid`` may see: that group's documents, and no others.
+
+    A room's view (nothing in the bin, no provenance) narrowed to the members of one group,
+    minus whatever ``withheld(meta)`` is true of (documents tagged ``private`` or
+    ``noindex``). Every other group is absent, its title included; so is a document that
+    is not a member, whichever route asks. Membership is read from the group itself, at
+    most once per ``ttl_s`` seconds, so a document added to or dropped from the group
+    changes what the token reaches within that time.
+    """
+
+    def __init__(
+        self,
+        store: DocStore,
+        gid: str,
+        *,
+        withheld: Callable[[dict], bool] = lambda meta: False,
+        ttl_s: float = 2.0,
+        clock: Callable[[], float] = None,
+    ):
+        import time
+
+        self.gid, self._ttl, self._clock = gid, ttl_s, clock or time.monotonic
+        self._members_at: tuple[float, frozenset[str]] | None = None
+        super().__init__(store)
+        outer = self.hide
+        self._withheld = withheld
+
+        def hidden(meta: dict) -> bool:
+            return (
+                outer(meta)
+                or meta["id"] not in self._members()
+                or bool(withheld(meta))
+                or self._derived_hidden(meta)
+            )
+
+        self.hide = hidden
+
+    def _derived_hidden(self, meta: dict) -> bool:
+        """A combined document or an overview carries the text of the documents it was made
+        from: it is out of reach unless every one of them is in reach too."""
+        src = meta.get("source") or {}
+        parents = list(src.get("combines") or []) + ([src["of"]] if src.get("of") else [])
+        for parent in parents:
+            if not isinstance(parent, str) or parent not in self._members():
+                return True
+            try:
+                pmeta = self.whole.meta(parent, settle=False)
+            except (KeyError, ValueError):
+                return True
+            if pmeta.get("in_trash") or self._withheld(pmeta):
+                return True
+        return False
+
+    def _members(self) -> frozenset[str]:
+        now = self._clock()
+        if self._members_at is None or now - self._members_at[0] > self._ttl:
+            try:
+                ids = frozenset(self.whole.group(self.gid)["docs"])
+            except (KeyError, ValueError):
+                ids = frozenset()
+            self._members_at = (now, ids)
+        return self._members_at[1]
+
+    def group(self, gid: str) -> dict:
+        if gid != self.gid:
+            raise KeyError(gid)
+        return super().group(gid)
+
+    def list_groups(self) -> list[dict]:
+        return [g for g in super().list_groups() if g["id"] == self.gid]
