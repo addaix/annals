@@ -100,7 +100,9 @@ class ReadTokens:
         now = self.clock()
         when = parse_expires(expires, now=now)
         if when is None:
-            raise ValueError("a read token always expires: give a duration, at most 90d")
+            raise ValueError(
+                "a read token always expires: give a duration, at most 90d"
+            )
         if datetime.fromisoformat(when) > now + timedelta(days=self.max_days):
             raise ValueError(f"a read token lives at most {self.max_days} days")
         ident, secret = new_token(), new_token() + new_token()
@@ -125,13 +127,17 @@ class ReadTokens:
             record = self.records[ident]
         except (KeyError, ValueError):
             return None
-        if not hmac.compare_digest(str(record["hash"]).encode(), _digest(secret).encode()):
+        if not hmac.compare_digest(
+            str(record["hash"]).encode(), _digest(secret).encode()
+        ):
             return None
         now = self.clock()
         if record.get("revoked") is not None or is_expired(record, now=now):
             return None
         try:  # a record edited past the ceiling is not honoured
-            if datetime.fromisoformat(record["expires"]) > now + timedelta(days=self.max_days):
+            if datetime.fromisoformat(record["expires"]) > now + timedelta(
+                days=self.max_days
+            ):
                 return None
         except ValueError:
             return None

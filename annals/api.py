@@ -425,7 +425,13 @@ ROOM_ROUTES = frozenset(
 
 #: the routes a read token answers: a room's reading routes, less what lists or searches
 #: beyond the token's group (the tag list, other sources, items, references)
-TOKEN_ROUTES = ROOM_ROUTES - {"/sources", "/items", "/items/{key:path}", "/tags", "/references"}
+TOKEN_ROUTES = ROOM_ROUTES - {
+    "/sources",
+    "/items",
+    "/items/{key:path}",
+    "/tags",
+    "/references",
+}
 
 
 def _mk_room(

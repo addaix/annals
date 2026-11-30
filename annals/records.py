@@ -56,7 +56,9 @@ METADATA_KEYS = ("title", "url", "kind", "session", "tags", "created", "updated"
 MAX_TEXT_CHARS = MAX_INLINE_TEXT_BYTES
 
 
-def is_withheld(meta: dict, owner: Mapping, skip: Iterable[str] = DFLT_SKIP_TAGS) -> bool:
+def is_withheld(
+    meta: dict, owner: Mapping, skip: Iterable[str] = DFLT_SKIP_TAGS
+) -> bool:
     """Whether a document keeps out of an index or a token's reach: tagged with one of ``skip``
     (any case) by the owner or, still, by the publisher. ``owner`` is the owner's tag store."""
     own = owner.get(mk_key(PUBLISHED, meta["id"]))

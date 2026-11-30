@@ -1340,7 +1340,9 @@ class GroupScopedStore(RoomStore):
         """A combined document or an overview carries the text of the documents it was made
         from: it is out of reach unless every one of them is in reach too."""
         src = meta.get("source") or {}
-        parents = list(src.get("combines") or []) + ([src["of"]] if src.get("of") else [])
+        parents = list(src.get("combines") or []) + (
+            [src["of"]] if src.get("of") else []
+        )
         for parent in parents:
             if not isinstance(parent, str) or parent not in self._members():
                 return True
