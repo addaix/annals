@@ -255,7 +255,7 @@ def publish(
     ``data-annals-pdf="off"`` on ``<html>``/``<body>``) leaves the page as it is
     (:mod:`annals.pagepdf`).
 
-    ``meta`` (``--meta key=value [key=value ...]``) records what the document belongs to, next
+    ``meta`` (``--meta key=value``, one flag per pair: ``--meta corpus=x --meta issue=3``) records what the document belongs to, next
     to ``host``, ``cwd`` and ``session`` in its ``source``: by convention ``corpus`` (the
     repository or body of work), ``repo``, ``issue`` (the issue it answers), ``item`` (a
     desk item) and ``kind`` (report, brief, overview, render); other keys are kept as given.
