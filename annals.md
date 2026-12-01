@@ -1,4 +1,4 @@
-> built 2026-11-30 22:13 UTC from ad3df35 (main) · annals 0.0.75. Details: build_info.json
+> built 2026-12-01 11:08 UTC from 0c2f0a5 (main) · annals 0.0.76. Details: build_info.json
 
 # index.html.md
 
@@ -2133,7 +2133,7 @@ href="...">`; one with its own button marks it `data-annals-pdf`; `no_pdf` (or
 `data-annals-pdf="off"` on `<html>`/`<body>`) leaves the page as it is
 ([`annals.pagepdf`](_autosummary/annals.pagepdf.html.md#module-annals.pagepdf)).
 
-`meta` (`--meta key=value [key=value ...]`) records what the document belongs to, next
+`meta` (`--meta key=value`, one flag per pair: `--meta corpus=x --meta issue=3`) records what the document belongs to, next
 to `host`, `cwd` and `session` in its `source`: by convention `corpus` (the
 repository or body of work), `repo`, `issue` (the issue it answers), `item` (a
 desk item) and `kind` (report, brief, overview, render); other keys are kept as given.
@@ -6346,7 +6346,7 @@ href="...">`; one with its own button marks it `data-annals-pdf`; `no_pdf` (or
 `data-annals-pdf="off"` on `<html>`/`<body>`) leaves the page as it is
 ([`annals.pagepdf`](_autosummary/annals.pagepdf.html.md#module-annals.pagepdf)).
 
-`meta` (`--meta key=value [key=value ...]`) records what the document belongs to, next
+`meta` (`--meta key=value`, one flag per pair: `--meta corpus=x --meta issue=3`) records what the document belongs to, next
 to `host`, `cwd` and `session` in its `source`: by convention `corpus` (the
 repository or body of work), `repo`, `issue` (the issue it answers), `item` (a
 desk item) and `kind` (report, brief, overview, render); other keys are kept as given.
@@ -6535,18 +6535,16 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-11-30 22:13 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/ad3df35ea43534930fc76879e52c2fee9beb5b19"><code>ad3df35</code></a> on branch <code>main</code>, for **annals 0.0.75** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 11:08 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/0c2f0a5616ca25957ab1f3bf9431fee8fd188f40"><code>0c2f0a5</code></a> on branch <code>main</code>, for **annals 0.0.76** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.75) is behind the latest release on PyPI (0.0.76): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/annals/commit/ad3df35ea43534930fc76879e52c2fee9beb5b19"><code>ad3df35ea43534930fc76879e52c2fee9beb5b19</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/annals/commit/0c2f0a5616ca25957ab1f3bf9431fee8fd188f40"><code>0c2f0a5616ca25957ab1f3bf9431fee8fd188f40</code></a> |
 | Branch              | <code>main</code>                                                                                                                                        |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -6557,9 +6555,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/annals</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/46523611253">46523611253</a>    |
+| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/46632398307">46632398307</a>    |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>ad3df35ea43534930fc76879e52c2fee9beb5b19</code> (in the history of the built commit) |
+| Event commit | <code>0c2f0a5616ca25957ab1f3bf9431fee8fd188f40</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -6584,13 +6582,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.76/">0.0.76</a>, newer than the documented version (0.0.75).
+Latest release: <a href="https://pypi.org/project/annals/0.0.76/">0.0.76</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/annals && cd annals
-git checkout ad3df35ea43534930fc76879e52c2fee9beb5b19
+git checkout 0c2f0a5616ca25957ab1f3bf9431fee8fd188f40
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
