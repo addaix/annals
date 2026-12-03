@@ -14,7 +14,11 @@ from annals.store import DocStore
 
 PHONE = {"width": 390, "height": 844}
 DESKTOP = {"width": 1280, "height": 900}
-PAGE = "<!doctype html><html><head><title>Guide</title></head><body><h1>Guide</h1><p>text</p></body></html>"
+#: its own global ``f``, which the PDF footer's frame line must leave alone
+PAGE = (
+    "<!doctype html><html><head><title>Guide</title></head><body><h1>Guide</h1><p>text</p>"
+    "<script>function f(){ return 42; }</script></body></html>"
+)
 
 
 @pytest.fixture(scope="module")
@@ -137,9 +141,24 @@ def test_a_page_with_a_ready_pdf_offers_it_in_annals_and_not_over_the_content(co
     frame = page.frame_locator("iframe.frame")
     frame.locator("h1").wait_for()
     assert frame.locator("#annals-pdf-foot").count() == 0  # taken out inside annals' frame
+    framed = next(f for f in page.frames if f.url.endswith("/guide.html"))
+    assert framed.evaluate("typeof f === 'function' && f()") == 42  # the page's own globals
     alone = context(PHONE)  # the page opened on its own: the link is a footer after the text
     alone.goto(f"{site['base']}/api/raw/{site['page']['id']}/guide.html")
     foot = alone.locator("#annals-pdf-foot")
     foot.wait_for()
     assert alone.evaluate("getComputedStyle(document.getElementById('annals-pdf')).position") == "static"
     assert foot.bounding_box()["y"] > alone.locator("p").bounding_box()["y"]
+
+
+def test_without_a_settings_store_settings_are_not_offered(chromium, tmp_path, serve):
+    store = DocStore(tmp_path / "data")
+    md = store.publish(text="# Bees", title="Bees", filename="bees.md")
+    base = serve(store, prefs=None)
+    ctx = chromium.new_context(viewport=DESKTOP)
+    page = ctx.new_page()
+    page.goto(f"{base}/d/{md['id']}")
+    page.locator(".actionbar .menu-btn").click()
+    assert page.locator(".menu:not([hidden]) [role=menuitem]", has_text="Arrange").count() == 0
+    assert page.locator("header.bar a.nav-gear").count() == 0
+    ctx.close()

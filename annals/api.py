@@ -159,7 +159,7 @@ RAW_SANDBOX_FLAGS = (
 RAW_SANDBOX_CSP = "sandbox " + " ".join(RAW_SANDBOX_FLAGS)
 #: Bumped whenever what an html file is served with changes (its ETag carries it), so a
 #: browser holding the old body and headers does not get a 304 for them.
-HTML_SERVING_VERSION = "2"
+HTML_SERVING_VERSION = "3"  # 3: the PDF button is a footer (pagepdf.refresh_button)
 #: Above this an html file is served without its links rewritten (it is parsed to find them).
 LINK_REWRITE_MAX_BYTES = 5_000_000
 # Types a browser would otherwise download or mis-render; served as text so a viewer can
@@ -1119,11 +1119,13 @@ def _mk_api(
     def list_sources() -> dict:
         """The sources listed, in order (``published`` first); ``room`` tells the page to
         show a reader's view (no owner controls), ``highlights`` that readers' highlights
-        are kept here (the page then offers them)."""
+        are kept here (the page then offers them), ``prefs`` that their settings are (the page
+        then offers Settings)."""
         return {
             "sources": catalog.sources_info(),
             "room": room,
             "highlights": highlights is not None,
+            "prefs": prefs is not None,
         }
 
     @api.get("/items")
@@ -1755,13 +1757,14 @@ def mk_app(
     overviews: bool | Iterable[str] | Callable[[str], bool] | str | None = None,
     listening: listen_log.ForReader | bool | None = True,
     highlights: hl_log.ForReader | bool | None = True,
+    prefs: prefs_log.ForReader | bool | None = True,
     title: str = APP_NAME,
 ) -> FastAPI:
     """The standalone server: page + API under ``base_path``, behind ``authorizer``.
 
     Every argument has a working default (the local data dir; auth from the environment,
     which is none on a bare machine, so bind to localhost). ``sources``, ``tags`` and
-    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening`` and ``highlights``; ``overviews`` defaults to
+    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights`` and ``prefs``; ``overviews`` defaults to
     ``ANNALS_OVERVIEWS`` (unset: off; ``*``: every reader; else the readers offered them,
     separated by commas), so a server started from a factory can turn them on. Share links are served, ungated, at ``{base_path}/shared/<token>/``
     (:func:`annals.share_api.mk_share_api`).
@@ -1810,6 +1813,7 @@ def mk_app(
         overviews=overviews,
         listening=listening,
         highlights=highlights,
+        prefs=prefs,
     )
     app.mount(base + "/api", owner_api)
     app.mount(shared, mk_share_api(shares=owner_api.state.shares, title=title))

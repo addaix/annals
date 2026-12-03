@@ -38,6 +38,7 @@
   var FRAME_SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-forms allow-modals allow-downloads";
   var NAME = CFG.title || "annals";
   var SHARE = CFG.share || null;   /* set when this page is a share link's, for a recipient */
+  var PREFS = false;   /* the server keeps each reader's settings (annals.prefs; told by /sources) */
   var READER = false;  /* a room (mk_api(room=True), told by /sources): reading only, no owner controls */
   var HIGHLIGHTS = false;  /* readers' highlights are kept here (told by /sources) */
   var UI = (CFG.ui || API + "/ui").replace(/\/$/, "");
@@ -349,7 +350,7 @@
   /* The sources, for the navigation: published first, then folders read in place. */
   var sourcesReady;
   function sources() {
-    sourcesReady = sourcesReady || api("/sources").then(function (b) { READER = !!b.room; HIGHLIGHTS = !!b.highlights; return b.sources || []; }).catch(function () { sourcesReady = null; return [{ name: "published", title: "Published" }]; });
+    sourcesReady = sourcesReady || api("/sources").then(function (b) { READER = !!b.room; HIGHLIGHTS = !!b.highlights; PREFS = !!b.prefs; return b.sources || []; }).catch(function () { sourcesReady = null; return [{ name: "published", title: "Published" }]; });
     return sourcesReady;
   }
   var knownSources = [{ name: "published", title: "Published" }];
@@ -443,7 +444,7 @@
     var gear = link(BASE + "/settings", icon("settings"), "nav-gear");
     gear.setAttribute("aria-label", "Settings"); gear.setAttribute("title", "Settings");
     if (current === "settings") gear.setAttribute("aria-current", "page");
-    return items.map(function (x) { var a = link(x[0], x[1]); if (x[2] === current) a.setAttribute("aria-current", "page"); return a; }).concat([gear]);
+    return items.map(function (x) { var a = link(x[0], x[1]); if (x[2] === current) a.setAttribute("aria-current", "page"); return a; }).concat(prefsLive() ? [gear] : []);
   }
   function thumbFor(m) {
     if (!m.thumb) return null;
@@ -948,8 +949,8 @@
     bar: {
       dflt: function () { return { order: BAR_IDS.slice() }; },
       clean: function (v) {
-        var seen = {}, order = ((v && v.order) || []).filter(function (id) {
-          var ok = BAR_IDS.indexOf(id) >= 0 && !seen[id];
+        var seen = {}, order = (v && Array.isArray(v.order) ? v.order : []).filter(function (id) {
+          var ok = typeof id === "string" && BAR_IDS.indexOf(id) >= 0 && !seen[id];
           seen[id] = true;
           return ok;
         });
@@ -962,30 +963,46 @@
       }
     }
   };
-  var PREFS_LIVE = !SHARE && !READER;
+  /* asked when drawing, never at load: a room, and a server keeping settings, are only known
+     once /sources answered */
+  function prefsLive() { return !SHARE && !READER && PREFS; }
+  var PREFS_KEY = "prefs@" + BASE;   /* this browser's copy, apart for each annals on the origin */
   var prefsCache = (function () {
-    if (!PREFS_LIVE) return {};
-    try { return JSON.parse(readPref("prefs", "{}")) || {}; } catch (e) { return {}; }
+    if (SHARE) return {};
+    try { var v = JSON.parse(readPref(PREFS_KEY, "{}")); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; }
   })();
-  function setting(name) { var sec = SETTINGS[name]; return sec.clean(prefsCache[name] || sec.dflt()); }
+  function setting(name) { var sec = SETTINGS[name]; return sec.clean((prefsLive() && prefsCache[name]) || sec.dflt()); }
   function isDefault(name) { return !prefsCache[name] || JSON.stringify(setting(name)) === JSON.stringify(SETTINGS[name].dflt()); }
   function keepPrefs(all) {
     if (JSON.stringify(all || {}) === JSON.stringify(prefsCache)) return;
     prefsCache = all || {};
-    writePref("prefs", JSON.stringify(prefsCache));
+    writePref(PREFS_KEY, JSON.stringify(prefsCache));
     redrawBars();
   }
-  /* applied at once, here and on the server; `value` null goes back to the default */
+  /* Applied at once here; sent to the server one save after another, so quick taps arrive in
+     order, and only the answer to the last one is taken (an earlier answer would undo a later
+     tap). `value` null goes back to the default. */
+  var saving = Promise.resolve(), saveSeq = 0;
   function saveSetting(name, value) {
     var all = Object.assign({}, prefsCache);
     if (value) all[name] = value; else delete all[name];
     keepPrefs(all);
-    var req = value
-      ? api("/prefs/" + name, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) })
-      : api("/prefs/" + name, { method: "DELETE" });
-    return req.then(keepPrefs).catch(function (e) { if (e.message !== "login") toast("Could not save the setting: " + (e.message || e), 4000); });
+    var seq = ++saveSeq;
+    saving = saving.then(function () {
+      return (value
+        ? api("/prefs/" + name, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) })
+        : api("/prefs/" + name, { method: "DELETE" }))
+        .then(function (answer) { if (seq === saveSeq) keepPrefs(answer); })
+        .catch(function (e) { if (e.message !== "login") toast("Could not save the setting: " + (e.message || e), 4000); });
+    });
+    return saving;
   }
-  function loadPrefs() { if (PREFS_LIVE) api("/prefs").then(keepPrefs).catch(function () { /* the copy here stands */ }); }
+  function loadPrefs() {
+    if (SHARE) return;
+    sources().then(function () {
+      if (prefsLive()) api("/prefs").then(function (all) { if (!saveSeq) keepPrefs(all); }).catch(function () { /* the copy here stands */ });
+    });
+  }
 
   /* every bar on the page, redrawn when the settings or the window's width class change */
   var liveBars = [], drawnSlots = barSlots();
@@ -1065,6 +1082,15 @@
     }).catch(function (e) { if (e.message !== "login") toast("Could not make the " + label + ": " + (e.message || e), 4000); })
       .then(function () { delete downloading[url]; });
   }
+  /* The page's ready PDF: a file of the document, or an http(s) link the page declared;
+     anything else (a malformed or javascript: link an agent wrote) is not offered. */
+  function readyPdf(ctx, rel) {
+    if (ctx.known(ctx.pdf)) return ctx.raw(ctx.pdf);
+    try {
+      var u = new URL(ctx.pdf, location.origin + ctx.raw(rel));
+      return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+    } catch (e) { return null; }
+  }
   /* The download actions for one file: a markdown file is exported (.md, PDF); anything else
      is the file itself. */
   function downloadActions(ctx, rel, kind) {
@@ -1075,8 +1101,7 @@
     if (kind === "md") return [];
     /* a page annals printed at publish time (annals.pagepdf) has its PDF ready: offered here,
        first, since the page's own button is not drawn inside annals */
-    var ready = kind === "html" && rel === ctx.main && ctx.pdf
-      ? (ctx.known(ctx.pdf) ? ctx.raw(ctx.pdf) : new URL(ctx.pdf, location.origin + ctx.raw(rel)).href) : null;
+    var ready = kind === "html" && rel === ctx.main && ctx.pdf ? readyPdf(ctx, rel) : null;
     if (kind === "html") return [
       ready ? { id: "pdf", section: "download", label: "PDF", hint: "The ready-made PDF of this page", icon: "download", href: ready, download: ctx.known(ctx.pdf) ? basename(ctx.pdf) : null, newTab: !ctx.known(ctx.pdf) } : null,
       { id: "print", section: "download", label: ready ? "Print…" : "Print / Save as PDF", hint: ready ? "Print it, or save a PDF with your own settings" : "Open the page alone and print it; Save as PDF there keeps the layout exactly", icon: "download", href: ctx.raw(rel) + "?print=1", newTab: true },
@@ -1095,7 +1120,7 @@
     return h("button", attrs, inner);
   }
   function actionMenu(actions) {
-    if (PREFS_LIVE) actions = actions.concat([ARRANGE_ACTION]);
+    if (prefsLive()) actions = actions.concat([ARRANGE_ACTION]);
     if (!actions.length) return null;
     var open = false, root = h("div", { class: "menu-wrap" });
     var btn = h("button", { class: "btn menu-btn", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "More actions" }, [icon("more"), h("span", { class: "lbl" }, ["More"])]);
@@ -1674,7 +1699,7 @@
         var files = ["image", "video", "audio", "pdf"].indexOf(k) >= 0 ? same : m.files, i = files.indexOf(rel);
         var prev = files[i - 1], next = files[i + 1];
         /* a step from a button gives the focus back to that button in the next view, so Enter keeps stepping */
-        var step = function (to, dir) { return function (e) { if (!to) return false; stepFocus = e && e.type === "click" ? dir : null; go(fileUrl(m.id, to), true); }; };
+        var step = function (to, dir) { return function (e) { if (!to) return false; var url = fileUrl(m.id, to); stepFocus = e && e.type === "click" ? { dir: dir, url: inViewer(url) } : null; go(url, true); }; };
         var pagerBtn = function (to, dir, name, key) {
           return h("button", { class: "btn pg", type: "button", "data-step": dir, disabled: to ? null : "", "aria-label": name, title: name + " (" + (dir === "prev" ? "←" : "→") + ")", "aria-keyshortcuts": key, onclick: step(to, dir) }, [icon(dir)]);
         };
@@ -1737,7 +1762,9 @@
       ]);
       if (fileNav) {
         bindKeys({ ArrowLeft: step(prev, "prev"), ArrowRight: step(next, "next") });
-        var again = stepFocus && (fileNav.querySelector("[data-step=" + stepFocus + "]:not([disabled])") || fileNav.querySelector(".pg:not([disabled])"));
+        /* only in the view the step was for: a reader who went elsewhere meanwhile keeps their focus */
+        var held = stepFocus && stepFocus.url === location.pathname + location.search ? stepFocus.dir : null;
+        var again = held && (fileNav.querySelector("[data-step=" + held + "]:not([disabled])") || fileNav.querySelector(".pg:not([disabled])"));
         stepFocus = null;
         if (again) again.focus();
       }
@@ -2955,7 +2982,7 @@
       if (kind === "shares") return sharesView();
       if (kind === "audio") return audioView();
       if (kind === "highlights") return highlightsView();
-      if (kind === "settings" && PREFS_LIVE) return settingsView();
+      if (kind === "settings" && prefsLive()) return settingsView();
       return listView("published");
     });
   }

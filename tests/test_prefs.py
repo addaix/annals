@@ -87,3 +87,9 @@ def test_a_write_from_another_site_is_refused(store):
         "/prefs/bar", json=BAR, headers={"Origin": "https://elsewhere.example"}
     )
     assert r.status_code == 403
+
+
+def test_the_page_is_told_whether_settings_are_kept(store):
+    assert _client(store).get("/sources").json()["prefs"] is True
+    assert _client(store, prefs=None).get("/sources").json()["prefs"] is False
+    assert TestClient(mk_api(store=store, room=True)).get("/sources").json()["prefs"] is False

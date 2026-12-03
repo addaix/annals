@@ -36,7 +36,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 log = logging.getLogger(__name__)
 
@@ -90,9 +90,10 @@ _ICON = (
 LABEL = "Download this page as PDF"
 PRINT_LABEL = "Print or save as PDF"
 #: inside a frame (annals' page) the footer goes: annals has the PDF in its More menu
+#: (in a function of its own: a page's globals, ``f`` or any other, are left alone)
 _NOT_FRAMED = (
-    "<script>if(self!==top){var f=document.getElementById('annals-pdf-foot');"
-    "if(f)f.remove()}</script>"
+    "<script>(function(){if(self!==top){var f=document.getElementById('annals-pdf-foot');"
+    "if(f)f.remove()}})()</script>"
 )
 
 
@@ -141,8 +142,18 @@ def declared_pdf(page: str) -> str | None:
         a = _attrs(m.group(0))
         rels = a.get("rel", "").lower().split()
         if "alternate" in rels and a.get("type", "").lower() == "application/pdf":
-            return _html.unescape(a["href"]) if a.get("href") else None
+            href = _html.unescape(a["href"]) if a.get("href") else None
+            return href if href and _safe_href(href) else None
     return None
+
+
+def _safe_href(href: str) -> bool:
+    """A link a page may declare for its PDF: relative, or http(s); never ``javascript:``.
+
+    >>> [_safe_href(h) for h in ("g.pdf", "https://x.org/g.pdf", "javascript:alert(1)")]
+    [True, True, False]
+    """
+    return urlsplit(href.strip()).scheme.lower() in ("", "http", "https")
 
 
 def wants_button(page: str) -> bool:
@@ -223,9 +234,22 @@ def refresh_button(page: str) -> str:
     >>> refresh_button(new) == new and refresh_button("<p>none</p>") == "<p>none</p>"
     True
     """
-    if _OPEN not in page:
+    if not _has_block(page) or not wants_button(page):
         return page
     return add_button(page, button_href(page))
+
+
+def _has_block(page: str) -> bool:
+    """Whether ``page`` holds a block annals added: its markers in the markup itself, not
+    text in a script, a style or a comment that merely mentions them.
+
+    >>> _has_block('<script>var s = "<!--annals-pdf-->x<!--/annals-pdf-->";</script>')
+    False
+    """
+    if _OPEN not in page:
+        return False
+    probe = page.replace(_OPEN, "\x00open\x00")
+    return "\x00open\x00" in _masked(probe)
 
 
 #: run in a child process, so a hung page can be killed and an asyncio caller is no obstacle

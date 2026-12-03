@@ -1231,6 +1231,7 @@ ROOM_META_KEYS = frozenset(
         "versions",
         "version_of",
         "in_trash",
+        "pdf",
     }
 )
 #: the fields of a version entry (``meta["versions"]``) a room shows

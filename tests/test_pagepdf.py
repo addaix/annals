@@ -269,3 +269,33 @@ def test_printing_works_inside_an_asyncio_loop(tmp_path):
             pytest.skip(f"no Chromium: {e}")
         raise
     assert pdf.startswith(b"%PDF")
+
+
+def test_a_page_that_opts_out_is_served_as_it_is_even_naming_the_markers():
+    from annals.api import serve_html
+
+    page = (
+        '<html><body data-annals-pdf="off"><script>var s = "<!--annals-pdf-->BLOCK'
+        '<!--/annals-pdf-->";</script><pre>&lt;!--annals-pdf--&gt;</pre></body></html>'
+    )
+    out = serve_html(page.encode()).decode()
+    assert "BLOCK" in out and "annals-pdf-foot" not in out
+
+
+def test_the_frame_line_leaves_the_pages_globals_alone():
+    out = add_button("<body><script>function f(){}</script></body>", "x.pdf")
+    script = out[out.index("<script>(function(){if(self!==top)") :]
+    assert script.startswith("<script>(function(){") and "})()</script>" in script
+
+
+@pytest.mark.parametrize("href", ["javascript:alert(1)", "data:application/pdf,x"])
+def test_a_declared_pdf_that_is_not_a_web_link_is_ignored(href):
+    assert declared_pdf(f'<link rel="alternate" type="application/pdf" href="{href}">') is None
+
+
+def test_a_share_viewer_offers_the_ready_pdf_only_when_it_is_shared():
+    from annals.share_api import _public_meta
+
+    meta = {"id": "x", "title": "G", "kind": "html", "main": "g.html", "pdf": "g.pdf", "sizes": {}}
+    assert _public_meta(meta, ["g.html", "g.pdf"])["pdf"] == "g.pdf"
+    assert "pdf" not in _public_meta(meta, ["g.html"])

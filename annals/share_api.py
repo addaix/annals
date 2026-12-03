@@ -873,6 +873,8 @@ def _public_meta(meta: dict, files: list[str], *, list_only: bool = False) -> di
     sizes = {f: (meta.get("sizes") or {}).get(f, 0) for f in files}
     out["size"] = sum(sizes.values())
     out["files"] = files
+    if meta.get("pdf") in files:  # the page's ready PDF, offered by the viewer
+        out["pdf"] = meta["pdf"]
     with_thumb(out)
     if out.get("thumb") not in files:
         out["thumb"] = None
