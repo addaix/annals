@@ -109,7 +109,7 @@ NO_STORE = {"Cache-Control": "no-store"}
 SHARED_FILE_CACHE = "private, no-cache"
 #: the page's assets a recipient may load (the owner's other assets stay unlisted)
 SHARE_UI_FILES = frozenset(
-    {"app.js", "style.css", "marked.min.js", "purify.min.js", "tables.js"}
+    {"app.js", "media-seek.js", "style.css", "marked.min.js", "purify.min.js", "tables.js"}
 )
 COOKIE_NAME = "annals_share"
 DFLT_UNLOCK_MAX_AGE_S = 7 * 24 * 3600
@@ -501,6 +501,7 @@ def mk_share_api(
             _head(cfg["title"], ui)
             + '<body>\n<div id="app" aria-live="polite"><p class="muted">Loading…</p></div>\n'
             f'<script nonce="{nonce}">window.ANNALS = {cfg_js};</script>\n'
+            f'<script src="{html.escape(ui)}/media-seek.js"></script>\n'
             f'<script src="{html.escape(ui)}/app.js"></script>\n</body>\n</html>\n'
         )
         return HTMLResponse(

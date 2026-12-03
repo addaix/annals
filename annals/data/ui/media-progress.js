@@ -8,8 +8,9 @@
      across seeking, playback speed and a locked screen that held the events back.
      on play, pause, seeking, seeked, ended, loadedmetadata, and timeupdate at most once
      per THROTTLE_MS.
-   From the parent: {annals: "media-cmd", seek: s}: start the audio at s seconds (applied
-     when the audio is ready, or on its first play: a player may build its element late).
+   From the parent: {annals: "media-cmd", seek: s}: start the audio at s seconds (held by the
+     seek guard, media-seek.js, until the audio has data or plays: a player may build its
+     element late).
    An element is found when it plays (HTMLMediaElement.play is wrapped, which also catches
    an Audio() never added to the page) or when a media event reaches the document.
    Replaying from a chosen point after the end: in WebKit (Safari, every iPhone and iPad
@@ -43,8 +44,10 @@
   function applySeek(el) {
     var at = pendingSeek;
     pendingSeek = null;
-    function seek() { if (isFinite(el.duration) && at >= 0 && at < el.duration - 1) el.currentTime = at; }
-    if (el.readyState >= 1) seek(); else el.addEventListener("loadedmetadata", seek, { once: true });
+    /* made at once: before the data is there, the seek guard (media-seek.js) holds it until
+       play(), so a line the reader taps first still wins, and an iPhone never seeks a paused
+       element that has no data (that seek never lands and wedges every later one) */
+    if (at >= 0 && (!isFinite(el.duration) || at < el.duration - 1)) el.currentTime = at;
   }
   var ENDED_EPS_S = 0.25;   /* this close to the end counts as still at the end */
   var SEEK_WAIT_MS = 1500;  /* play anyway if a seek has not landed by then and is no longer under way */

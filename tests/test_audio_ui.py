@@ -313,3 +313,91 @@ def test_a_pause_while_a_play_is_held_wins(engine, request, serve, tmp_path):
         assert how == "AbortError", f"{engine}: the play() promise {how}"
     finally:
         page.close()
+
+
+
+def _resumed_page(browser, serve, tmp_path, *, at):
+    """A page of an overview the reader stopped at ``at`` seconds of, opened afresh: the page
+    asks its frame to start there (media-cmd) before anything has played."""
+    store = DocStore(tmp_path / "data")
+    over = store.publish(text=LINES_PLAYER % _silence_wav(seconds=SECONDS), title="Listen: Resume", filename="overview.html", tags=[TAG])
+    base = serve(store)
+    page = browser.new_page()
+    saved = page.request.post(f"{base}/api/listening/{over['id']}", data={"spans": [[0, at]], "duration": SECONDS, "position": at})
+    assert saved.ok, saved.text()
+    page.goto(f"{base}/d/{over['id']}")
+    page.get_by_role("button", name="Start over").wait_for(timeout=10000)   # the resume was asked for
+    audio = page.frame_locator("iframe.frame").locator("audio")
+    audio.evaluate("""a => new Promise((ok, no) => {
+      const until = Date.now() + 5000;
+      const t = () => Math.abs(a.currentTime - %s) < 0.01 ? ok() : Date.now() > until ? no(new Error('not at the resume point: ' + a.currentTime)) : setTimeout(t, 20);
+      t();
+    })""" % at)
+    return page, audio
+
+
+@pytest.mark.parametrize("engine", ["chromium", "webkit"])
+def test_a_resumed_overview_plays_from_where_the_reader_stopped(engine, request, serve, tmp_path):
+    """Reported 2026-12-03 on an iPhone: every spoken overview the reader had already started
+    lost its transcript taps and skip buttons, a reload did not help, and an iPad was fine.
+    Resuming sought the paused audio before it had data; an iPhone loads no data for a paused
+    element, so that seek never landed and every later seek queued behind it (reproduced in the
+    iOS Simulator; desktop engines load the data at once, so they cannot show the wedge). The
+    resume is now held by the seek guard until play (test below); here: it still resumes."""
+    page, audio = _resumed_page(request.getfixturevalue(engine), serve, tmp_path, at=8)
+    try:
+        audio.evaluate("a => a.play()")
+        page.wait_for_timeout(600)
+        at, paused = audio.evaluate("a => [a.currentTime, a.paused]")
+        assert not paused and 8 < at < 9.5, f"{engine}: at {at:.2f}s, paused={paused}; expected playing from 8s"
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("engine", ["chromium", "webkit"])
+def test_a_line_tapped_on_a_resumed_overview_plays_from_that_line(engine, request, serve, tmp_path):
+    """The reader's own choice wins over where they stopped last time, and nothing lands later
+    to take the audio elsewhere."""
+    page, audio = _resumed_page(request.getfixturevalue(engine), serve, tmp_path, at=8)
+    try:
+        page.frame_locator("iframe.frame").locator(".line").nth(1).click()
+        page.wait_for_timeout(600)
+        at, paused = audio.evaluate("a => [a.currentTime, a.paused]")
+        assert not paused and 1 < at < 2.5, f"{engine}: at {at:.2f}s, paused={paused}; expected playing from 1s"
+        page.wait_for_timeout(1000)
+        assert 1.5 < audio.evaluate("a => a.currentTime") < 3.5
+    finally:
+        page.close()
+
+
+#: in the frame, an element with no source yet (no data, as an iPhone leaves a paused one) is
+#: sought to 3 s, then given the audio and played: [state when sought, state 600 ms into play]
+_HELD_SEEK = """a => {
+  const b = new Audio(), guard = window.annalsMediaSeek;
+  b.currentTime = 3;
+  const sought = [b.currentTime, b.seeking, guard.held(b)];
+  b.src = a.src;
+  return b.play().then(() => new Promise(ok => setTimeout(() => {
+    ok([sought, [b.currentTime, b.seeking, guard.held(b), b.paused]]);
+    b.pause();
+  }, 600)));
+}"""
+
+
+@pytest.mark.parametrize("engine", ["chromium", "webkit"])
+def test_the_seek_guard_holds_a_seek_on_audio_without_data_until_it_plays(engine, request, serve, tmp_path):
+    """media-seek.js: a seek on a paused element without data is not made (an iPhone never
+    lands it, and every later seek waits behind it); it reads back at once, for the player's
+    readout, and is made as play() starts, which an iPhone does land."""
+    browser = request.getfixturevalue(engine)
+    store = DocStore(tmp_path / "data")
+    over = store.publish(text=LINES_PLAYER % _silence_wav(seconds=SECONDS), title="Listen: Guard", filename="overview.html", tags=[TAG])
+    page = browser.new_page()
+    try:
+        page.goto(f"{serve(store)}/d/{over['id']}")
+        sought, playing = page.frame_locator("iframe.frame").locator("audio").evaluate(_HELD_SEEK)
+        assert sought == [3, False, True], f"{engine}: when sought {sought}"
+        at, seeking, held, paused = playing
+        assert not held and not paused and 3 < at < 4.5, f"{engine}: playing {playing}"
+    finally:
+        page.close()

@@ -4,7 +4,10 @@ A spoken overview is an html page shown in a sandboxed frame, so the annals page
 its audio. This adds one inlined script (the page's own ``ui/media-progress.js``) to any
 html page that may play audio or video; the script posts what is played to the parent
 page, which records what the reader heard (:mod:`annals.listening`), and takes a "start at"
-from it. Opened on its own (no parent), the script does nothing.
+from it. Opened on its own (no parent), the relay does nothing. Ahead of it goes the seek
+guard (``ui/media-seek.js``, also loaded by the annals page itself): on an iPhone, a seek on a
+paused element that has no data yet never lands and wedges every later seek, so the guard
+holds such a seek until the element plays or its data arrives.
 """
 
 import hashlib
@@ -13,6 +16,8 @@ from functools import lru_cache
 from pathlib import Path
 
 MEDIA_JS = Path(__file__).parent / "data" / "ui" / "media-progress.js"
+#: the seek guard, inlined first so the relay's own seek and play go through it
+SEEK_JS = Path(__file__).parent / "data" / "ui" / "media-seek.js"
 #: what a page that plays media holds: a tag, a script building one ("audio" as a tag name
 #: handed to createElement or a helper), or an ``Audio()``; matched on the lowercased page
 _MEDIA_HINT_RE = re.compile(
@@ -24,7 +29,7 @@ _OPT_OUT_RE = re.compile(rb"<(?:html|body)\b[^>]*\bdata-annals-media\s*=\s*[\"']
 
 @lru_cache(maxsize=1)
 def _snippet() -> bytes:
-    js = MEDIA_JS.read_bytes().replace(b"</script", b"<\\/script")
+    js = (SEEK_JS.read_bytes() + b"\n" + MEDIA_JS.read_bytes()).replace(b"</script", b"<\\/script")
     return b'<script data-annals-media="1">' + js + b"</script>"
 
 
