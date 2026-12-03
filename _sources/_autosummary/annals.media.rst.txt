@@ -4,6 +4,12 @@ annals.media
 .. automodule:: annals.media
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      SEEK_JS
+   
    .. rubric:: Functions
 
    .. autosummary::

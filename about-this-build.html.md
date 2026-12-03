@@ -2,16 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-12-01 11:08 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/0c2f0a5616ca25957ab1f3bf9431fee8fd188f40"><code>0c2f0a5</code></a> on branch <code>main</code>, for **annals 0.0.76** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-03 10:21 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/105d962ff7bd6197a2869cf8a33f2a5000f8b68e"><code>105d962</code></a> on branch <code>main</code>, for **annals 0.0.77** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.77) is behind the latest release on PyPI (0.0.78): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/annals/commit/0c2f0a5616ca25957ab1f3bf9431fee8fd188f40"><code>0c2f0a5616ca25957ab1f3bf9431fee8fd188f40</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/annals/commit/105d962ff7bd6197a2869cf8a33f2a5000f8b68e"><code>105d962ff7bd6197a2869cf8a33f2a5000f8b68e</code></a> |
 | Branch              | <code>main</code>                                                                                                                                        |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -22,9 +24,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/annals</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/46632398307">46632398307</a>    |
+| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/47083983710">47083983710</a>    |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>0c2f0a5616ca25957ab1f3bf9431fee8fd188f40</code> (in the history of the built commit) |
+| Event commit | <code>105d962ff7bd6197a2869cf8a33f2a5000f8b68e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +51,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.76/">0.0.76</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.78/">0.0.78</a>, newer than the documented version (0.0.77).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/annals && cd annals
-git checkout 0c2f0a5616ca25957ab1f3bf9431fee8fd188f40
+git checkout 105d962ff7bd6197a2869cf8a33f2a5000f8b68e
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

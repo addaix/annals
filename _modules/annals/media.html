@@ -150,56 +150,71 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="4"><span class="sd">its audio. This adds one inlined script (the page's own ``ui/media-progress.js``) to any</span>
 </span><span data-line="5"><span class="sd">html page that may play audio or video; the script posts what is played to the parent</span>
 </span><span data-line="6"><span class="sd">page, which records what the reader heard (:mod:`annals.listening`), and takes a "start at"</span>
-</span><span data-line="7"><span class="sd">from it. Opened on its own (no parent), the script does nothing.</span>
-</span><span data-line="8"><span class="sd">"""</span>
-</span><span data-line="9">
-</span><span data-line="10"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
-</span><span data-line="11"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span data-line="12"><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">lru_cache</span>
-</span><span data-line="13"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span data-line="14">
-</span><span data-line="15"><span class="n">MEDIA_JS</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"data"</span> <span class="o">/</span> <span class="s2">"ui"</span> <span class="o">/</span> <span class="s2">"media-progress.js"</span>
-</span><span data-line="16"><span class="c1">#: what a page that plays media holds: a tag, a script building one ("audio" as a tag name</span>
-</span><span data-line="17"><span class="c1">#: handed to createElement or a helper), or an ``Audio()``; matched on the lowercased page</span>
-</span><span data-line="18"><span class="n">_MEDIA_HINT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span data-line="19">    <span class="sa">rb</span><span class="s2">"&lt;(?:audio|video)\b|[</span><span class="se">\"</span><span class="s2">'`](?:audio|video)[</span><span class="se">\"</span><span class="s2">'`]|\baudio\s*\("</span>
-</span><span data-line="20"><span class="p">)</span>
-</span><span data-line="21"><span class="c1">#: the opt-out, as an attribute of the page's ``&lt;html&gt;`` or ``&lt;body&gt;``</span>
-</span><span data-line="22"><span class="n">_OPT_OUT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"&lt;(?:html|body)\b[^&gt;]*\bdata-annals-media\s*=\s*[</span><span class="se">\"</span><span class="s2">']?off\b"</span><span class="p">)</span>
-</span><span data-line="23">
-</span><span data-line="24">
-</span><span data-line="25"><span class="nd">@lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="26"><span class="k">def</span><span class="w"> </span><span class="nf">_snippet</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-</span><span data-line="27">    <span class="n">js</span> <span class="o">=</span> <span class="n">MEDIA_JS</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;/script"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"&lt;</span><span class="se">\\</span><span class="s2">/script"</span><span class="p">)</span>
-</span><span data-line="28">    <span class="k">return</span> <span class="sa">b</span><span class="s1">'&lt;script data-annals-media="1"&gt;'</span> <span class="o">+</span> <span class="n">js</span> <span class="o">+</span> <span class="sa">b</span><span class="s2">"&lt;/script&gt;"</span>
+</span><span data-line="7"><span class="sd">from it. Opened on its own (no parent), the relay does nothing. Ahead of it goes the seek</span>
+</span><span data-line="8"><span class="sd">guard (``ui/media-seek.js``, also loaded by the annals page itself): on an iPhone, a seek on a</span>
+</span><span data-line="9"><span class="sd">paused element that has no data yet never lands and wedges every later seek, so the guard</span>
+</span><span data-line="10"><span class="sd">holds such a seek until the element plays or its data arrives.</span>
+</span><span data-line="11"><span class="sd">"""</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+</span><span data-line="14"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span data-line="15"><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">lru_cache</span>
+</span><span data-line="16"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="n">MEDIA_JS</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"data"</span> <span class="o">/</span> <span class="s2">"ui"</span> <span class="o">/</span> <span class="s2">"media-progress.js"</span>
+</span><span data-line="19"><span class="c1">#: the seek guard, inlined first (shared pages too) so the relay's own seek and play go through it</span>
+</span><span data-line="20"><span class="n">SEEK_JS</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"data"</span> <span class="o">/</span> <span class="s2">"ui"</span> <span class="o">/</span> <span class="s2">"media-seek.js"</span>
+</span><span data-line="21"><span class="c1">#: what a page that plays media holds: a tag, a script building one ("audio" as a tag name</span>
+</span><span data-line="22"><span class="c1">#: handed to createElement or a helper), or an ``Audio()``; matched on the lowercased page</span>
+</span><span data-line="23"><span class="n">_MEDIA_HINT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="24">    <span class="sa">rb</span><span class="s2">"&lt;(?:audio|video)\b|[</span><span class="se">\"</span><span class="s2">'`](?:audio|video)[</span><span class="se">\"</span><span class="s2">'`]|\baudio\s*\("</span>
+</span><span data-line="25"><span class="p">)</span>
+</span><span data-line="26"><span class="c1">#: the opt-out, as an attribute of the page's ``&lt;html&gt;`` or ``&lt;body&gt;``</span>
+</span><span data-line="27"><span class="n">_OPT_OUT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"&lt;(?:html|body)\b[^&gt;]*\bdata-annals-media\s*=\s*[</span><span class="se">\"</span><span class="s2">']?off\b"</span><span class="p">)</span>
+</span><span data-line="28">
 </span><span data-line="29">
-</span><span data-line="30">
+</span><span data-line="30"><span class="k">def</span><span class="w"> </span><span class="nf">_script</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">mark</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+</span><span data-line="31">    <span class="n">js</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;/script"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"&lt;</span><span class="se">\\</span><span class="s2">/script"</span><span class="p">)</span>
+</span><span data-line="32">    <span class="k">return</span> <span class="sa">b</span><span class="s1">'&lt;script data-annals-media="'</span> <span class="o">+</span> <span class="n">mark</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">'"&gt;'</span> <span class="o">+</span> <span class="n">js</span> <span class="o">+</span> <span class="sa">b</span><span class="s2">"&lt;/script&gt;"</span>
+</span><span data-line="33">
+</span><span data-line="34">
+</span><span data-line="35"><span class="nd">@lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span><span data-line="36"><span class="k">def</span><span class="w"> </span><span class="nf">_snippet</span><span class="p">(</span><span class="n">relay</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+</span><span data-line="37">    <span class="n">guard</span> <span class="o">=</span> <span class="n">_script</span><span class="p">(</span><span class="n">SEEK_JS</span><span class="p">,</span> <span class="s2">"seek"</span><span class="p">)</span>
+</span><span data-line="38">    <span class="k">return</span> <span class="n">guard</span> <span class="o">+</span> <span class="n">_script</span><span class="p">(</span><span class="n">MEDIA_JS</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">)</span> <span class="k">if</span> <span class="n">relay</span> <span class="k">else</span> <span class="n">guard</span>
+</span><span data-line="39">
+</span><span data-line="40">
 <div class="viewcode-block" id="media_version">
 <a class="viewcode-back" href="../../_autosummary/annals.media.html#annals.media.media_version">[docs]</a>
-</span><span data-line="31"><span class="k">def</span><span class="w"> </span><span class="nf">media_version</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="32"><span class="w">    </span><span class="sd">"""A short hash of what :func:`add_media_relay` injects, for a page's ETag."""</span>
-</span><span data-line="33">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha1</span><span class="p">(</span><span class="n">_snippet</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">8</span><span class="p">]</span></div>
+</span><span data-line="41"><span class="k">def</span><span class="w"> </span><span class="nf">media_version</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="42"><span class="w">    </span><span class="sd">"""A short hash of what :func:`add_media_relay` injects, for a page's ETag."""</span>
+</span><span data-line="43">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha1</span><span class="p">(</span><span class="n">_snippet</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">8</span><span class="p">]</span></div>
 
-</span><span data-line="34">
-</span><span data-line="35">
+</span><span data-line="44">
+</span><span data-line="45">
 <div class="viewcode-block" id="add_media_relay">
 <a class="viewcode-back" href="../../_autosummary/annals.media.html#annals.media.add_media_relay">[docs]</a>
-</span><span data-line="36"><span class="k">def</span><span class="w"> </span><span class="nf">add_media_relay</span><span class="p">(</span><span class="n">html</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-</span><span data-line="37"><span class="w">    </span><span class="sd">"""``html`` with the media relay injected, unless it plays nothing or opts out.</span>
-</span><span data-line="38">
-</span><span data-line="39"><span class="sd">    &gt;&gt;&gt; add_media_relay(b"&lt;p&gt;no media&lt;/p&gt;") == b"&lt;p&gt;no media&lt;/p&gt;"</span>
-</span><span data-line="40"><span class="sd">    True</span>
-</span><span data-line="41"><span class="sd">    &gt;&gt;&gt; b"annalsMedia" in add_media_relay(b"&lt;body&gt;&lt;audio src=a.mp3&gt;&lt;/audio&gt;&lt;/body&gt;")</span>
-</span><span data-line="42"><span class="sd">    True</span>
-</span><span data-line="43"><span class="sd">    &gt;&gt;&gt; add_media_relay(b"&lt;p&gt;an audio overview&lt;/p&gt;") == b"&lt;p&gt;an audio overview&lt;/p&gt;"</span>
-</span><span data-line="44"><span class="sd">    True</span>
-</span><span data-line="45"><span class="sd">    """</span>
-</span><span data-line="46">    <span class="n">low</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span data-line="47">    <span class="k">if</span> <span class="ow">not</span> <span class="n">_MEDIA_HINT_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">low</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_OPT_OUT_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">low</span><span class="p">):</span>
-</span><span data-line="48">        <span class="k">return</span> <span class="n">html</span>
-</span><span data-line="49">    <span class="n">at</span> <span class="o">=</span> <span class="n">low</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;/body"</span><span class="p">)</span>
-</span><span data-line="50">    <span class="n">at</span> <span class="o">=</span> <span class="n">at</span> <span class="k">if</span> <span class="n">at</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">html</span><span class="p">)</span>
-</span><span data-line="51">    <span class="k">return</span> <span class="n">html</span><span class="p">[:</span><span class="n">at</span><span class="p">]</span> <span class="o">+</span> <span class="n">_snippet</span><span class="p">()</span> <span class="o">+</span> <span class="n">html</span><span class="p">[</span><span class="n">at</span><span class="p">:]</span></div>
+</span><span data-line="46"><span class="k">def</span><span class="w"> </span><span class="nf">add_media_relay</span><span class="p">(</span><span class="n">html</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">relay</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+</span><span data-line="47"><span class="w">    </span><span class="sd">"""``html`` with the seek guard and the media relay injected, unless it plays nothing or</span>
+</span><span data-line="48"><span class="sd">    opts out. ``relay=False`` (a page nobody records, a share's) injects the guard alone.</span>
+</span><span data-line="49">
+</span><span data-line="50"><span class="sd">    &gt;&gt;&gt; add_media_relay(b"&lt;p&gt;no media&lt;/p&gt;") == b"&lt;p&gt;no media&lt;/p&gt;"</span>
+</span><span data-line="51"><span class="sd">    True</span>
+</span><span data-line="52"><span class="sd">    &gt;&gt;&gt; page = add_media_relay(b"&lt;body&gt;&lt;audio src=a.mp3&gt;&lt;/audio&gt;&lt;/body&gt;")</span>
+</span><span data-line="53"><span class="sd">    &gt;&gt;&gt; b'data-annals-media="seek"' in page and b'data-annals-media="1"' in page</span>
+</span><span data-line="54"><span class="sd">    True</span>
+</span><span data-line="55"><span class="sd">    &gt;&gt;&gt; shared = add_media_relay(b"&lt;body&gt;&lt;audio src=a.mp3&gt;&lt;/audio&gt;&lt;/body&gt;", relay=False)</span>
+</span><span data-line="56"><span class="sd">    &gt;&gt;&gt; b'data-annals-media="seek"' in shared and b'data-annals-media="1"' not in shared</span>
+</span><span data-line="57"><span class="sd">    True</span>
+</span><span data-line="58"><span class="sd">    &gt;&gt;&gt; add_media_relay(b"&lt;p&gt;an audio overview&lt;/p&gt;") == b"&lt;p&gt;an audio overview&lt;/p&gt;"</span>
+</span><span data-line="59"><span class="sd">    True</span>
+</span><span data-line="60"><span class="sd">    """</span>
+</span><span data-line="61">    <span class="n">low</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span data-line="62">    <span class="k">if</span> <span class="ow">not</span> <span class="n">_MEDIA_HINT_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">low</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_OPT_OUT_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">low</span><span class="p">):</span>
+</span><span data-line="63">        <span class="k">return</span> <span class="n">html</span>
+</span><span data-line="64">    <span class="n">at</span> <span class="o">=</span> <span class="n">low</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;/body"</span><span class="p">)</span>
+</span><span data-line="65">    <span class="n">at</span> <span class="o">=</span> <span class="n">at</span> <span class="k">if</span> <span class="n">at</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">html</span><span class="p">)</span>
+</span><span data-line="66">    <span class="k">return</span> <span class="n">html</span><span class="p">[:</span><span class="n">at</span><span class="p">]</span> <span class="o">+</span> <span class="n">_snippet</span><span class="p">(</span><span class="n">relay</span><span class="p">)</span> <span class="o">+</span> <span class="n">html</span><span class="p">[</span><span class="n">at</span><span class="p">:]</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -228,7 +243,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=461c1127"></script>
+      <script src="../../_static/documentation_options.js?v=e264953e"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

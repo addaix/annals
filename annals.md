@@ -1,4 +1,4 @@
-> built 2026-12-01 11:08 UTC from 0c2f0a5 (main) · annals 0.0.76. Details: build_info.json
+> built 2026-12-03 10:21 UTC from 105d962 (main) · annals 0.0.77. Details: build_info.json
 
 # index.html.md
 
@@ -2659,22 +2659,39 @@ A spoken overview is an html page shown in a sandboxed frame, so the annals page
 its audio. This adds one inlined script (the page’s own `ui/media-progress.js`) to any
 html page that may play audio or video; the script posts what is played to the parent
 page, which records what the reader heard ([`annals.listening`](_autosummary/annals.listening.html.md#module-annals.listening)), and takes a “start at”
-from it. Opened on its own (no parent), the script does nothing.
+from it. Opened on its own (no parent), the relay does nothing. Ahead of it goes the seek
+guard (`ui/media-seek.js`, also loaded by the annals page itself): on an iPhone, a seek on a
+paused element that has no data yet never lands and wedges every later seek, so the guard
+holds such a seek until the element plays or its data arrives.
+
+### Module Attributes
+
+| [`SEEK_JS`](_autosummary/annals.media.html.md#annals.media.SEEK_JS)   | the seek guard, inlined first (shared pages too) so the relay's own seek and play go through it   |
+|------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
 
 ### Functions
 
-| [`add_media_relay`](_autosummary/annals.media.html.md#annals.media.add_media_relay)(html)   | `html` with the media relay injected, unless it plays nothing or opts out.                                          |
-|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| [`media_version`](_autosummary/annals.media.html.md#annals.media.media_version)()         | A short hash of what [`add_media_relay()`](_autosummary/annals.media.html.md#annals.media.add_media_relay) injects, for a page's ETag. |
+| [`add_media_relay`](_autosummary/annals.media.html.md#annals.media.add_media_relay)(html, \*[, relay])   | `html` with the seek guard and the media relay injected, unless it plays nothing or opts out.                       |
+|---------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| [`media_version`](_autosummary/annals.media.html.md#annals.media.media_version)()                      | A short hash of what [`add_media_relay()`](_autosummary/annals.media.html.md#annals.media.add_media_relay) injects, for a page's ETag. |
 
-### annals.media.add_media_relay(html)
+### annals.media.SEEK_JS *= PosixPath('/home/runner/work/annals/annals/annals/data/ui/media-seek.js')*
 
-`html` with the media relay injected, unless it plays nothing or opts out.
+the seek guard, inlined first (shared pages too) so the relay’s own seek and play go through it
+
+### annals.media.add_media_relay(html, , relay=True)
+
+`html` with the seek guard and the media relay injected, unless it plays nothing or
+opts out. `relay=False` (a page nobody records, a share’s) injects the guard alone.
 
 ```pycon
 >>> add_media_relay(b"<p>no media</p>") == b"<p>no media</p>"
 True
->>> b"annalsMedia" in add_media_relay(b"<body><audio src=a.mp3></audio></body>")
+>>> page = add_media_relay(b"<body><audio src=a.mp3></audio></body>")
+>>> b'data-annals-media="seek"' in page and b'data-annals-media="1"' in page
+True
+>>> shared = add_media_relay(b"<body><audio src=a.mp3></audio></body>", relay=False)
+>>> b'data-annals-media="seek"' in shared and b'data-annals-media="1"' not in shared
 True
 >>> add_media_relay(b"<p>an audio overview</p>") == b"<p>an audio overview</p>"
 True
@@ -6535,16 +6552,18 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-01 11:08 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/0c2f0a5616ca25957ab1f3bf9431fee8fd188f40"><code>0c2f0a5</code></a> on branch <code>main</code>, for **annals 0.0.76** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-03 10:21 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/105d962ff7bd6197a2869cf8a33f2a5000f8b68e"><code>105d962</code></a> on branch <code>main</code>, for **annals 0.0.77** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.77) is behind the latest release on PyPI (0.0.78): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/annals/commit/0c2f0a5616ca25957ab1f3bf9431fee8fd188f40"><code>0c2f0a5616ca25957ab1f3bf9431fee8fd188f40</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/annals/commit/105d962ff7bd6197a2869cf8a33f2a5000f8b68e"><code>105d962ff7bd6197a2869cf8a33f2a5000f8b68e</code></a> |
 | Branch              | <code>main</code>                                                                                                                                        |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -6555,9 +6574,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/annals</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/46632398307">46632398307</a>    |
+| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/47083983710">47083983710</a>    |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>0c2f0a5616ca25957ab1f3bf9431fee8fd188f40</code> (in the history of the built commit) |
+| Event commit | <code>105d962ff7bd6197a2869cf8a33f2a5000f8b68e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -6582,13 +6601,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.76/">0.0.76</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.78/">0.0.78</a>, newer than the documented version (0.0.77).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/annals && cd annals
-git checkout 0c2f0a5616ca25957ab1f3bf9431fee8fd188f40
+git checkout 105d962ff7bd6197a2869cf8a33f2a5000f8b68e
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

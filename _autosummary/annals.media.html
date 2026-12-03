@@ -114,6 +114,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#annals.media.SEEK_JS"><code class="docutils literal notranslate"><span class="pre">SEEK_JS</span></code></a></li>
 <li><a class="reference internal" href="#annals.media.add_media_relay"><code class="docutils literal notranslate"><span class="pre">add_media_relay()</span></code></a></li>
 <li><a class="reference internal" href="#annals.media.media_version"><code class="docutils literal notranslate"><span class="pre">media_version()</span></code></a></li>
 </ul>
@@ -161,13 +162,26 @@ data-aria-dark="Switch to auto color mode">
 its audio. This adds one inlined script (the page’s own <code class="docutils literal notranslate"><span class="pre">ui/media-progress.js</span></code>) to any
 html page that may play audio or video; the script posts what is played to the parent
 page, which records what the reader heard (<a class="reference internal" href="annals.listening.html#module-annals.listening" title="annals.listening"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.listening</span></code></a>), and takes a “start at”
-from it. Opened on its own (no parent), the script does nothing.</p>
+from it. Opened on its own (no parent), the relay does nothing. Ahead of it goes the seek
+guard (<code class="docutils literal notranslate"><span class="pre">ui/media-seek.js</span></code>, also loaded by the annals page itself): on an iPhone, a seek on a
+paused element that has no data yet never lands and wedges every later seek, so the guard
+holds such a seek until the element plays or its data arrives.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.media.SEEK_JS" title="annals.media.SEEK_JS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SEEK_JS</span></code></a></p></td>
+<td><p>the seek guard, inlined first (shared pages too) so the relay's own seek and play go through it</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.media.add_media_relay" title="annals.media.add_media_relay"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_media_relay</span></code></a>(html)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">html</span></code> with the media relay injected, unless it plays nothing or opts out.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.media.add_media_relay" title="annals.media.add_media_relay"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_media_relay</span></code></a>(html, *[, relay])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">html</span></code> with the seek guard and the media relay injected, unless it plays nothing or opts out.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.media.media_version" title="annals.media.media_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">media_version</span></code></a>()</p></td>
 <td><p>A short hash of what <a class="reference internal" href="#annals.media.add_media_relay" title="annals.media.add_media_relay"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_media_relay()</span></code></a> injects, for a page's ETag.</p></td>
@@ -175,16 +189,27 @@ from it. Opened on its own (no parent), the script does nothing.</p>
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.media.SEEK_JS">
+<span class="sig-prename descclassname"><span class="pre">annals.media.</span></span><span class="sig-name descname"><span class="pre">SEEK_JS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">PosixPath('/home/runner/work/annals/annals/annals/data/ui/media-seek.js')</span></span><a class="headerlink" href="#annals.media.SEEK_JS" title="Link to this definition">#</a></dt>
+<dd><p>the seek guard, inlined first (shared pages too) so the relay’s own seek and play go through it</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.media.add_media_relay">
-<span class="sig-prename descclassname"><span class="pre">annals.media.</span></span><span class="sig-name descname"><span class="pre">add_media_relay</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">html</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/media.html#add_media_relay"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.media.add_media_relay" title="Link to this definition">#</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">html</span></code> with the media relay injected, unless it plays nothing or opts out.</p>
+<span class="sig-prename descclassname"><span class="pre">annals.media.</span></span><span class="sig-name descname"><span class="pre">add_media_relay</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">html</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">relay</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/media.html#add_media_relay"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.media.add_media_relay" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">html</span></code> with the seek guard and the media relay injected, unless it plays nothing or
+opts out. <code class="docutils literal notranslate"><span class="pre">relay=False</span></code> (a page nobody records, a share’s) injects the guard alone.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">add_media_relay</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;p&gt;no media&lt;/p&gt;"</span><span class="p">)</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"&lt;p&gt;no media&lt;/p&gt;"</span>
 </span><span data-line="2"><span class="go">True</span>
-</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="sa">b</span><span class="s2">"annalsMedia"</span> <span class="ow">in</span> <span class="n">add_media_relay</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;body&gt;&lt;audio src=a.mp3&gt;&lt;/audio&gt;&lt;/body&gt;"</span><span class="p">)</span>
-</span><span data-line="4"><span class="go">True</span>
-</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">add_media_relay</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;p&gt;an audio overview&lt;/p&gt;"</span><span class="p">)</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"&lt;p&gt;an audio overview&lt;/p&gt;"</span>
-</span><span data-line="6"><span class="go">True</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">page</span> <span class="o">=</span> <span class="n">add_media_relay</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;body&gt;&lt;audio src=a.mp3&gt;&lt;/audio&gt;&lt;/body&gt;"</span><span class="p">)</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="sa">b</span><span class="s1">'data-annals-media="seek"'</span> <span class="ow">in</span> <span class="n">page</span> <span class="ow">and</span> <span class="sa">b</span><span class="s1">'data-annals-media="1"'</span> <span class="ow">in</span> <span class="n">page</span>
+</span><span data-line="5"><span class="go">True</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">shared</span> <span class="o">=</span> <span class="n">add_media_relay</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;body&gt;&lt;audio src=a.mp3&gt;&lt;/audio&gt;&lt;/body&gt;"</span><span class="p">,</span> <span class="n">relay</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="sa">b</span><span class="s1">'data-annals-media="seek"'</span> <span class="ow">in</span> <span class="n">shared</span> <span class="ow">and</span> <span class="sa">b</span><span class="s1">'data-annals-media="1"'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">shared</span>
+</span><span data-line="8"><span class="go">True</span>
+</span><span data-line="9"><span class="gp">&gt;&gt;&gt; </span><span class="n">add_media_relay</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;p&gt;an audio overview&lt;/p&gt;"</span><span class="p">)</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"&lt;p&gt;an audio overview&lt;/p&gt;"</span>
+</span><span data-line="10"><span class="go">True</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">
@@ -247,7 +272,7 @@ from it. Opened on its own (no parent), the script does nothing.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=461c1127"></script>
+      <script src="../_static/documentation_options.js?v=e264953e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
