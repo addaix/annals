@@ -119,12 +119,18 @@
   }
   /* A link up to `path` that steps back when `path` is the entry underneath, so that page's
      own Back still leads where it led before (a file viewer up to its document). */
-  function upTo(path, text, cls) {
-    return h("a", { href: path, class: cls || null, onclick: function (e) {
+  /* a long name cut in the middle, so its end (the extension, a number) stays readable */
+  function middleCut(name, max) {
+    if (name.length <= max) return name;
+    var tail = Math.ceil((max - 1) / 2);
+    return name.slice(0, max - 1 - tail) + "…" + name.slice(-tail);
+  }
+  function upTo(path, text, cls, label) {
+    return h("a", { href: path, class: cls || null, "aria-label": label || null, title: label || null, onclick: function (e) {
       if (e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       if ((history.state || {}).from === path) history.back(); else go(path);
-    } }, [text]);
+    } }, Array.isArray(text) ? text : [text]);
   }
   /* "‹ <where you were>": the previous view exactly as it was left (its filters, search and
      scroll), through history.back(); reached from outside annals (a pasted link), the
@@ -387,7 +393,27 @@
   }
 
   /* -------- layout -------------------------------------------------------------- */
+  /* -------- page keys: a view binds a few plain keys; the next view starts with none ------ */
+  /* One listener for the whole page. A key is the view's only when nothing else wants it:
+     no modifier and no key held down, no field or slider (a range takes its arrows), no open
+     menu or sheet, focus outside a player or a media element (their own controls answer
+     there) and outside anything that scrolls sideways. Keys pressed inside a framed
+     page never reach this document, so a page's own arrows stay its own. */
+  var pageKeys = {}, stepFocus = null;
+  var KEY_OWNERS = "input, textarea, select, audio, video, [contenteditable], [role=slider], [role=menu], .zs-player";
+  function bindKeys(map) { pageKeys = map || {}; }
+  document.addEventListener("keydown", function (e) {
+    var run = pageKeys[e.key];
+    if (!run || e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+    if (openSheet || document.querySelector(".menu:not([hidden])")) return;
+    var t = e.target;
+    if (t && t.closest && (t.isContentEditable || t.closest(KEY_OWNERS))) return;
+    if (t && t !== document.body && t.scrollWidth > t.clientWidth) return;   /* a wide code block scrolls sideways */
+    if (run() !== false) e.preventDefault();
+  });
+
   function page(title, nav, body) {
+    bindKeys(null);
     dropSheet();
     stopListening();
     dropPlayer();
@@ -402,6 +428,7 @@
     ])]));
     body.forEach(function (b) { if (b) wrap.appendChild(b); });
     app.appendChild(wrap);
+    liveBars = liveBars.filter(function (b) { return b.el.isConnected; });   /* the last view's bars go */
     window.scrollTo(0, 0);
   }
   /* One link per source, then everything at once, then the bin; the current one marked. */
@@ -413,7 +440,10 @@
     items.push([BASE + "/audio", "Audio", "audio"]);
     items.push([BASE + "/shares", "Links", "shares"]);
     items.push([BASE + "/trash", "Bin", "trash"]);
-    return items.map(function (x) { var a = link(x[0], x[1]); if (x[2] === current) a.setAttribute("aria-current", "page"); return a; });
+    var gear = link(BASE + "/settings", icon("settings"), "nav-gear");
+    gear.setAttribute("aria-label", "Settings"); gear.setAttribute("title", "Settings");
+    if (current === "settings") gear.setAttribute("aria-current", "page");
+    return items.map(function (x) { var a = link(x[0], x[1]); if (x[2] === current) a.setAttribute("aria-current", "page"); return a; }).concat([gear]);
   }
   function thumbFor(m) {
     if (!m.thumb) return null;
@@ -823,7 +853,7 @@
   function docCtx(m) {
     var files = m.files || [];
     return {
-      title: m.title, main: m.main, text: m.text, sizes: m.sizes || {}, files: files,
+      title: m.title, main: m.main, text: m.text, sizes: m.sizes || {}, files: files, pdf: m.pdf || null,
       raw: function (rel) { return rawUrl(m.id, rel); },
       exportUrl: function (fmt, rel) { return exportUrl(m.id, fmt, rel === m.main ? "" : rel); },
       view: function (rel) { return (m.file_kinds || {})[rel] === "file" ? null : fileUrl(m.id, rel); },
@@ -874,7 +904,113 @@
      tooltip, and the keyboard (arrows, Home/End, Esc, type to open). On a phone the menu is
      a bottom sheet with 44px rows. A recipient of a share link gets the same bar without
      the owner's sections. */
-  var ACTION_SECTIONS = [["copy", "Copy"], ["download", "Download"], ["view", "View"], ["manage", "Manage"]];
+  var ACTION_SECTIONS = [["do", ""], ["copy", "Copy"], ["download", "Download"], ["view", "View"], ["manage", "Manage"], ["arrange", ""]];
+
+  /* -------- the actions a reader may put on the bar, in their default order -------------- */
+  /* The one list behind the bar, the More menu and Settings. An action names its row here by
+     `id`, and the bar shows its short `bar` label (ten characters at most, so five fit across
+     a phone). An action with no id (Move to bin, Restore) always stays in More: nothing that
+     destroys goes on a reading bar. */
+  var BAR_ACTIONS = [
+    { id: "links", bar: "Links", icon: "link", label: "Links", applies: "Any document, group or pick" },
+    { id: "file", bar: "One file", icon: "file", label: "One file", applies: "Documents with text or images" },
+    { id: "listen", bar: "Listen", icon: "listen", label: "Listen", applies: "Documents that can be spoken" },
+    { id: "highlights", bar: "Highlights", icon: "highlight", label: "Highlights", applies: "Text you can highlight" },
+    { id: "pdf", bar: "PDF", icon: "filedown", label: "Download as PDF", applies: "Markdown, and web pages with a ready-made PDF" },
+    { id: "copy-text", bar: "Copy text", icon: "copy", label: "Copy the text or source", applies: "Markdown and text files" },
+    { id: "open", bar: "Open", icon: "open", label: "Open the file on its own", applies: "Any file" },
+    { id: "address", bar: "Copy URL", icon: "copy", label: "Copy my private address", applies: "Every page" },
+    { id: "markdown", bar: "Markdown", icon: "filedown", label: "Download as Markdown", applies: "Markdown" },
+    { id: "print", bar: "Print", icon: "printer", label: "Print or save as PDF", applies: "Web pages" },
+    { id: "original", bar: "Original", icon: "download", label: "Download the original file", applies: "Any file" },
+    { id: "web-page", bar: "Web page", icon: "open", label: "Open as a web page", applies: "Markdown" },
+    { id: "group", bar: "To group", icon: "listplus", label: "Add to group", applies: "Groups and picks" }
+  ];
+  var BAR_IDS = BAR_ACTIONS.map(function (a) { return a.id; });
+  function barEntry(id) { return BAR_ACTIONS[BAR_IDS.indexOf(id)] || null; }
+  /* How many buttons come before More, by the width of the window (fixed per class, never
+     measured, so a bar does not change with a document's labels, and Settings can say where
+     the cut falls). The view toggles (Source) count among them. */
+  var BAR_SLOTS = [[360, 3], [641, 4], [1024, 5], [Infinity, 6]];
+  function barSlots() {
+    var w = window.innerWidth;
+    for (var i = 0; i < BAR_SLOTS.length; i++) if (w < BAR_SLOTS[i][0]) return BAR_SLOTS[i][1];
+    return BAR_SLOTS[BAR_SLOTS.length - 1][1];
+  }
+
+  /* -------- settings: each reader's, kept by the server for all their devices ------------ */
+  /* The page owns each section's schema: its default and how a saved value is read (a
+     newer page may know actions an older save does not name: they join at their default
+     place, never dropped). The server keeps the sections (annals.prefs); this browser keeps
+     a copy to draw the first screen. A share link or a reader who is not the owner has no
+     settings: the defaults apply. */
+  var SETTINGS = {
+    bar: {
+      dflt: function () { return { order: BAR_IDS.slice() }; },
+      clean: function (v) {
+        var seen = {}, order = ((v && v.order) || []).filter(function (id) {
+          var ok = BAR_IDS.indexOf(id) >= 0 && !seen[id];
+          seen[id] = true;
+          return ok;
+        });
+        BAR_IDS.forEach(function (id, i) {
+          if (seen[id]) return;
+          var before = BAR_IDS.slice(0, i).reverse().filter(function (b) { return order.indexOf(b) >= 0; })[0];
+          order.splice(before ? order.indexOf(before) + 1 : 0, 0, id);
+        });
+        return { order: order };
+      }
+    }
+  };
+  var PREFS_LIVE = !SHARE && !READER;
+  var prefsCache = (function () {
+    if (!PREFS_LIVE) return {};
+    try { return JSON.parse(readPref("prefs", "{}")) || {}; } catch (e) { return {}; }
+  })();
+  function setting(name) { var sec = SETTINGS[name]; return sec.clean(prefsCache[name] || sec.dflt()); }
+  function isDefault(name) { return !prefsCache[name] || JSON.stringify(setting(name)) === JSON.stringify(SETTINGS[name].dflt()); }
+  function keepPrefs(all) {
+    if (JSON.stringify(all || {}) === JSON.stringify(prefsCache)) return;
+    prefsCache = all || {};
+    writePref("prefs", JSON.stringify(prefsCache));
+    redrawBars();
+  }
+  /* applied at once, here and on the server; `value` null goes back to the default */
+  function saveSetting(name, value) {
+    var all = Object.assign({}, prefsCache);
+    if (value) all[name] = value; else delete all[name];
+    keepPrefs(all);
+    var req = value
+      ? api("/prefs/" + name, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) })
+      : api("/prefs/" + name, { method: "DELETE" });
+    return req.then(keepPrefs).catch(function (e) { if (e.message !== "login") toast("Could not save the setting: " + (e.message || e), 4000); });
+  }
+  function loadPrefs() { if (PREFS_LIVE) api("/prefs").then(keepPrefs).catch(function () { /* the copy here stands */ }); }
+
+  /* every bar on the page, redrawn when the settings or the window's width class change */
+  var liveBars = [], drawnSlots = barSlots();
+  function redrawBars() { liveBars = liveBars.filter(function (b) { return b.el.isConnected; }); liveBars.forEach(function (b) { b.draw(); }); }
+  window.addEventListener("resize", function () { var n = barSlots(); if (n !== drawnSlots) { drawnSlots = n; redrawBars(); } });
+  /* Which of `cands` go on the bar: those in the reader's order that apply here, as many as
+     the width allows after `used` slots; the rest, in More. */
+  function splitBar(cands, used) {
+    var order = setting("bar").order, n = Math.max(0, barSlots() - used);
+    var on = cands.filter(function (a) { return a && order.indexOf(a.id) >= 0; })
+      .sort(function (a, b) { return order.indexOf(a.id) - order.indexOf(b.id); }).slice(0, n);
+    return { bar: on, menu: cands.filter(function (a) { return a && on.indexOf(a) < 0; }) };
+  }
+  /* one action as a bar button: its short label, its full name in the tooltip */
+  function barButton(a) {
+    var e = barEntry(a.id), inner = [icon((e && e.icon) || a.icon), h("span", { class: "lbl" }, [e ? e.bar : a.label])];
+    var attrs = { class: "btn tile" + (a.result ? " result" : ""), "data-action": a.id, "data-result": a.result ? a.id : null,
+      "aria-haspopup": a.result ? "dialog" : null, title: a.hint ? a.label + ": " + a.hint : a.label };
+    if (a.href) return h("a", Object.assign(attrs, { href: a.href, download: a.download || null, target: a.newTab ? "_blank" : null, rel: a.newTab ? "noopener" : null }), inner);
+    var el = h("button", Object.assign(attrs, { type: "button", onclick: function () { a.run(el); } }), inner);
+    return el;
+  }
+  /* the last row of every More: where the bar's order is chosen */
+  var ARRANGE_ACTION = { section: "arrange", label: "Arrange document buttons…", hint: "Choose which actions are buttons and which stay in More", icon: "settings",
+    run: function () { go(BASE + "/settings#bar"); } };
   var ICONS = {
     share: "M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14",
     listen: "M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 14a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z",
@@ -890,6 +1026,18 @@
     code: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16",
     notebook: "M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M10 8h5M10 12h5M3 7h3M3 12h3M3 17h3",
     rename: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+    prev: "M15 18l-6-6 6-6",
+    next: "M9 18l6-6-6-6",
+    up: "M18 15l-6-6-6 6",
+    down: "M6 9l6 6 6-6",
+    top: "M17 11l-5-5-5 5M17 18l-5-5-5 5",
+    back: "M19 12H5M12 19l-7-7 7-7",
+    /* printer, list-plus, file-down: path data from Lucide (ISC licence, https://lucide.dev) */
+    printer: "M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z",
+    listplus: "M11 12H3M16 6H3M16 18H3M18 9v6M21 12h-6",
+    filedown: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3",
+    /* the gear: path data from Lucide's "settings" (ISC licence, https://lucide.dev) */
+    settings: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
     /* the highlighter: path data from Lucide (ISC licence, https://lucide.dev), as in the vendored widget */
     highlight: "M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"
   };
@@ -921,18 +1069,23 @@
      is the file itself. */
   function downloadActions(ctx, rel, kind) {
     if (kind === "md" && ctx.exportUrl) return [
-      { section: "download", label: "Markdown (.md)", hint: "Save the text as a .md file named after the title", icon: "file", run: function () { return saveDownload(ctx.exportUrl("md", rel), "Markdown"); } },
-      { section: "download", label: "PDF", hint: "Save a titled PDF with the images inside; other media are linked", icon: "download", run: function () { return saveDownload(ctx.exportUrl("pdf", rel), "PDF"); } }
+      { id: "markdown", section: "download", label: "Markdown (.md)", hint: "Save the text as a .md file named after the title", icon: "file", run: function () { return saveDownload(ctx.exportUrl("md", rel), "Markdown"); } },
+      { id: "pdf", section: "download", label: "PDF", hint: "Save a titled PDF with the images inside; other media are linked", icon: "download", run: function () { return saveDownload(ctx.exportUrl("pdf", rel), "PDF"); } }
     ];
     if (kind === "md") return [];
+    /* a page annals printed at publish time (annals.pagepdf) has its PDF ready: offered here,
+       first, since the page's own button is not drawn inside annals */
+    var ready = kind === "html" && rel === ctx.main && ctx.pdf
+      ? (ctx.known(ctx.pdf) ? ctx.raw(ctx.pdf) : new URL(ctx.pdf, location.origin + ctx.raw(rel)).href) : null;
     if (kind === "html") return [
-      { section: "download", label: "Print / Save as PDF", hint: "Open the page alone and print it; Save as PDF there keeps the layout exactly", icon: "download", href: ctx.raw(rel) + "?print=1", newTab: true },
-      { section: "download", label: "Original file", hint: "Save the file as it is", icon: "download", href: downloadUrl(ctx.raw(rel)), download: basename(rel) }
-    ];
-    return [{ section: "download", label: kind === "file" ? "File" : "Original file", hint: "Save the file as it is", icon: "download", href: downloadUrl(ctx.raw(rel)), download: basename(rel) }];
+      ready ? { id: "pdf", section: "download", label: "PDF", hint: "The ready-made PDF of this page", icon: "download", href: ready, download: ctx.known(ctx.pdf) ? basename(ctx.pdf) : null, newTab: !ctx.known(ctx.pdf) } : null,
+      { id: "print", section: "download", label: ready ? "Print…" : "Print / Save as PDF", hint: ready ? "Print it, or save a PDF with your own settings" : "Open the page alone and print it; Save as PDF there keeps the layout exactly", icon: "download", href: ctx.raw(rel) + "?print=1", newTab: true },
+      { id: "original", section: "download", label: "Original file", hint: "Save the file as it is", icon: "download", href: downloadUrl(ctx.raw(rel)), download: basename(rel) }
+    ].filter(Boolean);
+    return [{ id: "original", section: "download", label: kind === "file" ? "File" : "Original file", hint: "Save the file as it is", icon: "download", href: downloadUrl(ctx.raw(rel)), download: basename(rel) }];
   }
   function actionItem(a, close, returnTo) {
-    var inner = [icon(a.icon), h("span", { class: "lbl" }, [a.label, a.hint ? h("span", { class: "menuhint" }, [a.hint]) : null])];
+    var e = barEntry(a.id), inner = [icon((e && e.icon) || a.icon), h("span", { class: "lbl" }, [a.label, a.hint ? h("span", { class: "menuhint" }, [a.hint]) : null])];
     var attrs = { role: "menuitem", class: "menuitem" + (a.danger ? " danger" : ""), title: a.hint || null, tabindex: "-1" };
     if (a.href) {
       Object.assign(attrs, { href: a.href, download: a.download || null, target: a.newTab ? "_blank" : null, rel: a.newTab ? "noopener" : null, onclick: close });
@@ -942,6 +1095,7 @@
     return h("button", attrs, inner);
   }
   function actionMenu(actions) {
+    if (PREFS_LIVE) actions = actions.concat([ARRANGE_ACTION]);
     if (!actions.length) return null;
     var open = false, root = h("div", { class: "menu-wrap" });
     var btn = h("button", { class: "btn menu-btn", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "More actions" }, [icon("more"), h("span", { class: "lbl" }, ["More"])]);
@@ -950,7 +1104,7 @@
     ACTION_SECTIONS.forEach(function (sec) {
       var rows = actions.filter(function (a) { return a.section === sec[0]; });
       if (!rows.length) return;
-      menu.appendChild(h("div", { class: "menu-group", role: "group", "aria-label": sec[1] }, [h("div", { class: "menu-title", "aria-hidden": "true" }, [sec[1]])].concat(rows.map(function (a) { return actionItem(a, function () { setOpen(false, true); }, btn); }))));
+      menu.appendChild(h("div", { class: "menu-group" + (sec[0] === "arrange" ? " menu-arrange" : ""), role: "group", "aria-label": sec[1] || null }, [sec[1] ? h("div", { class: "menu-title", "aria-hidden": "true" }, [sec[1]]) : null].concat(rows.map(function (a) { return actionItem(a, function () { setOpen(false, true); }, btn); }))));
     });
     function items() { return Array.prototype.slice.call(menu.querySelectorAll("[role=menuitem]")); }
     function setOpen(v, keepFocus) {
@@ -983,21 +1137,27 @@
       return work().catch(failToast).then(function () { busy = false; });
     };
   }
-  /* view: controls that change how it is shown (Rendered | Source); primary: buttons that
-     stay on the bar; actions: the menu. Any may be empty. */
+  /* view: controls that change how it is shown (Rendered | Source), always first; results
+     (resultActions) and actions: one list, the first that fit on the bar in the reader's
+     order, the rest in More. Any may be empty. */
   function actionBar(parts) {
-    var primary = (parts.primary || []).filter(Boolean).map(function (a) {
-      return h("button", { class: "btn", type: "button", "aria-expanded": a.expanded ? (a.expanded === "open" ? "true" : "false") : null, title: a.hint || null, onclick: a.run }, [icon(a.icon), h("span", { class: "lbl" }, [a.label])]);
-    });
-    var kids = [parts.lead || null].concat(parts.view || [], parts.results || [], primary, [actionMenu((parts.actions || []).filter(Boolean))]);
-    return h("div", { class: "toolbar actionbar", role: "toolbar", "aria-label": "Page actions" }, kids);
+    var el = h("div", { class: "toolbar actionbar", role: "toolbar", "aria-label": "Page actions" });
+    var view = parts.view || [], cands = (parts.results || []).concat(parts.actions || []).filter(Boolean);
+    function draw() {
+      var split = splitBar(cands, view.length);
+      el.innerHTML = "";
+      [parts.lead || null].concat(view, split.bar.map(barButton), [actionMenu(split.menu)]).forEach(function (c) { if (c) el.appendChild(c); });
+    }
+    draw();
+    liveBars.push({ el: el, draw: draw });
+    return el;
   }
   /* This page's own address: it needs the owner's login, so it is for the owner's use, never
      for sending (Links makes those). */
   var COPY_ADDRESS = function () {
     /* a document's or group's address is what the owner's agents read with `annals aggregate` */
     var readable = /\/(d|g)\/[^/]+$/.test(location.pathname);
-    return { section: "copy", label: "Copy my private address", hint: readable ? "Opens only with your login; your own agents read it with annals" : "Opens only with your login",
+    return { id: "address", section: "copy", label: "Copy my private address", hint: readable ? "Opens only with your login; your own agents read it with annals" : "Opens only with your login",
       icon: "link", run: function () { return copyText(readable ? location.origin + location.pathname : location.href); } };
   };
 
@@ -1116,13 +1276,13 @@
       container.appendChild(h("p", { class: "muted" }, ["Loading…"]));
       textOf(ctx, rel).then(function (t) { text = t; draw(); }).catch(function (e) { container.innerHTML = ""; container.appendChild(h("p", { class: "err" }, [String(e.message || e)])); });
       view.push(seg);
-      actions.push({ section: "copy", label: "Copy source", hint: "Copy the markdown text", icon: "copy", run: function () { return copyText(text); } });
+      actions.push({ id: "copy-text", section: "copy", label: "Copy source", hint: "Copy the markdown text", icon: "copy", run: function () { return copyText(text); } });
     } else if (kind === "text") {
       var pre = h("pre", { class: "source", "data-loading": "" }, ["Loading…"]), t2 = "";
       container.appendChild(pre);
       withCodeCopy(container);
       textOf(ctx, rel).then(function (t) { t2 = t; pre.textContent = t; pre.removeAttribute("data-loading"); drawn(ctx); }).catch(function (e) { pre.textContent = String(e.message || e); });
-      actions.push({ section: "copy", label: "Copy text", hint: "Copy the file's text", icon: "copy", run: function () { return copyText(t2); } });
+      actions.push({ id: "copy-text", section: "copy", label: "Copy text", hint: "Copy the file's text", icon: "copy", run: function () { return copyText(t2); } });
     } else if (kind === "html") {
       container.appendChild(h("iframe", { class: "frame", src: ctx.raw(rel), sandbox: FRAME_SANDBOX, title: ctx.title }));
     } else if (kind === "audio") {
@@ -1135,8 +1295,8 @@
     }
     /* A markdown page on its own, rendered by the server: a link that can be opened full page
        or sent on, with the Download PDF button every annals-made page carries. */
-    if (kind === "md" && ctx.exportUrl) actions.push({ section: "view", label: "Open as web page", hint: "The rendered page on its own, with a Download PDF button", icon: "open", href: ctx.exportUrl("html", rel), newTab: true });
-    actions.push({ section: "view", label: kind === "html" ? "Open full page" : "Open raw", hint: "Open the file itself in a new tab", icon: "open", href: ctx.raw(rel), newTab: true });
+    if (kind === "md" && ctx.exportUrl) actions.push({ id: "web-page", section: "view", label: "Open as web page", hint: "The rendered page on its own, with a Download PDF button", icon: "open", href: ctx.exportUrl("html", rel), newTab: true });
+    actions.push({ id: "open", section: "view", label: kind === "html" ? "Open full page" : "Open raw", hint: "Open the file itself in a new tab", icon: "open", href: ctx.raw(rel), newTab: true });
     return { view: view, actions: actions.concat(downloadActions(ctx, rel, kind)) };
   }
 
@@ -1394,7 +1554,7 @@
       });
     }).catch(function () { /* the page reads without highlights */ });
   }
-  var HIGHLIGHTS_ACTION = { section: "view", label: "Highlights", hint: "List, show or hide this page's highlights; highlight the page itself", icon: "highlight",
+  var HIGHLIGHTS_ACTION = { id: "highlights", section: "view", label: "Highlights", hint: "List, show or hide this page's highlights; highlight the page itself", icon: "highlight",
     run: function () {
       if (mountedHl) mountedHl.showPanel();
       else toast(hlFailed ? "Highlights could not be loaded. Reload the page to try again." : "Highlights are still loading", hlFailed ? ERROR_TOAST_MS : 0);
@@ -1425,6 +1585,71 @@
     }).catch(function (e) { box.innerHTML = ""; box.appendChild(h("div", { class: "empty" }, ["Highlights could not be loaded: " + String(e.message || e)])); });
   }
 
+  /* -------- settings: one section for now, the order of the bar ------------------------ */
+  /* Applied as it is changed (no Save), here at once and on the server for the reader's
+     other devices. The list moves an item with buttons (up, down, to the top), which work on
+     a phone, a keyboard and a screen reader alike; a line marks where, on this screen, the
+     buttons end and More begins. The preview is the bar of a markdown document here. */
+  var PREVIEW_IDS = ["links", "file", "listen", "highlights", "pdf", "copy-text", "open", "address", "markdown", "web-page"];
+  function settingsView() {
+    var box = h("div", { class: "settings" });
+    page("Settings", mainNav("settings"), [backLink(BASE + "/", sourceTitle("published")), box]);
+    function move(id, to, dir) {
+      var order = setting("bar").order.slice(), from = order.indexOf(id);
+      order.splice(from, 1); order.splice(to, 0, id);
+      saveSetting("bar", { order: order });
+      draw(id, dir);
+    }
+    function draw(focusId, focusDir) {
+      var order = setting("bar").order, n = barSlots();
+      var preview = h("div", { class: "toolbar actionbar preview", "aria-hidden": "true", inert: "" },
+        [h("span", { class: "btn tile view-toggle" }, [icon("code"), h("span", { class: "lbl" }, ["Source"])])]
+          .concat(order.filter(function (id) { return PREVIEW_IDS.indexOf(id) >= 0; }).slice(0, n - 1).map(function (id) {
+            var e = barEntry(id); return h("span", { class: "btn tile" }, [icon(e.icon), h("span", { class: "lbl" }, [e.bar])]);
+          }), [h("span", { class: "btn tile menu-btn" }, [icon("more"), h("span", { class: "lbl" }, ["More"])])]));
+      /* where a markdown document's bar ends here: Source takes the first button, then the
+         actions that apply to it, in this order */
+      var mdOn = order.filter(function (id) { return PREVIEW_IDS.indexOf(id) >= 0; }).slice(0, n - 1);
+      var cutAfter = mdOn.length ? order.indexOf(mdOn[mdOn.length - 1]) : -1;
+      var rows = [h("li", { class: "fixed", "aria-label": "Source or Rendered, always first on a markdown document" }, [
+        h("span", { class: "pos" }, []), icon("code"),
+        h("span", { class: "lbl" }, ["Source / Rendered", h("span", { class: "menuhint" }, ["Markdown: always the first button"])])
+      ])];
+      order.forEach(function (id, i) {
+        var e = barEntry(id);
+        function mv(dir, to, name, ic) {
+          var off = to === i || to < 0 || to >= order.length;
+          return h("button", { class: "btn mv", type: "button", "data-move": dir, "data-id": id, disabled: off ? "" : null,
+            "aria-label": name + ": " + e.label, title: name, onclick: function () { move(id, to, dir); } }, [icon(ic)]);
+        }
+        rows.push(h("li", { class: "order-row", "data-id": id }, [
+          h("span", { class: "pos" }, [String(i + 1)]), icon(e.icon),
+          h("span", { class: "lbl" }, [e.bar, h("span", { class: "menuhint" }, [(e.label !== e.bar ? e.label + " · " : "") + e.applies])]),
+          mv("top", 0, "Move to the top", "top"), mv("up", i - 1, "Move up", "up"), mv("down", i + 1, "Move down", "down")
+        ]));
+        if (i === cutAfter) rows.push(h("li", { class: "cut", "aria-hidden": "true" }, ["For a markdown document on this screen, More starts here"]));
+      });
+      box.innerHTML = "";
+      [h("h2", null, ["Settings"]),
+        h("p", { class: "muted" }, ["Kept for your account: the same on every device you sign in on."]),
+        h("section", { id: "bar", "aria-labelledby": "bar-h" }, [
+          h("h3", { id: "bar-h" }, ["Action bar"]),
+          h("p", { class: "muted" }, ["The order of a document's actions. The first ones that apply are buttons (" + n + " on this screen, more on a wider one); the rest are in More."]),
+          preview,
+          h("ol", { class: "order", "aria-label": "Action order" }, rows),
+          h("p", { class: "muted" }, ["Always in More: Move to bin, Restore."]),
+          isDefault("bar") ? null : h("button", { class: "btn link", type: "button", onclick: function () { saveSetting("bar", null); draw(); toast("Back to the default order"); } }, ["Reset to the default order"])
+        ])].forEach(function (c) { if (c) box.appendChild(c); });
+      if (focusId) {
+        var b = box.querySelector("[data-id=\"" + focusId + "\"][data-move=" + focusDir + "]:not([disabled])")
+          || box.querySelector("[data-id=\"" + focusId + "\"] .mv:not([disabled])");
+        if (b) b.focus();
+      }
+    }
+    draw();
+    liveBars.push({ el: box, draw: function () { draw(); } });
+  }
+
   /* -------- one document, or one file of it --------------------------------------- */
   function docView(id, rel) {
     page("Document", mainNav("published"), [h("p", { class: "muted" }, ["Loading…"])]);
@@ -1448,19 +1673,31 @@
         var k = kinds[rel], same = m.files.filter(function (f) { return kinds[f] === k; });
         var files = ["image", "video", "audio", "pdf"].indexOf(k) >= 0 ? same : m.files, i = files.indexOf(rel);
         var prev = files[i - 1], next = files[i + 1];
-        fileNav = h("div", { class: "toolbar filenav" }, [
-          upTo(BASE + "/d/" + m.id, "← " + (m.title || "Document"), "btn"),
-          h("span", { class: "grow muted" }, [(i + 1) + " / " + files.length + " · " + rel]),
-          h("button", { class: "btn", disabled: prev ? null : "", onclick: function () { go(fileUrl(m.id, prev), true); } }, ["Prev"]),
-          h("button", { class: "btn", disabled: next ? null : "", onclick: function () { go(fileUrl(m.id, next), true); } }, ["Next"])
-        ]);
+        /* a step from a button gives the focus back to that button in the next view, so Enter keeps stepping */
+        var step = function (to, dir) { return function (e) { if (!to) return false; stepFocus = e && e.type === "click" ? dir : null; go(fileUrl(m.id, to), true); }; };
+        var pagerBtn = function (to, dir, name, key) {
+          return h("button", { class: "btn pg", type: "button", "data-step": dir, disabled: to ? null : "", "aria-label": name, title: name + " (" + (dir === "prev" ? "←" : "→") + ")", "aria-keyshortcuts": key, onclick: step(to, dir) }, [icon(dir)]);
+        };
+        /* one row: back to the document, the file's name, the pager, More; the document's
+           actions are all in that More (the bar is not drawn for a file) */
+        fileNav = h("div", { class: "toolbar filenav", role: "toolbar", "aria-label": "This file" }, [
+          upTo(BASE + "/d/" + m.id, [icon("back"), h("span", { class: "lbl" }, [m.title || "Document"])], "btn back-btn", "Back to " + (m.title || "the document")),
+          h("span", { class: "filename", title: rel }, [middleCut(basename(rel), 24)]),
+          h("div", { class: "pager" }, [
+            pagerBtn(prev, "prev", "Previous file", "ArrowLeft"),
+            h("span", { class: "counter", "aria-live": "polite" }, [(i + 1) + " / " + files.length]),
+            pagerBtn(next, "next", "Next file", "ArrowRight")
+          ])
+        ].concat(tools.view, [actionMenu([COPY_ADDRESS()].concat(tools.actions))]));
+        /* the neighbours are fetched now, so a step shows its picture at once */
+        if (k === "image") [prev, next].forEach(function (f) { if (f) new Image().src = ctx.raw(f); });
       }
       var owner = !(rel || SHARE || m.in_trash);
       /* the document is the pick: the same result buttons as a group's, acting on it */
       var docScope = function () { return { kind: "doc", doc: m, ref: m.id, ctx: docCtx(m), items: [m], total: 1, listen: m.listen ? { choices: m.listen.choices } : null }; };
       var docTools = actionBar({
         lead: SHARE ? null : artifactLink(m), view: tools.view,
-        results: owner ? resultButtons(docScope) : null,
+        results: owner ? resultActions(docScope) : null,
         actions: [COPY_ADDRESS()].concat(tools.actions, [
           rel || SHARE || READER ? null : (m.in_trash
             ? { section: "manage", label: "Restore", hint: "Take it out of the recycle bin", icon: "restore", run: binOnce(function () { return api("/docs/" + m.id + "/restore", { method: "POST" }).then(function () { toast("Restored"); lastList = null; docView(m.id); }); }) }
@@ -1492,12 +1729,18 @@
         isVersion ? h("div", { class: "notice" }, ["An earlier version (" + m.version + ") of this document. ", link(BASE + "/d/" + m.version_of, "Open the current version")]) : null,
         SHARE && !rel ? shareNotice() : null,
         h("div", { class: "doc-head" }, [titleHead(m.title || m.id, rel || isVersion || SHARE || READER || m.in_trash || m.pending ? null : "/docs/" + m.id, refreshHighlights), meta, made, inGroups, rel || isVersion || SHARE || READER ? null : tagEditor("published:" + m.id, m.tags, BASE + "/")]),
-        fileNav, isVersion ? actionBar({ view: tools.view, actions: [COPY_ADDRESS()].concat(tools.actions) }) : docTools,
+        fileNav || (isVersion ? actionBar({ view: tools.view, actions: [COPY_ADDRESS()].concat(tools.actions) }) : docTools),
         rel || SHARE || isVersion || !m.listenable ? null : listeningPanel(m, body),
         body,
         rel || SHARE ? null : versionsPanel(m),
         showFiles ? (m.kind === "folder" ? filesPanel(m) : h("details", { class: "more-files", open: (m.files || []).some(function (f) { return f !== m.main && ["image", "video", "audio"].indexOf(kinds[f]) >= 0; }) ? "" : null }, [h("summary", null, ["All " + m.files.length + " files"]), filesPanel(m, { skip: m.main })])) : null
       ]);
+      if (fileNav) {
+        bindKeys({ ArrowLeft: step(prev, "prev"), ArrowRight: step(next, "next") });
+        var again = stepFocus && (fileNav.querySelector("[data-step=" + stepFocus + "]:not([disabled])") || fileNav.querySelector(".pg:not([disabled])"));
+        stepFocus = null;
+        if (again) again.focus();
+      }
       /* a file of the document is its own page of text: its highlights are its own */
       /* the title as it reads now: a highlight kept after a rename is named after the new one */
       function titleNow() { var t = rel ? null : app.querySelector(".doc-head .title-row h2"); return (t && t.textContent) || m.title || m.id; }
@@ -1549,30 +1792,31 @@
   /* `resolve(sc)` (optional) answers a promise of the full scope, for a pick whose rows lack
      what the sheets need (the main list's): then all three buttons are offered and each
      press first fetches the picked documents, the button pending meanwhile. */
-  function resultButtons(getScope, resolve) {
+  /* The results that apply to the pick `getScope()` gives, as actions for a bar (each opens
+     its sheet; `run(from)` is given the control it was opened from, a bar button or More). */
+  function resultActions(getScope, resolve) {
     var sc0 = getScope();
     return RESULTS.filter(function (r) { return (!READER || r.id === "file") && (resolve || r.when(sc0)); }).map(function (r) {
-      var btn = h("button", { class: "btn result", type: "button", "data-result": r.id, "aria-haspopup": "dialog", onclick: function () {
-        if (btn.getAttribute("aria-busy") === "true") return;
+      return { id: r.id, section: "do", label: r.label, icon: r.icon, result: true, hint: r.hint(sc0), run: function (from) {
+        if (from && from.getAttribute("aria-busy") === "true") return;
         var sc = getScope();
         if (!sc.items.length) return toast("Pick at least one document");
         function open(full) {
           if (!r.when(full)) return toast(r.id === "file" ? "None of these has files that can be put in one file" : "None of these can be spoken");
-          taskSheet({ title: r.title, scope: scopeLabel(full), hint: r.hint(full), body: r.body(full), returnTo: btn });
+          taskSheet({ title: r.title, scope: scopeLabel(full), hint: r.hint(full), body: r.body(full), returnTo: from });
         }
         if (!resolve || r.id === "links") return open(sc);
-        btn.setAttribute("aria-busy", "true");
+        if (from) from.setAttribute("aria-busy", "true");
         resolve(sc).then(open).catch(failToast)
-          .then(function () { btn.removeAttribute("aria-busy"); });
-      } }, [icon(r.icon), h("span", { class: "lbl" }, [r.label])]);
-      return btn;
+          .then(function () { if (from) from.removeAttribute("aria-busy"); });
+      } };
     });
   }
 
   /* -------- the bar under a pick: one for a group and for the main list -------------------- */
   /* Its nodes last as long as the page, and update() changes them in place, so a screen reader
      hears the count change and a focused button keeps focus. o: scope() the pick, resolve(sc)
-     (see resultButtons), actions (the More menu), onAll(on), onClear(), allLabel, and
+     (see resultActions), actions (the More menu), onAll(on), onClear(), allLabel, and
      state() -> {n, checked, indeterminate, text}. */
   function pickBar(o) {
     var allBox = h("input", { type: "checkbox", "aria-label": o.allLabel, onchange: function () { o.onAll(allBox.checked); } });
@@ -1580,8 +1824,16 @@
     var clear = h("button", { class: "btn link", type: "button", onclick: function () { o.onClear(); } }, ["Clear"]);
     var el = h("div", { class: "selbar", role: "toolbar", "aria-label": "Act on the picked documents" }, [
       h("div", { class: "sel-row" }, [h("label", { class: "sel-all" }, [allBox, " All"]), count, clear]),
-      h("div", { class: "sel-actions" }, resultButtons(o.scope, o.resolve).concat([actionMenu(o.actions)]))
+      h("div", { class: "sel-actions" })
     ]);
+    var acts = el.querySelector(".sel-actions"), cands = resultActions(o.scope, o.resolve).concat(o.actions || []);
+    function draw() {
+      var split = splitBar(cands, 0);
+      acts.innerHTML = "";
+      split.bar.map(barButton).concat([actionMenu(split.menu)]).forEach(function (c) { if (c) acts.appendChild(c); });
+    }
+    draw();
+    liveBars.push({ el: acts, draw: draw });
     function update() {
       var st = o.state();
       allBox.checked = st.checked; allBox.indeterminate = st.indeterminate;
@@ -1687,7 +1939,7 @@
   }
   /* The "Add to group…" row of a More menu, acting on the pick `getScope()` gives. */
   function addToGroupAction(getScope, o) {
-    return { section: "manage", label: "Add to group…", hint: "Make a group of these documents, or add them to one", icon: "link", run: function (returnTo) {
+    return { id: "group", section: "manage", label: "Add to group…", hint: "Make a group of these documents, or add them to one", icon: "link", run: function (returnTo) {
       var sc = getScope();
       if (!sc.items.length) return toast("Pick at least one document");
       taskSheet({ title: "Add to group", scope: scopeLabel(sc), body: addToGroupBody(sc, o), returnTo: returnTo });
@@ -2351,7 +2603,7 @@
     api("/share").then(function (s) {
       page(s.title, [], [shareNotice(),
         h("div", { class: "doc-head" }, [h("h2", null, [s.title]), h("div", { class: "meta" }, [h("span", { class: "kind group" }, ["shared"]), h("span", null, [s.docs.length + (s.docs.length === 1 ? " document" : " documents")])])]),
-        (function () { var r = resultButtons(function () { return { kind: "shared", items: s.docs, total: s.docs.length }; }); return r.length ? actionBar({ results: r }) : null; })(),
+        (function () { var r = resultActions(function () { return { kind: "shared", items: s.docs, total: s.docs.length }; }); return r.length ? actionBar({ results: r }) : null; })(),
         h("div", { class: "list" }, s.docs.length ? s.docs.map(inlineItem) : [h("div", { class: "empty" }, ["Nothing here any more."])])
       ]);
     }).catch(function (e) { page(NAME, [], [h("div", { class: "empty" }, [String(e.message || e)])]); });
@@ -2703,6 +2955,7 @@
       if (kind === "shares") return sharesView();
       if (kind === "audio") return audioView();
       if (kind === "highlights") return highlightsView();
+      if (kind === "settings" && PREFS_LIVE) return settingsView();
       return listView("published");
     });
   }
@@ -2715,4 +2968,5 @@
   });
   forgetStaleSheet();
   route();
+  loadPrefs();
 })();

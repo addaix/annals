@@ -98,6 +98,16 @@ def _keep(page, words, nth=1):
     return made.value.json()
 
 
+def _highlights(page):
+    """Open the Highlights panel: a button on the bar, or a row of More (the reader's order decides)."""
+    on_bar = page.locator(".actionbar [data-action=highlights]")
+    if on_bar.count():
+        on_bar.tap()
+        return
+    page.locator(".menu-btn").tap()
+    page.get_by_role("menuitem", name="Highlights").tap()
+
+
 def _dismiss(page):
     page.locator(".mn-card .mn-icon-btn").tap()
     page.wait_for_selector(".mn-card", state="hidden")
@@ -214,8 +224,7 @@ def test_the_other_highlights_can_be_hidden_and_that_can_be_the_default(phone, s
     _dismiss(phone)
     marked = _keep(phone, MARKER)
     _dismiss(phone)
-    phone.locator(".menu-btn").tap()
-    phone.get_by_role("menuitem", name="Highlights").tap()
+    _highlights(phone)
     phone.wait_for_selector(".mn-card:not([hidden])")
     assert phone.locator(".mn-row").count() == 2
     # hide them now
@@ -236,8 +245,7 @@ def test_the_colour_setting_recolours_what_has_no_colour_of_its_own(phone, site)
     _open(phone, site)
     _keep(phone, "85 percent")
     _dismiss(phone)
-    phone.locator(".menu-btn").tap()
-    phone.get_by_role("menuitem", name="Highlights").tap()
+    _highlights(phone)
     phone.locator(".mn-settings summary").tap()
     with phone.expect_response(lambda r: r.request.method == "PUT"):
         phone.locator(".mn-settings .mn-colour-input[value=blue]").check(force=True)
@@ -248,8 +256,7 @@ def test_the_colour_setting_recolours_what_has_no_colour_of_its_own(phone, site)
 
 def test_keeping_the_page_by_its_title_lists_it_and_survives_a_rename(phone, site):
     _open(phone, site)
-    phone.locator(".menu-btn").tap()
-    phone.get_by_role("menuitem", name="Highlights").tap()
+    _highlights(phone)
     with phone.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/highlights")) as made:
         phone.get_by_role("button", name="Highlight this page").tap()
     kept = made.value.json()
@@ -326,6 +333,7 @@ def test_a_share_link_and_a_room_offer_no_highlights(browser, tmp_path, serve):
     page.goto(f"{base}/d/{doc['id']}")
     page.wait_for_selector("article.rendered table")
     assert page.locator("header.bar nav a", has_text="Highlights").count() == 0
+    assert page.locator(".actionbar [data-action=highlights]").count() == 0
     page.locator(".menu-btn").click()
     assert page.get_by_role("menuitem", name="Highlights").count() == 0
     assert page.evaluate("window.Manicules === undefined")

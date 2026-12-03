@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from annals.__main__ import run
 from annals.api import doctype_guard, mk_app
 from annals.auth import no_auth
+from annals.pagepdf import strip_button
 from annals.store import DocStore, VERSIONS
 from annals.target import SshTarget
 
@@ -40,10 +41,10 @@ def test_replace_a_file_keeps_the_id_and_the_old_version(store, tmp_path):
     assert second["created"] == first["created"] and second["updated"]
     assert second["tags"] == ["guide"]  # inherited when the replacement names none
     assert "replaces" not in second and "pending" not in second
-    assert store.read_text(doc_id).endswith("v2 text")
+    assert strip_button(store.read_text(doc_id)).endswith("v2 text")
     old = store.meta(f"{doc_id}@1")
     assert old["version_of"] == doc_id and old["version"] == 1
-    assert store.read_text(f"{doc_id}@1").endswith("v1 text")
+    assert strip_button(store.read_text(f"{doc_id}@1")).endswith("v1 text")
     assert [m["id"] for m in store.list()] == [doc_id]  # one document, not two
     root = store.target.root / "docs"
     assert sorted(p.name for p in root.iterdir()) == [doc_id]  # nothing pending, no claims
@@ -65,7 +66,7 @@ def test_replace_a_folder_and_list_versions(store, tmp_path):
     assert store.versions(doc_id)[-1]["current"] is True
     assert store.meta(f"{doc_id}@1")["files"] == ["index.html", "index.pdf", "old.css"]
     assert store.read_text(f"{doc_id}@1", "old.css") == "a{}"
-    assert store.read_text(f"{doc_id}@2").endswith("v2")
+    assert strip_button(store.read_text(f"{doc_id}@2")).endswith("v2")
     on_disk = store.target.root / "docs" / doc_id / VERSIONS
     assert sorted(p.name for p in on_disk.iterdir()) == ["1", "2"]
     assert not (on_disk / "2" / VERSIONS).exists()  # versions never nest
@@ -92,7 +93,7 @@ def test_outbox_replacement_travels_and_is_applied_where_it_lands(tmp_path):
         shutil.move(str(d), str(tmp_path / "server" / "docs" / d.name))
     listed = server.list()
     assert [m["id"] for m in listed] == [doc_id] and listed[0]["version"] == 2
-    assert server.read_text(doc_id).endswith("v2")
+    assert strip_button(server.read_text(doc_id)).endswith("v2")
 
 
 def test_a_replacement_whose_document_is_not_here_stays_visible(tmp_path):
@@ -126,7 +127,7 @@ def test_two_replacements_apply_in_order_and_concurrent_readers_apply_each_once(
     assert store.pending() == []
     assert store.meta(doc_id)["version"] == 4
     assert [store.read_text(f"{doc_id}@{n}")[-2:] for n in (1, 2, 3)] == ["v1", "v2", "v3"]
-    assert store.read_text(doc_id).endswith("v4")
+    assert strip_button(store.read_text(doc_id)).endswith("v4")
     assert sorted(p.name for p in (root / "docs").iterdir()) == [doc_id]
 
 
@@ -138,7 +139,7 @@ def test_trash_and_restore_keep_the_versions(store):
     with pytest.raises(ValueError):
         store.trash(f"{doc_id}@1")
     store.restore(doc_id)
-    assert store.read_text(f"{doc_id}@1").endswith("v1")
+    assert strip_button(store.read_text(f"{doc_id}@1")).endswith("v1")
 
 
 @pytest.mark.parametrize(
@@ -249,8 +250,8 @@ def test_replace_over_ssh(tmp_path, loopback_ssh):
     _write(site / "index.html", "<title>S</title>v2")
     meta = store.publish(site, replace=doc_id)
     assert meta["version"] == 2 and meta["id"] == doc_id
-    assert store.read_text(f"{doc_id}@1").endswith("v1")
-    assert store.read_text(doc_id).endswith("v2")
+    assert strip_button(store.read_text(f"{doc_id}@1")).endswith("v1")
+    assert strip_button(store.read_text(doc_id)).endswith("v2")
     assert sorted(p.name for p in (remote / "docs").iterdir()) == [doc_id]
     assert [m["id"] for m in DocStore(remote).list()] == [doc_id]
 
@@ -278,9 +279,9 @@ def test_a_failure_mid_apply_leaves_the_document_readable(tmp_path, monkeypatch)
 
     monkeypatch.setattr(store.target, "write_text", full_disk)
     assert store.settle() == []
-    assert store.read_text(doc_id).endswith("v1") and pend.is_dir()
+    assert strip_button(store.read_text(doc_id)).endswith("v1") and pend.is_dir()
     monkeypatch.setattr(store.target, "write_text", real)
-    assert store.settle() == [doc_id] and store.read_text(doc_id).endswith("v2")
+    assert store.settle() == [doc_id] and strip_button(store.read_text(doc_id)).endswith("v2")
     assert sorted(p.name for p in (root / "docs").iterdir()) == [doc_id]
 
 
@@ -292,7 +293,7 @@ def test_untrusted_history_does_not_break_the_document(tmp_path):
     meta = json.loads(meta_path.read_text())
     meta_path.write_text(json.dumps({**meta, "versions": "not a list"}))
     _queue(root, doc_id, "# H\n\nv2")
-    assert store.settle() == [] and store.read_text(doc_id).endswith("v1")
+    assert store.settle() == [] and strip_button(store.read_text(doc_id)).endswith("v1")
 
 
 def test_a_half_arrived_or_broken_replacement_waits_visibly(tmp_path):
@@ -303,7 +304,7 @@ def test_a_half_arrived_or_broken_replacement_waits_visibly(tmp_path):
     body = pend / "document.md"
     full = body.read_text()
     body.write_text(full[:5])  # the pull has not finished this file
-    assert store.settle() == [] and store.read_text(doc_id).endswith("v1")
+    assert store.settle() == [] and strip_button(store.read_text(doc_id)).endswith("v1")
     assert pend.name in [m["id"] for m in store.list()]  # listed, not lost
     body.write_text(full)  # the next pull completes it
     assert store.settle() == [doc_id]
@@ -345,7 +346,7 @@ def test_a_stale_lock_left_by_a_crash_is_recovered(tmp_path, monkeypatch):
     (root / "docs" / doc_id).rename(lock / "old")
     monkeypatch.setattr(st, "SWAP_WAIT_S", 0.05)
     assert store.settle() == [doc_id]  # recovered (put back), then applied
-    assert store.read_text(doc_id).endswith("v2") and store.read_text(f"{doc_id}@1").endswith("v1")
+    assert strip_button(store.read_text(doc_id)).endswith("v2") and strip_button(store.read_text(f"{doc_id}@1")).endswith("v1")
     assert sorted(p.name for p in (root / "docs").iterdir()) == [doc_id]
 
 
@@ -387,7 +388,7 @@ def test_a_crash_after_going_live_but_before_the_meta_is_rolled_back(tmp_path):
     (root / "docs" / doc_id).rename(lock / "old")
     pend.rename(root / "docs" / doc_id)  # live, still carrying the replacement's meta
     assert store.settle() == [doc_id]
-    assert store.meta(doc_id)["version"] == 2 and store.read_text(f"{doc_id}@1").endswith("v1")
+    assert store.meta(doc_id)["version"] == 2 and strip_button(store.read_text(f"{doc_id}@1")).endswith("v1")
 
 
 def test_locks_are_exclusive_and_block_trash_while_held(tmp_path):

@@ -91,6 +91,6 @@ def test_a_file_viewer_keeps_the_way_back_to_the_group(tablet, site):
     tablet.locator(f"a[href*='/d/{rid}?f=']").first.click()
     tablet.wait_for_url(re.compile(r"\?f=a\.png$"))
     tablet.get_by_role("button", name="Next").click()  # replaces the entry
-    tablet.locator(".filenav a").click()  # up to the document: a step back
+    tablet.locator(".filenav a.back-btn").click()  # up to the document: a step back
     tablet.wait_for_url(f"**/d/{rid}")
     assert _back(tablet).inner_text() == "‹ Pollinators"

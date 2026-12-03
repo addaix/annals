@@ -176,7 +176,7 @@ def test_the_interactive_version_leaves_room_for_the_buttons(chromium, site):
     page = ctx.new_page()
     page.goto(f"{site['base']}/d/{doc['id']}")
     page.locator(".actionbar button.result").first.wait_for()
-    for el in page.locator(".actionbar button.result, .actionbar .menu-btn, .actionbar .view-toggle").all():
+    for el in page.locator(".actionbar .btn.tile, .actionbar .menu-btn, .actionbar .view-toggle").all():
         assert el.bounding_box()["width"] >= 44
     ctx.close()
 
@@ -228,6 +228,11 @@ def _select(page):
 
 
 def _open_add_to_group(page):
+    """A button on the pick bar, or a row of its More (the reader's order and the width decide)."""
+    on_bar = page.locator(".selbar [data-action=group]")
+    if on_bar.count():
+        on_bar.click()
+        return
     page.locator(".selbar").get_by_role("button", name="More").click()
     page.get_by_role("menuitem", name=re.compile("^Add to group")).click()
 

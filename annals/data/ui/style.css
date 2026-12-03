@@ -153,7 +153,40 @@ figure.player figcaption { font-size: .82rem; color: var(--muted); margin: 4px 0
 details.more-files { margin-top: 16px; }
 details.more-files summary { cursor: pointer; color: var(--accent); }
 .meta .updated { color: var(--accent); }
-.filenav { align-items: center; }
+/* a file of a document: back, its name, the pager and More, in one row */
+.filenav { align-items: center; flex-wrap: nowrap; gap: 6px; }
+.filenav .back-btn { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 40%; }
+.filenav .back-btn .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filenav .filename { flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filenav .pager { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+.filenav .pager .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; padding: 6px; }
+.filenav .counter { min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; font-size: .9rem; color: var(--muted); }
+.filenav .menu-btn { display: inline-flex; align-items: center; gap: 6px; }
+@media (pointer: coarse), (max-width: 640px) { .filenav .pager .btn, .filenav .back-btn, .filenav .menu-btn { min-width: 44px; min-height: 44px; box-sizing: border-box; } }
+@media (max-width: 640px) { .filenav .back-btn .lbl, .filenav .menu-btn .lbl { display: none; } .filenav .back-btn, .filenav .menu-btn { justify-content: center; padding: 6px; } .filenav .counter { min-width: 4.5ch; font-size: .85rem; } }
+/* the gear: the last of the navigation, icon only */
+header.bar nav a.nav-gear { display: inline-flex; vertical-align: middle; color: var(--muted); padding: 4px; }
+header.bar nav a.nav-gear[aria-current="page"] { color: var(--fg); }
+/* a 44 px target that does not make the line of links taller */
+@media (pointer: coarse), (max-width: 640px) { header.bar nav a.nav-gear { min-width: 44px; min-height: 44px; margin: -12px 0 -12px 4px; align-items: center; justify-content: center; padding: 0; } }
+/* settings */
+.settings { max-width: 640px; }
+.settings h2 { margin: 6px 0 2px; }
+.settings h3 { margin: 22px 0 2px; font-size: 1.05rem; }
+.settings section > p { margin: 4px 0 10px; }
+.actionbar.preview { pointer-events: none; margin: 8px 0 14px; padding: 8px; border: 1px dashed var(--line); border-radius: var(--radius); flex-wrap: nowrap; overflow-x: auto; }
+.actionbar.preview .btn { display: inline-flex; align-items: center; gap: 8px; }
+ol.order { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+ol.order li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; min-height: 52px; box-sizing: border-box; }
+ol.order li + li { border-top: 1px solid var(--line); }
+ol.order .ico { width: 24px; justify-content: center; }
+ol.order li.fixed { color: var(--muted); }
+ol.order .pos { flex: 0 0 2.5ch; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .85rem; }
+ol.order .lbl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; font-weight: 500; }
+ol.order .mv { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; padding: 0; }
+@media (pointer: coarse), (max-width: 640px) { ol.order .mv { min-width: 44px; min-height: 44px; } ol.order li { gap: 4px; padding: 4px 6px; } }
+ol.order li.cut { min-height: 0; padding: 6px 10px; border-top: 2px solid var(--accent); color: var(--accent); font-size: .8rem; font-weight: 600; }
+ol.order li.cut + li { border-top: 0; }
 .btn.more { display: block; margin: 12px auto 0; }
 .btn[disabled] { opacity: .45; cursor: default; }
 
@@ -355,8 +388,11 @@ html.sheet-open { overflow: hidden; }
   .sel-actions { flex-wrap: nowrap; justify-content: space-between; }
   .actionbar { flex-wrap: wrap; gap: 6px; }
   .actionbar > a.btn.primary { flex: 1 1 100%; justify-content: center; }   /* the interactive version: a row of its own */
-  .actionbar .btn.result, .actionbar .menu-btn, .actionbar .view-toggle,
-  .sel-actions .btn.result, .sel-actions .menu-btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; flex-direction: column; gap: 2px; padding: 5px 4px; font-size: .78rem; line-height: 1.1; }
+  .actionbar .btn.tile, .actionbar .menu-btn, .actionbar .view-toggle,
+  .sel-actions .btn.tile, .sel-actions .menu-btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px; padding: 5px 1px; font-size: .78rem; line-height: 1.1; }
+  /* a short bar keeps its tiles' width: More is never stretched across the row */
+  .actionbar > :not(.primary), .sel-actions > * { max-width: 34%; }
+  .actionbar .btn.tile .lbl, .sel-actions .btn.tile .lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .actionbar > .menu-wrap, .sel-actions > .menu-wrap { flex: 1 1 0; min-width: 0; display: flex; }
   .actionbar > .menu-wrap > .menu-btn, .sel-actions > .menu-wrap > .menu-btn { width: 100%; }
 }

@@ -33,8 +33,10 @@ def test_an_html_page_gets_its_pdf_and_a_button_to_it(store, tmp_path, fake_pdf)
     # agents find it in the head too; annals' own link is not the page declaring one
     assert '<link rel="alternate" type="application/pdf" href="guide.pdf">' in page
     assert declared_pdf(page) is None
-    assert "@media print{#annals-pdf{display:none" in page  # never printed itself
-    assert page.index('id="annals-pdf"') > page.index("<body>")
+    assert "@media print{#annals-pdf-foot{display:none" in page  # never printed itself
+    # a line of its own after the content, never floating over it (2026-12-03)
+    assert page.index("</body>") > page.index('id="annals-pdf"') > page.index("</p>")
+    assert "position:fixed" not in page
 
 
 def test_the_page_is_printed_without_the_button(store, tmp_path):
@@ -122,7 +124,7 @@ def test_a_share_of_the_page_offers_its_pdf_as_referenced(store, tmp_path):
 
 def test_add_button_without_head_or_body():
     out = add_button("<p>bare</p>", "a.pdf")
-    assert out.startswith("<!--annals-pdf-->") and out.endswith("<p>bare</p>")
+    assert out.startswith("<p>bare</p><!--annals-pdf-->") and out.endswith("<!--/annals-pdf-->")
     assert strip_button(out) == "<p>bare</p>"
 
 
@@ -158,18 +160,42 @@ def test_the_button_is_not_content_when_combined():
     assert html_body(page) == "<h1>Hi</h1>"
 
 
-def test_the_button_never_lands_inside_a_script_or_before_the_doctype(store, tmp_path):
+def test_the_button_never_lands_inside_a_script_or_a_comment(store, tmp_path):
     src = tmp_path / "src" / "s.html"
     src.parent.mkdir()
     src.write_text(
-        '<!doctype html><html><head><script>var s="<body class=x>";document.write("</head>")'
-        '</script></head><body onload="if(a>b){}"><p>x</p></body></html>'
+        '<!doctype html><html><head></head><body onload="if(a>b){}"><p>x</p>'
+        '<script>var s="</body>";</script><!-- </body> --></body></html>'
     )
     page = store.read_text(store.publish(src)["id"])
-    assert page.index("<!--annals-pdf-->") == page.index('if(a>b){}">') + len('if(a>b){}">')
+    assert page.count("<!--annals-pdf-->") == 1 and 'var s="</body>";</script>' in page
+    assert page.endswith("<!--/annals-pdf--></body></html>")
     nobody = tmp_path / "src" / "n.html"
     nobody.write_text("<!doctype html><title>t</title><p>x</p>")
-    assert store.read_text(store.publish(nobody)["id"]).startswith("<!doctype html><!--annals-pdf-->")
+    assert store.read_text(store.publish(nobody)["id"]).startswith("<!doctype html><title>t</title><p>x</p><!--annals-pdf-->")
+
+
+def test_inside_a_frame_the_footer_takes_itself_out():
+    out = add_button("<body><p>x</p></body>", "x.pdf")
+    assert "if(self!==top)" in out and "getElementById('annals-pdf-foot')" in out
+
+
+OLD_BUTTON = (
+    '<!doctype html><html><head></head><body><!--annals-pdf--><link rel="alternate" '
+    'type="application/pdf" href="guide.pdf"><style>#annals-pdf{position:fixed;top:10px;'
+    'right:10px}</style><a id="annals-pdf" data-annals-pdf="auto" href="guide.pdf" download '
+    'target="_blank" rel="noopener">&#8595; PDF</a><!--/annals-pdf--><h1>Guide</h1></body></html>'
+)
+
+
+def test_a_page_stored_with_the_floating_button_is_served_with_the_footer():
+    from annals.api import serve_html
+
+    out = serve_html(OLD_BUTTON.encode()).decode()
+    assert "position:fixed" not in out and out.count('id="annals-pdf"') == 1
+    assert out.index("<h1>Guide</h1>") < out.index('id="annals-pdf-foot"') < out.index("</body>")
+    assert 'href="guide.pdf"' in out
+    assert serve_html(serve_html(OLD_BUTTON.encode())) == serve_html(OLD_BUTTON.encode())
 
 
 def test_a_page_in_another_charset_keeps_its_bytes(store, tmp_path):
