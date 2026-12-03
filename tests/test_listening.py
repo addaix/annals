@@ -189,7 +189,8 @@ def test_a_document_says_whether_its_listening_is_recorded(store, docs):
     ],
 )
 def test_html_that_plays_media_gets_the_relay(page):
-    assert b"annalsMedia" in serve_html(page)
+    served = serve_html(page)
+    assert b"window.annalsMedia = " in served and b"window.annalsMediaSeek" in served
 
 
 @pytest.mark.parametrize(
@@ -203,8 +204,10 @@ def test_html_that_plays_nothing_or_opts_out_does_not(page):
     assert b"annalsMedia" not in serve_html(page)
 
 
-def test_a_shared_page_carries_no_relay():
-    assert b"annalsMedia" not in serve_html(b"<body><audio></audio></body>", media_relay=False)
+def test_a_shared_page_carries_no_relay_but_keeps_the_seek_guard():
+    """Nobody records a share's listening, but its reader's iPhone wedges the same way."""
+    served = serve_html(b"<body><audio></audio></body>", media_relay=False)
+    assert b"window.annalsMedia = " not in served and b"window.annalsMediaSeek" in served
 
 
 # -- overviews asked for and not made ---------------------------------------------------

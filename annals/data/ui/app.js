@@ -2487,7 +2487,7 @@
     Promise.resolve().then(function () { if (wrap.isConnected) { stopListening(); listener = t; } });
     function seek(at) {
       if (frame) { try { frame.contentWindow.postMessage({ annals: "media-cmd", seek: at }, "*"); } catch (e) { /* frame gone */ } }
-      else if (el) { var to = function () { el.currentTime = at; }; if (el.readyState >= 1) to(); else el.addEventListener("loadedmetadata", to, { once: true }); }
+      else if (el) el.currentTime = at;   /* held until the audio has data or plays (media-seek.js) */
     }
     function draw(L, arriving) {
       wrap.innerHTML = ""; wrap.hidden = false;

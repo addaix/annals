@@ -1424,10 +1424,11 @@ def _same_with_format(request: Request, fmt: str) -> str:
 
 def serve_html(html: bytes, *, media_relay: bool = True) -> bytes:
     """An html file as it is served: standards mode, links that leave open apart, table
-    tools, and the media relay that lets the owner's page record what was heard
-    (:mod:`annals.media`; ``media_relay=False`` for a page nobody records, a share's)."""
+    tools, the media seek guard, and the media relay that lets the owner's page record what
+    was heard (:mod:`annals.media`; ``media_relay=False`` for a page nobody records, a
+    share's, which keeps the guard)."""
     html = add_table_tools(links_open_apart(doctype_guard(html)))
-    return add_media_relay(html) if media_relay else html
+    return add_media_relay(html, relay=media_relay)
 
 
 #: Opens the print dialog once the page (images and fonts included) has loaded; the
