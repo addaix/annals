@@ -357,7 +357,7 @@ several allowed, against the document’s `source`: `corpus=annals`). A row is
 * **Return type:**
   [`Target`](annals.target.html.md#annals.target.Target)
 
-### annals.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None)
+### annals.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -403,6 +403,13 @@ desk item) and `kind` (report, brief, overview, render); other keys are kept as 
 (`id`, `title`, `url`, and with a group `group_id` and `group_url`; several
 paths give `docs`) as JSON and nothing else on stdout; that shape is a contract
 (`misc/docs/design.md`).
+
+`upsert` (`--upsert key=value`) makes the call idempotent for a living document
+keyed by a meta value: it publishes ONE path as a new version of the newest live
+document whose `source.<key>` equals the value (as `replace` would), or creates
+one with that `key=value` in its `source` when there is none. The reply then says
+`"created": true` or `false`, and `group` / `add_to` apply only when the
+document is new. It takes the place of `replace`; not together.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

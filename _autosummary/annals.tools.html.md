@@ -11,6 +11,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 | [`LINK_CHECKED_SUFFIXES`](#annals.tools.LINK_CHECKED_SUFFIXES)   | the suffixes whose text the link check reads (prose an author writes by hand)                                               |
 |--------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| [`UPSERT_LOCK_TTL_S`](#annals.tools.UPSERT_LOCK_TTL_S)       | how long a crashed upsert's lock is honoured before it is recovered                                                         |
 | [`LINKS_READ_SUFFIXES`](#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](#annals.tools.show) reads for the annals links a document makes |
 | [`LINKS_MAX_FILES`](#annals.tools.LINKS_MAX_FILES)         | [`show()`](#annals.tools.show) reads at most this many of a document's text files for links ...    |
 | [`LINKS_MAX_FILE_BYTES`](#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                             |
@@ -85,6 +86,10 @@ the suffixes whose text [`show()`](#annals.tools.show) reads for the annals link
 ### annals.tools.LINK_CHECKED_SUFFIXES *= frozenset({'.markdown', '.md', '.txt'})*
 
 the suffixes whose text the link check reads (prose an author writes by hand)
+
+### annals.tools.UPSERT_LOCK_TTL_S *= 120*
+
+how long a crashed upsert’s lock is honoured before it is recovered
 
 ### annals.tools.aggregate(group_id, , format='md', output=None, demote=1, order='numbered', no_toc=False, keep_wraps=False, target=None, to=None)
 
@@ -294,7 +299,7 @@ with the package.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.tools.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None)
+### annals.tools.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -340,6 +345,13 @@ desk item) and `kind` (report, brief, overview, render); other keys are kept as 
 (`id`, `title`, `url`, and with a group `group_id` and `group_url`; several
 paths give `docs`) as JSON and nothing else on stdout; that shape is a contract
 (`misc/docs/design.md`).
+
+`upsert` (`--upsert key=value`) makes the call idempotent for a living document
+keyed by a meta value: it publishes ONE path as a new version of the newest live
+document whose `source.<key>` equals the value (as `replace` would), or creates
+one with that `key=value` in its `source` when there is none. The reply then says
+`"created": true` or `false`, and `group` / `add_to` apply only when the
+document is new. It takes the place of `replace`; not together.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

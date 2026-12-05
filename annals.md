@@ -1,4 +1,4 @@
-> built 2026-12-05 16:59 UTC from 5227e3e (main) · annals 0.0.79. Details: build_info.json
+> built 2026-12-05 19:41 UTC from 036ca8a (main) · annals 0.0.80. Details: build_info.json
 
 # index.html.md
 
@@ -31,6 +31,7 @@ annals publish ./site_dir                         # an html page with its assets
 annals publish clip.mp4                           # media plays inline (streamed, seekable)
 some-command | annals publish - --title "Log"     # from stdin
 annals publish guide.html --replace <link-or-id>  # a new version of a document: same link
+annals publish page.md --upsert item=X --add-to <group>  # replace the document whose meta item is X, or create it (and group it)
 annals publish page.html --artifact <claude.ai artifact link>  # plus a button to its interactive version
 annals publish r.md --session <name>             # the page links the Claude Code session that made it (never in a share)
 annals ls "search words"                          # what is there, newest first
@@ -79,7 +80,9 @@ A page is often read without the annals page around it: opened full page, its ra
 
 In Python the printer is a seam: `DocStore.publish(..., pdf_renderer=fn)` takes any `fn(html_path) -> pdf bytes` (`None` never prints; the default is `annals.pagepdf.DFLT_PDF_RENDERER`, Chromium through pdfdol), and `pdf=False` turns it off. See `annals.pagepdf`.
 
-### Living pages (`--replace`)
+### Living pages (`--replace`, `--upsert`)
+
+`annals publish <path> --upsert key=value` is `--replace` for a document you find by its meta: it replaces the newest live document whose `source.<key>` equals the value, or creates one carrying that `key=value`, in one call. The reply adds `"created": true|false`, and `--group` / `--add-to` apply only when the document is new, so a repeated run changes nothing but the content (`--add-to` also heals a grouping that failed the first time). Upserts of one `key=value` are serialised by a lock beside the documents, so concurrent runs make one document. A document in the bin is not found: upserting after trashing it creates a new one. It needs a store it can read, so not an outbox or a room (use `--replace` with the id there).
 
 `annals publish <path> --replace <link-or-id>` publishes a new version of an existing document: the id and the link stay, the page shows the new version marked “updated” and lists the earlier ones, each readable at `/d/<id>@<n>`. The previous files are kept under the document’s `.versions/<n>/`; nothing is deleted. It takes one path (a file, a folder, stdin), and a replaced group member stays in its group.
 
@@ -2204,7 +2207,7 @@ several allowed, against the document’s `source`: `corpus=annals`). A row is
 * **Return type:**
   [`Target`](_autosummary/annals.target.html.md#annals.target.Target)
 
-### annals.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None)
+### annals.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -2250,6 +2253,13 @@ desk item) and `kind` (report, brief, overview, render); other keys are kept as 
 (`id`, `title`, `url`, and with a group `group_id` and `group_url`; several
 paths give `docs`) as JSON and nothing else on stdout; that shape is a contract
 (`misc/docs/design.md`).
+
+`upsert` (`--upsert key=value`) makes the call idempotent for a living document
+keyed by a meta value: it publishes ONE path as a new version of the newest live
+document whose `source.<key>` equals the value (as `replace` would), or creates
+one with that `key=value` in its `source` when there is none. The reply then says
+`"created": true` or `false`, and `group` / `add_to` apply only when the
+document is new. It takes the place of `replace`; not together.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -6264,6 +6274,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 | [`LINK_CHECKED_SUFFIXES`](_autosummary/annals.tools.html.md#annals.tools.LINK_CHECKED_SUFFIXES)   | the suffixes whose text the link check reads (prose an author writes by hand)                                               |
 |--------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| [`UPSERT_LOCK_TTL_S`](_autosummary/annals.tools.html.md#annals.tools.UPSERT_LOCK_TTL_S)       | how long a crashed upsert's lock is honoured before it is recovered                                                         |
 | [`LINKS_READ_SUFFIXES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](_autosummary/annals.tools.html.md#annals.tools.show) reads for the annals links a document makes |
 | [`LINKS_MAX_FILES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_MAX_FILES)         | [`show()`](_autosummary/annals.tools.html.md#annals.tools.show) reads at most this many of a document's text files for links ...    |
 | [`LINKS_MAX_FILE_BYTES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                             |
@@ -6338,6 +6349,10 @@ the suffixes whose text [`show()`](_autosummary/annals.tools.html.md#annals.tool
 ### annals.tools.LINK_CHECKED_SUFFIXES *= frozenset({'.markdown', '.md', '.txt'})*
 
 the suffixes whose text the link check reads (prose an author writes by hand)
+
+### annals.tools.UPSERT_LOCK_TTL_S *= 120*
+
+how long a crashed upsert’s lock is honoured before it is recovered
 
 ### annals.tools.aggregate(group_id, , format='md', output=None, demote=1, order='numbered', no_toc=False, keep_wraps=False, target=None, to=None)
 
@@ -6547,7 +6562,7 @@ with the package.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.tools.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None)
+### annals.tools.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -6593,6 +6608,13 @@ desk item) and `kind` (report, brief, overview, render); other keys are kept as 
 (`id`, `title`, `url`, and with a group `group_id` and `group_url`; several
 paths give `docs`) as JSON and nothing else on stdout; that shape is a contract
 (`misc/docs/design.md`).
+
+`upsert` (`--upsert key=value`) makes the call idempotent for a living document
+keyed by a meta value: it publishes ONE path as a new version of the newest live
+document whose `source.<key>` equals the value (as `replace` would), or creates
+one with that `key=value` in its `source` when there is none. The reply then says
+`"created": true` or `false`, and `group` / `add_to` apply only when the
+document is new. It takes the place of `replace`; not together.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -6774,18 +6796,16 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-05 16:59 UTC** from commit <a href="https://github.com/addaix/annals/commit/5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403"><code>5227e3e</code></a> on branch <code>main</code>, for **annals 0.0.79** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 19:41 UTC** from commit <a href="https://github.com/addaix/annals/commit/036ca8a5f539ced7087849a3d75b3139f9be2ad6"><code>036ca8a</code></a> on branch <code>main</code>, for **annals 0.0.80** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.79) is behind the latest release on PyPI (0.0.80): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403"><code>5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/036ca8a5f539ced7087849a3d75b3139f9be2ad6"><code>036ca8a5f539ced7087849a3d75b3139f9be2ad6</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -6796,9 +6816,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47544444069">47544444069</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47560343318">47560343318</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403</code> (in the history of the built commit) |
+| Event commit | <code>036ca8a5f539ced7087849a3d75b3139f9be2ad6</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -6823,13 +6843,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.80/">0.0.80</a>, newer than the documented version (0.0.79).
+Latest release: <a href="https://pypi.org/project/annals/0.0.80/">0.0.80</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403
+git checkout 036ca8a5f539ced7087849a3d75b3139f9be2ad6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
