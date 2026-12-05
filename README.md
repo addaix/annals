@@ -25,6 +25,7 @@ annals publish ./site_dir                         # an html page with its assets
 annals publish clip.mp4                           # media plays inline (streamed, seekable)
 some-command | annals publish - --title "Log"     # from stdin
 annals publish guide.html --replace <link-or-id>  # a new version of a document: same link
+annals publish page.md --upsert item=X --add-to <group>  # replace the document whose meta item is X, or create it (and group it)
 annals publish page.html --artifact <claude.ai artifact link>  # plus a button to its interactive version
 annals publish r.md --session <name>             # the page links the Claude Code session that made it (never in a share)
 annals ls "search words"                          # what is there, newest first
@@ -73,7 +74,9 @@ A page is often read without the annals page around it: opened full page, its ra
 
 In Python the printer is a seam: `DocStore.publish(..., pdf_renderer=fn)` takes any `fn(html_path) -> pdf bytes` (`None` never prints; the default is `annals.pagepdf.DFLT_PDF_RENDERER`, Chromium through pdfdol), and `pdf=False` turns it off. See `annals.pagepdf`.
 
-### Living pages (`--replace`)
+### Living pages (`--replace`, `--upsert`)
+
+`annals publish <path> --upsert key=value` is `--replace` for a document you find by its meta: it replaces the newest live document whose `source.<key>` equals the value, or creates one carrying that `key=value`, in one call. The reply adds `"created": true|false`, and `--group` / `--add-to` apply only when the document is new, so a repeated run changes nothing but the content (`--add-to` also heals a grouping that failed the first time). Upserts of one `key=value` are serialised by a lock beside the documents, so concurrent runs make one document. A document in the bin is not found: upserting after trashing it creates a new one. It needs a store it can read, so not an outbox or a room (use `--replace` with the id there).
 
 `annals publish <path> --replace <link-or-id>` publishes a new version of an existing document: the id and the link stay, the page shows the new version marked "updated" and lists the earlier ones, each readable at `/d/<id>@<n>`. The previous files are kept under the document's `.versions/<n>/`; nothing is deleted. It takes one path (a file, a folder, stdin), and a replaced group member stays in its group.
 

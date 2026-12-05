@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import json
 import os
-from contextlib import suppress
+import hashlib
 import socket
+import time
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 from annals.catalog import owner_tags, with_owner_tags
@@ -25,6 +27,7 @@ from annals.config import (
 )
 from annals.docfilter import DocFilter, parse_meta
 from annals.store import (
+    DOCS,
     META,
     SIDECAR_MEDIA_KINDS,
     DocStore,
@@ -200,6 +203,25 @@ def _link_warning_for_file(path: Path) -> str | None:
         return None
 
 
+@contextmanager
+def _upsert_lock(store: DocStore, key: str, value: str, *, wait: float = 60):
+    """Serialise upserts of one ``key=value`` on a store (a lock beside the documents)."""
+    base = "upsert-" + hashlib.sha1(f"{key}={value}".encode()).hexdigest()[:16]
+    deadline = time.monotonic() + wait
+    while (lock := store._lock(DOCS, base, ttl=UPSERT_LOCK_TTL_S)) is None:
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"another upsert of {key}={value} is running; try again")
+        time.sleep(0.2)
+    try:
+        yield
+    finally:
+        store._unlock(lock)
+
+
+#: how long a crashed upsert's lock is honoured before it is recovered
+UPSERT_LOCK_TTL_S = 120
+
+
 def publish(
     paths: list[str],
     *,
@@ -218,6 +240,7 @@ def publish(
     no_link_check: bool = False,
     no_pdf: bool = False,
     meta: list[str] | None = None,
+    upsert: str | None = None,
 ) -> dict:
     """Publish one document and print its link; several paths become several documents.
 
@@ -263,6 +286,13 @@ def publish(
     (``id``, ``title``, ``url``, and with a group ``group_id`` and ``group_url``; several
     paths give ``docs``) as JSON and nothing else on stdout; that shape is a contract
     (``misc/docs/design.md``).
+
+    ``upsert`` (``--upsert key=value``) makes the call idempotent for a living document
+    keyed by a meta value: it publishes ONE path as a new version of the newest live
+    document whose ``source.<key>`` equals the value (as ``replace`` would), or creates
+    one with that ``key=value`` in its ``source`` when there is none. The reply then says
+    ``"created": true`` or ``false``, and ``group`` / ``add_to`` apply only when the
+    document is new. It takes the place of ``replace``; not together.
     """
     settings = load_settings(target=target, base_url=base_url, to=to)
     if artifact is not None:
@@ -284,6 +314,21 @@ def publish(
     tag_list = [t for t in tags.split(",") if t.strip()]
     source = _default_source()
     source.update(parse_meta(meta))
+    if upsert is not None:
+        if replace:
+            raise ValueError("--upsert and --replace both pick the document to replace")
+        if settings.room or settings.outbox:  # nothing readable to look the document up in
+            raise ValueError(
+                "--upsert looks the document up in the store it publishes to, which a room "
+                "or an outbox does not let it read: use --replace with the document's id"
+            )
+        try:
+            ((upsert_key, upsert_value),) = parse_meta(upsert).items()  # one key=value
+        except ValueError as e:
+            raise ValueError(str(e).replace("--meta", "--upsert", 1))
+        if source.get(upsert_key, upsert_value) != upsert_value:
+            raise ValueError(f"--upsert {upsert_key}=... and --meta {upsert_key}=... disagree")
+        source[upsert_key] = upsert_value
     if session:
         source["session"] = session
     if session_url == "none":
@@ -296,6 +341,10 @@ def publish(
     link_warnings = []
     units = _with_sidecars(_as_list(paths))
     replace_id = None
+    created = True
+    if upsert is not None:
+        if len(units) > 1:
+            raise ValueError("--upsert takes one path: the new version of one document")
     if replace:
         if len(units) > 1:
             raise ValueError(
@@ -304,44 +353,57 @@ def publish(
         kind, replace_id = _parse_ref(replace)
         if kind == "group":
             raise ValueError("--replace names a document, not a group")
-    for p, *sidecars in units:
-        if p == "-":
-            import sys
+    def publish_units() -> None:
+        for p, *sidecars in units:
+            if p == "-":
+                import sys
 
-            text = sys.stdin.read()
-            if not no_link_check:
-                link_warnings.append(_link_warning("stdin", text))
-            meta = store.publish(
-                title=title,
-                tags=tag_list,
-                source=source,
-                text=text,
-                replace=replace_id,
-                artifact=artifact,
-                pdf=not no_pdf,
+                text = sys.stdin.read()
+                if not no_link_check:
+                    link_warnings.append(_link_warning("stdin", text))
+                meta = store.publish(
+                    title=title,
+                    tags=tag_list,
+                    source=source,
+                    text=text,
+                    replace=replace_id,
+                    artifact=artifact,
+                    pdf=not no_pdf,
+                )
+            else:
+                if not no_link_check:
+                    link_warnings.append(_link_warning_for_file(Path(p)))
+                meta = store.publish(
+                    Path(p),
+                    *(Path(q) for q in sidecars),
+                    title=title if len(units) == 1 else None,
+                    tags=tag_list,
+                    source=source,
+                    replace=replace_id,
+                    artifact=artifact,
+                    pdf=not no_pdf,
+                    **({"exclude": ()} if all_files else {}),
+                )
+            docs.append(
+                {
+                    "id": meta["id"],
+                    "title": meta["title"],
+                    "url": _doc_url(settings, meta["id"]),
+                }
             )
-        else:
-            if not no_link_check:
-                link_warnings.append(_link_warning_for_file(Path(p)))
-            meta = store.publish(
-                Path(p),
-                *(Path(q) for q in sidecars),
-                title=title if len(units) == 1 else None,
-                tags=tag_list,
-                source=source,
-                replace=replace_id,
-                artifact=artifact,
-                pdf=not no_pdf,
-                **({"exclude": ()} if all_files else {}),
-            )
-        docs.append(
-            {
-                "id": meta["id"],
-                "title": meta["title"],
-                "url": _doc_url(settings, meta["id"]),
-            }
-        )
+
+    if upsert is not None:  # the lookup and the publish are one step: no twin from a race
+        with _upsert_lock(store, upsert_key, upsert_value):
+            found = DocFilter.of(meta=[upsert]).apply(store.list())  # newest first
+            if found:  # a pending replacement stands for the document it replaces
+                replace_id = found[0].get("replaces") or found[0]["id"]
+                created = False
+            publish_units()
+    else:
+        publish_units()
     result: dict = docs[0] if len(docs) == 1 else {"docs": docs}
+    if upsert is not None:
+        result["created"] = created
     warnings = [w for w in link_warnings if w]
     if not settings.configured:
         warnings.insert(
@@ -354,6 +416,8 @@ def publish(
         )
     if warnings:
         result["warning"] = "\nannals: warning: ".join(warnings)
+    if group and not created:
+        group = None  # an upserted existing document is already placed; --add-to is idempotent
     if group or add_to:
         ids = [d["id"] for d in docs]
         try:
