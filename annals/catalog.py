@@ -37,7 +37,13 @@ from annals.sources import (
 )
 from annals.search import SearchStrategy, default_search, query_words, scan_search
 from annals.store import THUMB_CACHE, DocStore
-from annals.tags import MAX_TAGS_PER_ITEM, TAGS_DIR, TAGS_FILE, JsonTagStore, normalize_tags
+from annals.tags import (
+    MAX_TAGS_PER_ITEM,
+    TAGS_DIR,
+    TAGS_FILE,
+    JsonTagStore,
+    normalize_tags,
+)
 
 
 class Catalog:
@@ -145,7 +151,14 @@ class Catalog:
                 base = _publisher_tags(self._source(source), item_id)
                 adding = normalize_tags(add)
             except (KeyError, ValueError, TypeError) as e:
-                out.append({"key": key, "error": e if isinstance(e, (KeyError, ValueError)) else ValueError(str(e))})
+                out.append(
+                    {
+                        "key": key,
+                        "error": e
+                        if isinstance(e, (KeyError, ValueError))
+                        else ValueError(str(e)),
+                    }
+                )
                 continue
             k = mk_key(source, item_id)
             result: dict = {"key": key}
@@ -167,7 +180,12 @@ class Catalog:
                     raise ValueError(f"at most {MAX_TAGS_PER_ITEM} tags per item")
                 after = sorted(after, key=str.lower)
                 result["tags"] = after
-                return None if [_fold(t) for t in after] == sorted(_fold(t) for t in base) else after
+                return (
+                    None
+                    if [_fold(t) for t in after] == sorted(_fold(t) for t in base)
+                    else after
+                )
+
             return change
 
         changes = {k: change_for(*plan) for k, plan in plans.items()}
@@ -192,7 +210,9 @@ class Catalog:
             if isinstance(value, Exception):
                 for f in ("added", "removed", "tags"):
                     result.pop(f, None)
-                result["error"] = value if isinstance(value, ValueError) else ValueError(str(value))
+                result["error"] = (
+                    value if isinstance(value, ValueError) else ValueError(str(value))
+                )
             elif "tags" not in result:
                 result["tags"] = list(value) if value is not None else base
         return out

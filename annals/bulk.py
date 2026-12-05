@@ -67,9 +67,14 @@ def edit_tags(
     already as asked; ``refused`` names the rest (no such item, an invalid tag).
     """
     ops = _checked(ops, max_items)
-    good = [op for op in ops if isinstance(op, Mapping) and isinstance(op.get("key"), str)]
+    good = [
+        op for op in ops if isinstance(op, Mapping) and isinstance(op.get("key"), str)
+    ]
     refused = [
-        {"key": op.get("key") if isinstance(op, Mapping) else None, "why": "each op needs a key"}
+        {
+            "key": op.get("key") if isinstance(op, Mapping) else None,
+            "why": "each op needs a key",
+        }
         for op in ops
         if not (isinstance(op, Mapping) and isinstance(op.get("key"), str))
     ]
@@ -79,7 +84,12 @@ def edit_tags(
         if err is None:
             done.append(out)
         else:
-            refused.append({"key": out["key"], "why": "no such item" if isinstance(err, KeyError) else str(err)})
+            refused.append(
+                {
+                    "key": out["key"],
+                    "why": "no such item" if isinstance(err, KeyError) else str(err),
+                }
+            )
     return {"done": done, "refused": refused}
 
 
@@ -108,9 +118,13 @@ def _in_bin(store: DocStore, doc_id: str) -> bool:
     return bool(store.meta(doc_id, settle=False).get("in_trash"))
 
 
-def trash(store: DocStore, ids: Sequence[str], *, max_items: int = MAX_BULK_ITEMS) -> dict:
+def trash(
+    store: DocStore, ids: Sequence[str], *, max_items: int = MAX_BULK_ITEMS
+) -> dict:
     """Move each document to the recycle bin (already there counts as done)."""
-    return _each(ids, store.trash, max_items=max_items, already=lambda i: _in_bin(store, i))
+    return _each(
+        ids, store.trash, max_items=max_items, already=lambda i: _in_bin(store, i)
+    )
 
 
 def restore(

@@ -164,7 +164,9 @@ class JsonFileStore(MutableMapping):
             self._save(data)
             return _copy(new)
 
-    def modify_many(self, changes: Mapping[str, Callable[[Any], Any]]) -> dict[str, Any]:
+    def modify_many(
+        self, changes: Mapping[str, Callable[[Any], Any]]
+    ) -> dict[str, Any]:
         """:meth:`modify` for several keys under one lock, one read and one write.
 
         A change that raises leaves its key as it was (the error is its answer, under that
