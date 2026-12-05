@@ -49,11 +49,12 @@ from fastapi.responses import (
     JSONResponse,
     RedirectResponse,
     Response,
+    StreamingResponse,
 )
 from fastapi.staticfiles import StaticFiles
 
 from annals import highlights as hl_log, listening as listen_log, overview
-from annals import bulk, prefs as prefs_log
+from annals import bulk, originals, prefs as prefs_log
 from annals.highlights_api import mk_router as mk_highlights_router
 from annals.auth import Authorizer, TrustedHeader, authorizer_from_env, no_auth
 from annals.media import add_media_relay, media_version
@@ -80,6 +81,7 @@ from annals.catalog import (
 from annals.docfilter import DocFilter
 from annals.export import (
     aggregate_response,
+    attachment_header,
     markdown_response,
     file_url_builder,
     combine_is_heavy,
@@ -982,6 +984,52 @@ def _mk_api(
             return response
 
         return await anyio.to_thread.run_sync(make)
+
+    def _originals_plan(doc: list[str]) -> tuple[str, originals.Plan]:
+        title, docs = _selection(doc, "")
+
+        def path_of(doc_id: str, rel: str) -> Path:
+            try:
+                return doc_file_path(store, doc_id, rel)
+            except HTTPException as e:
+                if e.status_code == 404:  # a file gone from disk is left out, not fatal
+                    raise FileNotFoundError(rel)
+                raise
+
+        try:
+            return title, originals.plan(docs, path_of=path_of)
+        except originals.TooBig as e:
+            raise HTTPException(413, str(e))
+
+    @api.get("/originals/info")
+    async def originals_info(doc: list[str] = Query(default=[])) -> dict:
+        """What ``/originals.zip`` would hold, before it starts: ``{docs, files, bytes, text}``.
+
+        413 (with the cap in the message) when the pick is over the cap.
+        """
+        _, p = await anyio.to_thread.run_sync(_originals_plan, doc)
+        return {
+            "docs": p.docs,
+            "files": len(p.entries),
+            "bytes": p.bytes,
+            "text": originals.size_text(p.bytes),
+        }
+
+    @api.get("/originals.zip")
+    async def originals_zip(doc: list[str] = Query(default=[])) -> Response:
+        """The picked documents' original files as one streamed zip, a folder per document."""
+        title, p = await anyio.to_thread.run_sync(_originals_plan, doc)
+        return StreamingResponse(
+            originals.stream(p),
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": attachment_header(title, "zip"),
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+                "X-Annals-Files": str(len(p.entries)),
+                "X-Annals-Bytes": str(p.bytes),
+            },
+        )
 
     @api.get("/combine/formats")
     def combine_formats() -> dict:

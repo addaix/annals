@@ -84,6 +84,11 @@ def _attachment(title: str, ext: str) -> str:
     return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(utf8)}"
 
 
+def attachment_header(title: str, ext: str) -> str:
+    """The ``Content-Disposition`` of a download named after ``title``."""
+    return _attachment(title, ext)
+
+
 def markdown_response(
     text: str, *, title: str, download: bool = True, ext: str = "md"
 ) -> Response:

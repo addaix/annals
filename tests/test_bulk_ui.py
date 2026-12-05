@@ -180,3 +180,32 @@ def test_a_tag_some_have_cycles_back_to_unchanged(phone, site):
         box.click()
     assert box.evaluate("b => b.indeterminate")
     assert phone.get_by_role("button", name="Apply", exact=True).is_disabled()
+
+
+def test_download_originals_of_a_pick_is_one_zip_with_its_size_first(phone, site, tmp_path):
+    import io
+    import zipfile
+
+    audio = tmp_path / "talk.mp3"
+    audio.write_bytes(b"\x00audio" * 100)
+    site["store"].publish(audio, title="Talk")
+    _select(phone, site["base"])
+    _pick(phone, "Bees", "Talk")
+    _run(phone, "Download originals")
+    sheet = phone.locator(".sheet")
+    assert "2 documents" in sheet.inner_text() and "2 files" in sheet.inner_text()
+    with phone.expect_download() as got:
+        sheet.get_by_role("link", name=re.compile(r"^Download \.zip \(")).click()
+    z = zipfile.ZipFile(io.BytesIO(open(got.value.path(), "rb").read()))
+    assert sorted(z.namelist()) == ["Bees/Bees.md", "Talk/talk.mp3"]
+
+
+def test_download_originals_over_the_cap_is_refused_naming_the_cap(phone, site, monkeypatch):
+    from annals import originals
+
+    monkeypatch.setattr(originals, "MAX_BYTES", 4)
+    _select(phone, site["base"])
+    _pick(phone, "Bees")
+    _run(phone, "Download originals")
+    phone.get_by_text(re.compile("over the 4 B limit")).wait_for()
+    assert not phone.locator(".sheet").count()
