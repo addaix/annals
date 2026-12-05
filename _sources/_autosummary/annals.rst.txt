@@ -37,6 +37,7 @@
    aggregate
    api
    auth
+   bulk
    catalog
    combine
    config

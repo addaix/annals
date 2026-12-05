@@ -68,6 +68,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2 current"><a class="reference internal" href="annals.html">annals</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="annals.aggregate.html">annals.aggregate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.auth.html">annals.auth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.bulk.html">annals.bulk</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.catalog.html">annals.catalog</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.combine.html">annals.combine</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.config.html">annals.config</a></li>
@@ -119,6 +120,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.jsonstore.JsonFileStore"><code class="docutils literal notranslate"><span class="pre">JsonFileStore</span></code></a><ul>
 <li><a class="reference internal" href="#annals.jsonstore.JsonFileStore.clean"><code class="docutils literal notranslate"><span class="pre">JsonFileStore.clean()</span></code></a></li>
 <li><a class="reference internal" href="#annals.jsonstore.JsonFileStore.modify"><code class="docutils literal notranslate"><span class="pre">JsonFileStore.modify()</span></code></a></li>
+<li><a class="reference internal" href="#annals.jsonstore.JsonFileStore.modify_many"><code class="docutils literal notranslate"><span class="pre">JsonFileStore.modify_many()</span></code></a></li>
 <li><a class="reference internal" href="#annals.jsonstore.JsonFileStore.snapshot"><code class="docutils literal notranslate"><span class="pre">JsonFileStore.snapshot()</span></code></a></li>
 <li><a class="reference internal" href="#annals.jsonstore.JsonFileStore.valid"><code class="docutils literal notranslate"><span class="pre">JsonFileStore.valid()</span></code></a></li>
 </ul>
@@ -237,6 +239,20 @@ changed (every write makes a new inode). <code class="docutils literal notransla
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.jsonstore.JsonFileStore.modify_many">
+<span class="sig-name descname"><span class="pre">modify_many</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">changes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/jsonstore.html#JsonFileStore.modify_many"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.jsonstore.JsonFileStore.modify_many" title="Link to this definition">#</a></dt>
+<dd><p><a class="reference internal" href="#annals.jsonstore.JsonFileStore.modify" title="annals.jsonstore.JsonFileStore.modify"><code class="xref py py-meth docutils literal notranslate"><span class="pre">modify()</span></code></a> for several keys under one lock, one read and one write.</p>
+<p>A change that raises leaves its key as it was (the error is its answer, under that
+key); the others still apply. Answers <code class="docutils literal notranslate"><span class="pre">{key:</span> <span class="pre">stored</span> <span class="pre">value,</span> <span class="pre">None</span> <span class="pre">or</span> <span class="pre">the</span> <span class="pre">exception}</span></code>.
+A batch of N edits costs one rewrite of the file, not N.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>

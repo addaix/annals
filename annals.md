@@ -1,4 +1,4 @@
-> built 2026-12-05 13:48 UTC from 8385027 (main) · annals 0.0.79. Details: build_info.json
+> built 2026-12-05 16:59 UTC from 5227e3e (main) · annals 0.0.79. Details: build_info.json
 
 # index.html.md
 
@@ -642,6 +642,82 @@ Everyone is `owner`. Only for a server that listens on localhost.
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 
+# _autosummary/annals.bulk.html.md
+
+# annals.bulk
+
+Bulk actions: one action over a selection of items, in one request.
+
+Every single-item action on a document has a batch form here (anything done to one item can
+be done to a selection), so the page sends one request per
+action and gets one answer, never N requests and N toasts. Each function answers
+`{"done": [...], "refused": [{"id" or "key", "why"}]}`: an item that cannot take the
+action is refused with a reason and the rest go ahead, and `done` says what actually
+changed, which is exactly what an Undo takes back.
+
+- [`edit_tags()`](_autosummary/annals.bulk.html.md#annals.bulk.edit_tags): add and remove tags, per item, atomically (`ops` may differ per item,
+  so an Undo can take back only what each item gained or lost).
+- [`trash()`](_autosummary/annals.bulk.html.md#annals.bulk.trash) and [`restore()`](_autosummary/annals.bulk.html.md#annals.bulk.restore): move to and from the recycle bin (each the other’s Undo);
+  one already where it was asked to go is listed in `already`, not `done`.
+- [`purge()`](_autosummary/annals.bulk.html.md#annals.bulk.purge): delete forever, only what is already in the bin. Irreversible: the page asks
+  first (with the count; typed above a threshold).
+
+A selection larger than `max_items` is refused whole (`ValueError`): the page says so
+rather than starting a request that could time out half way.
+
+```pycon
+>>> from annals.store import DocStore
+>>> import tempfile
+>>> store = DocStore(tempfile.mkdtemp())
+>>> a = store.publish(text="# A", title="A", filename="a.md")["id"]
+>>> trash(store, [a, "nope"])["refused"]
+[{'id': 'nope', 'why': 'no such document'}]
+>>> restore(store, [a])["done"] == [a]
+True
+```
+
+### Functions
+
+| [`edit_tags`](_autosummary/annals.bulk.html.md#annals.bulk.edit_tags)(catalog, ops, \*[, max_items])    | Apply `[{"key", "add": [...], "remove": [...]}, ...]`, each item on its own, in one write of the tag store.                                                        |
+|----------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`purge`](_autosummary/annals.bulk.html.md#annals.bulk.purge)(store, catalog, ids, \*[, max_items]) | Delete each document forever, only those in the bin (the ids the person confirmed, never "everything in the bin now": one binned since from another tab survives). |
+| [`restore`](_autosummary/annals.bulk.html.md#annals.bulk.restore)(store, ids, \*[, max_items])        | Bring each document back from the recycle bin (already out counts as done).                                                                                        |
+| [`trash`](_autosummary/annals.bulk.html.md#annals.bulk.trash)(store, ids, \*[, max_items])          | Move each document to the recycle bin (already there counts as done).                                                                                              |
+
+### annals.bulk.edit_tags(catalog, ops, , max_items=500)
+
+Apply `[{"key", "add": [...], "remove": [...]}, ...]`, each item on its own, in
+one write of the tag store.
+
+`done` lists `{"key", "added", "removed", "tags"}` for each item that changed or was
+already as asked; `refused` names the rest (no such item, an invalid tag).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.bulk.purge(store, catalog, ids, , max_items=500)
+
+Delete each document forever, only those in the bin (the ids the person confirmed,
+never “everything in the bin now”: one binned since from another tab survives).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.bulk.restore(store, ids, , max_items=500)
+
+Bring each document back from the recycle bin (already out counts as done).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.bulk.trash(store, ids, , max_items=500)
+
+Move each document to the recycle bin (already there counts as done).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
 # _autosummary/annals.catalog.html.md
 
 # annals.catalog
@@ -681,6 +757,39 @@ query would give.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Named sources plus the owner’s tags, listed, searched and tagged as one collection.
+
+#### edit_tags(key, , add=(), remove=())
+
+Add and remove tags on one item; [`edit_tags_many()`](_autosummary/annals.catalog.html.md#annals.catalog.Catalog.edit_tags_many) with one op.
+
+Raises what that op was refused for (`KeyError`: no such item; `ValueError`).
+
+```pycon
+>>> cat = Catalog({}, tags={})
+>>> cat._source = lambda name: type("S", (), {"item": lambda self, i: {"key": "s:" + i, "tags": ["Old"]}})()
+>>> out = cat.edit_tags("s:a", add=["new", "old"], remove=["missing"])
+>>> out["added"], out["removed"], out["tags"]
+(['new'], [], ['new', 'Old'])
+>>> cat.edit_tags("s:a", remove=["new"])["tags"], "s:a" in cat.tags  # back to the publisher's: no entry
+(['Old'], False)
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### edit_tags_many(ops)
+
+Add and remove tags on many items, in one atomic step on the tag store.
+
+Unlike [`set_tags()`](_autosummary/annals.catalog.html.md#annals.catalog.Catalog.set_tags), it never writes a list the caller read earlier, so a tag
+added meanwhile stays. Case is ignored when matching. Only `add` is validated:
+an existing tag the publisher gave (which may break today’s rules) can always be
+removed. When an item’s tags come back to the publisher’s, the owner’s entry is
+dropped, so the item follows its publisher again (an Undo restores that too).
+Answers, per op, `{"key", "added", "removed", "tags"}` or `{"key", "error"}`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 #### forget(key)
 
@@ -2177,6 +2286,7 @@ Move documents to the recycle bin (restorable).
 | [`aggregate`](_autosummary/annals.aggregate.html.md#module-annals.aggregate)       | Many markdown files as ONE markdown document: a title, a table of contents, a section per file.                                                    |
 |------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`auth`](_autosummary/annals.auth.html.md#module-annals.auth)                 | The auth seam: who may read the annals.                                                                                                            |
+| [`bulk`](_autosummary/annals.bulk.html.md#module-annals.bulk)                 | Bulk actions: one action over a selection of items, in one request.                                                                                |
 | [`catalog`](_autosummary/annals.catalog.html.md#module-annals.catalog)           | The catalog: every source's items as one list, with search and the owner's tags.                                                                   |
 | [`combine`](_autosummary/annals.combine.html.md#module-annals.combine)           | Many files of many kinds as ONE document: a Markdown, html or PDF file.                                                                            |
 | [`config`](_autosummary/annals.config.html.md#module-annals.config)             | Settings: where documents are published and what link to print.                                                                                    |
@@ -2275,6 +2385,17 @@ Set `key` to `change(current value or None)`, atomically; returns the stored val
 
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+#### modify_many(changes)
+
+[`modify()`](_autosummary/annals.jsonstore.html.md#annals.jsonstore.JsonFileStore.modify) for several keys under one lock, one read and one write.
+
+A change that raises leaves its key as it was (the error is its answer, under that
+key); the others still apply. Answers `{key: stored value, None or the exception}`.
+A batch of N edits costs one rewrite of the file, not N.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### snapshot()
 
@@ -6653,16 +6774,18 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-05 13:48 UTC** from commit <a href="https://github.com/addaix/annals/commit/83850275e159a7c327046fa13c2fa9bccb4d5678"><code>8385027</code></a> on branch <code>main</code>, for **annals 0.0.79** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 16:59 UTC** from commit <a href="https://github.com/addaix/annals/commit/5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403"><code>5227e3e</code></a> on branch <code>main</code>, for **annals 0.0.79** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.79) is behind the latest release on PyPI (0.0.80): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/83850275e159a7c327046fa13c2fa9bccb4d5678"><code>83850275e159a7c327046fa13c2fa9bccb4d5678</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403"><code>5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -6673,9 +6796,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47526257739">47526257739</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47544444069">47544444069</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>83850275e159a7c327046fa13c2fa9bccb4d5678</code> (in the history of the built commit) |
+| Event commit | <code>5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -6700,13 +6823,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.79/">0.0.79</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.80/">0.0.80</a>, newer than the documented version (0.0.79).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 83850275e159a7c327046fa13c2fa9bccb4d5678
+git checkout 5227e3e0a5eb27f124bfa15a7ad1bee1a7f1e403
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

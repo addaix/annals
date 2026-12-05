@@ -63,6 +63,17 @@ Set `key` to `change(current value or None)`, atomically; returns the stored val
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 
+#### modify_many(changes)
+
+[`modify()`](#annals.jsonstore.JsonFileStore.modify) for several keys under one lock, one read and one write.
+
+A change that raises leaves its key as it was (the error is its answer, under that
+key); the others still apply. Answers `{key: stored value, None or the exception}`.
+A batch of N edits costs one rewrite of the file, not N.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
 #### snapshot()
 
 Every entry at once, under one read (what a listing overlays).

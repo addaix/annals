@@ -36,6 +36,39 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Named sources plus the owner’s tags, listed, searched and tagged as one collection.
 
+#### edit_tags(key, , add=(), remove=())
+
+Add and remove tags on one item; [`edit_tags_many()`](#annals.catalog.Catalog.edit_tags_many) with one op.
+
+Raises what that op was refused for (`KeyError`: no such item; `ValueError`).
+
+```pycon
+>>> cat = Catalog({}, tags={})
+>>> cat._source = lambda name: type("S", (), {"item": lambda self, i: {"key": "s:" + i, "tags": ["Old"]}})()
+>>> out = cat.edit_tags("s:a", add=["new", "old"], remove=["missing"])
+>>> out["added"], out["removed"], out["tags"]
+(['new'], [], ['new', 'Old'])
+>>> cat.edit_tags("s:a", remove=["new"])["tags"], "s:a" in cat.tags  # back to the publisher's: no entry
+(['Old'], False)
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### edit_tags_many(ops)
+
+Add and remove tags on many items, in one atomic step on the tag store.
+
+Unlike [`set_tags()`](#annals.catalog.Catalog.set_tags), it never writes a list the caller read earlier, so a tag
+added meanwhile stays. Case is ignored when matching. Only `add` is validated:
+an existing tag the publisher gave (which may break today’s rules) can always be
+removed. When an item’s tags come back to the publisher’s, the owner’s entry is
+dropped, so the item follows its publisher again (an Undo restores that too).
+Answers, per op, `{"key", "added", "removed", "tags"}` or `{"key", "error"}`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
 #### forget(key)
 
 Drop an item’s tags, its search entry and any cached text (when the item itself

@@ -1,0 +1,15 @@
+annals.bulk
+===========
+
+.. automodule:: annals.bulk
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      edit_tags
+      purge
+      restore
+      trash
+   

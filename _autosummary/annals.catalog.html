@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="violet" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.catalog - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="annals.combine" href="annals.combine.html" /><link rel="prev" title="annals.auth" href="annals.auth.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.catalog - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="annals.combine" href="annals.combine.html" /><link rel="prev" title="annals.bulk" href="annals.bulk.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
@@ -68,6 +68,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2 current"><a class="reference internal" href="annals.html">annals</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="annals.aggregate.html">annals.aggregate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.auth.html">annals.auth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.bulk.html">annals.bulk</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">annals.catalog</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.combine.html">annals.combine</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.config.html">annals.config</a></li>
@@ -116,6 +117,8 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#annals.catalog.Catalog"><code class="docutils literal notranslate"><span class="pre">Catalog</span></code></a><ul>
+<li><a class="reference internal" href="#annals.catalog.Catalog.edit_tags"><code class="docutils literal notranslate"><span class="pre">Catalog.edit_tags()</span></code></a></li>
+<li><a class="reference internal" href="#annals.catalog.Catalog.edit_tags_many"><code class="docutils literal notranslate"><span class="pre">Catalog.edit_tags_many()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.forget"><code class="docutils literal notranslate"><span class="pre">Catalog.forget()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.item"><code class="docutils literal notranslate"><span class="pre">Catalog.item()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.rows"><code class="docutils literal notranslate"><span class="pre">Catalog.rows()</span></code></a></li>
@@ -222,6 +225,44 @@ query would give.</p>
 <p>Named sources plus the owner’s tags, listed, searched and tagged as one collection.</p>
 <dl class="field-list simple">
 </dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.catalog.Catalog.edit_tags">
+<span class="sig-name descname"><span class="pre">edit_tags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">add</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">remove</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#Catalog.edit_tags"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.Catalog.edit_tags" title="Link to this definition">#</a></dt>
+<dd><p>Add and remove tags on one item; <a class="reference internal" href="#annals.catalog.Catalog.edit_tags_many" title="annals.catalog.Catalog.edit_tags_many"><code class="xref py py-meth docutils literal notranslate"><span class="pre">edit_tags_many()</span></code></a> with one op.</p>
+<p>Raises what that op was refused for (<code class="docutils literal notranslate"><span class="pre">KeyError</span></code>: no such item; <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">cat</span> <span class="o">=</span> <span class="n">Catalog</span><span class="p">({},</span> <span class="n">tags</span><span class="o">=</span><span class="p">{})</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">cat</span><span class="o">.</span><span class="n">_source</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">name</span><span class="p">:</span> <span class="nb">type</span><span class="p">(</span><span class="s2">"S"</span><span class="p">,</span> <span class="p">(),</span> <span class="p">{</span><span class="s2">"item"</span><span class="p">:</span> <span class="k">lambda</span> <span class="bp">self</span><span class="p">,</span> <span class="n">i</span><span class="p">:</span> <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">"s:"</span> <span class="o">+</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"tags"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Old"</span><span class="p">]}})()</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">out</span> <span class="o">=</span> <span class="n">cat</span><span class="o">.</span><span class="n">edit_tags</span><span class="p">(</span><span class="s2">"s:a"</span><span class="p">,</span> <span class="n">add</span><span class="o">=</span><span class="p">[</span><span class="s2">"new"</span><span class="p">,</span> <span class="s2">"old"</span><span class="p">],</span> <span class="n">remove</span><span class="o">=</span><span class="p">[</span><span class="s2">"missing"</span><span class="p">])</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">out</span><span class="p">[</span><span class="s2">"added"</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">"removed"</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">"tags"</span><span class="p">]</span>
+</span><span data-line="5"><span class="go">(['new'], [], ['new', 'Old'])</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">cat</span><span class="o">.</span><span class="n">edit_tags</span><span class="p">(</span><span class="s2">"s:a"</span><span class="p">,</span> <span class="n">remove</span><span class="o">=</span><span class="p">[</span><span class="s2">"new"</span><span class="p">])[</span><span class="s2">"tags"</span><span class="p">],</span> <span class="s2">"s:a"</span> <span class="ow">in</span> <span class="n">cat</span><span class="o">.</span><span class="n">tags</span>  <span class="c1"># back to the publisher's: no entry</span>
+</span><span data-line="7"><span class="go">(['Old'], False)</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.catalog.Catalog.edit_tags_many">
+<span class="sig-name descname"><span class="pre">edit_tags_many</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ops</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#Catalog.edit_tags_many"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.Catalog.edit_tags_many" title="Link to this definition">#</a></dt>
+<dd><p>Add and remove tags on many items, in one atomic step on the tag store.</p>
+<p>Unlike <a class="reference internal" href="#annals.catalog.Catalog.set_tags" title="annals.catalog.Catalog.set_tags"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_tags()</span></code></a>, it never writes a list the caller read earlier, so a tag
+added meanwhile stays. Case is ignored when matching. Only <code class="docutils literal notranslate"><span class="pre">add</span></code> is validated:
+an existing tag the publisher gave (which may break today’s rules) can always be
+removed. When an item’s tags come back to the publisher’s, the owner’s entry is
+dropped, so the item follows its publisher again (an Undo restores that too).
+Answers, per op, <code class="docutils literal notranslate"><span class="pre">{&quot;key&quot;,</span> <span class="pre">&quot;added&quot;,</span> <span class="pre">&quot;removed&quot;,</span> <span class="pre">&quot;tags&quot;}</span></code> or <code class="docutils literal notranslate"><span class="pre">{&quot;key&quot;,</span> <span class="pre">&quot;error&quot;}</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="annals.catalog.Catalog.forget">
 <span class="sig-name descname"><span class="pre">forget</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#Catalog.forget"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.Catalog.forget" title="Link to this definition">#</a></dt>
@@ -367,10 +408,10 @@ The API, and any CLI or agent tool that tags items, build their catalog here.</p
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="annals.auth.html">
+    <a href="annals.bulk.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">annals.auth</div></div>
+        <span>Previous</span><div class="title">annals.bulk</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="annals.combine.html">
