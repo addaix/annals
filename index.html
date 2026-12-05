@@ -80,6 +80,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.mcp.html">annals.mcp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.media.html">annals.media</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.notebook.html">annals.notebook</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.originals.html">annals.originals</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.overview.html">annals.overview</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.pagepdf.html">annals.pagepdf</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.prefs.html">annals.prefs</a></li>
@@ -333,6 +334,7 @@ data-aria-dark="Switch to auto color mode">
 <li><p><strong>One file</strong>: the picked documents’ files (Markdown, html, text, PDFs, images) as one Markdown, PDF or web page file, to copy, download or open.</p></li>
 <li><p><strong>Listen</strong>: a spoken review (when the host offers them, see below). For several documents, <strong>One review of all</strong> (their text is put in one document, tagged <code class="docutils literal notranslate"><span class="pre">combined</span></code> and added to the group, and that document gets an ordinary review; the same documents at the same versions reuse it) or <strong>One each</strong> (makes only the missing or out-of-date ones).</p></li>
 </ul>
+<p>Under <strong>⋯ More</strong>, <strong>Download originals (.zip)</strong> streams the picked documents’ files exactly as published (audio and video too, which One file cannot hold): one folder per document, named after its title. The size is shown before the download starts; a pick of more than 100 documents or 512 MB (<code class="docutils literal notranslate"><span class="pre">annals.originals.MAX_DOCS</span></code>, <code class="docutils literal notranslate"><span class="pre">MAX_BYTES</span></code>) is refused with that limit named. <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/originals/info?doc=&lt;id&gt;...</span></code> answers the size, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/originals.zip?doc=&lt;id&gt;...</span></code> the zip.</p>
 <p>A document’s page has the same three buttons, acting on that document, and both pages keep the rest (copy the text, downloads, open raw, move to bin) under <strong>⋯ More</strong>. Every link, password and code block on the page has the same copy button: it copies inside the tap and answers on itself with a check and “Copied”.</p>
 </section>
 <section id="spoken-overviews">
@@ -558,7 +560,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 19:41 UTC from <a href="https://github.com/addaix/annals/commit/036ca8a5f539ced7087849a3d75b3139f9be2ad6">036ca8a</a> (main) · annals 0.0.80 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 20:03 UTC from <a href="https://github.com/addaix/annals/commit/3db24f8e28b8ea0ea78676042183d09302cc183f">3db24f8</a> (main) · annals 0.0.81 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -593,7 +595,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=5c6fbccc"></script>
+      <script src="_static/documentation_options.js?v=f81738d5"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

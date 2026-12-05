@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="violet" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.originals - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="annals.overview" href="annals.overview.html" /><link rel="prev" title="annals.notebook" href="annals.notebook.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="annals.originals"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="annals.originals.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>annals</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/annals" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="annals.html">annals</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="annals.aggregate.html">annals.aggregate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.auth.html">annals.auth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.bulk.html">annals.bulk</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.catalog.html">annals.catalog</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.combine.html">annals.combine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.config.html">annals.config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.docfilter.html">annals.docfilter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.highlights.html">annals.highlights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.jsonstore.html">annals.jsonstore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.linkcheck.html">annals.linkcheck</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.listening.html">annals.listening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.mcp.html">annals.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.media.html">annals.media</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.notebook.html">annals.notebook</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">annals.originals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.overview.html">annals.overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.pagepdf.html">annals.pagepdf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.prefs.html">annals.prefs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.records.html">annals.records</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.references.html">annals.references</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.render.html">annals.render</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.requirements.html">annals.requirements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.search.html">annals.search</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.sessions.html">annals.sessions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share.html">annals.share</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share_page.html">annals.share_page</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.sources.html">annals.sources</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.store.html">annals.store</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tables.html">annals.tables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tags.html">annals.tags</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.target.html">annals.target</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.titles.html">annals.titles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tokens.html">annals.tokens</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tools.html">annals.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#annals.originals.Entry"><code class="docutils literal notranslate"><span class="pre">Entry</span></code></a></li>
+<li><a class="reference internal" href="#annals.originals.Plan"><code class="docutils literal notranslate"><span class="pre">Plan</span></code></a></li>
+<li><a class="reference internal" href="#annals.originals.TooBig"><code class="docutils literal notranslate"><span class="pre">TooBig</span></code></a></li>
+<li><a class="reference internal" href="#annals.originals.folder_name"><code class="docutils literal notranslate"><span class="pre">folder_name()</span></code></a></li>
+<li><a class="reference internal" href="#annals.originals.plan"><code class="docutils literal notranslate"><span class="pre">plan()</span></code></a></li>
+<li><a class="reference internal" href="#annals.originals.size_text"><code class="docutils literal notranslate"><span class="pre">size_text()</span></code></a></li>
+<li><a class="reference internal" href="#annals.originals.stream"><code class="docutils literal notranslate"><span class="pre">stream()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">annals</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="annals.html"><span itemprop="name">annals</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">annals.originals</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-annals.originals">
+<span id="annals-originals"></span><h1>annals.originals<a class="headerlink" href="#module-annals.originals" title="Link to this heading">#</a></h1>
+<p>Originals: a pick’s files, exactly as published, as one streamed <code class="docutils literal notranslate"><span class="pre">.zip</span></code>.</p>
+<p>One file (<a class="reference internal" href="annals.combine.html#module-annals.combine" title="annals.combine"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.combine</span></code></a>) cannot hold audio or video, so a pick of originals has its
+own form: one folder per document, named after its title, holding the document’s files with
+their published names. The zip is <strong>streamed</strong> (members are stored, since audio, video, PDFs
+and images are already compressed), so the server never holds it whole; the size is known
+before it starts (<a class="reference internal" href="#annals.originals.plan" title="annals.originals.plan"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan()</span></code></a>), and a pick over the cap is refused with the cap in the
+message (<a class="reference internal" href="#annals.originals.TooBig" title="annals.originals.TooBig"><code class="xref py py-class docutils literal notranslate"><span class="pre">TooBig</span></code></a>), never started and abandoned half way.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">io</span><span class="o">,</span><span class="w"> </span><span class="nn">zipfile</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">());</span> <span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="s2">"a.txt"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">"hi"</span><span class="p">)</span>
+</span><span data-line="5"><span class="go">2</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">docs</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"id"</span><span class="p">:</span> <span class="s2">"x"</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"My / doc"</span><span class="p">,</span> <span class="s2">"files"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"a.txt"</span><span class="p">]}]</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">p</span> <span class="o">=</span> <span class="n">plan</span><span class="p">(</span><span class="n">docs</span><span class="p">,</span> <span class="n">path_of</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">,</span> <span class="n">rel</span><span class="p">:</span> <span class="n">d</span> <span class="o">/</span> <span class="n">rel</span><span class="p">)</span>
+</span><span data-line="8"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">e</span><span class="o">.</span><span class="n">arcname</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">p</span><span class="o">.</span><span class="n">entries</span><span class="p">],</span> <span class="n">p</span><span class="o">.</span><span class="n">bytes</span>
+</span><span data-line="9"><span class="go">(['My doc/a.txt'], 2)</span>
+</span><span data-line="10"><span class="gp">&gt;&gt;&gt; </span><span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="sa">b</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">stream</span><span class="p">(</span><span class="n">p</span><span class="p">))))</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"My doc/a.txt"</span><span class="p">)</span>
+</span><span data-line="11"><span class="go">b'hi'</span>
+</span></pre></div>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.originals.folder_name" title="annals.originals.folder_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">folder_name</span></code></a>(title, fallback)</p></td>
+<td><p>A title as a folder name: no separators or control characters, no leading dots, bounded.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.originals.plan" title="annals.originals.plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan</span></code></a>(docs, *, path_of[, max_bytes, max_docs])</p></td>
+<td><p>The files of <code class="docutils literal notranslate"><span class="pre">docs</span></code> (metas with <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">files</span></code>) and their total size.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.originals.size_text" title="annals.originals.size_text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">size_text</span></code></a>(n)</p></td>
+<td><p>Bytes as the page says them.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.originals.stream" title="annals.originals.stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stream</span></code></a>(the_plan, *[, chunk])</p></td>
+<td><p>The zip of <code class="docutils literal notranslate"><span class="pre">the_plan</span></code>, in pieces, a file at a time (nothing is held whole).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.originals.Entry" title="annals.originals.Entry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Entry</span></code></a>(path, arcname, size, mtime)</p></td>
+<td><p>One file: where it is, its name in the zip, its size and modification time.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.originals.Plan" title="annals.originals.Plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Plan</span></code></a>(entries, bytes, docs)</p></td>
+<td><p>What a zip will hold: the entries, their total size, and the documents they came from.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Exceptions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.originals.TooBig" title="annals.originals.TooBig"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TooBig</span></code></a></p></td>
+<td><p>The pick is over a cap; the message names the cap.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.originals.Entry">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.originals.</span></span><span class="sig-name descname"><span class="pre">Entry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">arcname</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mtime</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/originals.html#Entry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.originals.Entry" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>One file: where it is, its name in the zip, its size and modification time.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.originals.Plan">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.originals.</span></span><span class="sig-name descname"><span class="pre">Plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bytes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">docs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/originals.html#Plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.originals.Plan" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>What a zip will hold: the entries, their total size, and the documents they came from.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="annals.originals.TooBig">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.originals.</span></span><span class="sig-name descname"><span class="pre">TooBig</span></span><a class="reference internal" href="../_modules/annals/originals.html#TooBig"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.originals.TooBig" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p>
+<p>The pick is over a cap; the message names the cap.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.originals.folder_name">
+<span class="sig-prename descclassname"><span class="pre">annals.originals.</span></span><span class="sig-name descname"><span class="pre">folder_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fallback</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/originals.html#folder_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.originals.folder_name" title="Link to this definition">#</a></dt>
+<dd><p>A title as a folder name: no separators or control characters, no leading dots, bounded.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">folder_name</span><span class="p">(</span><span class="s2">"Q3: plans / draft"</span><span class="p">,</span> <span class="s2">"id1"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'Q3 plans draft'</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">folder_name</span><span class="p">(</span><span class="s2">"  ..  "</span><span class="p">,</span> <span class="s2">"id1"</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">'id1'</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">folder_name</span><span class="p">(</span><span class="s2">"con"</span><span class="p">,</span> <span class="s2">"id1"</span><span class="p">)</span>
+</span><span data-line="6"><span class="go">'con_'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.originals.plan">
+<span class="sig-prename descclassname"><span class="pre">annals.originals.</span></span><span class="sig-name descname"><span class="pre">plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">docs</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">path_of</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_docs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/originals.html#plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.originals.plan" title="Link to this definition">#</a></dt>
+<dd><p>The files of <code class="docutils literal notranslate"><span class="pre">docs</span></code> (metas with <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">files</span></code>) and their total size.</p>
+<p><code class="docutils literal notranslate"><span class="pre">path_of(doc_id,</span> <span class="pre">rel)</span></code> finds a file on disk (and refuses one that is not the
+document’s). Two documents with one title get <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span> <span class="pre">(2)</span></code>… A file that is
+gone from disk is skipped. Over <code class="docutils literal notranslate"><span class="pre">max_docs</span></code> documents or <code class="docutils literal notranslate"><span class="pre">max_bytes</span></code> bytes: <a class="reference internal" href="#annals.originals.TooBig" title="annals.originals.TooBig"><code class="xref py py-class docutils literal notranslate"><span class="pre">TooBig</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.originals.Plan" title="annals.originals.Plan"><code class="xref py py-class docutils literal notranslate"><span class="pre">Plan</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.originals.size_text">
+<span class="sig-prename descclassname"><span class="pre">annals.originals.</span></span><span class="sig-name descname"><span class="pre">size_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/originals.html#size_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.originals.size_text" title="Link to this definition">#</a></dt>
+<dd><p>Bytes as the page says them.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">size_text</span><span class="p">(</span><span class="mi">512</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="mi">20</span><span class="p">),</span> <span class="n">size_text</span><span class="p">(</span><span class="mi">1536</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('512 MB', '1.5 KB')</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.originals.stream">
+<span class="sig-prename descclassname"><span class="pre">annals.originals.</span></span><span class="sig-name descname"><span class="pre">stream</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">the_plan</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">chunk</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">262144</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/originals.html#stream"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.originals.stream" title="Link to this definition">#</a></dt>
+<dd><p>The zip of <code class="docutils literal notranslate"><span class="pre">the_plan</span></code>, in pieces, a file at a time (nothing is held whole).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="annals.notebook.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">annals.notebook</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="annals.overview.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">annals.overview</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/annals" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=f81738d5"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

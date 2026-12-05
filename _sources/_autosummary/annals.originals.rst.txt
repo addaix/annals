@@ -1,0 +1,28 @@
+annals.originals
+================
+
+.. automodule:: annals.originals
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      folder_name
+      plan
+      size_text
+      stream
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Entry
+      Plan
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      TooBig
+   

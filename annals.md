@@ -1,4 +1,4 @@
-> built 2026-12-05 19:41 UTC from 036ca8a (main) · annals 0.0.80. Details: build_info.json
+> built 2026-12-05 20:03 UTC from 3db24f8 (main) · annals 0.0.81. Details: build_info.json
 
 # index.html.md
 
@@ -147,6 +147,8 @@ On a group’s page, tick the documents you want (with none ticked, all of them 
 - **Links**: **One link** for a person (expiry, optional password, and on a document “What’s included”) or **A link per document** for a notebook (one plain page each, no password). Your own agents need neither: the sheet’s first line copies the private address, which they read with `annals aggregate <link>`. Every link has its own copy button, plus **Copy all**.
 - **One file**: the picked documents’ files (Markdown, html, text, PDFs, images) as one Markdown, PDF or web page file, to copy, download or open.
 - **Listen**: a spoken review (when the host offers them, see below). For several documents, **One review of all** (their text is put in one document, tagged `combined` and added to the group, and that document gets an ordinary review; the same documents at the same versions reuse it) or **One each** (makes only the missing or out-of-date ones).
+
+Under **⋯ More**, **Download originals (.zip)** streams the picked documents’ files exactly as published (audio and video too, which One file cannot hold): one folder per document, named after its title. The size is shown before the download starts; a pick of more than 100 documents or 512 MB (`annals.originals.MAX_DOCS`, `MAX_BYTES`) is refused with that limit named. `GET /originals/info?doc=<id>...` answers the size, `GET /originals.zip?doc=<id>...` the zip.
 
 A document’s page has the same three buttons, acting on that document, and both pages keep the rest (copy the text, downloads, open raw, move to bin) under **⋯ More**. Every link, password and code block on the page has the same copy button: it copies inside the tap and answers on itself with a check and “Copied”.
 
@@ -2308,6 +2310,7 @@ Move documents to the recycle bin (restorable).
 | [`mcp`](_autosummary/annals.mcp.html.md#module-annals.mcp)                   | MCP surface: the same operations as the CLI, from [`annals.tools`](_autosummary/annals.tools.html.md#module-annals.tools), via `py2mcp`. |
 | [`media`](_autosummary/annals.media.html.md#module-annals.media)               | The media relay for published html pages: what a framed page plays, told to the page around it.                                                    |
 | [`notebook`](_autosummary/annals.notebook.html.md#module-annals.notebook)         | A share's documents as separate notebook sources: one plain web page per text file.                                                                |
+| [`originals`](_autosummary/annals.originals.html.md#module-annals.originals)       | Originals: a pick's files, exactly as published, as one streamed `.zip`.                                                                           |
 | [`overview`](_autosummary/annals.overview.html.md#module-annals.overview)         | Spoken overviews of a document: the request a page makes, and the worker that fulfils it.                                                          |
 | [`pagepdf`](_autosummary/annals.pagepdf.html.md#module-annals.pagepdf)           | Every published html page carries its own Download PDF button, and the PDF beside it.                                                              |
 | [`prefs`](_autosummary/annals.prefs.html.md#module-annals.prefs)               | Each reader's page preferences: a few named sections of JSON, kept on the server.                                                                  |
@@ -3037,6 +3040,117 @@ The source’s name in the notebook: the document’s title, plus the file if it
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
+# _autosummary/annals.originals.html.md
+
+# annals.originals
+
+Originals: a pick’s files, exactly as published, as one streamed `.zip`.
+
+One file ([`annals.combine`](_autosummary/annals.combine.html.md#module-annals.combine)) cannot hold audio or video, so a pick of originals has its
+own form: one folder per document, named after its title, holding the document’s files with
+their published names. The zip is **streamed** (members are stored, since audio, video, PDFs
+and images are already compressed), so the server never holds it whole; the size is known
+before it starts ([`plan()`](_autosummary/annals.originals.html.md#annals.originals.plan)), and a pick over the cap is refused with the cap in the
+message ([`TooBig`](_autosummary/annals.originals.html.md#annals.originals.TooBig)), never started and abandoned half way.
+
+```pycon
+>>> import io, zipfile
+>>> from pathlib import Path
+>>> import tempfile
+>>> d = Path(tempfile.mkdtemp()); (d / "a.txt").write_text("hi")
+2
+>>> docs = [{"id": "x", "title": "My / doc", "files": ["a.txt"]}]
+>>> p = plan(docs, path_of=lambda i, rel: d / rel)
+>>> [e.arcname for e in p.entries], p.bytes
+(['My doc/a.txt'], 2)
+>>> zipfile.ZipFile(io.BytesIO(b"".join(stream(p)))).read("My doc/a.txt")
+b'hi'
+```
+
+### Functions
+
+| [`folder_name`](_autosummary/annals.originals.html.md#annals.originals.folder_name)(title, fallback)                   | A title as a folder name: no separators or control characters, no leading dots, bounded.   |
+|-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| [`plan`](_autosummary/annals.originals.html.md#annals.originals.plan)(docs, \*, path_of[, max_bytes, max_docs]) | The files of `docs` (metas with `id`, `title`, `files`) and their total size.              |
+| [`size_text`](_autosummary/annals.originals.html.md#annals.originals.size_text)(n)                                   | Bytes as the page says them.                                                               |
+| [`stream`](_autosummary/annals.originals.html.md#annals.originals.stream)(the_plan, \*[, chunk])                  | The zip of `the_plan`, in pieces, a file at a time (nothing is held whole).                |
+
+### Classes
+
+| [`Entry`](_autosummary/annals.originals.html.md#annals.originals.Entry)(path, arcname, size, mtime)   | One file: where it is, its name in the zip, its size and modification time.            |
+|--------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`Plan`](_autosummary/annals.originals.html.md#annals.originals.Plan)(entries, bytes, docs)          | What a zip will hold: the entries, their total size, and the documents they came from. |
+
+### Exceptions
+
+| [`TooBig`](_autosummary/annals.originals.html.md#annals.originals.TooBig)   | The pick is over a cap; the message names the cap.   |
+|-----------------------------------------------------------|------------------------------------------------------|
+
+### *class* annals.originals.Entry(path, arcname, size, mtime)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One file: where it is, its name in the zip, its size and modification time.
+
+### *class* annals.originals.Plan(entries, bytes, docs)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What a zip will hold: the entries, their total size, and the documents they came from.
+
+### *exception* annals.originals.TooBig
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+The pick is over a cap; the message names the cap.
+
+### annals.originals.folder_name(title, fallback)
+
+A title as a folder name: no separators or control characters, no leading dots, bounded.
+
+```pycon
+>>> folder_name("Q3: plans / draft", "id1")
+'Q3 plans draft'
+>>> folder_name("  ..  ", "id1")
+'id1'
+>>> folder_name("con", "id1")
+'con_'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.originals.plan(docs, , path_of, max_bytes=None, max_docs=None)
+
+The files of `docs` (metas with `id`, `title`, `files`) and their total size.
+
+`path_of(doc_id, rel)` finds a file on disk (and refuses one that is not the
+document’s). Two documents with one title get `title`, `title (2)`… A file that is
+gone from disk is skipped. Over `max_docs` documents or `max_bytes` bytes: [`TooBig`](_autosummary/annals.originals.html.md#annals.originals.TooBig).
+
+* **Return type:**
+  [`Plan`](_autosummary/annals.originals.html.md#annals.originals.Plan)
+
+### annals.originals.size_text(n)
+
+Bytes as the page says them.
+
+```pycon
+>>> size_text(512 * 2**20), size_text(1536)
+('512 MB', '1.5 KB')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.originals.stream(the_plan, , chunk=262144)
+
+The zip of `the_plan`, in pieces, a file at a time (nothing is held whole).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)]
 
 
 # _autosummary/annals.overview.html.md
@@ -6796,7 +6910,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-05 19:41 UTC** from commit <a href="https://github.com/addaix/annals/commit/036ca8a5f539ced7087849a3d75b3139f9be2ad6"><code>036ca8a</code></a> on branch <code>main</code>, for **annals 0.0.80** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 20:03 UTC** from commit <a href="https://github.com/addaix/annals/commit/3db24f8e28b8ea0ea78676042183d09302cc183f"><code>3db24f8</code></a> on branch <code>main</code>, for **annals 0.0.81** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -6805,7 +6919,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/036ca8a5f539ced7087849a3d75b3139f9be2ad6"><code>036ca8a5f539ced7087849a3d75b3139f9be2ad6</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/3db24f8e28b8ea0ea78676042183d09302cc183f"><code>3db24f8e28b8ea0ea78676042183d09302cc183f</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -6816,9 +6930,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47560343318">47560343318</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47562367690">47562367690</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>036ca8a5f539ced7087849a3d75b3139f9be2ad6</code> (in the history of the built commit) |
+| Event commit | <code>3db24f8e28b8ea0ea78676042183d09302cc183f</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -6843,13 +6957,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.80/">0.0.80</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.81/">0.0.81</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 036ca8a5f539ced7087849a3d75b3139f9be2ad6
+git checkout 3db24f8e28b8ea0ea78676042183d09302cc183f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

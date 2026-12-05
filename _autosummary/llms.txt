@@ -20,6 +20,7 @@
 - [annals.mcp](annals.mcp.html.md): MCP surface: the same operations as the CLI, from &#96;annals.tools&#96;, via &#96;py2mcp&#96;.
 - [annals.media](annals.media.html.md): The media relay for published html pages: what a framed page plays, told to the page around it.
 - [annals.notebook](annals.notebook.html.md): A share’s documents as separate notebook sources: one plain web page per text file.
+- [annals.originals](annals.originals.html.md): Originals: a pick’s files, exactly as published, as one streamed &#96;.zip&#96;.
 - [annals.overview](annals.overview.html.md): Spoken overviews of a document: the request a page makes, and the worker that fulfils it.
 - [annals.pagepdf](annals.pagepdf.html.md): Every published html page carries its own Download PDF button, and the PDF beside it.
 - [annals.prefs](annals.prefs.html.md): Each reader’s page preferences: a few named sections of JSON, kept on the server.

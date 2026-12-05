@@ -51,6 +51,7 @@
    mcp
    media
    notebook
+   originals
    overview
    pagepdf
    prefs
