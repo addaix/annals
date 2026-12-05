@@ -58,7 +58,9 @@ class Catalog:
         search: SearchStrategy = scan_search,
     ):
         # a group (HostMirrors) is a set of sources found again at every look
-        self._fixed = {n: x for n, x in sources.items() if not isinstance(x, SourceGroup)}
+        self._fixed = {
+            n: x for n, x in sources.items() if not isinstance(x, SourceGroup)
+        }
         self._groups = [x for x in sources.values() if isinstance(x, SourceGroup)]
         self.tags = tags
         self.search = search
@@ -107,7 +109,9 @@ class Catalog:
         rows = [
             self._overlay(row, tags)
             for name in names
-            for row in (now[name] if name in now else self._source(name)).rows(trash=trash)
+            for row in (now[name] if name in now else self._source(name)).rows(
+                trash=trash
+            )
         ]
         rows.sort(key=lambda r: r.get("time", ""), reverse=True)
         if not query_words(q):

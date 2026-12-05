@@ -449,7 +449,9 @@ def _slug(text: str) -> str:
 
 
 MAX_MIRROR_INFO_BYTES = 4096
-MAX_PUSH_SKEW_S = 300  # a push time further ahead than this is a clock error, not a push
+MAX_PUSH_SKEW_S = (
+    300  # a push time further ahead than this is a clock error, not a push
+)
 
 
 def _valid_push_time(value: object) -> str:
@@ -487,7 +489,9 @@ class MirrorSource(FolderSource):
     same session name stay two items.
     """
 
-    def __init__(self, root: Path | str, *, name: str, machine: str, base_title: str, **kw):
+    def __init__(
+        self, root: Path | str, *, name: str, machine: str, base_title: str, **kw
+    ):
         kw.setdefault("exclude", (*DFLT_EXCLUDE, MIRROR_INFO))
         super().__init__(root, name=name, title=f"{base_title}: {machine}", **kw)
         self.machine = machine
@@ -540,13 +544,19 @@ class HostMirrors(SourceGroup):
     def _warn(self, folder: str, why: str) -> None:
         if folder not in self._warned:  # once, not at every listing
             self._warned.add(folder)
-            logging.getLogger("annals").warning("mirror folder %r is not listed: %s", folder, why)
+            logging.getLogger("annals").warning(
+                "mirror folder %r is not listed: %s", folder, why
+            )
 
     def sources(self) -> dict[str, Source]:
         """``{source name: MirrorSource}`` for each machine folder there now, by machine."""
         try:
             folders = sorted(
-                (e for e in os.scandir(self.root) if e.is_dir(follow_symlinks=False) and not e.name.startswith(".")),
+                (
+                    e
+                    for e in os.scandir(self.root)
+                    if e.is_dir(follow_symlinks=False) and not e.name.startswith(".")
+                ),
                 key=lambda e: e.name,
             )
         except OSError:
@@ -556,7 +566,10 @@ class HostMirrors(SourceGroup):
             for e in folders:
                 name = f"{self.name}-{_slug(e.name)}"
                 if not SOURCE_NAME_RE.match(name):
-                    self._warn(e.name, f"its source name {name!r} is not a valid one (too long?)")
+                    self._warn(
+                        e.name,
+                        f"its source name {name!r} is not a valid one (too long?)",
+                    )
                     continue
                 made = self._made.get(e.name)
                 if made is None or made.name != name:
@@ -567,7 +580,9 @@ class HostMirrors(SourceGroup):
         return out
 
 
-def as_source(name: str, spec: Source | HostMirrors | Path | str) -> Source | HostMirrors:
+def as_source(
+    name: str, spec: Source | HostMirrors | Path | str
+) -> Source | HostMirrors:
     """A source from a source, or from a folder path (read in place as a :class:`FolderSource`);
     ``hosts:<path>`` is a :class:`HostMirrors` (one source per machine folder in it)."""
     if isinstance(spec, str) and spec.startswith(HOSTS_PREFIX):
