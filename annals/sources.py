@@ -15,6 +15,10 @@ Every source yields the same row shape, which the page lists, searches and filte
 ``time``     ISO 8601, UTC: publication time, or a file's last modification
 ``size``, ``tags`` (the item's own; the catalog overlays the owner's), ``excerpt``
 
+A *group of sources* is a source set that is not fixed: :class:`HostMirrors` turns each
+``<root>/<machine>/`` folder into a source of its own, found again on every listing, so a
+machine that starts pushing appears without a restart.
+
 Sources are plain objects with a few methods (the :class:`Source` protocol), so a new kind
 of folder is a new class or a new keyword argument, never a change to the API.
 """
@@ -22,8 +26,12 @@ of folder is a new class or a new keyword argument, never a change to the API.
 from __future__ import annotations
 
 import fnmatch
+import hashlib
+import json
+import logging
 import os
 import re
+import stat
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Iterator, Mapping
@@ -419,8 +427,151 @@ class FolderSource(Mapping):
         return text
 
 
-def as_source(name: str, spec: Source | Path | str) -> Source:
-    """A source from a source, or from a folder path (read in place as a :class:`FolderSource`)."""
+MIRROR_INFO = "_mirror.json"
+#: the spelling of a group of host mirrors in ``ANNALS_SOURCES``: ``ledger-hosts=hosts:/srv/ledger-hosts``
+HOSTS_PREFIX = "hosts:"
+
+
+def _slug(text: str) -> str:
+    """A machine name as part of a source name: lowercase letters, digits, - and _.
+
+    A name that is already one stays as it is; any other gets a short hash of the real name,
+    so two folders ("Mac Mini", "mac-mini") can never share a source name, and a machine's
+    name does not change when another one appears.
+
+    >>> _slug("twb"), _slug("Mac Mini")[:8]
+    ('twb', 'mac-mini')
+    """
+    plain = re.sub(r"[^a-z0-9_-]+", "-", text.lower()).strip("-_") or "host"
+    if plain == text:
+        return plain
+    return f"{plain}-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:6]}"
+
+
+MAX_MIRROR_INFO_BYTES = 4096
+MAX_PUSH_SKEW_S = 300  # a push time further ahead than this is a clock error, not a push
+
+
+def _valid_push_time(value: object) -> str:
+    """``value`` when it is an ISO time that is not in the future, else ``""``.
+
+    >>> _valid_push_time("2020-01-02T03:04:05Z"), _valid_push_time("soon"), _valid_push_time("2999-01-01T00:00:00Z")
+    ('2020-01-02T03:04:05Z', '', '')
+    """
+    if not isinstance(value, str):
+        return ""
+    try:
+        when = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    ahead = (when - datetime.now(timezone.utc)).total_seconds()
+    return value if ahead <= MAX_PUSH_SKEW_S else ""
+
+
+class SourceGroup:
+    """A set of sources that is looked at again each time: ``sources()`` -> ``{name: Source}``."""
+
+    def sources(self) -> dict[str, "Source"]:
+        raise NotImplementedError
+
+
+class MirrorSource(FolderSource):
+    """One machine's mirror of a folder (``<root>/<machine>/``), with who and when.
+
+    The folder name is the machine. ``_mirror.json`` (``{"machine", "pushed_at", "files"}``,
+    written by whoever pushes) says when it was last pushed; each row carries ``machine`` and
+    ``pushed_at`` (read at every listing), so a ledger is never read as current on a machine
+    that stopped pushing. Items are keyed inside this source, so two machines holding the
+    same session name stay two items.
+    """
+
+    def __init__(self, root: Path | str, *, name: str, machine: str, base_title: str, **kw):
+        kw.setdefault("exclude", (*DFLT_EXCLUDE, MIRROR_INFO))
+        super().__init__(root, name=name, title=f"{base_title}: {machine}", **kw)
+        self.machine = machine
+
+    def pushed_at(self) -> str:
+        """The mirror's last push as ``_mirror.json`` says it (``""`` when it does not, when
+        the file is not a small regular file, or when the time is not valid or is in the future)."""
+        path = self.root / MIRROR_INFO
+        try:
+            st = path.lstat()
+            if not stat.S_ISREG(st.st_mode) or st.st_size > MAX_MIRROR_INFO_BYTES:
+                return ""
+            info = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return ""
+        return _valid_push_time(info.get("pushed_at")) if isinstance(info, dict) else ""
+
+    def _tag(self, row: dict, pushed: str) -> dict:
+        return {**row, "machine": self.machine, "pushed_at": pushed}
+
+    def rows(self, *, trash: bool = False) -> list[dict]:
+        pushed = self.pushed_at()
+        return [self._tag(r, pushed) for r in super().rows(trash=trash)]
+
+    def item(self, rel: str) -> dict:
+        return self._tag(super().item(rel), self.pushed_at())
+
+    def info(self) -> dict:
+        """What the page shows about the mirror: ``{machine, pushed_at}``."""
+        return {"machine": self.machine, "pushed_at": self.pushed_at()}
+
+
+class HostMirrors(SourceGroup):
+    """A folder of per-machine mirrors (``ledger-hosts/<machine>/``) as one source each.
+
+    ``name`` prefixes the source names (``<name>-<machine>``, the machine slugged); each
+    machine's source is a :class:`MirrorSource`, kept between listings so its caches last.
+    A hidden folder, a plain file, or a symlink out of ``root`` is not a machine.
+    """
+
+    def __init__(self, root: Path | str, *, name: str, title: str | None = None):
+        check_source_name(name)
+        self.root = Path(root).expanduser()
+        self.name = name
+        self.title = title or name.replace("-", " ").replace("_", " ").capitalize()
+        self._made: dict[str, MirrorSource] = {}
+        self._warned: set[str] = set()
+        self._lock = threading.Lock()
+
+    def _warn(self, folder: str, why: str) -> None:
+        if folder not in self._warned:  # once, not at every listing
+            self._warned.add(folder)
+            logging.getLogger("annals").warning("mirror folder %r is not listed: %s", folder, why)
+
+    def sources(self) -> dict[str, Source]:
+        """``{source name: MirrorSource}`` for each machine folder there now, by machine."""
+        try:
+            folders = sorted(
+                (e for e in os.scandir(self.root) if e.is_dir(follow_symlinks=False) and not e.name.startswith(".")),
+                key=lambda e: e.name,
+            )
+        except OSError:
+            return {}
+        out: dict[str, Source] = {}
+        with self._lock:
+            for e in folders:
+                name = f"{self.name}-{_slug(e.name)}"
+                if not SOURCE_NAME_RE.match(name):
+                    self._warn(e.name, f"its source name {name!r} is not a valid one (too long?)")
+                    continue
+                made = self._made.get(e.name)
+                if made is None or made.name != name:
+                    made = self._made[e.name] = MirrorSource(
+                        e.path, name=name, machine=e.name, base_title=self.title
+                    )
+                out[name] = made
+        return out
+
+
+def as_source(name: str, spec: Source | HostMirrors | Path | str) -> Source | HostMirrors:
+    """A source from a source, or from a folder path (read in place as a :class:`FolderSource`);
+    ``hosts:<path>`` is a :class:`HostMirrors` (one source per machine folder in it)."""
+    if isinstance(spec, str) and spec.startswith(HOSTS_PREFIX):
+        return HostMirrors(spec[len(HOSTS_PREFIX) :].strip(), name=name)
     if isinstance(spec, (str, Path)):
         return FolderSource(spec, name=name)
     return spec
