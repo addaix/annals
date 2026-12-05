@@ -124,6 +124,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.catalog.Catalog.item"><code class="docutils literal notranslate"><span class="pre">Catalog.item()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.rows"><code class="docutils literal notranslate"><span class="pre">Catalog.rows()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.set_tags"><code class="docutils literal notranslate"><span class="pre">Catalog.set_tags()</span></code></a></li>
+<li><a class="reference internal" href="#annals.catalog.Catalog.sources"><code class="docutils literal notranslate"><span class="pre">Catalog.sources</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.sources_info"><code class="docutils literal notranslate"><span class="pre">Catalog.sources_info()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.tag_counts"><code class="docutils literal notranslate"><span class="pre">Catalog.tag_counts()</span></code></a></li>
 </ul>
@@ -310,10 +311,22 @@ the search strategy matched, best first.</p>
 </dl>
 </dd></dl>
 
+<dl class="py property">
+<dt class="sig sig-object py" id="annals.catalog.Catalog.sources">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">sources</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="annals.sources.html#annals.sources.Source" title="annals.sources.Source"><span class="pre">Source</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#annals.catalog.Catalog.sources" title="Link to this definition">#</a></dt>
+<dd><p>the fixed ones in the order given, then each group’s, by machine.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Every source now</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="annals.catalog.Catalog.sources_info">
 <span class="sig-name descname"><span class="pre">sources_info</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#Catalog.sources_info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.Catalog.sources_info" title="Link to this definition">#</a></dt>
-<dd><p>Each source’s name and title, in the order given.</p>
+<dd><p>Each source’s name and title, in the order given; a mirror also says its <code class="docutils literal notranslate"><span class="pre">machine</span></code>
+and when it was last pushed (<code class="docutils literal notranslate"><span class="pre">pushed_at</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
@@ -443,7 +456,7 @@ The API, and any CLI or agent tool that tags items, build their catalog here.</p
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=f81738d5"></script>
+      <script src="../_static/documentation_options.js?v=cfefb2bf"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

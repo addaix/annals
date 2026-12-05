@@ -1,4 +1,4 @@
-> built 2026-12-05 20:03 UTC from 3db24f8 (main) · annals 0.0.81. Details: build_info.json
+> built 2026-12-05 20:24 UTC from 670e0d6 (main) · annals 0.0.82. Details: build_info.json
 
 # index.html.md
 
@@ -338,6 +338,8 @@ app = mk_api(data_dir="~/.local/share/annals", sources={"ledgers": "~/.local/sha
 ```
 
 or, with no code, `ANNALS_SOURCES="ledgers=~/.local/share/crowsnest/ledger"` (several: comma-separated). A folder is read in place and never written: its files are listed newest first with their age, markdown renders, html is framed, the rest shows by its kind, and a sub-folder’s files count as written by the sub-folder’s name. Hidden files and caches are skipped.
+
+**Per-machine mirrors.** `ANNALS_SOURCES="ledger-hosts=hosts:/srv/ledger-hosts"` (in Python, `sources={"ledger-hosts": annals.sources.HostMirrors(path, name="ledger-hosts")}`) lists each `<path>/<machine>/` folder as a source of its own, `ledger-hosts-<machine>`, titled “Ledger hosts: <machine>”: the folder name is the machine, so two machines holding a session of the same name stay two entries. A machine’s page says when it last pushed, read from the `_mirror.json` the pusher keeps in its folder (`{"machine", "pushed_at", "files"}`; the file is not listed as an item), so a ledger is never read as current on a machine that stopped pushing; the API’s rows and `/sources` carry `machine` and `pushed_at`. The folders are looked at again on every listing: a machine that starts pushing appears without a restart. A folder name that is not already lowercase letters, digits, `-` and `_` gets a short hash in its source name, so no two machines share one; renaming a machine’s folder makes it a new source (its tags stay with the old name). A push time that is not a valid ISO time, or is in the future, is not shown.
 
 On every list:
 
@@ -826,9 +828,17 @@ Replace an item’s tags (in the tag store); the item’s row, with them.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+#### *property* sources *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Source](_autosummary/annals.sources.html.md#annals.sources.Source)]*
+
+the fixed ones in the order given, then each group’s, by machine.
+
+* **Type:**
+  Every source now
+
 #### sources_info()
 
-Each source’s name and title, in the order given.
+Each source’s name and title, in the order given; a mirror also says its `machine`
+and when it was last pushed (`pushed_at`).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
@@ -5090,6 +5100,10 @@ Every source yields the same row shape, which the page lists, searches and filte
 `time`     ISO 8601, UTC: publication time, or a file’s last modification
 `size`, `tags` (the item’s own; the catalog overlays the owner’s), `excerpt`
 
+A *group of sources* is a source set that is not fixed: [`HostMirrors`](_autosummary/annals.sources.html.md#annals.sources.HostMirrors) turns each
+`<root>/<machine>/` folder into a source of its own, found again on every listing, so a
+machine that starts pushing appears without a restart.
+
 Sources are plain objects with a few methods (the [`Source`](_autosummary/annals.sources.html.md#annals.sources.Source) protocol), so a new kind
 of folder is a new class or a new keyword argument, never a change to the API.
 
@@ -5098,27 +5112,31 @@ of folder is a new class or a new keyword argument, never a change to the API.
 | [`SOURCE_NAME_RE`](_autosummary/annals.sources.html.md#annals.sources.SOURCE_NAME_RE)        | a source name is a url segment and part of every item key                            |
 |------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
 | [`RESERVED_SOURCE_NAMES`](_autosummary/annals.sources.html.md#annals.sources.RESERVED_SOURCE_NAMES) | names the page uses for its own routes (`/all`, `/trash`) or the published documents |
+| [`HOSTS_PREFIX`](_autosummary/annals.sources.html.md#annals.sources.HOSTS_PREFIX)          | `ledger-hosts=hosts:/srv/ledger-hosts`                                               |
 
 ### Functions
 
-| [`as_source`](_autosummary/annals.sources.html.md#annals.sources.as_source)(name, spec)    | A source from a source, or from a folder path (read in place as a [`FolderSource`](_autosummary/annals.sources.html.md#annals.sources.FolderSource)).   |
-|---------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| [`check_source_name`](_autosummary/annals.sources.html.md#annals.sources.check_source_name)(name)  | `name` if it can name an extra source; `ValueError` saying why not otherwise.                                                       |
-| [`file_stamp`](_autosummary/annals.sources.html.md#annals.sources.file_stamp)(st)           | What says a file changed: its inode, mtime and ctime (nanoseconds) and size.                                                        |
-| `iso_utc`(ts)                                                             |                                                                                                                                     |
-| [`list_meta`](_autosummary/annals.sources.html.md#annals.sources.list_meta)(meta)          | A listing row: the meta without its per-file tables (a folder can hold thousands).                                                  |
-| `mk_key`(source, item_id)                                                 |                                                                                                                                     |
-| [`parse_sources_spec`](_autosummary/annals.sources.html.md#annals.sources.parse_sources_spec)(spec) | `"ledgers=~/x, notes=/y"` -> `{"ledgers": "~/x", "notes": "/y"}` (the env form).                                                    |
-| [`split_key`](_autosummary/annals.sources.html.md#annals.sources.split_key)(key)           | `"ledgers:a/b.md"` -> `("ledgers", "a/b.md")`; `KeyError` when malformed.                                                           |
-| [`top_level_name`](_autosummary/annals.sources.html.md#annals.sources.top_level_name)(rel)      | Who wrote a file in a folder of per-session files: `a.md` -> `a`, `b/c.md` -> `b`.                                                  |
-| [`with_thumb`](_autosummary/annals.sources.html.md#annals.sources.with_thumb)(meta)         | Add `thumb` (the first image, main file first) and fix pre-media kinds.                                                             |
+| [`as_source`](_autosummary/annals.sources.html.md#annals.sources.as_source)(name, spec)    | A source from a source, or from a folder path (read in place as a [`FolderSource`](_autosummary/annals.sources.html.md#annals.sources.FolderSource)); `hosts:<path>` is a [`HostMirrors`](_autosummary/annals.sources.html.md#annals.sources.HostMirrors) (one source per machine folder in it).   |
+|---------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`check_source_name`](_autosummary/annals.sources.html.md#annals.sources.check_source_name)(name)  | `name` if it can name an extra source; `ValueError` saying why not otherwise.                                                                                                                                                                               |
+| [`file_stamp`](_autosummary/annals.sources.html.md#annals.sources.file_stamp)(st)           | What says a file changed: its inode, mtime and ctime (nanoseconds) and size.                                                                                                                                                                                |
+| `iso_utc`(ts)                                                             |                                                                                                                                                                                                                                                             |
+| [`list_meta`](_autosummary/annals.sources.html.md#annals.sources.list_meta)(meta)          | A listing row: the meta without its per-file tables (a folder can hold thousands).                                                                                                                                                                          |
+| `mk_key`(source, item_id)                                                 |                                                                                                                                                                                                                                                             |
+| [`parse_sources_spec`](_autosummary/annals.sources.html.md#annals.sources.parse_sources_spec)(spec) | `"ledgers=~/x, notes=/y"` -> `{"ledgers": "~/x", "notes": "/y"}` (the env form).                                                                                                                                                                            |
+| [`split_key`](_autosummary/annals.sources.html.md#annals.sources.split_key)(key)           | `"ledgers:a/b.md"` -> `("ledgers", "a/b.md")`; `KeyError` when malformed.                                                                                                                                                                                   |
+| [`top_level_name`](_autosummary/annals.sources.html.md#annals.sources.top_level_name)(rel)      | Who wrote a file in a folder of per-session files: `a.md` -> `a`, `b/c.md` -> `b`.                                                                                                                                                                          |
+| [`with_thumb`](_autosummary/annals.sources.html.md#annals.sources.with_thumb)(meta)         | Add `thumb` (the first image, main file first) and fix pre-media kinds.                                                                                                                                                                                     |
 
 ### Classes
 
-| [`FolderSource`](_autosummary/annals.sources.html.md#annals.sources.FolderSource)(root, \*, name[, title, ...])   | A folder of files, read in place and never written, as a `Mapping` of rows.   |
-|-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| [`PublishedSource`](_autosummary/annals.sources.html.md#annals.sources.PublishedSource)(store, \*[, title, ...])     | The documents agents published, as rows (a view over a `DocStore`).           |
-| [`Source`](_autosummary/annals.sources.html.md#annals.sources.Source)(\*args, \*\*kwargs)                   | What the catalog needs from a source of items.                                |
+| [`FolderSource`](_autosummary/annals.sources.html.md#annals.sources.FolderSource)(root, \*, name[, title, ...])   | A folder of files, read in place and never written, as a `Mapping` of rows.          |
+|-----------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`HostMirrors`](_autosummary/annals.sources.html.md#annals.sources.HostMirrors)(root, \*, name[, title])         | A folder of per-machine mirrors (`ledger-hosts/<machine>/`) as one source each.      |
+| [`MirrorSource`](_autosummary/annals.sources.html.md#annals.sources.MirrorSource)(root, \*, name, machine, ...)   | One machine's mirror of a folder (`<root>/<machine>/`), with who and when.           |
+| [`PublishedSource`](_autosummary/annals.sources.html.md#annals.sources.PublishedSource)(store, \*[, title, ...])     | The documents agents published, as rows (a view over a `DocStore`).                  |
+| [`Source`](_autosummary/annals.sources.html.md#annals.sources.Source)(\*args, \*\*kwargs)                   | What the catalog needs from a source of items.                                       |
+| [`SourceGroup`](_autosummary/annals.sources.html.md#annals.sources.SourceGroup)()                                | A set of sources that is looked at again each time: `sources()` -> `{name: Source}`. |
 
 ### *class* annals.sources.FolderSource(root, \*, name, title=None, exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), session_of=<function top_level_name>)
 
@@ -5148,6 +5166,57 @@ Only the canonical spelling of a path is accepted (`a/b.md`, not `./a/b.md`,
 #### text(rel)
 
 The file’s text (cached until it changes); `""` for binaries and huge files.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.sources.HOSTS_PREFIX *= 'hosts:'*
+
+`ledger-hosts=hosts:/srv/ledger-hosts`
+
+* **Type:**
+  the spelling of a group of host mirrors in `ANNALS_SOURCES`
+
+### *class* annals.sources.HostMirrors(root, , name, title=None)
+
+Bases: [`SourceGroup`](_autosummary/annals.sources.html.md#annals.sources.SourceGroup)
+
+A folder of per-machine mirrors (`ledger-hosts/<machine>/`) as one source each.
+
+`name` prefixes the source names (`<name>-<machine>`, the machine slugged); each
+machine’s source is a [`MirrorSource`](_autosummary/annals.sources.html.md#annals.sources.MirrorSource), kept between listings so its caches last.
+A hidden folder, a plain file, or a symlink out of `root` is not a machine.
+
+#### sources()
+
+`{source name: MirrorSource}` for each machine folder there now, by machine.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Source`](_autosummary/annals.sources.html.md#annals.sources.Source)]
+
+### *class* annals.sources.MirrorSource(root, , name, machine, base_title, \*\*kw)
+
+Bases: [`FolderSource`](_autosummary/annals.sources.html.md#annals.sources.FolderSource)
+
+One machine’s mirror of a folder (`<root>/<machine>/`), with who and when.
+
+The folder name is the machine. `_mirror.json` (`{"machine", "pushed_at", "files"}`,
+written by whoever pushes) says when it was last pushed; each row carries `machine` and
+`pushed_at` (read at every listing), so a ledger is never read as current on a machine
+that stopped pushing. Items are keyed inside this source, so two machines holding the
+same session name stay two items.
+
+#### info()
+
+What the page shows about the mirror: `{machine, pushed_at}`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### pushed_at()
+
+The mirror’s last push as `_mirror.json` says it (`""` when it does not, when
+the file is not a small regular file, or when the time is not valid or is in the future).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -5202,12 +5271,19 @@ The item’s full text for search (`""` when it has none).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### *class* annals.sources.SourceGroup
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A set of sources that is looked at again each time: `sources()` -> `{name: Source}`.
+
 ### annals.sources.as_source(name, spec)
 
-A source from a source, or from a folder path (read in place as a [`FolderSource`](_autosummary/annals.sources.html.md#annals.sources.FolderSource)).
+A source from a source, or from a folder path (read in place as a [`FolderSource`](_autosummary/annals.sources.html.md#annals.sources.FolderSource));
+`hosts:<path>` is a [`HostMirrors`](_autosummary/annals.sources.html.md#annals.sources.HostMirrors) (one source per machine folder in it).
 
 * **Return type:**
-  [`Source`](_autosummary/annals.sources.html.md#annals.sources.Source)
+  [`Source`](_autosummary/annals.sources.html.md#annals.sources.Source) | [`HostMirrors`](_autosummary/annals.sources.html.md#annals.sources.HostMirrors)
 
 ### annals.sources.check_source_name(name)
 
@@ -6910,16 +6986,18 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-05 20:03 UTC** from commit <a href="https://github.com/addaix/annals/commit/3db24f8e28b8ea0ea78676042183d09302cc183f"><code>3db24f8</code></a> on branch <code>main</code>, for **annals 0.0.81** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 20:24 UTC** from commit <a href="https://github.com/addaix/annals/commit/670e0d6de63eb0ec47d635601be970d663683871"><code>670e0d6</code></a> on branch <code>main</code>, for **annals 0.0.82** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.82) is behind the latest release on PyPI (0.0.83): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/3db24f8e28b8ea0ea78676042183d09302cc183f"><code>3db24f8e28b8ea0ea78676042183d09302cc183f</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/670e0d6de63eb0ec47d635601be970d663683871"><code>670e0d6de63eb0ec47d635601be970d663683871</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -6930,9 +7008,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47562367690">47562367690</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47564405756">47564405756</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>3db24f8e28b8ea0ea78676042183d09302cc183f</code> (in the history of the built commit) |
+| Event commit | <code>670e0d6de63eb0ec47d635601be970d663683871</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -6957,13 +7035,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.81/">0.0.81</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.83/">0.0.83</a>, newer than the documented version (0.0.82).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 3db24f8e28b8ea0ea78676042183d09302cc183f
+git checkout 670e0d6de63eb0ec47d635601be970d663683871
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -122,6 +122,16 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.sources.FolderSource.text"><code class="docutils literal notranslate"><span class="pre">FolderSource.text()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#annals.sources.HOSTS_PREFIX"><code class="docutils literal notranslate"><span class="pre">HOSTS_PREFIX</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.HostMirrors"><code class="docutils literal notranslate"><span class="pre">HostMirrors</span></code></a><ul>
+<li><a class="reference internal" href="#annals.sources.HostMirrors.sources"><code class="docutils literal notranslate"><span class="pre">HostMirrors.sources()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#annals.sources.MirrorSource"><code class="docutils literal notranslate"><span class="pre">MirrorSource</span></code></a><ul>
+<li><a class="reference internal" href="#annals.sources.MirrorSource.info"><code class="docutils literal notranslate"><span class="pre">MirrorSource.info()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.MirrorSource.pushed_at"><code class="docutils literal notranslate"><span class="pre">MirrorSource.pushed_at()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#annals.sources.PublishedSource"><code class="docutils literal notranslate"><span class="pre">PublishedSource</span></code></a><ul>
 <li><a class="reference internal" href="#annals.sources.PublishedSource.forget"><code class="docutils literal notranslate"><span class="pre">PublishedSource.forget()</span></code></a></li>
 </ul>
@@ -134,6 +144,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.sources.Source.text"><code class="docutils literal notranslate"><span class="pre">Source.text()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#annals.sources.SourceGroup"><code class="docutils literal notranslate"><span class="pre">SourceGroup</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.as_source"><code class="docutils literal notranslate"><span class="pre">as_source()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.check_source_name"><code class="docutils literal notranslate"><span class="pre">check_source_name()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.file_stamp"><code class="docutils literal notranslate"><span class="pre">file_stamp()</span></code></a></li>
@@ -196,6 +207,9 @@ folder’s files, keyed by their path relative to the folder.</p></li>
 <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">kind</span></code> (see <a class="reference internal" href="annals.store.html#annals.store.kind_of" title="annals.store.kind_of"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.store.kind_of()</span></code></a>), <code class="docutils literal notranslate"><span class="pre">session</span></code> (who wrote it)
 <code class="docutils literal notranslate"><span class="pre">time</span></code>     ISO 8601, UTC: publication time, or a file’s last modification
 <code class="docutils literal notranslate"><span class="pre">size</span></code>, <code class="docutils literal notranslate"><span class="pre">tags</span></code> (the item’s own; the catalog overlays the owner’s), <code class="docutils literal notranslate"><span class="pre">excerpt</span></code></p>
+<p>A <em>group of sources</em> is a source set that is not fixed: <a class="reference internal" href="#annals.sources.HostMirrors" title="annals.sources.HostMirrors"><code class="xref py py-class docutils literal notranslate"><span class="pre">HostMirrors</span></code></a> turns each
+<code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/&lt;machine&gt;/</span></code> folder into a source of its own, found again on every listing, so a
+machine that starts pushing appears without a restart.</p>
 <p>Sources are plain objects with a few methods (the <a class="reference internal" href="#annals.sources.Source" title="annals.sources.Source"><code class="xref py py-class docutils literal notranslate"><span class="pre">Source</span></code></a> protocol), so a new kind
 of folder is a new class or a new keyword argument, never a change to the API.</p>
 <p class="rubric">Module Attributes</p>
@@ -208,6 +222,9 @@ of folder is a new class or a new keyword argument, never a change to the API.</
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.sources.RESERVED_SOURCE_NAMES" title="annals.sources.RESERVED_SOURCE_NAMES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RESERVED_SOURCE_NAMES</span></code></a></p></td>
 <td><p>names the page uses for its own routes (<code class="docutils literal notranslate"><span class="pre">/all</span></code>, <code class="docutils literal notranslate"><span class="pre">/trash</span></code>) or the published documents</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.sources.HOSTS_PREFIX" title="annals.sources.HOSTS_PREFIX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HOSTS_PREFIX</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ledger-hosts=hosts:/srv/ledger-hosts</span></code></p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -216,7 +233,7 @@ of folder is a new class or a new keyword argument, never a change to the API.</
 <table class="autosummary longtable docutils align-default">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.sources.as_source" title="annals.sources.as_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">as_source</span></code></a>(name, spec)</p></td>
-<td><p>A source from a source, or from a folder path (read in place as a <a class="reference internal" href="#annals.sources.FolderSource" title="annals.sources.FolderSource"><code class="xref py py-class docutils literal notranslate"><span class="pre">FolderSource</span></code></a>).</p></td>
+<td><p>A source from a source, or from a folder path (read in place as a <a class="reference internal" href="#annals.sources.FolderSource" title="annals.sources.FolderSource"><code class="xref py py-class docutils literal notranslate"><span class="pre">FolderSource</span></code></a>); <code class="docutils literal notranslate"><span class="pre">hosts:&lt;path&gt;</span></code> is a <a class="reference internal" href="#annals.sources.HostMirrors" title="annals.sources.HostMirrors"><code class="xref py py-class docutils literal notranslate"><span class="pre">HostMirrors</span></code></a> (one source per machine folder in it).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.sources.check_source_name" title="annals.sources.check_source_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_source_name</span></code></a>(name)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">name</span></code> if it can name an extra source; <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> saying why not otherwise.</p></td>
@@ -255,11 +272,20 @@ of folder is a new class or a new keyword argument, never a change to the API.</
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.sources.FolderSource" title="annals.sources.FolderSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FolderSource</span></code></a>(root, *, name[, title, ...])</p></td>
 <td><p>A folder of files, read in place and never written, as a <code class="docutils literal notranslate"><span class="pre">Mapping</span></code> of rows.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.sources.HostMirrors" title="annals.sources.HostMirrors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HostMirrors</span></code></a>(root, *, name[, title])</p></td>
+<td><p>A folder of per-machine mirrors (<code class="docutils literal notranslate"><span class="pre">ledger-hosts/&lt;machine&gt;/</span></code>) as one source each.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.sources.MirrorSource" title="annals.sources.MirrorSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MirrorSource</span></code></a>(root, *, name, machine, ...)</p></td>
+<td><p>One machine's mirror of a folder (<code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/&lt;machine&gt;/</span></code>), with who and when.</p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.sources.PublishedSource" title="annals.sources.PublishedSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublishedSource</span></code></a>(store, *[, title, ...])</p></td>
 <td><p>The documents agents published, as rows (a view over a <code class="xref py py-class docutils literal notranslate"><span class="pre">DocStore</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.sources.Source" title="annals.sources.Source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Source</span></code></a>(*args, **kwargs)</p></td>
 <td><p>What the catalog needs from a source of items.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.sources.SourceGroup" title="annals.sources.SourceGroup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceGroup</span></code></a>()</p></td>
+<td><p>A set of sources that is looked at again each time: <code class="docutils literal notranslate"><span class="pre">sources()</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">Source}</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -295,6 +321,77 @@ files and sub-folders (<a class="reference internal" href="#annals.sources.top_l
 <dt class="sig sig-object py" id="annals.sources.FolderSource.text">
 <span class="sig-name descname"><span class="pre">text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#FolderSource.text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.FolderSource.text" title="Link to this definition">#</a></dt>
 <dd><p>The file’s text (cached until it changes); <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> for binaries and huge files.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.sources.HOSTS_PREFIX">
+<span class="sig-prename descclassname"><span class="pre">annals.sources.</span></span><span class="sig-name descname"><span class="pre">HOSTS_PREFIX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'hosts:'</span></span><a class="headerlink" href="#annals.sources.HOSTS_PREFIX" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">ledger-hosts=hosts:/srv/ledger-hosts</span></code></p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the spelling of a group of host mirrors in <code class="docutils literal notranslate"><span class="pre">ANNALS_SOURCES</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.sources.HostMirrors">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.sources.</span></span><span class="sig-name descname"><span class="pre">HostMirrors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#HostMirrors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.HostMirrors" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#annals.sources.SourceGroup" title="annals.sources.SourceGroup"><code class="xref py py-class docutils literal notranslate"><span class="pre">SourceGroup</span></code></a></p>
+<p>A folder of per-machine mirrors (<code class="docutils literal notranslate"><span class="pre">ledger-hosts/&lt;machine&gt;/</span></code>) as one source each.</p>
+<p><code class="docutils literal notranslate"><span class="pre">name</span></code> prefixes the source names (<code class="docutils literal notranslate"><span class="pre">&lt;name&gt;-&lt;machine&gt;</span></code>, the machine slugged); each
+machine’s source is a <a class="reference internal" href="#annals.sources.MirrorSource" title="annals.sources.MirrorSource"><code class="xref py py-class docutils literal notranslate"><span class="pre">MirrorSource</span></code></a>, kept between listings so its caches last.
+A hidden folder, a plain file, or a symlink out of <code class="docutils literal notranslate"><span class="pre">root</span></code> is not a machine.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.HostMirrors.sources">
+<span class="sig-name descname"><span class="pre">sources</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#HostMirrors.sources"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.HostMirrors.sources" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{source</span> <span class="pre">name:</span> <span class="pre">MirrorSource}</span></code> for each machine folder there now, by machine.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference internal" href="#annals.sources.Source" title="annals.sources.Source"><code class="xref py py-class docutils literal notranslate"><span class="pre">Source</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.sources.MirrorSource">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.sources.</span></span><span class="sig-name descname"><span class="pre">MirrorSource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">machine</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_title</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kw</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#MirrorSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.MirrorSource" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#annals.sources.FolderSource" title="annals.sources.FolderSource"><code class="xref py py-class docutils literal notranslate"><span class="pre">FolderSource</span></code></a></p>
+<p>One machine’s mirror of a folder (<code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/&lt;machine&gt;/</span></code>), with who and when.</p>
+<p>The folder name is the machine. <code class="docutils literal notranslate"><span class="pre">_mirror.json</span></code> (<code class="docutils literal notranslate"><span class="pre">{&quot;machine&quot;,</span> <span class="pre">&quot;pushed_at&quot;,</span> <span class="pre">&quot;files&quot;}</span></code>,
+written by whoever pushes) says when it was last pushed; each row carries <code class="docutils literal notranslate"><span class="pre">machine</span></code> and
+<code class="docutils literal notranslate"><span class="pre">pushed_at</span></code> (read at every listing), so a ledger is never read as current on a machine
+that stopped pushing. Items are keyed inside this source, so two machines holding the
+same session name stay two items.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.MirrorSource.info">
+<span class="sig-name descname"><span class="pre">info</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#MirrorSource.info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.MirrorSource.info" title="Link to this definition">#</a></dt>
+<dd><p>What the page shows about the mirror: <code class="docutils literal notranslate"><span class="pre">{machine,</span> <span class="pre">pushed_at}</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.MirrorSource.pushed_at">
+<span class="sig-name descname"><span class="pre">pushed_at</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#MirrorSource.pushed_at"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.MirrorSource.pushed_at" title="Link to this definition">#</a></dt>
+<dd><p>The mirror’s last push as <code class="docutils literal notranslate"><span class="pre">_mirror.json</span></code> says it (<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> when it does not, when
+the file is not a small regular file, or when the time is not valid or is in the future).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -377,13 +474,21 @@ files and sub-folders (<a class="reference internal" href="#annals.sources.top_l
 
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.sources.SourceGroup">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.sources.</span></span><span class="sig-name descname"><span class="pre">SourceGroup</span></span><a class="reference internal" href="../_modules/annals/sources.html#SourceGroup"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.SourceGroup" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>A set of sources that is looked at again each time: <code class="docutils literal notranslate"><span class="pre">sources()</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">Source}</span></code>.</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.sources.as_source">
 <span class="sig-prename descclassname"><span class="pre">annals.sources.</span></span><span class="sig-name descname"><span class="pre">as_source</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spec</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#as_source"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.as_source" title="Link to this definition">#</a></dt>
-<dd><p>A source from a source, or from a folder path (read in place as a <a class="reference internal" href="#annals.sources.FolderSource" title="annals.sources.FolderSource"><code class="xref py py-class docutils literal notranslate"><span class="pre">FolderSource</span></code></a>).</p>
+<dd><p>A source from a source, or from a folder path (read in place as a <a class="reference internal" href="#annals.sources.FolderSource" title="annals.sources.FolderSource"><code class="xref py py-class docutils literal notranslate"><span class="pre">FolderSource</span></code></a>);
+<code class="docutils literal notranslate"><span class="pre">hosts:&lt;path&gt;</span></code> is a <a class="reference internal" href="#annals.sources.HostMirrors" title="annals.sources.HostMirrors"><code class="xref py py-class docutils literal notranslate"><span class="pre">HostMirrors</span></code></a> (one source per machine folder in it).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.sources.Source" title="annals.sources.Source"><code class="xref py py-class docutils literal notranslate"><span class="pre">Source</span></code></a></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.sources.Source" title="annals.sources.Source"><code class="xref py py-class docutils literal notranslate"><span class="pre">Source</span></code></a> | <a class="reference internal" href="#annals.sources.HostMirrors" title="annals.sources.HostMirrors"><code class="xref py py-class docutils literal notranslate"><span class="pre">HostMirrors</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -511,7 +616,7 @@ their kind is recomputed from the main file so they show inline too.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=f81738d5"></script>
+      <script src="../_static/documentation_options.js?v=cfefb2bf"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

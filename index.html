@@ -527,6 +527,7 @@ data-aria-dark="Switch to auto color mode">
 </span></pre></div>
 </div>
 <p>or, with no code, <code class="docutils literal notranslate"><span class="pre">ANNALS_SOURCES=&quot;ledgers=~/.local/share/crowsnest/ledger&quot;</span></code> (several: comma-separated). A folder is read in place and never written: its files are listed newest first with their age, markdown renders, html is framed, the rest shows by its kind, and a sub-folder’s files count as written by the sub-folder’s name. Hidden files and caches are skipped.</p>
+<p><strong>Per-machine mirrors.</strong> <code class="docutils literal notranslate"><span class="pre">ANNALS_SOURCES=&quot;ledger-hosts=hosts:/srv/ledger-hosts&quot;</span></code> (in Python, <code class="docutils literal notranslate"><span class="pre">sources={&quot;ledger-hosts&quot;:</span> <span class="pre">annals.sources.HostMirrors(path,</span> <span class="pre">name=&quot;ledger-hosts&quot;)}</span></code>) lists each <code class="docutils literal notranslate"><span class="pre">&lt;path&gt;/&lt;machine&gt;/</span></code> folder as a source of its own, <code class="docutils literal notranslate"><span class="pre">ledger-hosts-&lt;machine&gt;</span></code>, titled “Ledger hosts: <machine>”: the folder name is the machine, so two machines holding a session of the same name stay two entries. A machine’s page says when it last pushed, read from the <code class="docutils literal notranslate"><span class="pre">_mirror.json</span></code> the pusher keeps in its folder (<code class="docutils literal notranslate"><span class="pre">{&quot;machine&quot;,</span> <span class="pre">&quot;pushed_at&quot;,</span> <span class="pre">&quot;files&quot;}</span></code>; the file is not listed as an item), so a ledger is never read as current on a machine that stopped pushing; the API’s rows and <code class="docutils literal notranslate"><span class="pre">/sources</span></code> carry <code class="docutils literal notranslate"><span class="pre">machine</span></code> and <code class="docutils literal notranslate"><span class="pre">pushed_at</span></code>. The folders are looked at again on every listing: a machine that starts pushing appears without a restart. A folder name that is not already lowercase letters, digits, <code class="docutils literal notranslate"><span class="pre">-</span></code> and <code class="docutils literal notranslate"><span class="pre">_</span></code> gets a short hash in its source name, so no two machines share one; renaming a machine’s folder makes it a new source (its tags stay with the old name). A push time that is not a valid ISO time, or is in the future, is not shown.</p>
 <p>On every list:</p>
 <ul class="simple">
 <li><p><strong>Search</strong> matches every word, case-insensitively, against titles, tags, sessions, excerpts and the full text of markdown and text files (on the server; the matching passage shows under the title).</p></li>
@@ -560,7 +561,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 20:03 UTC from <a href="https://github.com/addaix/annals/commit/3db24f8e28b8ea0ea78676042183d09302cc183f">3db24f8</a> (main) · annals 0.0.81 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 20:24 UTC from <a href="https://github.com/addaix/annals/commit/670e0d6de63eb0ec47d635601be970d663683871">670e0d6</a> (main) · annals 0.0.82 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -595,7 +596,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=f81738d5"></script>
+      <script src="_static/documentation_options.js?v=cfefb2bf"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

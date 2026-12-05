@@ -10,6 +10,7 @@ annals.sources
    
       SOURCE_NAME_RE
       RESERVED_SOURCE_NAMES
+      HOSTS_PREFIX
    
    .. rubric:: Functions
 
@@ -31,6 +32,9 @@ annals.sources
    .. autosummary::
    
       FolderSource
+      HostMirrors
+      MirrorSource
       PublishedSource
       Source
+      SourceGroup
    

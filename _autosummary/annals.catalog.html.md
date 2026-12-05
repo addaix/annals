@@ -99,9 +99,17 @@ Replace an item’s tags (in the tag store); the item’s row, with them.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+#### *property* sources *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Source](annals.sources.html.md#annals.sources.Source)]*
+
+the fixed ones in the order given, then each group’s, by machine.
+
+* **Type:**
+  Every source now
+
 #### sources_info()
 
-Each source’s name and title, in the order given.
+Each source’s name and title, in the order given; a mirror also says its `machine`
+and when it was last pushed (`pushed_at`).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
