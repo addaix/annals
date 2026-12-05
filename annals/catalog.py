@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import shutil
 from collections import Counter
-from collections.abc import Mapping, MutableMapping
+from collections.abc import Iterable, Mapping, MutableMapping
 
 import os
 from pathlib import Path
@@ -37,7 +37,7 @@ from annals.sources import (
 )
 from annals.search import SearchStrategy, default_search, query_words, scan_search
 from annals.store import THUMB_CACHE, DocStore
-from annals.tags import TAGS_DIR, TAGS_FILE, JsonTagStore, normalize_tags
+from annals.tags import MAX_TAGS_PER_ITEM, TAGS_DIR, TAGS_FILE, JsonTagStore, normalize_tags
 
 
 class Catalog:
@@ -106,6 +106,97 @@ class Catalog:
         self.tags[mk_key(source, item_id)] = normalize_tags(tags)
         return self.item(key)
 
+    def edit_tags(
+        self, key: str, *, add: Iterable[str] = (), remove: Iterable[str] = ()
+    ) -> dict:
+        """Add and remove tags on one item; :meth:`edit_tags_many` with one op.
+
+        Raises what that op was refused for (``KeyError``: no such item; ``ValueError``).
+
+        >>> cat = Catalog({}, tags={})
+        >>> cat._source = lambda name: type("S", (), {"item": lambda self, i: {"key": "s:" + i, "tags": ["Old"]}})()
+        >>> out = cat.edit_tags("s:a", add=["new", "old"], remove=["missing"])
+        >>> out["added"], out["removed"], out["tags"]
+        (['new'], [], ['new', 'Old'])
+        >>> cat.edit_tags("s:a", remove=["new"])["tags"], "s:a" in cat.tags  # back to the publisher's: no entry
+        (['Old'], False)
+        """
+        out = self.edit_tags_many([{"key": key, "add": add, "remove": remove}])[0]
+        if "error" in out:
+            raise out["error"]
+        return out
+
+    def edit_tags_many(self, ops: Iterable[Mapping]) -> list[dict]:
+        """Add and remove tags on many items, in one atomic step on the tag store.
+
+        Unlike :meth:`set_tags`, it never writes a list the caller read earlier, so a tag
+        added meanwhile stays. Case is ignored when matching. Only ``add`` is validated:
+        an existing tag the publisher gave (which may break today's rules) can always be
+        removed. When an item's tags come back to the publisher's, the owner's entry is
+        dropped, so the item follows its publisher again (an Undo restores that too).
+        Answers, per op, ``{"key", "added", "removed", "tags"}`` or ``{"key", "error"}``.
+        """
+        plans, out = {}, []
+        for op in ops:
+            key = op.get("key")
+            try:
+                add, remove = _tag_list(op.get("add")), _tag_list(op.get("remove"))
+                source, item_id = split_key(key)
+                base = _publisher_tags(self._source(source), item_id)
+                adding = normalize_tags(add)
+            except (KeyError, ValueError, TypeError) as e:
+                out.append({"key": key, "error": e if isinstance(e, (KeyError, ValueError)) else ValueError(str(e))})
+                continue
+            k = mk_key(source, item_id)
+            result: dict = {"key": key}
+            out.append(result)
+            plans[k] = (base, adding, {_fold(t) for t in remove}, result)
+
+        def change_for(base, adding, dropping, result):
+            def change(current):
+                before = list(base) if current is None else list(current)
+                kept = [t for t in before if _fold(t) not in dropping]
+                have = {_fold(t) for t in kept}
+                added = [t for t in adding if _fold(t) not in have]
+                result["added"] = added
+                result["removed"] = [t for t in before if _fold(t) in dropping]
+                if not added and not result["removed"]:
+                    return current  # nothing to do: no entry made, none changed
+                after = kept + added
+                if len(after) > MAX_TAGS_PER_ITEM and added:
+                    raise ValueError(f"at most {MAX_TAGS_PER_ITEM} tags per item")
+                after = sorted(after, key=str.lower)
+                result["tags"] = after
+                return None if [_fold(t) for t in after] == sorted(_fold(t) for t in base) else after
+            return change
+
+        changes = {k: change_for(*plan) for k, plan in plans.items()}
+        modify_many = getattr(self.tags, "modify_many", None)
+        if modify_many is not None:
+            stored = modify_many(changes)
+        else:  # a plain mapping (tests, a remote data root): no other writer to race
+            stored = {}
+            for k, change in changes.items():
+                try:
+                    new = change(self.tags.get(k))
+                except ValueError as e:
+                    stored[k] = e
+                    continue
+                if new is None:
+                    self.tags.pop(k, None)
+                else:
+                    self.tags[k] = new
+                stored[k] = new
+        for k, (base, _, _, result) in plans.items():
+            value = stored.get(k)
+            if isinstance(value, Exception):
+                for f in ("added", "removed", "tags"):
+                    result.pop(f, None)
+                result["error"] = value if isinstance(value, ValueError) else ValueError(str(value))
+            elif "tags" not in result:
+                result["tags"] = list(value) if value is not None else base
+        return out
+
     def forget(self, key: str) -> None:
         """Drop an item's tags, its search entry and any cached text (when the item itself
         is gone for good)."""
@@ -125,6 +216,36 @@ class Catalog:
         """Every tag in use on a listed item, with how many items carry it."""
         counts = Counter(t for r in self.rows() for t in r.get("tags", []))
         return dict(sorted(counts.items(), key=lambda kv: kv[0].lower()))
+
+
+def _publisher_tags(src, item_id: str) -> list[str]:
+    """An item's tags as its source gives them (before the owner's), without reading its
+    text when the source keeps a meta (the published documents): a batch of a thousand
+    tags reads a thousand small files, not a thousand documents. ``KeyError`` if absent."""
+    store = getattr(src, "store", None)
+    if store is not None and hasattr(store, "meta"):
+        try:
+            return list(store.meta(item_id, settle=False).get("tags") or [])
+        except (ValueError, FileNotFoundError):
+            raise KeyError(item_id)
+    return list(src.item(item_id).get("tags") or [])
+
+
+def _fold(tag: str) -> str:
+    """How two tags are compared: single-spaced, trimmed, case ignored."""
+    return " ".join(tag.split()).lower()
+
+
+def _tag_list(value) -> list[str]:
+    """``add``/``remove`` as a list of strings (absent: empty); a bare string is refused,
+    not read as its characters."""
+    if value is None:
+        return []
+    if isinstance(value, str) or not isinstance(value, (list, tuple)):
+        raise ValueError("tags to add or remove are a list of strings")
+    if not all(isinstance(t, str) for t in value):
+        raise ValueError("a tag is a string")
+    return list(value)
 
 
 def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict:
