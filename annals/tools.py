@@ -317,7 +317,9 @@ def publish(
     if upsert is not None:
         if replace:
             raise ValueError("--upsert and --replace both pick the document to replace")
-        if settings.room or settings.outbox:  # nothing readable to look the document up in
+        if (
+            settings.room or settings.outbox
+        ):  # nothing readable to look the document up in
             raise ValueError(
                 "--upsert looks the document up in the store it publishes to, which a room "
                 "or an outbox does not let it read: use --replace with the document's id"
@@ -327,7 +329,9 @@ def publish(
         except ValueError as e:
             raise ValueError(str(e).replace("--meta", "--upsert", 1))
         if source.get(upsert_key, upsert_value) != upsert_value:
-            raise ValueError(f"--upsert {upsert_key}=... and --meta {upsert_key}=... disagree")
+            raise ValueError(
+                f"--upsert {upsert_key}=... and --meta {upsert_key}=... disagree"
+            )
         source[upsert_key] = upsert_value
     if session:
         source["session"] = session
@@ -353,6 +357,7 @@ def publish(
         kind, replace_id = _parse_ref(replace)
         if kind == "group":
             raise ValueError("--replace names a document, not a group")
+
     def publish_units() -> None:
         for p, *sidecars in units:
             if p == "-":
@@ -392,7 +397,9 @@ def publish(
                 }
             )
 
-    if upsert is not None:  # the lookup and the publish are one step: no twin from a race
+    if (
+        upsert is not None
+    ):  # the lookup and the publish are one step: no twin from a race
         with _upsert_lock(store, upsert_key, upsert_value):
             found = DocFilter.of(meta=[upsert]).apply(store.list())  # newest first
             if found:  # a pending replacement stands for the document it replaces
