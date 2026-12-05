@@ -1,8 +1,13 @@
 """Every published html page carries its own Download PDF button, and the PDF beside it.
 
 A page is often read without the annals page around it: opened full page, its raw url
-mailed on, or shared. So at publish time the stored html itself gets a small "Download
-PDF" link (hidden when printing), pointing at ``<stem>.pdf`` in the same document:
+mailed on, or shared. So at publish time the stored html itself gets a "Download this page
+as PDF" link, pointing at ``<stem>.pdf`` in the same document. It is a line of its own at
+the end of the page, in the page's flow, so it never covers anything (it floated at the top
+right until 2026-12-03, over the page's title and an audio player's controls). It is hidden
+when printing, and it takes itself out inside a frame: in annals the page sits in one, and
+annals offers the PDF in its own More menu. Serving a page runs :func:`refresh_button`, so a
+page stored with an older button gets this one. What is added:
 
 1. **The page opts out** (``data-annals-pdf="off"`` on ``<html>`` or ``<body>``, or
    ``annals publish --no-pdf``): nothing is added.
@@ -31,7 +36,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 log = logging.getLogger(__name__)
 
@@ -48,10 +53,6 @@ _OPAQUE_RE = re.compile(
 )
 #: the rest of a tag after its name; quoted attribute values may hold ``>``
 _TAG_REST = r"""(?:[^>"']|"[^"]*"|'[^']*')*>"""
-_BODY_RE = re.compile(r"<body\b" + _TAG_REST, re.I)
-_HEAD_END_RE = re.compile(r"</head\s*>", re.I)
-_HTML_RE = re.compile(r"<html\b" + _TAG_REST, re.I)
-_DOCTYPE_RE = re.compile(r"<!doctype\b[^>]*>", re.I)
 _LINK_RE = re.compile(r"<link\b" + _TAG_REST, re.I)
 _OPT_OUT_RE = re.compile(
     r"<(?:html|body)\b[^>]*\bdata-annals-pdf\s*=\s*[\"']?off\b", re.I
@@ -60,16 +61,40 @@ _OWN_BUTTON_RE = re.compile(r"<[a-z][^>]*\sdata-annals-pdf(?=[\s=/>])", re.I)
 _ATTR_RE = re.compile(r"""([a-zA-Z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
 _LAZY_RE = re.compile(r"""\sloading\s*=\s*["']?lazy["']?""", re.I)
 _INJECTED_HREF_RE = re.compile(r'<a id="annals-pdf"[^>]*\shref="([^"]*)"')
+_BODY_END_RE = re.compile(r"</body\s*>", re.I)
+_HTML_END_RE = re.compile(r"</html\s*>", re.I)
 
+#: The footer and its link carry their own look (``all:initial``, their own colours), so they
+#: read the same on any page: dark or light, any font, a flex or grid body.
 _STYLE = (
-    "#annals-pdf{position:fixed;top:10px;right:10px;z-index:2147483000;"
-    "font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:7px;"
-    "background:#1f2937;color:#fff;text-decoration:none;border:0;cursor:pointer;"
-    "opacity:.85;box-shadow:0 1px 4px rgba(0,0,0,.25)}"
-    "#annals-pdf:hover,#annals-pdf:focus{opacity:1}"
-    "@media print{#annals-pdf{display:none!important}}"
+    "#annals-pdf-foot{all:initial;display:block!important;box-sizing:border-box;width:100%;"
+    "flex:none;align-self:stretch;grid-column:1/-1;order:2147483647;margin:48px 0 0;"
+    "padding:16px 16px calc(16px + env(safe-area-inset-bottom));text-align:center;"
+    "border-top:1px solid rgb(128 128 128/.35)}"
+    "#annals-pdf{all:initial;display:inline-flex;align-items:center;gap:8px;min-height:40px;"
+    "padding:0 14px;border-radius:8px;cursor:pointer;"
+    "font:500 14px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1d1d1b;"
+    "background:#fff;border:1px solid rgb(0 0 0/.18);box-shadow:0 0 0 1px rgb(255 255 255/.25)}"
+    "#annals-pdf svg{width:16px;height:16px;flex:none}"
+    "#annals-pdf:focus-visible{outline:2px solid #2f5d8a;outline-offset:2px}"
+    "@media (pointer:coarse){#annals-pdf{min-height:44px}}"
+    "@media print{#annals-pdf-foot{display:none!important}}"
 )
-LABEL = "&#8595; PDF"
+#: Lucide's "file-down" (ISC licence, https://lucide.dev)
+_ICON = (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/>'
+    '<path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg>'
+)
+LABEL = "Download this page as PDF"
+PRINT_LABEL = "Print or save as PDF"
+#: inside a frame (annals' page) the footer goes: annals has the PDF in its More menu
+#: (in a function of its own: a page's globals, ``f`` or any other, are left alone)
+_NOT_FRAMED = (
+    "<script>(function(){if(self!==top){var f=document.getElementById('annals-pdf-foot');"
+    "if(f)f.remove()}})()</script>"
+)
 
 
 def _attrs(tag: str) -> dict[str, str]:
@@ -117,8 +142,18 @@ def declared_pdf(page: str) -> str | None:
         a = _attrs(m.group(0))
         rels = a.get("rel", "").lower().split()
         if "alternate" in rels and a.get("type", "").lower() == "application/pdf":
-            return _html.unescape(a["href"]) if a.get("href") else None
+            href = _html.unescape(a["href"]) if a.get("href") else None
+            return href if href and _safe_href(href) else None
     return None
+
+
+def _safe_href(href: str) -> bool:
+    """A link a page may declare for its PDF: relative, or http(s); never ``javascript:``.
+
+    >>> [_safe_href(h) for h in ("g.pdf", "https://x.org/g.pdf", "javascript:alert(1)")]
+    [True, True, False]
+    """
+    return urlsplit(href.strip()).scheme.lower() in ("", "http", "https")
 
 
 def wants_button(page: str) -> bool:
@@ -138,27 +173,28 @@ def wants_button(page: str) -> bool:
 
 
 def _insertion_point(page: str) -> int:
-    """Right after ``<body>``; else after ``</head>``, ``<html>`` or the doctype; else 0."""
+    """Right before the last ``</body>``; else before the last ``</html>``; else the end."""
     masked = _masked(page)
-    for pattern in (_BODY_RE, _HEAD_END_RE, _HTML_RE, _DOCTYPE_RE):
-        if m := pattern.search(masked):
-            return m.end()
-    return 0
+    for pattern in (_BODY_END_RE, _HTML_END_RE):
+        if ends := list(pattern.finditer(masked)):
+            return ends[-1].start()
+    return len(page)
 
 
 def add_button(page: str, href: str | None) -> str:
     """``page`` with a Download PDF link to ``href`` (or a print button when ``None``).
 
-    One block goes right after ``<body>`` (or where the body would start): a ``<link
-    rel="alternate">`` declaring the PDF, so readers and agents find it, its style, and
-    the button. Any button added earlier is replaced. ``href`` is used as given (quote a
-    file name first: :func:`attach_pdf` does).
+    One block goes at the end of the body (right before ``</body>``, else ``</html>``,
+    else the end of the page): a ``<link rel="alternate">`` declaring the PDF, so readers
+    and agents find it, its style, the footer holding the link, and the line that takes
+    the footer out inside a frame. Any button added earlier is replaced. ``href`` is used
+    as given (quote a file name first: :func:`attach_pdf` does).
 
     >>> page = "<!doctype html><html><head></head><body><p>x</p></body></html>"
     >>> out = add_button(page, "x.pdf")
     >>> 'href="x.pdf"' in out and 'type="application/pdf"' in out
     True
-    >>> out.startswith("<!doctype html>")
+    >>> out.startswith("<!doctype html>") and out.endswith("</body></html>")
     True
     >>> "window.print()" in add_button("<p>x</p>", None)
     True
@@ -170,18 +206,50 @@ def add_button(page: str, href: str | None) -> str:
         parts = (
             f'<link rel="alternate" type="application/pdf" href="{h}">',
             style,
-            f'<a id="annals-pdf" data-annals-pdf="auto" href="{h}" download '
-            f'target="_blank" rel="noopener" title="Download this page as a PDF">{LABEL}</a>',
+            f'<div id="annals-pdf-foot"><a id="annals-pdf" data-annals-pdf="auto" href="{h}" '
+            f'download target="_blank" rel="noopener">{_ICON}{LABEL}</a></div>',
+            _NOT_FRAMED,
         )
     else:
         parts = (
             style,
-            '<button id="annals-pdf" data-annals-pdf="print" type="button" '
-            'onclick="window.print()" title="Print this page, or save it as a PDF">'
-            f"{LABEL}</button>",
+            '<div id="annals-pdf-foot"><button id="annals-pdf" data-annals-pdf="print" '
+            f'type="button" onclick="window.print()">{_ICON}{PRINT_LABEL}</button></div>',
+            _NOT_FRAMED,
         )
     at = _insertion_point(page)
     return page[:at] + _OPEN + "".join(parts) + _CLOSE + page[at:]
+
+
+def refresh_button(page: str) -> str:
+    """``page`` with the button annals added (if any) as :func:`add_button` makes it now.
+
+    Pages keep the button they were published with, so serving them runs this: a page
+    stored with an older button (one floating over the content) is served with today's.
+
+    >>> old = '<body><!--annals-pdf--><a id="annals-pdf" href="g.pdf">PDF</a><!--/annals-pdf--><p>x</p></body>'
+    >>> new = refresh_button(old)
+    >>> new.startswith("<body><p>x</p><!--annals-pdf-->") and button_href(new)
+    'g.pdf'
+    >>> refresh_button(new) == new and refresh_button("<p>none</p>") == "<p>none</p>"
+    True
+    """
+    if not _has_block(page) or not wants_button(page):
+        return page
+    return add_button(page, button_href(page))
+
+
+def _has_block(page: str) -> bool:
+    """Whether ``page`` holds a block annals added: its markers in the markup itself, not
+    text in a script, a style or a comment that merely mentions them.
+
+    >>> _has_block('<script>var s = "<!--annals-pdf-->x<!--/annals-pdf-->";</script>')
+    False
+    """
+    if _OPEN not in page:
+        return False
+    probe = page.replace(_OPEN, "\x00open\x00")
+    return "\x00open\x00" in _masked(probe)
 
 
 #: run in a child process, so a hung page can be killed and an asyncio caller is no obstacle

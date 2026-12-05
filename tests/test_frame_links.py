@@ -5,7 +5,7 @@ from importlib.resources import files
 
 from fastapi.testclient import TestClient
 
-from annals.api import RAW_SANDBOX_FLAGS, links_open_apart, mk_app
+from annals.api import HTML_SERVING_VERSION, RAW_SANDBOX_FLAGS, links_open_apart, mk_app
 from annals.auth import no_auth
 from annals.store import DocStore
 
@@ -48,7 +48,7 @@ def test_framed_document_serves_escaping_sandbox_and_rewritten_links(tmp_path):
     assert "allow-popups-to-escape-sandbox" in csp and "allow-same-origin" not in csp
     assert 'target="_blank" href="https://claude.ai' in r.text
     # what a browser already holds is not revalidated to the old body and headers
-    assert r.headers["etag"].endswith('-2"')
+    assert r.headers["etag"].endswith(f'-{HTML_SERVING_VERSION}"')  # the serving version is in it
     # the same document shared: same policy, same links
     made = c.post("/annals/api/shares", json={"ref": m["id"]}).json()
     shared = TestClient(c.app).get(f"{made['url']}raw/{m['id']}/links.html")

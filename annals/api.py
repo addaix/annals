@@ -14,7 +14,7 @@ Two factories, one implementation:
   the page shell from :func:`page_html` as the app's frontend.
 * :func:`mk_app` is the standalone server ``annals serve`` runs: the API at
   ``{base}/api``, the page at ``{base}/``, ``{base}/d/{id}``, ``{base}/g/{gid}``,
-  ``{base}/trash``, ``{base}/audio``, ``{base}/all``, ``{base}/s/{source}``, ``{base}/i/{source}/{id}`` (one
+  ``{base}/trash``, ``{base}/audio``, ``{base}/settings``, ``{base}/all``, ``{base}/s/{source}``, ``{base}/i/{source}/{id}`` (one
   html shell; the browser routes), and an auth gate around it all
   (see :mod:`annals.auth`).
 
@@ -53,9 +53,11 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 
 from annals import highlights as hl_log, listening as listen_log, overview
+from annals import prefs as prefs_log
 from annals.highlights_api import mk_router as mk_highlights_router
 from annals.auth import Authorizer, TrustedHeader, authorizer_from_env, no_auth
 from annals.media import add_media_relay, media_version
+from annals.pagepdf import refresh_button
 from annals.overview import Requests
 from annals.target import LocalTarget
 from annals.config import (
@@ -157,7 +159,7 @@ RAW_SANDBOX_FLAGS = (
 RAW_SANDBOX_CSP = "sandbox " + " ".join(RAW_SANDBOX_FLAGS)
 #: Bumped whenever what an html file is served with changes (its ETag carries it), so a
 #: browser holding the old body and headers does not get a 304 for them.
-HTML_SERVING_VERSION = "2"
+HTML_SERVING_VERSION = "3"  # 3: the PDF button is a footer (pagepdf.refresh_button)
 #: Above this an html file is served without its links rewritten (it is parsed to find them).
 LINK_REWRITE_MAX_BYTES = 5_000_000
 # Types a browser would otherwise download or mis-render; served as text so a viewer can
@@ -291,6 +293,7 @@ def mk_api(
     overviews: bool | Iterable[str] | Callable[[str], bool] | str = False,
     listening: listen_log.ForReader | bool | None = True,
     highlights: hl_log.ForReader | bool | None = True,
+    prefs: prefs_log.ForReader | bool | None = True,
     reader: Callable[[Request], str] | None = None,
     title: str = APP_NAME,
     room: bool = False,
@@ -324,7 +327,9 @@ def mk_api(
     ``True`` for one JSON file per reader under a local data root, any ``(reader) -> store``
     callable, or ``None`` to keep none. ``highlights`` is where each reader's highlights live
     (:mod:`annals.highlights`: passages of documents kept with a name, tags and a note), with
-    the same three choices. ``reader`` names the caller of a request; by default
+    the same three choices, and so is ``prefs``, each reader's page preferences
+    (:mod:`annals.prefs`: the order of a document's actions, kept for every device the reader
+    uses). ``reader`` names the caller of a request; by default
     :func:`reader_of` (the login's email, else ``"owner"``).
     ``room`` serves the documents to an outside audience (a client, a team) rather than to
     the owner: read only (the routes in :data:`ROOM_ROUTES`, ``GET`` alone), nothing in the
@@ -341,6 +346,7 @@ def mk_api(
             "share_base_url": bool(share_base_url),
             "listening": callable(listening),
             "highlights": callable(highlights),
+            "prefs": callable(prefs),
             "reader": reader is not None,
         }
         # ``search`` is the one thing a room may be given: it answers the room's search box
@@ -362,6 +368,8 @@ def mk_api(
         listening = listen_log.for_reader(store.target.root) if local else None
     if highlights is True:
         highlights = hl_log.for_reader(store.target.root) if local else None
+    if prefs is True:
+        prefs = prefs_log.for_reader(store.target.root) if local else None
     if tags is None:  # one tag store, whichever API below answers
         tags = default_tags(store)
     if sources is None:
@@ -381,6 +389,7 @@ def mk_api(
         ),
         listening=listening or None,
         highlights=highlights or None,
+        prefs=prefs or None,
         reader=reader or reader_of,
         title=title,
     )
@@ -460,6 +469,7 @@ def _mk_room(
         share_base=None,
         listening=None,
         highlights=None,
+        prefs=None,
         reader=reader_of,
         title=title,
         room=True,
@@ -479,6 +489,7 @@ def _mk_api(
     share_base: str | None,
     listening: listen_log.ForReader | None,
     highlights: hl_log.ForReader | None,
+    prefs: prefs_log.ForReader | None,
     reader: Callable[[Request], str],
     title: str,
     room: bool = False,
@@ -660,6 +671,35 @@ def _mk_api(
         """Forget what this reader heard of a document: it reads as not started again."""
         _records(request).modify(doc_id, lambda r: None)
         return listen_log.summary(None)
+
+    # -- preferences: each reader's page settings, kept for all their devices ----------
+    def _prefs(request: Request):
+        if prefs is None:
+            raise HTTPException(404, "preferences are not kept here")
+        try:
+            return prefs(reader(request))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @api.get("/prefs")
+    def get_prefs(request: Request) -> dict:
+        """This reader's preferences: ``{section: object}`` (the page knows what each means)."""
+        return _prefs(request).snapshot()
+
+    @api.put("/prefs/{section}", dependencies=[Depends(_require_same_origin)])
+    def put_prefs(section: str, request: Request, body: dict = Body(...)) -> dict:
+        """Keep ``body`` as this reader's ``section``; answers every section."""
+        try:
+            return prefs_log.put_section(_prefs(request), section, body)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+
+    @api.delete("/prefs/{section}", dependencies=[Depends(_require_same_origin)])
+    def reset_prefs(section: str, request: Request) -> dict:
+        """Forget this reader's ``section``: the page's defaults apply again."""
+        records = _prefs(request)
+        records.modify(section, lambda v: None)
+        return records.snapshot()
 
     # -- highlights: passages a reader kept, each reader's own -------------------------
     # The page reaches these through manicules' httpStore (vendored under ui/vendor/); the
@@ -1079,11 +1119,13 @@ def _mk_api(
     def list_sources() -> dict:
         """The sources listed, in order (``published`` first); ``room`` tells the page to
         show a reader's view (no owner controls), ``highlights`` that readers' highlights
-        are kept here (the page then offers them)."""
+        are kept here (the page then offers them), ``prefs`` that their settings are (the page
+        then offers Settings)."""
         return {
             "sources": catalog.sources_info(),
             "room": room,
             "highlights": highlights is not None,
+            "prefs": prefs is not None,
         }
 
     @api.get("/items")
@@ -1424,9 +1466,12 @@ def _same_with_format(request: Request, fmt: str) -> str:
 
 def serve_html(html: bytes, *, media_relay: bool = True) -> bytes:
     """An html file as it is served: standards mode, links that leave open apart, table
-    tools, the media seek guard, and the media relay that lets the owner's page record what
-    was heard (:mod:`annals.media`; ``media_relay=False`` for a page nobody records, a
-    share's, which keeps the guard)."""
+    tools, the PDF button as annals makes it today (:func:`annals.pagepdf.refresh_button`:
+    at the end, never over the content), the media seek guard, and the media relay that lets
+    the owner's page record what was heard (:mod:`annals.media`; ``media_relay=False`` for a
+    page nobody records, a share's, which keeps the guard)."""
+    if b"<!--annals-pdf-->" in html:
+        html = refresh_button(html.decode("utf-8", "surrogateescape")).encode("utf-8", "surrogateescape")
     html = add_table_tools(links_open_apart(doctype_guard(html)))
     return add_media_relay(html, relay=media_relay)
 
@@ -1712,13 +1757,14 @@ def mk_app(
     overviews: bool | Iterable[str] | Callable[[str], bool] | str | None = None,
     listening: listen_log.ForReader | bool | None = True,
     highlights: hl_log.ForReader | bool | None = True,
+    prefs: prefs_log.ForReader | bool | None = True,
     title: str = APP_NAME,
 ) -> FastAPI:
     """The standalone server: page + API under ``base_path``, behind ``authorizer``.
 
     Every argument has a working default (the local data dir; auth from the environment,
     which is none on a bare machine, so bind to localhost). ``sources``, ``tags`` and
-    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening`` and ``highlights``; ``overviews`` defaults to
+    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights`` and ``prefs``; ``overviews`` defaults to
     ``ANNALS_OVERVIEWS`` (unset: off; ``*``: every reader; else the readers offered them,
     separated by commas), so a server started from a factory can turn them on. Share links are served, ungated, at ``{base_path}/shared/<token>/``
     (:func:`annals.share_api.mk_share_api`).
@@ -1740,6 +1786,7 @@ def mk_app(
     @app.get(base + "/shares", response_class=HTMLResponse, include_in_schema=False)
     @app.get(base + "/audio", response_class=HTMLResponse, include_in_schema=False)
     @app.get(base + "/highlights", response_class=HTMLResponse, include_in_schema=False)
+    @app.get(base + "/settings", response_class=HTMLResponse, include_in_schema=False)
     @app.get(base + "/all", response_class=HTMLResponse, include_in_schema=False)
     @app.get(base + "/s/{source}", response_class=HTMLResponse, include_in_schema=False)
     @app.get(
@@ -1766,6 +1813,7 @@ def mk_app(
         overviews=overviews,
         listening=listening,
         highlights=highlights,
+        prefs=prefs,
     )
     app.mount(base + "/api", owner_api)
     app.mount(shared, mk_share_api(shares=owner_api.state.shares, title=title))
