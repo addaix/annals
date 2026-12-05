@@ -28,7 +28,7 @@ import logging
 import os
 import tempfile
 import threading
-from collections.abc import Callable, Iterator, MutableMapping
+from collections.abc import Callable, Iterator, Mapping, MutableMapping
 from pathlib import Path
 from typing import Any
 
@@ -163,6 +163,35 @@ class JsonFileStore(MutableMapping):
                 data[key] = new = self.clean(new)
             self._save(data)
             return _copy(new)
+
+    def modify_many(self, changes: Mapping[str, Callable[[Any], Any]]) -> dict[str, Any]:
+        """:meth:`modify` for several keys under one lock, one read and one write.
+
+        A change that raises leaves its key as it was (the error is its answer, under that
+        key); the others still apply. Answers ``{key: stored value, None or the exception}``.
+        A batch of N edits costs one rewrite of the file, not N.
+        """
+        out: dict[str, Any] = {}
+        with self._writing():
+            data = dict(self._load(force=True))
+            dirty = False
+            for key, change in changes.items():
+                try:
+                    new = change(_copy(data.get(key)))
+                    if new is not None:
+                        new = self.clean(new)
+                except Exception as e:  # one bad edit does not sink the batch
+                    out[key] = e
+                    continue
+                if new is None:
+                    dirty = dirty or key in data
+                    data.pop(key, None)
+                elif data.get(key) != new:
+                    data[key], dirty = new, True
+                out[key] = _copy(new)
+            if dirty:
+                self._save(data)
+        return out
 
     def __getitem__(self, key: str) -> Any:
         with self._lock:

@@ -436,7 +436,7 @@ html.sheet-open { overflow: hidden; }
 
 /* Select on the main list, and the Add to group… sheet */
 .controls .select-btn { flex: 0 0 auto; min-height: 44px; }
-.controls .select-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.controls .select-btn[aria-pressed="true"] { background: transparent; border-color: var(--accent); color: var(--accent); }   /* outlined: the generic pressed fill would hide the label */
 .add-group h4 { margin: 14px 0 6px; font-size: .95rem; }
 .add-label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .add-title { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--fg); }
@@ -463,3 +463,18 @@ body .mn-layer, body .mn-list, body .mn-control {
   --mn-accent: var(--accent); --mn-strong: var(--accent); --mn-strong-fg: var(--accent-fg);
 }
 .hl-all { margin-top: 8px; }
+
+/* bulk actions on a pick: the Tags sheet, and a confirmation that may ask for the count */
+.tags-bulk .tag-add { display: flex; gap: 8px; margin-bottom: 10px; }
+.tags-bulk .tag-add input { flex: 1 1 auto; min-width: 0; font-size: 16px; }
+.tagset { display: flex; flex-direction: column; margin-bottom: 12px; }
+.tag-row .tag-name { font-weight: 600; }
+
+.confirm p { margin: 0 0 12px; }
+.type-count-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.type-count-row input { font-size: 16px; max-width: 12ch; min-height: 44px; }
+.confirm .btn[disabled] { opacity: .5; cursor: not-allowed; }
+.tag-row input { accent-color: var(--accent); width: 20px; height: 20px; }
+.tag-row.changed .muted { color: var(--fg); }
+.sel-all { min-height: 24px; }
+@media (min-width: 641px) { .sel-actions .btn.tile, .sel-actions .menu-btn { display: inline-flex; align-items: center; gap: 8px; } }

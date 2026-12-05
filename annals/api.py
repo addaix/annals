@@ -53,7 +53,7 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 
 from annals import highlights as hl_log, listening as listen_log, overview
-from annals import prefs as prefs_log
+from annals import bulk, prefs as prefs_log
 from annals.highlights_api import mk_router as mk_highlights_router
 from annals.auth import Authorizer, TrustedHeader, authorizer_from_env, no_auth
 from annals.media import add_media_relay, media_version
@@ -723,6 +723,41 @@ def _mk_api(
         """Bring a document back from the bin."""
         _meta_or_404(store, doc_id)
         return store.restore(doc_id)
+
+    # -- bulk actions: one request per action on a selection (annals.bulk) ------------
+    # Each answers {done, refused}; a selection over bulk.MAX_BULK_ITEMS is refused whole.
+
+    def _bulk(run):
+        try:
+            return run()
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+
+    def _body_list(body: dict, name: str) -> list:
+        value = body.get(name) if isinstance(body, dict) else None
+        if not isinstance(value, list):
+            raise HTTPException(422, f'send {{"{name}": [...]}}')
+        return value
+
+    @api.post("/bulk/tags", dependencies=[Depends(_require_same_origin)])
+    def bulk_tags(body: dict = Body(...)) -> dict:
+        """Add and remove tags on many items: ``{"ops": [{"key", "add", "remove"}]}``."""
+        return _bulk(lambda: bulk.edit_tags(catalog, _body_list(body, "ops")))
+
+    @api.post("/bulk/trash", dependencies=[Depends(_require_same_origin)])
+    def bulk_trash(body: dict = Body(...)) -> dict:
+        """Move many documents to the recycle bin: ``{"ids": [...]}``."""
+        return _bulk(lambda: bulk.trash(store, _body_list(body, "ids")))
+
+    @api.post("/bulk/restore", dependencies=[Depends(_require_same_origin)])
+    def bulk_restore(body: dict = Body(...)) -> dict:
+        """Bring many documents back from the recycle bin: ``{"ids": [...]}``."""
+        return _bulk(lambda: bulk.restore(store, _body_list(body, "ids")))
+
+    @api.post("/bulk/purge", dependencies=[Depends(_require_same_origin)])
+    def bulk_purge(body: dict = Body(...)) -> dict:
+        """Delete forever the listed documents that are in the bin: ``{"ids": [...]}``."""
+        return _bulk(lambda: bulk.purge(store, catalog, _body_list(body, "ids")))
 
     def _new_title(patch: dict) -> str:
         if set(patch) != {"title"} or not isinstance(patch["title"], str):
