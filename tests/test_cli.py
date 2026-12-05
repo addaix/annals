@@ -3,6 +3,7 @@
 import io
 import json
 import re
+import pytest
 
 from annals.__main__ import run
 from annals.config import load_settings, write_config, Settings
@@ -645,3 +646,120 @@ def test_serve_can_turn_overviews_on_and_refuses_it_without_a_login_off_this_mac
     ]:
         err = io.StringIO()
         assert run(argv, out=io.StringIO(), err=err) == 1 and said in err.getvalue(), argv
+
+
+def test_upsert_replaces_the_document_with_that_meta_or_creates_it(tmp_path, monkeypatch):
+    _env(tmp_path, monkeypatch)
+    src = tmp_path / "item.md"
+    src.write_text("# Item\n\nv1")
+    first = _json(["publish", str(src), "--upsert", "item=X", "--json"])
+    assert first["created"] is True
+    src.write_text("# Item\n\nv2")
+    second = _json(["publish", str(src), "--upsert", "item=X", "--json"])
+    assert second["created"] is False and second["id"] == first["id"]  # same link, new version
+    other = _json(["publish", str(src), "--upsert", "item=Y", "--json"])
+    assert other["created"] is True and other["id"] != first["id"]
+    assert _json(["ls", "--meta", "item=X"])["total"] == 1
+    assert "created" not in _json(["publish", str(src), "--json"])  # the plain contract is unchanged
+
+
+def test_upsert_adds_to_a_group_idempotently_and_makes_a_new_group_once(tmp_path, monkeypatch):
+    _env(tmp_path, monkeypatch)
+    from annals.store import DocStore
+
+    src = tmp_path / "item.md"
+    src.write_text("# Item\n\nv1")
+    group = _json(["publish", str(src), "--group", "G", "--json"])["group_id"]
+    first = _json(["publish", str(src), "--upsert", "item=X", "--add-to", group, "--json"])
+    again = _json(["publish", str(src), "--upsert", "item=X", "--add-to", group, "--json"])
+    assert first["group_id"] == again["group_id"] == group  # a retry heals a failed grouping
+    store = DocStore(tmp_path / "data")
+    assert store.group(group)["docs"].count(first["id"]) == 1
+    n = len(store.list_groups())
+    _json(["publish", str(src), "--upsert", "item=Z", "--group", "Fresh", "--json"])
+    _json(["publish", str(src), "--upsert", "item=Z", "--group", "Fresh", "--json"])
+    assert len(store.list_groups()) == n + 1  # --group only for a new document
+
+
+@pytest.mark.parametrize(
+    "argv, message",
+    [
+        (["--upsert", "item=X", "--replace", "abc"], "both pick the document"),
+        (["--upsert", "item"], "--upsert takes key=value"),
+        (["--upsert", "host=h"], "--upsert cannot set 'host'"),
+        (["--upsert", "item=X", "--meta", "item=Y"], "disagree"),
+    ],
+)
+def test_upsert_refusals_say_why(tmp_path, monkeypatch, argv, message):
+    _env(tmp_path, monkeypatch)
+    a = tmp_path / "a.md"
+    a.write_text("# A")
+    err = io.StringIO()
+    assert run(["publish", str(a), *argv], out=io.StringIO(), err=err) == 1
+    assert message in err.getvalue()
+
+
+def test_upsert_takes_one_path(tmp_path, monkeypatch):
+    _env(tmp_path, monkeypatch)
+    a, b = tmp_path / "a.md", tmp_path / "b.md"
+    a.write_text("# A")
+    b.write_text("# B")
+    err = io.StringIO()
+    assert run(["publish", str(a), str(b), "--upsert", "item=X"], out=io.StringIO(), err=err) == 1
+    assert "one path" in err.getvalue()
+
+
+def test_upsert_does_not_find_a_trashed_document(tmp_path, monkeypatch):
+    _env(tmp_path, monkeypatch)
+    src = tmp_path / "a.md"
+    src.write_text("# A")
+    first = _json(["publish", str(src), "--upsert", "item=X", "--json"])
+    assert run(["trash", first["id"]], out=io.StringIO(), err=io.StringIO()) == 0
+    again = _json(["publish", str(src), "--upsert", "item=X", "--json"])
+    assert again["created"] is True and again["id"] != first["id"]
+
+
+def test_upsert_targets_the_document_not_its_pending_replacement(tmp_path, monkeypatch):
+    _env(tmp_path, monkeypatch)
+    from annals.store import DocStore
+
+    src = tmp_path / "a.md"
+    src.write_text("# A")
+    first = _json(["publish", str(src), "--upsert", "item=X", "--json"])
+    store = DocStore(tmp_path / "data", settle=False)  # leaves a replacement pending
+    store.publish(src, replace=first["id"], source={"item": "X"})
+    assert any("pending" in m for m in store.list())
+    again = _json(["publish", str(src), "--upsert", "item=X", "--json"])
+    assert again["created"] is False and again["id"] == first["id"]
+
+
+def test_concurrent_upserts_make_one_document(tmp_path, monkeypatch):
+    import threading
+
+    _env(tmp_path, monkeypatch)
+    src = tmp_path / "a.md"
+    src.write_text("# A")
+    results, errors = [], []
+
+    def go():
+        try:
+            results.append(_json(["publish", str(src), "--upsert", "item=X", "--json"]))
+        except BaseException as e:  # noqa: BLE001
+            errors.append(e)
+
+    threads = [threading.Thread(target=go) for _ in range(6)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert not errors
+    assert sum(r["created"] for r in results) == 1 and len({r["id"] for r in results}) == 1
+    assert _json(["ls", "--meta", "item=X"])["total"] == 1
+
+
+def test_upsert_is_refused_on_an_outbox(tmp_path, monkeypatch):
+    _env(tmp_path, monkeypatch)
+    monkeypatch.setenv("ANNALS_OUTBOX", "1")
+    src = tmp_path / "a.md"
+    src.write_text("# A")
+    err = io.StringIO()
+    assert run(["publish", str(src), "--upsert", "item=X"], out=io.StringIO(), err=err) == 1
+    assert "outbox" in err.getvalue()
