@@ -1471,7 +1471,9 @@ def serve_html(html: bytes, *, media_relay: bool = True) -> bytes:
     the owner's page record what was heard (:mod:`annals.media`; ``media_relay=False`` for a
     page nobody records, a share's, which keeps the guard)."""
     if b"<!--annals-pdf-->" in html:
-        html = refresh_button(html.decode("utf-8", "surrogateescape")).encode("utf-8", "surrogateescape")
+        html = refresh_button(html.decode("utf-8", "surrogateescape")).encode(
+            "utf-8", "surrogateescape"
+        )
     html = add_table_tools(links_open_apart(doctype_guard(html)))
     return add_media_relay(html, relay=media_relay)
 

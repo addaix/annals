@@ -39,9 +39,7 @@ _NAME_RE = re.compile(r"[a-z][a-z0-9-]{0,31}")
 def clean_section(name: str, value: Any) -> dict:
     """``value`` as kept under ``name``, or ``ValueError`` saying why it cannot be."""
     if not _NAME_RE.fullmatch(name or ""):
-        raise ValueError(
-            "a section name is a lower-case slug of at most 32 characters"
-        )
+        raise ValueError("a section name is a lower-case slug of at most 32 characters")
     if not isinstance(value, dict):
         raise ValueError("a section is a JSON object")
     if len(json.dumps(value, separators=(",", ":"))) > MAX_SECTION_BYTES:
