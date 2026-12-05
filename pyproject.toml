@@ -21,9 +21,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/thorwhalen/annals"
-Repository = "https://github.com/thorwhalen/annals"
-Documentation = "https://thorwhalen.github.io/annals"
+Homepage = "https://github.com/addaix/annals"
+Repository = "https://github.com/addaix/annals"
+Documentation = "https://addaix.github.io/annals"
 
 [project.scripts]
 annals = "annals.__main__:main"
