@@ -71,7 +71,9 @@ def folder_name(title: str, fallback: str) -> str:
     >>> folder_name("con", "id1")
     'con_'
     """
-    name = "".join(c for c in (title or "") if unicodedata.category(c) != "Cf")  # invisible
+    name = "".join(
+        c for c in (title or "") if unicodedata.category(c) != "Cf"
+    )  # invisible
     name = _UNSAFE.sub(" ", name)
     name = re.sub(r"\s+", " ", name).strip(" .")[:_FOLDER_MAX].strip(" .")
     if name.split(".")[0].upper() in _RESERVED:  # a Windows device name
@@ -79,7 +81,14 @@ def folder_name(title: str, fallback: str) -> str:
     return name or fallback
 
 
-_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+_RESERVED = {
+    "CON",
+    "PRN",
+    "AUX",
+    "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+}
 
 
 def _same_folder(name: str) -> str:
@@ -111,7 +120,9 @@ def plan(
     for meta in docs:
         base = folder_name(meta.get("title") or "", meta["id"])
         folder, n = base, 1
-        while _same_folder(folder) in used:  # twin titles, a title that is another's "x (2)", case
+        while (
+            _same_folder(folder) in used
+        ):  # twin titles, a title that is another's "x (2)", case
             n += 1
             folder = f"{base} ({n})"
         used.add(_same_folder(folder))
@@ -123,7 +134,9 @@ def plan(
                 continue
             total += st.st_size
             if total > max_bytes:
-                raise TooBig(f"over the {size_text(max_bytes)} limit; pick fewer documents")
+                raise TooBig(
+                    f"over the {size_text(max_bytes)} limit; pick fewer documents"
+                )
             entries.append(Entry(path, f"{folder}/{rel}", st.st_size, st.st_mtime))
     return Plan(tuple(entries), total, len(docs))
 
@@ -169,13 +182,17 @@ def stream(the_plan: Plan, *, chunk: int = CHUNK) -> Iterator[bytes]:
     sink = _Sink()
     with zipfile.ZipFile(sink, "w", zipfile.ZIP_STORED) as zf:
         for entry in the_plan.entries:
-            info = zipfile.ZipInfo(entry.arcname, time.localtime(max(entry.mtime, 315532800))[:6])
+            info = zipfile.ZipInfo(
+                entry.arcname, time.localtime(max(entry.mtime, 315532800))[:6]
+            )
             info.compress_type = zipfile.ZIP_STORED
             try:
                 src = entry.path.open("rb")
             except OSError:
                 continue
-            left = entry.size  # what was planned and stated: a file that grew since is cut there
+            left = (
+                entry.size
+            )  # what was planned and stated: a file that grew since is cut there
             with src, zf.open(info, "w", force_zip64=True) as dest:
                 while left > 0 and (block := src.read(min(chunk, left))):
                     left -= len(block)
