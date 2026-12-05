@@ -2,29 +2,29 @@
 
 # About this build
 
-This documentation was built on **2026-12-05 11:33 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/0beecd7751e2fb7a3ab067e8dcf65b2070f3c479"><code>0beecd7</code></a> on branch <code>main</code>, for **annals 0.0.78** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 13:48 UTC** from commit <a href="https://github.com/addaix/annals/commit/83850275e159a7c327046fa13c2fa9bccb4d5678"><code>8385027</code></a> on branch <code>main</code>, for **annals 0.0.79** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
-|                     |                                                                                                                                                          |
-|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/annals/commit/0beecd7751e2fb7a3ab067e8dcf65b2070f3c479"><code>0beecd7751e2fb7a3ab067e8dcf65b2070f3c479</code></a> |
-| Branch              | <code>main</code>                                                                                                                                        |
-| Tags at this commit | none                                                                                                                                                     |
-| Working tree        | clean                                                                                                                                                    |
-| Remote              | <code>https://github.com/thorwhalen/annals</code>                                                                                                        |
+|                     |                                                                                                                                                      |
+|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Commit              | <a href="https://github.com/addaix/annals/commit/83850275e159a7c327046fa13c2fa9bccb4d5678"><code>83850275e159a7c327046fa13c2fa9bccb4d5678</code></a> |
+| Branch              | <code>main</code>                                                                                                                                    |
+| Tags at this commit | none                                                                                                                                                 |
+| Working tree        | clean                                                                                                                                                |
+| Remote              | <code>https://github.com/addaix/annals</code>                                                                                                        |
 
 ## Continuous integration
 
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
-| Repository   | <code>thorwhalen/annals</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/47514429560">47514429560</a>    |
+| Repository   | <code>addaix/annals</code>                                                                 |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47526257739">47526257739</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>0beecd7751e2fb7a3ab067e8dcf65b2070f3c479</code> (in the history of the built commit) |
+| Event commit | <code>83850275e159a7c327046fa13c2fa9bccb4d5678</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.78/">0.0.78</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.79/">0.0.79</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
-git clone https://github.com/thorwhalen/annals && cd annals
-git checkout 0beecd7751e2fb7a3ab067e8dcf65b2070f3c479
+git clone https://github.com/addaix/annals && cd annals
+git checkout 83850275e159a7c327046fa13c2fa9bccb4d5678
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

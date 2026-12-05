@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-05T11:33:21Z",
+  "built_at": "2026-12-05T13:48:07Z",
   "package": {
     "name": "annals",
-    "version": "0.0.78",
+    "version": "0.0.79",
     "display_name": "annals",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "0beecd7751e2fb7a3ab067e8dcf65b2070f3c479",
-    "short_commit": "0beecd7",
+    "commit": "83850275e159a7c327046fa13c2fa9bccb4d5678",
+    "short_commit": "8385027",
     "branch": "main",
     "tags": [],
     "dirty": false,
-    "remote_url": "https://github.com/thorwhalen/annals",
-    "commit_url": "https://github.com/thorwhalen/annals/commit/0beecd7751e2fb7a3ab067e8dcf65b2070f3c479",
+    "remote_url": "https://github.com/addaix/annals",
+    "commit_url": "https://github.com/addaix/annals/commit/83850275e159a7c327046fa13c2fa9bccb4d5678",
     "error": null
   },
   "ci": {
     "provider": "github",
-    "repository": "thorwhalen/annals",
-    "sha": "0beecd7751e2fb7a3ab067e8dcf65b2070f3c479",
+    "repository": "addaix/annals",
+    "sha": "83850275e159a7c327046fa13c2fa9bccb4d5678",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47514429560",
-    "run_url": "https://github.com/thorwhalen/annals/actions/runs/47514429560",
+    "run_id": "47526257739",
+    "run_url": "https://github.com/addaix/annals/actions/runs/47526257739",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.78",
+    "latest": "0.0.79",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/annals && cd annals\ngit checkout 0beecd7751e2fb7a3ab067e8dcf65b2070f3c479\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 83850275e159a7c327046fa13c2fa9bccb4d5678\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
