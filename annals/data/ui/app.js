@@ -844,6 +844,7 @@
     page(title, mainNav(scope), [
       trash ? h("div", { class: "notice" }, ["Documents here stay until you delete them forever."]) : null,
       title && !trash ? h("h2", { class: "scope-title" }, [title]) : null,
+      mirrorNote(scope),
       h("div", { class: "controls" }, [search, sortSel, selectBtn]),
       famBar, panel, applied,
       h("div", { class: "row", style: "margin-bottom:8px" }, [countEl]),
@@ -853,6 +854,16 @@
     /* named when it is left, so it says whether a search or filters were on */
     viewLabel = function () { return (title || sourceTitle(scope)) + (location.search ? ", filtered" : ""); };
     load();
+  }
+
+  /* A machine's mirror says whose it is and when it was last pushed, so a ledger is never
+     read as current on a machine that stopped pushing (annals.sources.MirrorSource). */
+  function mirrorNote(scope) {
+    var s = knownSources.filter(function (x) { return x.name === scope && x.machine; })[0];
+    if (!s) return null;
+    return h("p", { class: "muted mirror-note" }, s.pushed_at
+      ? ["Mirror of " + s.machine + ", last pushed ", ageEl(s.pushed_at), "."]
+      : ["Mirror of " + s.machine + ". It has no valid time of its last push, so it may be out of date."]);
   }
 
   /* -------- rendering one file by its kind ---------------------------------------- */

@@ -26,6 +26,7 @@ from pathlib import Path
 
 from annals.config import ENV_SOURCES
 from annals.sources import (
+    SourceGroup,
     PUBLISHED,
     PublishedSource,
     Source,
@@ -56,9 +57,20 @@ class Catalog:
         tags: MutableMapping[str, list[str]],
         search: SearchStrategy = scan_search,
     ):
-        self.sources = dict(sources)
+        # a group (HostMirrors) is a set of sources found again at every look
+        self._fixed = {n: x for n, x in sources.items() if not isinstance(x, SourceGroup)}
+        self._groups = [x for x in sources.values() if isinstance(x, SourceGroup)]
         self.tags = tags
         self.search = search
+
+    @property
+    def sources(self) -> dict[str, Source]:
+        """Every source now: the fixed ones in the order given, then each group's, by machine."""
+        out = dict(self._fixed)
+        for group in self._groups:
+            for name, src in group.sources().items():
+                out.setdefault(name, src)  # a fixed source's name is never taken over
+        return out
 
     def _source(self, name: str) -> Source:
         try:
@@ -77,28 +89,30 @@ class Catalog:
         return snap() if snap else dict(self.tags)
 
     def sources_info(self) -> list[dict]:
-        """Each source's name and title, in the order given."""
-        return [{"name": n, "title": s.title} for n, s in self.sources.items()]
+        """Each source's name and title, in the order given; a mirror also says its ``machine``
+        and when it was last pushed (``pushed_at``)."""
+        return [
+            {"name": n, "title": s.title, **(s.info() if hasattr(s, "info") else {})}
+            for n, s in self.sources.items()
+        ]
 
     def rows(
         self, q: str = "", *, source: str | None = None, trash: bool = False
     ) -> list[dict]:
         """Items from one source or all: newest first, or, with a query ``q``, the ones
         the search strategy matched, best first."""
-        names = [source] if source else list(self.sources)
+        now = self.sources  # one look at the groups for the whole listing
+        names = [source] if source else list(now)
         tags = self._tag_snapshot()
         rows = [
             self._overlay(row, tags)
             for name in names
-            for row in self._source(name).rows(trash=trash)
+            for row in (now[name] if name in now else self._source(name)).rows(trash=trash)
         ]
         rows.sort(key=lambda r: r.get("time", ""), reverse=True)
         if not query_words(q):
             return rows
-        return self.search(q, rows, self._text_of)
-
-    def _text_of(self, row: dict) -> str:
-        return self.sources[row["source"]].text(row["id"])
+        return self.search(q, rows, lambda row: now[row["source"]].text(row["id"]))
 
     def item(self, key: str) -> dict:
         """One item, with what the page shows; ``KeyError`` if there is none."""
