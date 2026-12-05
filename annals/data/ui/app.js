@@ -713,7 +713,7 @@
       scope: listScope, resolve: resolvePick, allLabel: "Pick all shown documents", results: !trash,
       pinned: READER || !trash ? [] : binActions(listScope, { afterRemove: afterRemove, unseen: unseenPicks }).slice(0, 1),
       actions: READER ? [] : trash ? binActions(listScope, { afterRemove: afterRemove, unseen: unseenPicks }).slice(1)
-        : [addToGroupAction(listScope, { onDone: afterGroup })].concat(bulkActions(listScope, { tagsOf: tagsOf, unseen: unseenPicks, onDone: redraw, afterRemove: afterRemove })),
+        : [originalsAction(listScope), addToGroupAction(listScope, { onDone: afterGroup })].concat(bulkActions(listScope, { tagsOf: tagsOf, unseen: unseenPicks, onDone: redraw, afterRemove: afterRemove })),
       onAll: function (on) { shownRows.forEach(function (r) { if (on) picked[r.id] = slimRow(r); else delete picked[r.id]; }); keepSel(); render(); },
       onClear: function () { picked = {}; keepSel(); render(); },
       state: listState
@@ -938,7 +938,7 @@
     { id: "address", bar: "Copy URL", icon: "copy", label: "Copy my private address", applies: "Every page", scope: "one", why: "Links gives the addresses of a pick" },
     { id: "markdown", bar: "Markdown", icon: "filedown", label: "Download as Markdown", applies: "Markdown", scope: "one", why: "One file makes one Markdown of a pick" },
     { id: "print", bar: "Print", icon: "printer", label: "Print or save as PDF", applies: "Web pages", scope: "one", why: "One file makes one PDF of a pick" },
-    { id: "original", bar: "Original", icon: "download", label: "Download the original file", applies: "Any file", scope: "one", why: "a pick of originals as one .zip: addaix/annals#136" },
+    { id: "original", bar: "Original", icon: "download", label: "Download the original file", applies: "Any file; a pick as one .zip, a folder for each document", scope: "set" },
     { id: "web-page", bar: "Web page", icon: "open", label: "Open as a web page", applies: "Markdown", scope: "one", why: "One file makes one web page of a pick" },
     { id: "group", bar: "To group", icon: "listplus", label: "Add to group", applies: "Groups and picks", scope: "set" }
   ];
@@ -1997,6 +1997,26 @@
     } };
   }
 
+  /* "Download originals (.zip)": the pick's files as published, one folder per document, the
+     one form of "Download the original file" for several (annals.originals). The size is
+     asked first and shown before anything is sent; a pick over the cap is refused here with
+     the cap in the message. A plain link starts the download: the server streams the zip. */
+  function originalsAction(getScope) {
+    return { id: "original", section: "download", label: "Download originals (.zip)", hint: "Every picked document's files as one .zip, a folder for each", icon: "download", run: function (returnTo) {
+      var sc = getScope();
+      if (!sc.items.length) return toast("Pick at least one document");
+      var q = sc.items.map(function (m) { return "doc=" + encodeURIComponent(m.id); }).join("&");
+      return api("/originals/info?" + q).then(function (info) {
+        if (!info.files) return toast("None of these has a file to download");
+        var url = API + "/originals.zip?" + q;
+        taskSheet({ title: "Download originals", scope: scopeLabel(sc), returnTo: returnTo, body: h("div", null, [
+          h("p", null, [docsWord(info.docs) + ", " + (info.files === 1 ? "1 file" : info.files + " files") + ", " + info.text + " in all, with a folder for each document."]),
+          h("a", { class: "btn primary", href: url, download: "" }, ["Download .zip (" + info.text + ")"])
+        ]) });
+      }).catch(failToast);
+    } };
+  }
+
   /* -------- bulk actions: every single-item action, on a pick --------------------------- */
   /* The rule: what can be done to one
      document can be done to a pick, in one request (POST /bulk/*, annals.bulk) and one Undo.
@@ -2340,7 +2360,7 @@
       });
       var bar = items.length ? pickBar({
         scope: scope, allLabel: "Pick all documents",
-        actions: [COPY_ADDRESS()].concat(READER ? [] : [addToGroupAction(scope, { from: g.id, onDone: function () { picked = {}; update(); } })].concat(
+        actions: [COPY_ADDRESS()].concat(READER ? [] : [originalsAction(scope), addToGroupAction(scope, { from: g.id, onDone: function () { picked = {}; update(); } })].concat(
           /* Tags and Move to bin act on what is ticked, never on the whole group by default */
           bulkActions(function () { var p = pickedItems(); return { kind: "group", group: g, items: p, total: items.length }; },
             { tagsOf: function (m) { return m.tags || []; }, onDone: againIfHere, afterRemove: againIfHere }))),

@@ -142,6 +142,8 @@ On a group's page, tick the documents you want (with none ticked, all of them co
 - **One file**: the picked documents' files (Markdown, html, text, PDFs, images) as one Markdown, PDF or web page file, to copy, download or open.
 - **Listen**: a spoken review (when the host offers them, see below). For several documents, **One review of all** (their text is put in one document, tagged `combined` and added to the group, and that document gets an ordinary review; the same documents at the same versions reuse it) or **One each** (makes only the missing or out-of-date ones).
 
+Under **⋯ More**, **Download originals (.zip)** streams the picked documents' files exactly as published (audio and video too, which One file cannot hold): one folder per document, named after its title. The size is shown before the download starts; a pick of more than 100 documents or 512 MB (`annals.originals.MAX_DOCS`, `MAX_BYTES`) is refused with that limit named. `GET /originals/info?doc=<id>...` answers the size, `GET /originals.zip?doc=<id>...` the zip.
+
 A document's page has the same three buttons, acting on that document, and both pages keep the rest (copy the text, downloads, open raw, move to bin) under **⋯ More**. Every link, password and code block on the page has the same copy button: it copies inside the tap and answers on itself with a check and "Copied".
 
 ## Spoken overviews
