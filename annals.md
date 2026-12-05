@@ -1,4 +1,4 @@
-> built 2026-12-03 10:21 UTC from 105d962 (main) · annals 0.0.77. Details: build_info.json
+> built 2026-12-05 11:33 UTC from 0beecd7 (main) · annals 0.0.78. Details: build_info.json
 
 # index.html.md
 
@@ -70,7 +70,7 @@ The owner reads on a phone and clicks through, so a document that mentions an is
 
 ### Every html page carries its own PDF button
 
-A page is often read without the annals page around it: opened full page, its raw link mailed on, or shared. So `annals publish` puts a small **↓ PDF** link inside the stored html itself (top right, hidden when printing), pointing at `<stem>.pdf` beside it in the same document, printed at publish time by headless Chromium with the page’s print css (the `pdf` extra, then `playwright install chromium`). Printing runs in a child process killed after 60 seconds (`annals.pagepdf.DFLT_PRINT_TIMEOUT_S`); without Chromium, or when the page does not print in time, the button opens the browser’s print dialog instead, so it is never missing. The `server` extra leaves Playwright out on purpose (a server publishes only its own overview pages), so those get the print button. The document’s meta records the PDF as `pdf`. A share of the page includes the PDF, since the page links to it.
+A page is often read without the annals page around it: opened full page, its raw link mailed on, or shared. So `annals publish` puts a **Download this page as PDF** link inside the stored html itself (a line of its own at the end of the page, in its flow, so it never covers anything; hidden when printing, and taken out inside a frame, where annals offers the PDF in its own bar), pointing at `<stem>.pdf` beside it in the same document, printed at publish time by headless Chromium with the page’s print css (the `pdf` extra, then `playwright install chromium`). Printing runs in a child process killed after 60 seconds (`annals.pagepdf.DFLT_PRINT_TIMEOUT_S`); without Chromium, or when the page does not print in time, the button opens the browser’s print dialog instead, so it is never missing. The `server` extra leaves Playwright out on purpose (a server publishes only its own overview pages), so those get the print button. The document’s meta records the PDF as `pdf`. A share of the page includes the PDF, since the page links to it.
 
 - A page that already has its PDF declares it, and nothing is printed: `<link rel="alternate" type="application/pdf" href="guide.pdf">` in its `<head>` (the button points there), or a `<stem>.pdf` published beside it.
 - A page with its own download button marks it with `data-annals-pdf` (any element), and nothing is added.
@@ -2190,6 +2190,7 @@ Move documents to the recycle bin (restorable).
 | [`notebook`](_autosummary/annals.notebook.html.md#module-annals.notebook)         | A share's documents as separate notebook sources: one plain web page per text file.                                                                |
 | [`overview`](_autosummary/annals.overview.html.md#module-annals.overview)         | Spoken overviews of a document: the request a page makes, and the worker that fulfils it.                                                          |
 | [`pagepdf`](_autosummary/annals.pagepdf.html.md#module-annals.pagepdf)           | Every published html page carries its own Download PDF button, and the PDF beside it.                                                              |
+| [`prefs`](_autosummary/annals.prefs.html.md#module-annals.prefs)               | Each reader's page preferences: a few named sections of JSON, kept on the server.                                                                  |
 | [`records`](_autosummary/annals.records.html.md#module-annals.records)           | The published documents as records for a retrieval index, so an agent can find one by meaning.                                                     |
 | [`references`](_autosummary/annals.references.html.md#module-annals.references)     | The references of documents, extracted and combined, in three forms.                                                                               |
 | [`render`](_autosummary/annals.render.html.md#module-annals.render)             | Render markdown (and other page-like files) to html and PDF, with their images inside.                                                             |
@@ -3354,8 +3355,13 @@ is tried every [`PROBE_EVERY_S`](_autosummary/annals.overview.html.md#annals.ove
 Every published html page carries its own Download PDF button, and the PDF beside it.
 
 A page is often read without the annals page around it: opened full page, its raw url
-mailed on, or shared. So at publish time the stored html itself gets a small “Download
-PDF” link (hidden when printing), pointing at `<stem>.pdf` in the same document:
+mailed on, or shared. So at publish time the stored html itself gets a “Download this page
+as PDF” link, pointing at `<stem>.pdf` in the same document. It is a line of its own at
+the end of the page, in the page’s flow, so it never covers anything (it floated at the top
+right until 2026-12-03, over the page’s title and an audio player’s controls). It is hidden
+when printing, and it takes itself out inside a frame: in annals the page sits in one, and
+annals offers the PDF in its own More menu. Serving a page runs [`refresh_button()`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.refresh_button), so a
+page stored with an older button gets this one. What is added:
 
 1. **The page opts out** (`data-annals-pdf="off"` on `<html>` or `<body>`, or
    `annals publish --no-pdf`): nothing is added.
@@ -3391,6 +3397,7 @@ again. The page’s bytes are otherwise kept as they were, whatever their encodi
 | [`button_href`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.button_href)(page)                                 | Where the button annals put in `page` points (`None`: none, or a print button).                                                                                   |
 | [`declared_pdf`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.declared_pdf)(page)                                | The href of the page's own `<link rel="alternate" type="application/pdf">`.                                                                                       |
 | [`print_with_chromium`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.print_with_chromium)(page, \*[, timeout])          | Print an html file to PDF with headless Chromium (pdfdol), with its print css.                                                                                    |
+| [`refresh_button`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.refresh_button)(page)                              | `page` with the button annals added (if any) as [`add_button()`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.add_button) makes it now.                                       |
 | [`strip_button`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.strip_button)(page)                                | `page` without what [`add_button()`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.add_button) put in it.                                                                      |
 | [`wants_button`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.wants_button)(page)                                | False when the page opts out, or already has a PDF button of its own.                                                                                             |
 
@@ -3420,17 +3427,18 @@ alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#col
 
 `page` with a Download PDF link to `href` (or a print button when `None`).
 
-One block goes right after `<body>` (or where the body would start): a `<link
-rel="alternate">` declaring the PDF, so readers and agents find it, its style, and
-the button. Any button added earlier is replaced. `href` is used as given (quote a
-file name first: [`attach_pdf()`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.attach_pdf) does).
+One block goes at the end of the body (right before `</body>`, else `</html>`,
+else the end of the page): a `<link rel="alternate">` declaring the PDF, so readers
+and agents find it, its style, the footer holding the link, and the line that takes
+the footer out inside a frame. Any button added earlier is replaced. `href` is used
+as given (quote a file name first: [`attach_pdf()`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.attach_pdf) does).
 
 ```pycon
 >>> page = "<!doctype html><html><head></head><body><p>x</p></body></html>"
 >>> out = add_button(page, "x.pdf")
 >>> 'href="x.pdf"' in out and 'type="application/pdf"' in out
 True
->>> out.startswith("<!doctype html>")
+>>> out.startswith("<!doctype html>") and out.endswith("</body></html>")
 True
 >>> "window.print()" in add_button("<p>x</p>", None)
 True
@@ -3493,6 +3501,25 @@ that attribute, beside it so its relative files still load.
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
+### annals.pagepdf.refresh_button(page)
+
+`page` with the button annals added (if any) as [`add_button()`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.add_button) makes it now.
+
+Pages keep the button they were published with, so serving them runs this: a page
+stored with an older button (one floating over the content) is served with today’s.
+
+```pycon
+>>> old = '<body><!--annals-pdf--><a id="annals-pdf" href="g.pdf">PDF</a><!--/annals-pdf--><p>x</p></body>'
+>>> new = refresh_button(old)
+>>> new.startswith("<body><p>x</p><!--annals-pdf-->") and button_href(new)
+'g.pdf'
+>>> refresh_button(new) == new and refresh_button("<p>none</p>") == "<p>none</p>"
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### annals.pagepdf.strip_button(page)
 
 `page` without what [`add_button()`](_autosummary/annals.pagepdf.html.md#annals.pagepdf.add_button) put in it.
@@ -3522,6 +3549,80 @@ True
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+
+# _autosummary/annals.prefs.html.md
+
+# annals.prefs
+
+Each reader’s page preferences: a few named sections of JSON, kept on the server.
+
+The page’s settings (the order of a document’s actions, first) follow the reader from the
+phone to the tablet to the desktop, and from Safari to the home-screen app, which on an
+iPhone keep separate browser storage. So they live here, one JSON file per reader beside the
+listening records (`<root>/prefs/<reader>.json`), and the page keeps a copy in the browser
+only to draw its first screen.
+
+The page owns what a section means: its schema, defaults and the merge of a saved value with
+a newer default are in `app.js` (`SETTINGS`). The server keeps each section as the
+reader left it, refusing only what no section could be: a name that is not a short slug, a
+value that is not a JSON object, a section over `MAX_SECTION_BYTES`, or more than
+`MAX_SECTIONS` sections. That keeps a new setting a page-only change.
+
+```pycon
+>>> clean_section("bar", {"order": ["links", "listen"]})
+{'order': ['links', 'listen']}
+>>> clean_section("Bar!", {})
+Traceback (most recent call last):
+...
+ValueError: a section name is a lower-case slug of at most 32 characters
+```
+
+### Functions
+
+| [`clean_section`](_autosummary/annals.prefs.html.md#annals.prefs.clean_section)(name, value)        | `value` as kept under `name`, or `ValueError` saying why it cannot be.       |
+|------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`for_reader`](_autosummary/annals.prefs.html.md#annals.prefs.for_reader)(root)                  | The default seam: each reader's preferences in `<root>/prefs/<reader>.json`. |
+| [`put_section`](_autosummary/annals.prefs.html.md#annals.prefs.put_section)(records, name, value) | Keep `value` as the reader's `name` section; the sections as they now stand. |
+
+### Classes
+
+| [`PrefsStore`](_autosummary/annals.prefs.html.md#annals.prefs.PrefsStore)(path)   | One reader's preferences: `{section: object}` in one JSON file.   |
+|---------------------------------------------------------------------|-------------------------------------------------------------------|
+
+### *class* annals.prefs.PrefsStore(path)
+
+Bases: [`JsonFileStore`](_autosummary/annals.jsonstore.html.md#annals.jsonstore.JsonFileStore)
+
+One reader’s preferences: `{section: object}` in one JSON file.
+
+#### valid(value)
+
+Whether a value read from the file is kept (an invalid one is logged and skipped).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.prefs.clean_section(name, value)
+
+`value` as kept under `name`, or `ValueError` saying why it cannot be.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.prefs.for_reader(root)
+
+The default seam: each reader’s preferences in `<root>/prefs/<reader>.json`.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Records`](_autosummary/annals.listening.html.md#annals.listening.Records)]
+
+### annals.prefs.put_section(records, name, value)
+
+Keep `value` as the reader’s `name` section; the sections as they now stand.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
 # _autosummary/annals.records.html.md
@@ -5361,7 +5462,7 @@ the store’s bookkeeping lives there
 * **Type:**
   names a document’s own files may not use
 
-### annals.store.ROOM_META_KEYS *= frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'})*
+### annals.store.ROOM_META_KEYS *= frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'})*
 
 everything a
 reader’s page needs, and nothing else, so a field added later stays out until named here
@@ -5369,7 +5470,7 @@ reader’s page needs, and nothing else, so a field added later stays out until 
 * **Type:**
   the fields of a document’s meta an outside audience may see (a room)
 
-### *class* annals.store.RoomStore(store, , keys=frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'}))
+### *class* annals.store.RoomStore(store, , keys=frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'}))
 
 Bases: [`HidingStore`](_autosummary/annals.store.html.md#annals.store.HidingStore)
 
@@ -5517,7 +5618,7 @@ UTC timestamp with second precision, the format every meta.json uses.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.store.room_meta(meta, , keys=frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'}))
+### annals.store.room_meta(meta, , keys=frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'}))
 
 Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS)).
 
@@ -6552,18 +6653,16 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-03 10:21 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/105d962ff7bd6197a2869cf8a33f2a5000f8b68e"><code>105d962</code></a> on branch <code>main</code>, for **annals 0.0.77** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 11:33 UTC** from commit <a href="https://github.com/thorwhalen/annals/commit/0beecd7751e2fb7a3ab067e8dcf65b2070f3c479"><code>0beecd7</code></a> on branch <code>main</code>, for **annals 0.0.78** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.77) is behind the latest release on PyPI (0.0.78): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/annals/commit/105d962ff7bd6197a2869cf8a33f2a5000f8b68e"><code>105d962ff7bd6197a2869cf8a33f2a5000f8b68e</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/annals/commit/0beecd7751e2fb7a3ab067e8dcf65b2070f3c479"><code>0beecd7751e2fb7a3ab067e8dcf65b2070f3c479</code></a> |
 | Branch              | <code>main</code>                                                                                                                                        |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -6574,15 +6673,15 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/annals</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/47083983710">47083983710</a>    |
+| Run          | <a href="https://github.com/thorwhalen/annals/actions/runs/47514429560">47514429560</a>    |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>105d962ff7bd6197a2869cf8a33f2a5000f8b68e</code> (in the history of the built commit) |
+| Event commit | <code>0beecd7751e2fb7a3ab067e8dcf65b2070f3c479</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -6601,14 +6700,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.78/">0.0.78</a>, newer than the documented version (0.0.77).
+Latest release: <a href="https://pypi.org/project/annals/0.0.78/">0.0.78</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/annals && cd annals
-git checkout 105d962ff7bd6197a2869cf8a33f2a5000f8b68e
-pip install "epythet==0.2.25"
+git checkout 0beecd7751e2fb7a3ab067e8dcf65b2070f3c479
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

@@ -23,6 +23,7 @@ annals.pagepdf
       button_href
       declared_pdf
       print_with_chromium
+      refresh_button
       strip_button
       wants_button
    

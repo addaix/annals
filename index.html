@@ -81,6 +81,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.notebook.html">annals.notebook</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.overview.html">annals.overview</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.pagepdf.html">annals.pagepdf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.prefs.html">annals.prefs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.records.html">annals.records</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.references.html">annals.references</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.render.html">annals.render</a></li>
@@ -242,7 +243,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="every-html-page-carries-its-own-pdf-button">
 <h3>Every html page carries its own PDF button<a class="headerlink" href="#every-html-page-carries-its-own-pdf-button" title="Link to this heading">#</a></h3>
-<p>A page is often read without the annals page around it: opened full page, its raw link mailed on, or shared. So <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span></code> puts a small <strong>↓ PDF</strong> link inside the stored html itself (top right, hidden when printing), pointing at <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.pdf</span></code> beside it in the same document, printed at publish time by headless Chromium with the page’s print css (the <code class="docutils literal notranslate"><span class="pre">pdf</span></code> extra, then <code class="docutils literal notranslate"><span class="pre">playwright</span> <span class="pre">install</span> <span class="pre">chromium</span></code>). Printing runs in a child process killed after 60 seconds (<code class="docutils literal notranslate"><span class="pre">annals.pagepdf.DFLT_PRINT_TIMEOUT_S</span></code>); without Chromium, or when the page does not print in time, the button opens the browser’s print dialog instead, so it is never missing. The <code class="docutils literal notranslate"><span class="pre">server</span></code> extra leaves Playwright out on purpose (a server publishes only its own overview pages), so those get the print button. The document’s meta records the PDF as <code class="docutils literal notranslate"><span class="pre">pdf</span></code>. A share of the page includes the PDF, since the page links to it.</p>
+<p>A page is often read without the annals page around it: opened full page, its raw link mailed on, or shared. So <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span></code> puts a <strong>Download this page as PDF</strong> link inside the stored html itself (a line of its own at the end of the page, in its flow, so it never covers anything; hidden when printing, and taken out inside a frame, where annals offers the PDF in its own bar), pointing at <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.pdf</span></code> beside it in the same document, printed at publish time by headless Chromium with the page’s print css (the <code class="docutils literal notranslate"><span class="pre">pdf</span></code> extra, then <code class="docutils literal notranslate"><span class="pre">playwright</span> <span class="pre">install</span> <span class="pre">chromium</span></code>). Printing runs in a child process killed after 60 seconds (<code class="docutils literal notranslate"><span class="pre">annals.pagepdf.DFLT_PRINT_TIMEOUT_S</span></code>); without Chromium, or when the page does not print in time, the button opens the browser’s print dialog instead, so it is never missing. The <code class="docutils literal notranslate"><span class="pre">server</span></code> extra leaves Playwright out on purpose (a server publishes only its own overview pages), so those get the print button. The document’s meta records the PDF as <code class="docutils literal notranslate"><span class="pre">pdf</span></code>. A share of the page includes the PDF, since the page links to it.</p>
 <ul class="simple">
 <li><p>A page that already has its PDF declares it, and nothing is printed: <code class="docutils literal notranslate"><span class="pre">&lt;link</span> <span class="pre">rel=&quot;alternate&quot;</span> <span class="pre">type=&quot;application/pdf&quot;</span> <span class="pre">href=&quot;guide.pdf&quot;&gt;</span></code> in its <code class="docutils literal notranslate"><span class="pre">&lt;head&gt;</span></code> (the button points there), or a <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.pdf</span></code> published beside it.</p></li>
 <li><p>A page with its own download button marks it with <code class="docutils literal notranslate"><span class="pre">data-annals-pdf</span></code> (any element), and nothing is added.</p></li>
@@ -554,7 +555,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-03 10:21 UTC from <a href="https://github.com/thorwhalen/annals/commit/105d962ff7bd6197a2869cf8a33f2a5000f8b68e">105d962</a> (main) · annals 0.0.77 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 11:33 UTC from <a href="https://github.com/thorwhalen/annals/commit/0beecd7751e2fb7a3ab067e8dcf65b2070f3c479">0beecd7</a> (main) · annals 0.0.78 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -589,7 +590,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=e264953e"></script>
+      <script src="_static/documentation_options.js?v=0a7e36fc"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

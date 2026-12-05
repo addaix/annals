@@ -1,0 +1,20 @@
+annals.prefs
+============
+
+.. automodule:: annals.prefs
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      clean_section
+      for_reader
+      put_section
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      PrefsStore
+   

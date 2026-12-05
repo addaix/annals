@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-03T10:21:32Z",
+  "built_at": "2026-12-05T11:33:21Z",
   "package": {
     "name": "annals",
-    "version": "0.0.77",
+    "version": "0.0.78",
     "display_name": "annals",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "105d962ff7bd6197a2869cf8a33f2a5000f8b68e",
-    "short_commit": "105d962",
+    "commit": "0beecd7751e2fb7a3ab067e8dcf65b2070f3c479",
+    "short_commit": "0beecd7",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/annals",
-    "commit_url": "https://github.com/thorwhalen/annals/commit/105d962ff7bd6197a2869cf8a33f2a5000f8b68e",
+    "commit_url": "https://github.com/thorwhalen/annals/commit/0beecd7751e2fb7a3ab067e8dcf65b2070f3c479",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/annals",
-    "sha": "105d962ff7bd6197a2869cf8a33f2a5000f8b68e",
+    "sha": "0beecd7751e2fb7a3ab067e8dcf65b2070f3c479",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47083983710",
-    "run_url": "https://github.com/thorwhalen/annals/actions/runs/47083983710",
+    "run_id": "47514429560",
+    "run_url": "https://github.com/thorwhalen/annals/actions/runs/47514429560",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.25",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -55,21 +55,19 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 32,
-    "objects_documented": 533
+    "modules_documented": 33,
+    "objects_documented": 539
   },
   "pypi": {
     "checked": true,
     "latest": "0.0.78",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/annals && cd annals\ngit checkout 105d962ff7bd6197a2869cf8a33f2a5000f8b68e\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/annals && cd annals\ngit checkout 0beecd7751e2fb7a3ab067e8dcf65b2070f3c479\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.77) is behind the latest release on PyPI (0.0.78): `pip install annals` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

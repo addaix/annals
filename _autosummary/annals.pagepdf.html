@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="violet" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.pagepdf - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="annals.records" href="annals.records.html" /><link rel="prev" title="annals.overview" href="annals.overview.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.pagepdf - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="annals.prefs" href="annals.prefs.html" /><link rel="prev" title="annals.overview" href="annals.overview.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
@@ -81,6 +81,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="annals.notebook.html">annals.notebook</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.overview.html">annals.overview</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">annals.pagepdf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.prefs.html">annals.prefs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.records.html">annals.records</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.references.html">annals.references</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.render.html">annals.render</a></li>
@@ -123,6 +124,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.pagepdf.button_href"><code class="docutils literal notranslate"><span class="pre">button_href()</span></code></a></li>
 <li><a class="reference internal" href="#annals.pagepdf.declared_pdf"><code class="docutils literal notranslate"><span class="pre">declared_pdf()</span></code></a></li>
 <li><a class="reference internal" href="#annals.pagepdf.print_with_chromium"><code class="docutils literal notranslate"><span class="pre">print_with_chromium()</span></code></a></li>
+<li><a class="reference internal" href="#annals.pagepdf.refresh_button"><code class="docutils literal notranslate"><span class="pre">refresh_button()</span></code></a></li>
 <li><a class="reference internal" href="#annals.pagepdf.strip_button"><code class="docutils literal notranslate"><span class="pre">strip_button()</span></code></a></li>
 <li><a class="reference internal" href="#annals.pagepdf.wants_button"><code class="docutils literal notranslate"><span class="pre">wants_button()</span></code></a></li>
 </ul>
@@ -167,8 +169,13 @@ data-aria-dark="Switch to auto color mode">
 <span id="annals-pagepdf"></span><h1>annals.pagepdf<a class="headerlink" href="#module-annals.pagepdf" title="Link to this heading">#</a></h1>
 <p>Every published html page carries its own Download PDF button, and the PDF beside it.</p>
 <p>A page is often read without the annals page around it: opened full page, its raw url
-mailed on, or shared. So at publish time the stored html itself gets a small “Download
-PDF” link (hidden when printing), pointing at <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.pdf</span></code> in the same document:</p>
+mailed on, or shared. So at publish time the stored html itself gets a “Download this page
+as PDF” link, pointing at <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.pdf</span></code> in the same document. It is a line of its own at
+the end of the page, in the page’s flow, so it never covers anything (it floated at the top
+right until 2026-12-03, over the page’s title and an audio player’s controls). It is hidden
+when printing, and it takes itself out inside a frame: in annals the page sits in one, and
+annals offers the PDF in its own More menu. Serving a page runs <a class="reference internal" href="#annals.pagepdf.refresh_button" title="annals.pagepdf.refresh_button"><code class="xref py py-func docutils literal notranslate"><span class="pre">refresh_button()</span></code></a>, so a
+page stored with an older button gets this one. What is added:</p>
 <ol class="arabic">
 <li><p><strong>The page opts out</strong> (<code class="docutils literal notranslate"><span class="pre">data-annals-pdf=&quot;off&quot;</span></code> on <code class="docutils literal notranslate"><span class="pre">&lt;html&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">&lt;body&gt;</span></code>, or
 <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span> <span class="pre">--no-pdf</span></code>): nothing is added.</p></li>
@@ -230,10 +237,13 @@ again. The page’s bytes are otherwise kept as they were, whatever their encodi
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.pagepdf.print_with_chromium" title="annals.pagepdf.print_with_chromium"><code class="xref py py-obj docutils literal notranslate"><span class="pre">print_with_chromium</span></code></a>(page, *[, timeout])</p></td>
 <td><p>Print an html file to PDF with headless Chromium (pdfdol), with its print css.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.pagepdf.strip_button" title="annals.pagepdf.strip_button"><code class="xref py py-obj docutils literal notranslate"><span class="pre">strip_button</span></code></a>(page)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.pagepdf.refresh_button" title="annals.pagepdf.refresh_button"><code class="xref py py-obj docutils literal notranslate"><span class="pre">refresh_button</span></code></a>(page)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">page</span></code> with the button annals added (if any) as <a class="reference internal" href="#annals.pagepdf.add_button" title="annals.pagepdf.add_button"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_button()</span></code></a> makes it now.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.pagepdf.strip_button" title="annals.pagepdf.strip_button"><code class="xref py py-obj docutils literal notranslate"><span class="pre">strip_button</span></code></a>(page)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">page</span></code> without what <a class="reference internal" href="#annals.pagepdf.add_button" title="annals.pagepdf.add_button"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_button()</span></code></a> put in it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.pagepdf.wants_button" title="annals.pagepdf.wants_button"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wants_button</span></code></a>(page)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.pagepdf.wants_button" title="annals.pagepdf.wants_button"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wants_button</span></code></a>(page)</p></td>
 <td><p>False when the page opts out, or already has a PDF button of its own.</p></td>
 </tr>
 </tbody>
@@ -274,15 +284,16 @@ embedding app can swap it once</p>
 <dt class="sig sig-object py" id="annals.pagepdf.add_button">
 <span class="sig-prename descclassname"><span class="pre">annals.pagepdf.</span></span><span class="sig-name descname"><span class="pre">add_button</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">page</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">href</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/pagepdf.html#add_button"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.pagepdf.add_button" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">page</span></code> with a Download PDF link to <code class="docutils literal notranslate"><span class="pre">href</span></code> (or a print button when <code class="docutils literal notranslate"><span class="pre">None</span></code>).</p>
-<p>One block goes right after <code class="docutils literal notranslate"><span class="pre">&lt;body&gt;</span></code> (or where the body would start): a <code class="docutils literal notranslate"><span class="pre">&lt;link</span>
-<span class="pre">rel=&quot;alternate&quot;&gt;</span></code> declaring the PDF, so readers and agents find it, its style, and
-the button. Any button added earlier is replaced. <code class="docutils literal notranslate"><span class="pre">href</span></code> is used as given (quote a
-file name first: <a class="reference internal" href="#annals.pagepdf.attach_pdf" title="annals.pagepdf.attach_pdf"><code class="xref py py-func docutils literal notranslate"><span class="pre">attach_pdf()</span></code></a> does).</p>
+<p>One block goes at the end of the body (right before <code class="docutils literal notranslate"><span class="pre">&lt;/body&gt;</span></code>, else <code class="docutils literal notranslate"><span class="pre">&lt;/html&gt;</span></code>,
+else the end of the page): a <code class="docutils literal notranslate"><span class="pre">&lt;link</span> <span class="pre">rel=&quot;alternate&quot;&gt;</span></code> declaring the PDF, so readers
+and agents find it, its style, the footer holding the link, and the line that takes
+the footer out inside a frame. Any button added earlier is replaced. <code class="docutils literal notranslate"><span class="pre">href</span></code> is used
+as given (quote a file name first: <a class="reference internal" href="#annals.pagepdf.attach_pdf" title="annals.pagepdf.attach_pdf"><code class="xref py py-func docutils literal notranslate"><span class="pre">attach_pdf()</span></code></a> does).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">page</span> <span class="o">=</span> <span class="s2">"&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;x&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;"</span>
 </span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">out</span> <span class="o">=</span> <span class="n">add_button</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="s2">"x.pdf"</span><span class="p">)</span>
 </span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'href="x.pdf"'</span> <span class="ow">in</span> <span class="n">out</span> <span class="ow">and</span> <span class="s1">'type="application/pdf"'</span> <span class="ow">in</span> <span class="n">out</span>
 </span><span data-line="4"><span class="go">True</span>
-</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">out</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"&lt;!doctype html&gt;"</span><span class="p">)</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">out</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"&lt;!doctype html&gt;"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">out</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"&lt;/body&gt;&lt;/html&gt;"</span><span class="p">)</span>
 </span><span data-line="6"><span class="go">True</span>
 </span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="s2">"window.print()"</span> <span class="ow">in</span> <span class="n">add_button</span><span class="p">(</span><span class="s2">"&lt;p&gt;x&lt;/p&gt;"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 </span><span data-line="8"><span class="go">True</span>
@@ -361,6 +372,27 @@ that attribute, beside it so its relative files still load.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="annals.pagepdf.refresh_button">
+<span class="sig-prename descclassname"><span class="pre">annals.pagepdf.</span></span><span class="sig-name descname"><span class="pre">refresh_button</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">page</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/pagepdf.html#refresh_button"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.pagepdf.refresh_button" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">page</span></code> with the button annals added (if any) as <a class="reference internal" href="#annals.pagepdf.add_button" title="annals.pagepdf.add_button"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_button()</span></code></a> makes it now.</p>
+<p>Pages keep the button they were published with, so serving them runs this: a page
+stored with an older button (one floating over the content) is served with today’s.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">old</span> <span class="o">=</span> <span class="s1">'&lt;body&gt;&lt;!--annals-pdf--&gt;&lt;a id="annals-pdf" href="g.pdf"&gt;PDF&lt;/a&gt;&lt;!--/annals-pdf--&gt;&lt;p&gt;x&lt;/p&gt;&lt;/body&gt;'</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">new</span> <span class="o">=</span> <span class="n">refresh_button</span><span class="p">(</span><span class="n">old</span><span class="p">)</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">new</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"&lt;body&gt;&lt;p&gt;x&lt;/p&gt;&lt;!--annals-pdf--&gt;"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">button_href</span><span class="p">(</span><span class="n">new</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">'g.pdf'</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">refresh_button</span><span class="p">(</span><span class="n">new</span><span class="p">)</span> <span class="o">==</span> <span class="n">new</span> <span class="ow">and</span> <span class="n">refresh_button</span><span class="p">(</span><span class="s2">"&lt;p&gt;none&lt;/p&gt;"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"&lt;p&gt;none&lt;/p&gt;"</span>
+</span><span data-line="6"><span class="go">True</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="annals.pagepdf.strip_button">
 <span class="sig-prename descclassname"><span class="pre">annals.pagepdf.</span></span><span class="sig-name descname"><span class="pre">strip_button</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">page</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/pagepdf.html#strip_button"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.pagepdf.strip_button" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">page</span></code> without what <a class="reference internal" href="#annals.pagepdf.add_button" title="annals.pagepdf.add_button"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_button()</span></code></a> put in it.</p>
@@ -410,10 +442,10 @@ that attribute, beside it so its relative files still load.</p>
         <span>Previous</span><div class="title">annals.overview</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="annals.records.html">
+    <a href="annals.prefs.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">annals.records</div>
+        <div class="title">annals.prefs</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>
@@ -438,7 +470,7 @@ that attribute, beside it so its relative files still load.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=e264953e"></script>
+      <script src="../_static/documentation_options.js?v=0a7e36fc"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

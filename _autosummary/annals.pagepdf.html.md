@@ -3,8 +3,13 @@
 Every published html page carries its own Download PDF button, and the PDF beside it.
 
 A page is often read without the annals page around it: opened full page, its raw url
-mailed on, or shared. So at publish time the stored html itself gets a small “Download
-PDF” link (hidden when printing), pointing at `<stem>.pdf` in the same document:
+mailed on, or shared. So at publish time the stored html itself gets a “Download this page
+as PDF” link, pointing at `<stem>.pdf` in the same document. It is a line of its own at
+the end of the page, in the page’s flow, so it never covers anything (it floated at the top
+right until 2026-12-03, over the page’s title and an audio player’s controls). It is hidden
+when printing, and it takes itself out inside a frame: in annals the page sits in one, and
+annals offers the PDF in its own More menu. Serving a page runs [`refresh_button()`](#annals.pagepdf.refresh_button), so a
+page stored with an older button gets this one. What is added:
 
 1. **The page opts out** (`data-annals-pdf="off"` on `<html>` or `<body>`, or
    `annals publish --no-pdf`): nothing is added.
@@ -40,6 +45,7 @@ again. The page’s bytes are otherwise kept as they were, whatever their encodi
 | [`button_href`](#annals.pagepdf.button_href)(page)                                 | Where the button annals put in `page` points (`None`: none, or a print button).                                                                                   |
 | [`declared_pdf`](#annals.pagepdf.declared_pdf)(page)                                | The href of the page's own `<link rel="alternate" type="application/pdf">`.                                                                                       |
 | [`print_with_chromium`](#annals.pagepdf.print_with_chromium)(page, \*[, timeout])          | Print an html file to PDF with headless Chromium (pdfdol), with its print css.                                                                                    |
+| [`refresh_button`](#annals.pagepdf.refresh_button)(page)                              | `page` with the button annals added (if any) as [`add_button()`](#annals.pagepdf.add_button) makes it now.                                       |
 | [`strip_button`](#annals.pagepdf.strip_button)(page)                                | `page` without what [`add_button()`](#annals.pagepdf.add_button) put in it.                                                                      |
 | [`wants_button`](#annals.pagepdf.wants_button)(page)                                | False when the page opts out, or already has a PDF button of its own.                                                                                             |
 
@@ -69,17 +75,18 @@ alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#col
 
 `page` with a Download PDF link to `href` (or a print button when `None`).
 
-One block goes right after `<body>` (or where the body would start): a `<link
-rel="alternate">` declaring the PDF, so readers and agents find it, its style, and
-the button. Any button added earlier is replaced. `href` is used as given (quote a
-file name first: [`attach_pdf()`](#annals.pagepdf.attach_pdf) does).
+One block goes at the end of the body (right before `</body>`, else `</html>`,
+else the end of the page): a `<link rel="alternate">` declaring the PDF, so readers
+and agents find it, its style, the footer holding the link, and the line that takes
+the footer out inside a frame. Any button added earlier is replaced. `href` is used
+as given (quote a file name first: [`attach_pdf()`](#annals.pagepdf.attach_pdf) does).
 
 ```pycon
 >>> page = "<!doctype html><html><head></head><body><p>x</p></body></html>"
 >>> out = add_button(page, "x.pdf")
 >>> 'href="x.pdf"' in out and 'type="application/pdf"' in out
 True
->>> out.startswith("<!doctype html>")
+>>> out.startswith("<!doctype html>") and out.endswith("</body></html>")
 True
 >>> "window.print()" in add_button("<p>x</p>", None)
 True
@@ -141,6 +148,25 @@ that attribute, beside it so its relative files still load.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
+### annals.pagepdf.refresh_button(page)
+
+`page` with the button annals added (if any) as [`add_button()`](#annals.pagepdf.add_button) makes it now.
+
+Pages keep the button they were published with, so serving them runs this: a page
+stored with an older button (one floating over the content) is served with today’s.
+
+```pycon
+>>> old = '<body><!--annals-pdf--><a id="annals-pdf" href="g.pdf">PDF</a><!--/annals-pdf--><p>x</p></body>'
+>>> new = refresh_button(old)
+>>> new.startswith("<body><p>x</p><!--annals-pdf-->") and button_href(new)
+'g.pdf'
+>>> refresh_button(new) == new and refresh_button("<p>none</p>") == "<p>none</p>"
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.pagepdf.strip_button(page)
 

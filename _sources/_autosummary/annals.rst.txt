@@ -52,6 +52,7 @@
    notebook
    overview
    pagepdf
+   prefs
    records
    references
    render
