@@ -120,7 +120,9 @@ def bundle_html(folder: Path | str, *, entry: str = DFLT_ENTRY) -> Bundle:
     page = _read(folder, entry, what="the entry page")
     warnings: list[str] = []
     scripts: list[str] = []
-    inlined: list[str] = []  # classic scripts, put back after the deferred block is placed
+    inlined: list[
+        str
+    ] = []  # classic scripts, put back after the deferred block is placed
     mark = _free_mark(page)
 
     def one(m: re.Match) -> str:
