@@ -186,7 +186,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="35"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 </span><span data-line="36">
 </span><span data-line="37"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span data-line="38"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Sequence</span>
+</span><span data-line="38"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Sequence</span>
 </span><span data-line="39">
 </span><span data-line="40"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.aggregate</span><span class="w"> </span><span class="kn">import</span> <span class="n">numbered_first</span>
 </span><span data-line="41"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">kind_of</span>
@@ -378,7 +378,7 @@ data-aria-dark="Switch to auto color mode">
 <div class="viewcode-block" id="doc_reference_texts">
 <a class="viewcode-back" href="../../_autosummary/annals.references.html#annals.references.doc_reference_texts">[docs]</a>
 </span><span data-line="209"><span class="k">def</span><span class="w"> </span><span class="nf">doc_reference_texts</span><span class="p">(</span>
-</span><span data-line="210">    <span class="n">docs</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]]],</span>
+</span><span data-line="210">    <span class="n">docs</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]]],</span>
 </span><span data-line="211">    <span class="o">*</span><span class="p">,</span>
 </span><span data-line="212">    <span class="n">read</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">],</span>
 </span><span data-line="213">    <span class="n">skip</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="ne">BaseException</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">),</span>
@@ -402,12 +402,12 @@ data-aria-dark="Switch to auto color mode">
 <div class="viewcode-block" id="collect">
 <a class="viewcode-back" href="../../_autosummary/annals.references.html#annals.references.collect">[docs]</a>
 </span><span data-line="230"><span class="k">def</span><span class="w"> </span><span class="nf">collect</span><span class="p">(</span>
-</span><span data-line="231">    <span class="n">docs</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span>
+</span><span data-line="231">    <span class="n">docs</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
 </span><span data-line="232">    <span class="o">*</span><span class="p">,</span>
 </span><span data-line="233">    <span class="n">read</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">],</span>
 </span><span data-line="234">    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
 </span><span data-line="235">    <span class="n">form</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_FORM</span><span class="p">,</span>
-</span><span data-line="236"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="236"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 </span><span data-line="237"><span class="w">    </span><span class="sd">"""The references of ``docs`` (their meta) in ``form``, with the counts the page shows.</span>
 </span><span data-line="238">
 </span><span data-line="239"><span class="sd">    ``{text, items, without, count}``: ``items`` documents had references, ``without`` had none,</span>
@@ -461,7 +461,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=5751785c"></script>
+      <script src="../../_static/documentation_options.js?v=f329fc45"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

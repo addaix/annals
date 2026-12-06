@@ -53,7 +53,7 @@ Whether a value read from the file is kept (an invalid one is logged and skipped
 `value` as kept under `name`, or `ValueError` saying why it cannot be.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.prefs.for_reader(root)
 
@@ -67,4 +67,4 @@ The default seam: each reader’s preferences in `<root>/prefs/<reader>.json`.
 Keep `value` as the reader’s `name` section; the sections as they now stand.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

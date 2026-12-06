@@ -1,4 +1,4 @@
-> built 2026-12-06 19:58 UTC from 47628b2 (main) · annals 0.0.96. Details: build_info.json
+> built 2026-12-06 22:45 UTC from 635b4c5 (main) · annals 0.0.97. Details: build_info.json
 
 # index.html.md
 
@@ -704,7 +704,7 @@ one write of the tag store.
 already as asked; `refused` names the rest (no such item, an invalid tag).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.bulk.purge(store, catalog, ids, , max_items=500)
 
@@ -712,21 +712,21 @@ Delete each document forever, only those in the bin (the ids the person confirme
 never “everything in the bin now”: one binned since from another tab survives).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.bulk.restore(store, ids, , max_items=500)
 
 Bring each document back from the recycle bin (already out counts as done).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.bulk.trash(store, ids, , max_items=500)
 
 Move each document to the recycle bin (already there counts as done).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 
 # _autosummary/annals.bundle.html.md
@@ -885,7 +885,7 @@ Raises what that op was refused for (`KeyError`: no such item; `ValueError`).
 ```
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### edit_tags_many(ops)
 
@@ -899,7 +899,7 @@ dropped, so the item follows its publisher again (an Undo restores that too).
 Answers, per op, `{"key", "added", "removed", "tags"}` or `{"key", "error"}`.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### forget(key)
 
@@ -914,7 +914,7 @@ is gone for good).
 One item, with what the page shows; `KeyError` if there is none.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### rows(q='', , source=None, trash=False)
 
@@ -922,14 +922,14 @@ Items from one source or all: newest first, or, with a query `q`, the ones
 the search strategy matched, best first.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### set_tags(key, tags)
 
 Replace an item’s tags (in the tag store); the item’s row, with them.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### *property* sources *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Source](_autosummary/annals.sources.html.md#annals.sources.Source)]*
 
@@ -944,7 +944,7 @@ Each source’s name and title, in the order given; a mirror also says its `mach
 and when it was last pushed (`pushed_at`).
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### tag_counts()
 
@@ -989,7 +989,7 @@ Delete a document that is in the bin for good: its files, its tags, its cached t
 `PermissionError` for one that is not in the bin. Every surface purges through here.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.catalog.with_owner_tags(metas, tags)
 
@@ -1001,7 +1001,7 @@ Delete a document that is in the bin for good: its files, its tags, its cached t
 ```
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 
 # _autosummary/annals.combine.html.md
@@ -1335,7 +1335,7 @@ names and reasons are cut, so the header stays far under what a proxy accepts.
 What can be made: `{format: {"label", "ext", "kinds"}}`, for a page or a message.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 
 # _autosummary/annals.config.html.md
@@ -1434,7 +1434,7 @@ Where to publish and what link to print. See the module docstring for precedence
 Plain dict, for the CLI and MCP surfaces.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### configured *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
 
@@ -1627,7 +1627,7 @@ What a caller wants of a listing: any of since, session, tag and source keys; em
 The documents that pass, in their order.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### matches(doc)
 
@@ -1887,14 +1887,14 @@ Keep a new highlight. Raises `ValueError` when it is invalid, when its id is tak
 or when the reader already has [`MAX_HIGHLIGHTS`](_autosummary/annals.highlights.html.md#annals.highlights.MAX_HIGHLIGHTS).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.apply_patch(record, patch, , now=None)
 
 `record` with a cleaned patch applied; a `None` colour goes back to the default.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.clean(data, \*, names=(), now=None, new_id=<function new_id>)
 
@@ -1905,21 +1905,21 @@ or `created` the caller sent is kept when well formed (the page makes the id, so
 undo puts back the very same highlight); unknown fields are dropped.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.clean_patch(patch)
 
 What a reader may change ([`PATCHABLE`](_autosummary/annals.highlights.html.md#annals.highlights.PATCHABLE)), validated; anything else is refused.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.clean_settings(patch)
 
 The settings a reader may set, validated: `color` and `showOthers`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.clean_target(target)
 
@@ -1929,7 +1929,7 @@ Raises `ValueError` for a target with no source id, with neither a quote nor
 `whole`, or with a field of the wrong kind or size.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.default_name(title, names=())
 
@@ -1950,7 +1950,7 @@ Raises `ValueError` for a target with no source id, with neither a quote nor
 Change a highlight’s name, note, tags or colour. `KeyError` when there is none.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.for_reader(root)
 
@@ -1988,7 +1988,7 @@ ssh): for a caller that only reads. The one other place that knows the file layo
 [`for_reader()`](_autosummary/annals.highlights.html.md#annals.highlights.for_reader).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.highlights.readers(target)
 
@@ -2002,7 +2002,7 @@ Who has highlights under a data root, read through its `Target` (so over ssh too
 Delete a highlight and return it. `KeyError` when there is none.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.search(records, q='', , source=None, tag=None)
 
@@ -2012,7 +2012,7 @@ The highlights matching every word of `q` (case ignored), newest first.
 the function a wider search calls to list a reader’s highlights beside documents.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.highlights.search_text(record)
 
@@ -2026,7 +2026,7 @@ What a highlight is found by: its name, passage, note, tags and its page’s tit
 A reader’s settings over the defaults (a stored value of the wrong kind is ignored).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 
 # _autosummary/annals.html.md
@@ -2076,7 +2076,7 @@ Each document must exist and not be in the bin; `KeyError` for a group that is n
 there.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### doc_rel(doc_id)
 
@@ -2090,21 +2090,21 @@ The directory of a document (or of a version, `<id>@<n>`) under the data root.
 One group, by id.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### group_docs(gid)
 
 A group and the meta of each of its documents, in its order (missing or binned ones left out).
 
 * **Return type:**
-  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict), [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]]
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)], [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]]
 
 #### groups_of(doc_id)
 
 The groups a document is in, newest first, each as `{"id", "title", "n"}`.
 
 * **Return type:**
-  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### holds(ref_id)
 
@@ -2121,14 +2121,14 @@ Pending replacements are applied first (when this store settles). One whose
 document is not here is listed under its own id, so it is never out of sight.
 
 * **Return type:**
-  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### list_groups()
 
 Every group, newest first.
 
 * **Return type:**
-  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### make_group(title, doc_ids, , gid=None, live_only=True)
 
@@ -2141,7 +2141,7 @@ keeps a document later binned). `ValueError` says which rule failed. An explicit
 `gid` rewrites that group, under its lock.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### meta(doc_id, , settle=True)
 
@@ -2152,7 +2152,7 @@ A pending replacement, read by its own id, says `pending`. `settle=False`
 skips applying pending replacements (for a hot path such as a raw file).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### pending(doc_id=None, , names=None)
 
@@ -2186,7 +2186,7 @@ it by `pdf_renderer` unless it has one ([`annals.pagepdf`](_autosummary/annals.p
 page declares or opts out). `pdf=False` leaves the page as it is.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### purge(doc_id)
 
@@ -2213,28 +2213,28 @@ lock: a document that moved meanwhile (trashed, restored, purged) is a
 `RuntimeError`, never a meta written where its files are not. Returns its meta.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### rename_group(gid, title)
 
 Give a group a new title (cleaned as at creation); its documents stay as they are.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### restore(doc_id)
 
 Move a document out of the bin (idempotent).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### search(query, , trash=False)
 
 Case-insensitive match of every query word against title, tags, excerpt, source.
 
 * **Return type:**
-  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### settle(doc_id=None)
 
@@ -2251,14 +2251,14 @@ document was purged) stays pending and is listed under its own id.
 Move a document into the bin (idempotent).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### versions(doc_id)
 
 Every version of a document, oldest first, the current one last.
 
 * **Return type:**
-  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### *class* annals.LocalTarget(root)
 
@@ -2289,7 +2289,7 @@ Where to publish and what link to print. See the module docstring for precedence
 Plain dict, for the CLI and MCP surfaces.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### configured *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
 
@@ -2338,7 +2338,7 @@ is published or copied to it carries no provenance; kept by later changes, like
 `--outbox`. With no arguments, shows the resolved settings without writing.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.group(title, doc_ids, , add_to=None, target=None, base_url=None, to=None)
 
@@ -2349,14 +2349,14 @@ is ignored. The documents must exist and not be in the bin; the title is cleaned
 [`annals.store.clean_title()`](_autosummary/annals.store.html.md#annals.store.clean_title)).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.groups(, target=None, base_url=None, to=None)
 
 List groups, newest first.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.load_settings(, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, config_path=None)
 
@@ -2381,7 +2381,7 @@ several allowed, against the document’s `source`: `corpus=annals`). A row is
 (`misc/docs/design.md`), and `total` counts the matches before `limit`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.parse_target(spec)
 
@@ -2445,14 +2445,14 @@ one with that `key=value` in its `source` when there is none. The reply then say
 document is new. It takes the place of `replace`; not together.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.restore(doc_ids, , target=None, to=None)
 
 Bring documents back from the recycle bin.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.show(doc_id, , target=None, base_url=None, to=None)
 
@@ -2465,14 +2465,14 @@ found in the document’s text files, on any annals this machine can read: follo
 with `annals show` or `annals aggregate`. To read the text, use `annals aggregate <link>`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.trash(doc_ids, , target=None, to=None)
 
 Move documents to the recycle bin (restorable).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### Modules
 
@@ -2866,7 +2866,7 @@ what a record reads as, in the order the page offers them as filters
 `record` with the reader’s own mark set (`True`/`False`) or cleared (`None`).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.listening.apply_report(record, report)
 
@@ -2876,7 +2876,7 @@ A report: `{"spans": [[a, b], ...], "duration": s, "position": s, "ended"?: play
 `ended` names the play that reached the end; each play id counts one listen.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.listening.for_reader(root)
 
@@ -2930,7 +2930,7 @@ The encoding is one-to-one, so two readers never share a file, and never a path.
 A record as the page shows it: the record plus `percent` and `status`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 
 # _autosummary/annals.mcp.html.md
@@ -3153,7 +3153,7 @@ One row per source file of `scope` (`(meta, files)` pairs, in the share’s orde
 link (only images, audio, pdf…), so the page can say why they are missing.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.notebook.render_source(text, , title, \*\*scope)
 
@@ -3208,7 +3208,7 @@ The page a notebook reads: a `<title>`, the body, plain style, no script.
 `files_of` of [`annals.share.Shares.create()`](_autosummary/annals.share.html.md#annals.share.Shares.create)) reaches nothing else of a folder.
 
 * **Return type:**
-  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 ### annals.notebook.source_title(meta, rel, , several)
 
@@ -3551,7 +3551,7 @@ Documents with a request, oldest request first.
 What the worker knows of the maker’s recent failures (see [`maker_down()`](_autosummary/annals.overview.html.md#annals.overview.maker_down)).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### note_start(doc_id)
 
@@ -3590,7 +3590,7 @@ made once it works again, never spent on before
 Each length on offer and what it would cost in voice characters.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.overview.combined_document(store, docs, , title, group=None, max_bytes=None)
 
@@ -3602,7 +3602,7 @@ A new one is added to `group` when given. Raises `ValueError` when none of `docs
 has text to speak, or past `max_bytes` of text.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.combined_key(docs)
 
@@ -3635,7 +3635,7 @@ Whether a document can be spoken: readable text, current, and not itself an over
 The combined document made for `key` ([`combined_key()`](_autosummary/annals.overview.html.md#annals.overview.combined_key)), if there is one.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.overview.html_to_text(html)
 
@@ -3663,7 +3663,7 @@ documents in a row, or by hand with [`mark_down()`](_autosummary/annals.overview
 [`mark_up()`](_autosummary/annals.overview.html.md#annals.overview.mark_up).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.overview.mark_down(requests, reason='', , link=None)
 
@@ -3674,7 +3674,7 @@ alone only adds to a mark that is already there. Raises `ValueError` otherwise, 
 link that is not a web address.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.mark_up(requests)
 
@@ -3715,7 +3715,7 @@ that exists and is current unless `force`, so a repeat costs nothing. While the 
 is down ([`maker_down()`](_autosummary/annals.overview.html.md#annals.overview.maker_down)), the request waits for it rather than failing.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.request_combined(store, requests, docs, , title, group=None, minutes=5, max_bytes=None)
 
@@ -3734,14 +3734,14 @@ The key names the documents at their versions *now*. A retry after one of them c
 is a different key, so a new request: the old failed one stays listed until it expires.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.state_of(store, requests, meta)
 
 What a page shows for a document: its request’s state and what it can start.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.unmade(store, requests)
 
@@ -3754,7 +3754,7 @@ to ask again with (`POST /overviews`). A request whose document is gone, binned
 or no longer speakable is left out: nothing can be retried. Newest first.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.overview.valid_minutes(minutes)
 
@@ -3773,7 +3773,7 @@ id into its page, for `{url}`. While the maker is down, requests wait, and one o
 is tried every [`PROBE_EVERY_S`](_autosummary/annals.overview.html.md#annals.overview.PROBE_EVERY_S); once one works, those waiting run too.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 
 # _autosummary/annals.pagepdf.html.md
@@ -4036,7 +4036,7 @@ Whether a value read from the file is kept (an invalid one is logged and skipped
 `value` as kept under `name`, or `ValueError` saying why it cannot be.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.prefs.for_reader(root)
 
@@ -4050,7 +4050,7 @@ The default seam: each reader’s preferences in `<root>/prefs/<reader>.json`.
 Keep `value` as the reader’s `name` section; the sections as they now stand.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 
 # _autosummary/annals.records.html.md
@@ -4145,7 +4145,7 @@ One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](_autosum
 `tags` is one comma-separated string, since an index filters on scalars.
 
 * **Return type:**
-  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 
 # _autosummary/annals.references.html.md
@@ -4218,7 +4218,7 @@ The references of `docs` (their meta) in `form`, with the counts the page shows.
 MCP) reads references through here.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.references.combine_references(items, , title, form='grouped')
 
@@ -4693,7 +4693,7 @@ Every word a substring of the row’s fields or full text; rows kept in their or
 The full text is read only for rows whose fields lack a word.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.search.snippet_around(text, words, , width=90)
 
@@ -4775,7 +4775,7 @@ the claude.ai link of a session, from its Remote Control (bridge) session id
 a meta written by another publisher is checked again before a page shows its links.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.sessions.merged_sessions(\*lists, limit=12)
 
@@ -4789,7 +4789,7 @@ when one of the two has no link, is the same session (the link is kept). At most
 ```
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.sessions.session_names(meta)
 
@@ -4819,7 +4819,7 @@ The sessions that made the document `meta` describes (see the module doc).
 A meta written before `sessions` existed names its one session in `source`.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 
 # _autosummary/annals.share.html.md
@@ -4920,7 +4920,7 @@ them by default; [`annals.notebook.source_scope()`](_autosummary/annals.notebook
 what they show).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### included(record)
 
@@ -4930,21 +4930,21 @@ what they show).
 the bin since the link was made is left out.
 
 * **Return type:**
-  [`list`](_autosummary/annals.share.html.md#annals.share.Shares.list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict), [`list`](_autosummary/annals.share.html.md#annals.share.Shares.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
+  [`list`](_autosummary/annals.share.html.md#annals.share.Shares.list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)], [`list`](_autosummary/annals.share.html.md#annals.share.Shares.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
 
 #### list(, all=False)
 
 Every share, newest first, without hashes; `all` adds revoked and expired.
 
 * **Return type:**
-  [`list`](_autosummary/annals.share.html.md#annals.share.Shares.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.share.html.md#annals.share.Shares.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### record(token)
 
 The stored record (hash included), revoked or not; `None` if there is none.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### resources(doc_id)
 
@@ -4955,21 +4955,21 @@ What the Share dialog offers for a document: its files, and the pages it links.
 links; `pages` are the other annals documents its text links to.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### revoke(token)
 
 End a link now (idempotent). The record stays, as a tombstone, for the list.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### status(token)
 
 `("ok" | "expired" | "missing", record)`; a revoked link is `missing`.
 
 * **Return type:**
-  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
 #### unlock_value(record)
 
@@ -5045,7 +5045,7 @@ What a page points at: files of its document, and annals pages (by id).
 feeds the Share dialog, which offers them to the owner.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.share.remove_unshared_ids(text, shared)
 
@@ -5399,7 +5399,7 @@ same session name stay two items.
 What the page shows about the mirror: `{machine, pushed_at}`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### pushed_at()
 
@@ -5443,14 +5443,14 @@ What the catalog needs from a source of items.
 One row plus what the page shows (`text` for text kinds). `KeyError` if absent.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### rows(, trash=False)
 
 Listing rows, newest first.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### text(item_id)
 
@@ -5495,7 +5495,7 @@ or a sync that keeps mtimes, would look unchanged.
 A listing row: the meta without its per-file tables (a folder can hold thousands).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.sources.parse_sources_spec(spec)
 
@@ -5526,7 +5526,7 @@ Documents published before media kinds existed say `file` for an image or a vide
 their kind is recomputed from the main file so they show inline too.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 
 # _autosummary/annals.store.html.md
@@ -5640,7 +5640,7 @@ Each document must exist and not be in the bin; `KeyError` for a group that is n
 there.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### doc_rel(doc_id)
 
@@ -5654,21 +5654,21 @@ The directory of a document (or of a version, `<id>@<n>`) under the data root.
 One group, by id.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### group_docs(gid)
 
 A group and the meta of each of its documents, in its order (missing or binned ones left out).
 
 * **Return type:**
-  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict), [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]]
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)], [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]]
 
 #### groups_of(doc_id)
 
 The groups a document is in, newest first, each as `{"id", "title", "n"}`.
 
 * **Return type:**
-  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### holds(ref_id)
 
@@ -5685,14 +5685,14 @@ Pending replacements are applied first (when this store settles). One whose
 document is not here is listed under its own id, so it is never out of sight.
 
 * **Return type:**
-  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### list_groups()
 
 Every group, newest first.
 
 * **Return type:**
-  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### make_group(title, doc_ids, , gid=None, live_only=True)
 
@@ -5705,7 +5705,7 @@ keeps a document later binned). `ValueError` says which rule failed. An explicit
 `gid` rewrites that group, under its lock.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### meta(doc_id, , settle=True)
 
@@ -5716,7 +5716,7 @@ A pending replacement, read by its own id, says `pending`. `settle=False`
 skips applying pending replacements (for a hot path such as a raw file).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### pending(doc_id=None, , names=None)
 
@@ -5750,7 +5750,7 @@ it by `pdf_renderer` unless it has one ([`annals.pagepdf`](_autosummary/annals.p
 page declares or opts out). `pdf=False` leaves the page as it is.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### purge(doc_id)
 
@@ -5777,28 +5777,28 @@ lock: a document that moved meanwhile (trashed, restored, purged) is a
 `RuntimeError`, never a meta written where its files are not. Returns its meta.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### rename_group(gid, title)
 
 Give a group a new title (cleaned as at creation); its documents stay as they are.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### restore(doc_id)
 
 Move a document out of the bin (idempotent).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### search(query, , trash=False)
 
 Case-insensitive match of every query word against title, tags, excerpt, source.
 
 * **Return type:**
-  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### settle(doc_id=None)
 
@@ -5815,14 +5815,14 @@ document was purged) stays pending and is listed under its own id.
 Move a document into the bin (idempotent).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### versions(doc_id)
 
 Every version of a document, oldest first, the current one last.
 
 * **Return type:**
-  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.store.GROUP_LOCK_STALE_S *= 30*
 
@@ -5851,14 +5851,14 @@ changes what the token reaches within that time.
 One group, by id.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### list_groups()
 
 Every group, newest first.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.store.HEAD_CHARS *= 4000*
 
@@ -5885,14 +5885,14 @@ Append to the group’s whole list (the hidden ids stay in it); a hidden documen
 is refused as a missing one.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### group(gid)
 
 One group, by id.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### hides(doc_id)
 
@@ -5909,14 +5909,14 @@ Pending replacements are applied first (when this store settles). One whose
 document is not here is listed under its own id, so it is never out of sight.
 
 * **Return type:**
-  [`list`](_autosummary/annals.store.html.md#annals.store.HidingStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.store.html.md#annals.store.HidingStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### list_groups()
 
 Every group, newest first.
 
 * **Return type:**
-  [`list`](_autosummary/annals.store.html.md#annals.store.HidingStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.store.html.md#annals.store.HidingStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### meta(doc_id, , settle=True)
 
@@ -5927,7 +5927,7 @@ A pending replacement, read by its own id, says `pending`. `settle=False`
 skips applying pending replacements (for a hot path such as a raw file).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.store.INCOMING_PREFIX *= '.incoming-'*
 
@@ -5998,7 +5998,7 @@ replacement the publisher left, as the owner’s store does.
 One group, by id.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### list(, trash=False)
 
@@ -6008,14 +6008,14 @@ Pending replacements are applied first (when this store settles). One whose
 document is not here is listed under its own id, so it is never out of sight.
 
 * **Return type:**
-  [`list`](_autosummary/annals.store.html.md#annals.store.RoomStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.store.html.md#annals.store.RoomStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### list_groups()
 
 Every group, newest first.
 
 * **Return type:**
-  [`list`](_autosummary/annals.store.html.md#annals.store.RoomStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.store.html.md#annals.store.RoomStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### meta(doc_id, , settle=True)
 
@@ -6026,7 +6026,7 @@ A pending replacement, read by its own id, says `pending`. `settle=False`
 skips applying pending replacements (for a hot path such as a raw file).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.store.SIDECAR_SUFFIXES *= ('.cues.json', '.chapters.vtt', '.vtt', '.srt')*
 
@@ -6137,7 +6137,7 @@ Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](_autosummary/annals.s
 ```
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.store.slugify(text, , max_len=48)
 
@@ -6170,7 +6170,7 @@ A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.
 ```
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 
 # _autosummary/annals.tables.html.md
@@ -6401,7 +6401,7 @@ Rename; fails when the source is gone or the destination already exists.
 Every JSON file under `rel` matching `pattern`, read in one go (hidden ones skipped).
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.target.check_glob(pattern)
 
@@ -6650,28 +6650,28 @@ Make, check, list and revoke the read tokens of a `DocStore`’s groups.
 `(token, record)`: the token is shown once, only its hash is kept.
 
 * **Return type:**
-  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### list(, all=False)
 
 The records without their hash, newest first (`all`: revoked and expired too).
 
 * **Return type:**
-  [`list`](_autosummary/annals.tokens.html.md#annals.tokens.ReadTokens.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](_autosummary/annals.tokens.html.md#annals.tokens.ReadTokens.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### revoke(ident)
 
 Stop a token working at once (its id, or the token itself); the record stays.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### verify(token)
 
 The record of a good token, else `None`: unknown, wrong secret, revoked, expired.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.tokens.bearer_of(header)
 
@@ -6800,7 +6800,7 @@ leaves out the table of contents. Redirect to save text, or name the file:
 `pip install 'annals[pdf]'`; a missing library says so.
 
 * **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.bundle_html(folder, , output=None, entry='index.html', check=False)
 
@@ -6835,7 +6835,7 @@ is published or copied to it carries no provenance; kept by later changes, like
 `--outbox`. With no arguments, shows the resolved settings without writing.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.copy(refs, , to, source=None, target=None, base_url=None)
 
@@ -6849,7 +6849,7 @@ copy. The source must be readable from this machine (a directory, or `host:/path
 `target`/`base_url` override the DESTINATION’s location, as in `publish`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.export(doc_id, , format='pdf', file=None, output=None, target=None, to=None)
 
@@ -6861,7 +6861,7 @@ One markdown file of a document as a `.md` or a titled `.pdf`, as the page’s E
 as one file, with a table of contents, use `annals aggregate`.
 
 * **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.group(title, doc_ids, , add_to=None, target=None, base_url=None, to=None)
 
@@ -6872,14 +6872,14 @@ is ignored. The documents must exist and not be in the bin; the title is cleaned
 [`annals.store.clean_title()`](_autosummary/annals.store.html.md#annals.store.clean_title)).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.groups(, target=None, base_url=None, to=None)
 
 List groups, newest first.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.highlight_add(doc, exact, , file=None, prefix='', suffix='', name=None, comment='', tags='', color=None, whole=False, reader=None, target=None, to=None)
 
@@ -6896,7 +6896,7 @@ is whose (needed until one reader, and only one, has highlights). Returns
 `{highlight}`, with its `url`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.highlight_edit(highlight_id, , name=None, comment=None, tags=None, color=None, reader=None, target=None, to=None)
 
@@ -6907,7 +6907,7 @@ Only what is given changes: `comment ""` clears the note, `tags ""` the tags,
 kept. Returns `{highlight}`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.highlight_remove(highlight_id, , reader=None, target=None, to=None)
 
@@ -6916,7 +6916,7 @@ Delete a highlight. Returns `{removed}`, the highlight as it was.
 Run where the documents are kept. Nothing brings it back but adding it again.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.highlights(q='', , doc=None, tag=None, reader=None, limit=50, target=None, base_url=None, to=None)
 
@@ -6932,7 +6932,7 @@ with); it may be left out when one reader has highlights. Each row has `reader` 
 `total` counts matches before `limit`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.listen(doc_id, , minutes=5, force=False, also=None, target=None, to=None)
 
@@ -6943,7 +6943,7 @@ does for a pick: their text is put in one document (made when the worker starts 
 and the same documents at the same versions reuse it. `force` then does not apply.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.listen_down(reason='', , link='', clear=False, target=None, to=None)
 
@@ -6956,7 +6956,7 @@ out by itself too, and clears it on the next success; `--clear` clears it now an
 queues every request that waited.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.listen_work(, command='', target=None, to=None)
 
@@ -6966,7 +6966,7 @@ Fulfil the queued overview requests, one at a time (a timer runs this on the ser
 `$ANNALS_OVERVIEW_COMMAND`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.ls(q='', , trash=False, limit=50, target=None, base_url=None, to=None, since=None, session=None, tag=None, meta=None)
 
@@ -6981,7 +6981,7 @@ several allowed, against the document’s `source`: `corpus=annals`). A row is
 (`misc/docs/design.md`), and `total` counts the matches before `limit`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.overview_state(doc_id, , target=None, to=None)
 
@@ -6991,7 +6991,7 @@ Poll this after `annals listen`. For a combined overview (`listen --also`) give 
 combined document’s id once the worker has made it; until then `listen` returns the state.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.page_shell(, api='/api/annals', base='/annals', title='annals')
 
@@ -7060,14 +7060,14 @@ one with that `key=value` in its `source` when there is none. The reply then say
 document is new. It takes the place of `replace`; not together.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.purge(doc_ids, , target=None, to=None)
 
 Delete documents that are in the bin for good (not restorable). One that is not in the bin is refused.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.references(ref, , form='grouped', also=None, target=None, to=None)
 
@@ -7090,14 +7090,14 @@ The document keeps the owner’s title when a new version is published over it
 (`publish --replace`). Returns `{id, title}`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.restore(doc_ids, , target=None, to=None)
 
 Bring documents back from the recycle bin.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.serve(, host='127.0.0.1', port=8765, data_dir=None, base_path='/annals', allow_open=False, overviews=None)
 
@@ -7136,7 +7136,7 @@ through that day, UTC), an ISO time, or `never`. `password` gates the link (stor
 stdin, so it stays out of the shell history).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.shareable(doc_id, , target=None, to=None)
 
@@ -7146,14 +7146,14 @@ What the Share dialog offers for a document: its files, and the other annals doc
 choices `annals share` takes for what a link may show.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.shares(, all=False, target=None, base_url=None, to=None)
 
 List share links, newest first (`all`: revoked and expired ones too).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.show(doc_id, , target=None, base_url=None, to=None)
 
@@ -7166,7 +7166,7 @@ found in the document’s text files, on any annals this machine can read: follo
 with `annals show` or `annals aggregate`. To read the text, use `annals aggregate <link>`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.tag(doc_id, tags, , target=None, to=None)
 
@@ -7177,7 +7177,7 @@ The tags are the owner’s overlay, kept apart from the document and shown by `l
 outbox or a remote target. `doc_id` may be the document’s link. Returns `{id, tags}`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.token_new(group, , name, expires='14d', target=None, to=None)
 
@@ -7190,21 +7190,21 @@ once (`token`) and only its hash is kept. `name` says who holds it. `expires`
 is 14 days unless told, 90 at most: `7d`, `12h`, a date.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.token_revoke(ids, , target=None, to=None)
 
 Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.tokens(, all=False, target=None, to=None)
 
 List read tokens, newest first (`all`: revoked and expired ones too); never the token.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.tools_with(effects=frozenset({'read', 'write'}))
 
@@ -7216,21 +7216,21 @@ The operations whose effect is in `effects`, in the CLI’s order: the list a ca
 ```
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.trash(doc_ids, , target=None, to=None)
 
 Move documents to the recycle bin (restorable).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.unshare(links, , target=None, to=None)
 
 Revoke share links (their token or full link): they stop working at once.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 
 # about-this-build.html.md
@@ -7239,18 +7239,16 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-06 19:58 UTC** from commit <a href="https://github.com/addaix/annals/commit/47628b25fc00f363891f185246535a6369117728"><code>47628b2</code></a> on branch <code>main</code>, for **annals 0.0.96** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 22:45 UTC** from commit <a href="https://github.com/addaix/annals/commit/635b4c51125f52cb3c6a83d1b6919d00fe3b1e48"><code>635b4c5</code></a> on branch <code>main</code>, for **annals 0.0.97** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.96) is ahead of the latest release on PyPI (0.0.95): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/47628b25fc00f363891f185246535a6369117728"><code>47628b25fc00f363891f185246535a6369117728</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/635b4c51125f52cb3c6a83d1b6919d00fe3b1e48"><code>635b4c51125f52cb3c6a83d1b6919d00fe3b1e48</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7261,9 +7259,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47693834817">47693834817</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47711219158">47711219158</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>dec2536708e707e89422c1342101c0c322d19be6</code> (in the history of the built commit) |
+| Event commit | <code>635b4c51125f52cb3c6a83d1b6919d00fe3b1e48</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7288,13 +7286,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.95/">0.0.95</a>, older than the documented version (0.0.96).
+Latest release: <a href="https://pypi.org/project/annals/0.0.97/">0.0.97</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 47628b25fc00f363891f185246535a6369117728
+git checkout 635b4c51125f52cb3c6a83d1b6919d00fe3b1e48
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

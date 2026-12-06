@@ -66,7 +66,7 @@ The references of `docs` (their meta) in `form`, with the counts the page shows.
 MCP) reads references through here.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.references.combine_references(items, , title, form='grouped')
 

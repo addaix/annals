@@ -92,7 +92,7 @@ Where to publish and what link to print. See the module docstring for precedence
 Plain dict, for the CLI and MCP surfaces.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### configured *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
 

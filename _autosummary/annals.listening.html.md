@@ -128,7 +128,7 @@ what a record reads as, in the order the page offers them as filters
 `record` with the reader’s own mark set (`True`/`False`) or cleared (`None`).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.listening.apply_report(record, report)
 
@@ -138,7 +138,7 @@ A report: `{"spans": [[a, b], ...], "duration": s, "position": s, "ended"?: play
 `ended` names the play that reached the end; each play id counts one listen.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.listening.for_reader(root)
 
@@ -192,4 +192,4 @@ The encoding is one-to-one, so two readers never share a file, and never a path.
 A record as the page shows it: the record plus `percent` and `status`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

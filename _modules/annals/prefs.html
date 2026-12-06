@@ -189,7 +189,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="38">
 <div class="viewcode-block" id="clean_section">
 <a class="viewcode-back" href="../../_autosummary/annals.prefs.html#annals.prefs.clean_section">[docs]</a>
-</span><span data-line="39"><span class="k">def</span><span class="w"> </span><span class="nf">clean_section</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="39"><span class="k">def</span><span class="w"> </span><span class="nf">clean_section</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 </span><span data-line="40"><span class="w">    </span><span class="sd">"""``value`` as kept under ``name``, or ``ValueError`` saying why it cannot be."""</span>
 </span><span data-line="41">    <span class="k">if</span> <span class="ow">not</span> <span class="n">_NAME_RE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">name</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">):</span>
 </span><span data-line="42">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a section name is a lower-case slug of at most 32 characters"</span><span class="p">)</span>
@@ -238,7 +238,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="75">
 <div class="viewcode-block" id="put_section">
 <a class="viewcode-back" href="../../_autosummary/annals.prefs.html#annals.prefs.put_section">[docs]</a>
-</span><span data-line="76"><span class="k">def</span><span class="w"> </span><span class="nf">put_section</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="76"><span class="k">def</span><span class="w"> </span><span class="nf">put_section</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 </span><span data-line="77"><span class="w">    </span><span class="sd">"""Keep ``value`` as the reader's ``name`` section; the sections as they now stand."""</span>
 </span><span data-line="78">    <span class="n">value</span> <span class="o">=</span> <span class="n">clean_section</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 </span><span data-line="79">
@@ -277,7 +277,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=5751785c"></script>
+      <script src="../../_static/documentation_options.js?v=f329fc45"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

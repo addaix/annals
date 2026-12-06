@@ -211,7 +211,7 @@ Documents with a request, oldest request first.
 What the worker knows of the maker’s recent failures (see [`maker_down()`](#annals.overview.maker_down)).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### note_start(doc_id)
 
@@ -250,7 +250,7 @@ made once it works again, never spent on before
 Each length on offer and what it would cost in voice characters.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.overview.combined_document(store, docs, , title, group=None, max_bytes=None)
 
@@ -262,7 +262,7 @@ A new one is added to `group` when given. Raises `ValueError` when none of `docs
 has text to speak, or past `max_bytes` of text.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.combined_key(docs)
 
@@ -295,7 +295,7 @@ Whether a document can be spoken: readable text, current, and not itself an over
 The combined document made for `key` ([`combined_key()`](#annals.overview.combined_key)), if there is one.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.overview.html_to_text(html)
 
@@ -323,7 +323,7 @@ documents in a row, or by hand with [`mark_down()`](#annals.overview.mark_down);
 [`mark_up()`](#annals.overview.mark_up).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.overview.mark_down(requests, reason='', , link=None)
 
@@ -334,7 +334,7 @@ alone only adds to a mark that is already there. Raises `ValueError` otherwise, 
 link that is not a web address.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.mark_up(requests)
 
@@ -375,7 +375,7 @@ that exists and is current unless `force`, so a repeat costs nothing. While the 
 is down ([`maker_down()`](#annals.overview.maker_down)), the request waits for it rather than failing.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.request_combined(store, requests, docs, , title, group=None, minutes=5, max_bytes=None)
 
@@ -394,14 +394,14 @@ The key names the documents at their versions *now*. A retry after one of them c
 is a different key, so a new request: the old failed one stays listed until it expires.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.state_of(store, requests, meta)
 
 What a page shows for a document: its request’s state and what it can start.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.overview.unmade(store, requests)
 
@@ -414,7 +414,7 @@ to ask again with (`POST /overviews`). A request whose document is gone, binned
 or no longer speakable is left out: nothing can be retried. Newest first.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.overview.valid_minutes(minutes)
 
@@ -433,4 +433,4 @@ id into its page, for `{url}`. While the maker is down, requests wait, and one o
 is tried every [`PROBE_EVERY_S`](#annals.overview.PROBE_EVERY_S); once one works, those waiting run too.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]

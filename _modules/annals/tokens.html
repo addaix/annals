@@ -183,155 +183,156 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="32">
 </span><span data-line="33"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 </span><span data-line="34">
-</span><span data-line="35"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
-</span><span data-line="36"><span class="kn">import</span><span class="w"> </span><span class="nn">hmac</span>
-</span><span data-line="37"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
-</span><span data-line="38"><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
-</span><span data-line="39">
-</span><span data-line="40"><span class="kn">from</span><span class="w"> </span><span class="nn">caplinks</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonRecords</span><span class="p">,</span> <span class="n">is_expired</span><span class="p">,</span> <span class="n">new_token</span><span class="p">,</span> <span class="n">now_utc</span><span class="p">,</span> <span class="n">parse_expires</span>
-</span><span data-line="41">
-</span><span data-line="42"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.share</span><span class="w"> </span><span class="kn">import</span> <span class="n">_TargetTexts</span>
-</span><span data-line="43"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">DocStore</span><span class="p">,</span> <span class="n">check_id</span>
-</span><span data-line="44">
-</span><span data-line="45"><span class="n">TOKENS</span> <span class="o">=</span> <span class="s2">"tokens"</span>
-</span><span data-line="46"><span class="n">PREFIX</span> <span class="o">=</span> <span class="s2">"annt_"</span>
-</span><span data-line="47"><span class="n">DFLT_EXPIRES</span> <span class="o">=</span> <span class="s2">"14d"</span>
-</span><span data-line="48"><span class="c1">#: the longest a token may live: a long-lived credential is what the scope exists to avoid</span>
-</span><span data-line="49"><span class="n">MAX_DAYS</span> <span class="o">=</span> <span class="mi">90</span>
-</span><span data-line="50">
+</span><span data-line="35"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+</span><span data-line="36"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+</span><span data-line="37"><span class="kn">import</span><span class="w"> </span><span class="nn">hmac</span>
+</span><span data-line="38"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+</span><span data-line="39"><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
+</span><span data-line="40">
+</span><span data-line="41"><span class="kn">from</span><span class="w"> </span><span class="nn">caplinks</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonRecords</span><span class="p">,</span> <span class="n">is_expired</span><span class="p">,</span> <span class="n">new_token</span><span class="p">,</span> <span class="n">now_utc</span><span class="p">,</span> <span class="n">parse_expires</span>
+</span><span data-line="42">
+</span><span data-line="43"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.share</span><span class="w"> </span><span class="kn">import</span> <span class="n">_TargetTexts</span>
+</span><span data-line="44"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">DocStore</span><span class="p">,</span> <span class="n">check_id</span>
+</span><span data-line="45">
+</span><span data-line="46"><span class="n">TOKENS</span> <span class="o">=</span> <span class="s2">"tokens"</span>
+</span><span data-line="47"><span class="n">PREFIX</span> <span class="o">=</span> <span class="s2">"annt_"</span>
+</span><span data-line="48"><span class="n">DFLT_EXPIRES</span> <span class="o">=</span> <span class="s2">"14d"</span>
+</span><span data-line="49"><span class="c1">#: the longest a token may live: a long-lived credential is what the scope exists to avoid</span>
+</span><span data-line="50"><span class="n">MAX_DAYS</span> <span class="o">=</span> <span class="mi">90</span>
 </span><span data-line="51">
-</span><span data-line="52"><span class="k">def</span><span class="w"> </span><span class="nf">_is_token_record</span><span class="p">(</span><span class="n">rec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="53">    <span class="k">return</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"group"</span><span class="p">,</span> <span class="s2">"hash"</span><span class="p">,</span> <span class="s2">"expires"</span><span class="p">))</span>
-</span><span data-line="54">
+</span><span data-line="52">
+</span><span data-line="53"><span class="k">def</span><span class="w"> </span><span class="nf">_is_token_record</span><span class="p">(</span><span class="n">rec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="54">    <span class="k">return</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"group"</span><span class="p">,</span> <span class="s2">"hash"</span><span class="p">,</span> <span class="s2">"expires"</span><span class="p">))</span>
 </span><span data-line="55">
-</span><span data-line="56"><span class="k">def</span><span class="w"> </span><span class="nf">_digest</span><span class="p">(</span><span class="n">secret</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="57">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">secret</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
-</span><span data-line="58">
+</span><span data-line="56">
+</span><span data-line="57"><span class="k">def</span><span class="w"> </span><span class="nf">_digest</span><span class="p">(</span><span class="n">secret</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="58">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">secret</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
 </span><span data-line="59">
+</span><span data-line="60">
 <div class="viewcode-block" id="bearer_of">
 <a class="viewcode-back" href="../../_autosummary/annals.tokens.html#annals.tokens.bearer_of">[docs]</a>
-</span><span data-line="60"><span class="k">def</span><span class="w"> </span><span class="nf">bearer_of</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="61"><span class="w">    </span><span class="sd">"""The token in an ``Authorization`` header, or ``None`` when it carries none of ours.</span>
-</span><span data-line="62">
-</span><span data-line="63"><span class="sd">    &gt;&gt;&gt; bearer_of("Bearer annt_x.y"), bearer_of("Basic abc"), bearer_of(None)</span>
-</span><span data-line="64"><span class="sd">    ('annt_x.y', None, None)</span>
-</span><span data-line="65"><span class="sd">    """</span>
-</span><span data-line="66">    <span class="k">if</span> <span class="ow">not</span> <span class="n">header</span><span class="p">:</span>
-</span><span data-line="67">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="68">    <span class="n">scheme</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">" "</span><span class="p">)</span>
-</span><span data-line="69">    <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="70">    <span class="k">return</span> <span class="n">value</span> <span class="k">if</span> <span class="n">scheme</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"bearer"</span> <span class="ow">and</span> <span class="n">value</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">PREFIX</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span></div>
+</span><span data-line="61"><span class="k">def</span><span class="w"> </span><span class="nf">bearer_of</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="62"><span class="w">    </span><span class="sd">"""The token in an ``Authorization`` header, or ``None`` when it carries none of ours.</span>
+</span><span data-line="63">
+</span><span data-line="64"><span class="sd">    &gt;&gt;&gt; bearer_of("Bearer annt_x.y"), bearer_of("Basic abc"), bearer_of(None)</span>
+</span><span data-line="65"><span class="sd">    ('annt_x.y', None, None)</span>
+</span><span data-line="66"><span class="sd">    """</span>
+</span><span data-line="67">    <span class="k">if</span> <span class="ow">not</span> <span class="n">header</span><span class="p">:</span>
+</span><span data-line="68">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="69">    <span class="n">scheme</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">" "</span><span class="p">)</span>
+</span><span data-line="70">    <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="71">    <span class="k">return</span> <span class="n">value</span> <span class="k">if</span> <span class="n">scheme</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"bearer"</span> <span class="ow">and</span> <span class="n">value</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">PREFIX</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span></div>
 
-</span><span data-line="71">
 </span><span data-line="72">
+</span><span data-line="73">
 <div class="viewcode-block" id="ReadTokens">
 <a class="viewcode-back" href="../../_autosummary/annals.tokens.html#annals.tokens.ReadTokens">[docs]</a>
-</span><span data-line="73"><span class="k">class</span><span class="w"> </span><span class="nc">ReadTokens</span><span class="p">:</span>
-</span><span data-line="74"><span class="w">    </span><span class="sd">"""Make, check, list and revoke the read tokens of a :class:`DocStore`'s groups."""</span>
-</span><span data-line="75">
-</span><span data-line="76">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="77">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="78">        <span class="n">store</span><span class="p">:</span> <span class="n">DocStore</span><span class="p">,</span>
-</span><span data-line="79">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="80">        <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="n">now_utc</span><span class="p">,</span>
-</span><span data-line="81">        <span class="n">max_days</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">MAX_DAYS</span><span class="p">,</span>
-</span><span data-line="82">    <span class="p">):</span>
-</span><span data-line="83">        <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_days</span> <span class="o">=</span> <span class="n">store</span><span class="p">,</span> <span class="n">clock</span><span class="p">,</span> <span class="n">max_days</span>
-</span><span data-line="84">        <span class="bp">self</span><span class="o">.</span><span class="n">records</span> <span class="o">=</span> <span class="n">JsonRecords</span><span class="p">(</span>
-</span><span data-line="85">            <span class="n">_TargetTexts</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">TOKENS</span><span class="p">),</span>
-</span><span data-line="86">            <span class="n">valid</span><span class="o">=</span><span class="n">_is_token_record</span><span class="p">,</span>
-</span><span data-line="87">            <span class="n">deletable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span data-line="88">            <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-</span><span data-line="89">        <span class="p">)</span>
-</span><span data-line="90">
+</span><span data-line="74"><span class="k">class</span><span class="w"> </span><span class="nc">ReadTokens</span><span class="p">:</span>
+</span><span data-line="75"><span class="w">    </span><span class="sd">"""Make, check, list and revoke the read tokens of a :class:`DocStore`'s groups."""</span>
+</span><span data-line="76">
+</span><span data-line="77">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="78">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="79">        <span class="n">store</span><span class="p">:</span> <span class="n">DocStore</span><span class="p">,</span>
+</span><span data-line="80">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="81">        <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="n">now_utc</span><span class="p">,</span>
+</span><span data-line="82">        <span class="n">max_days</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">MAX_DAYS</span><span class="p">,</span>
+</span><span data-line="83">    <span class="p">):</span>
+</span><span data-line="84">        <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_days</span> <span class="o">=</span> <span class="n">store</span><span class="p">,</span> <span class="n">clock</span><span class="p">,</span> <span class="n">max_days</span>
+</span><span data-line="85">        <span class="bp">self</span><span class="o">.</span><span class="n">records</span> <span class="o">=</span> <span class="n">JsonRecords</span><span class="p">(</span>
+</span><span data-line="86">            <span class="n">_TargetTexts</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">TOKENS</span><span class="p">),</span>
+</span><span data-line="87">            <span class="n">valid</span><span class="o">=</span><span class="n">_is_token_record</span><span class="p">,</span>
+</span><span data-line="88">            <span class="n">deletable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span data-line="89">            <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span data-line="90">        <span class="p">)</span>
+</span><span data-line="91">
 <div class="viewcode-block" id="ReadTokens.create">
 <a class="viewcode-back" href="../../_autosummary/annals.tokens.html#annals.tokens.ReadTokens.create">[docs]</a>
-</span><span data-line="91">    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span>
-</span><span data-line="92">        <span class="bp">self</span><span class="p">,</span> <span class="n">group</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">expires</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_EXPIRES</span>
-</span><span data-line="93">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]:</span>
-</span><span data-line="94"><span class="w">        </span><span class="sd">"""``(token, record)``: the token is shown once, only its hash is kept."""</span>
-</span><span data-line="95">        <span class="n">check_id</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
-</span><span data-line="96">        <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>  <span class="c1"># KeyError for a group that does not exist</span>
-</span><span data-line="97">        <span class="n">name</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span data-line="98">        <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span><span class="p">:</span>
-</span><span data-line="99">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a token needs a name (who holds it)"</span><span class="p">)</span>
-</span><span data-line="100">        <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
-</span><span data-line="101">        <span class="n">when</span> <span class="o">=</span> <span class="n">parse_expires</span><span class="p">(</span><span class="n">expires</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="n">now</span><span class="p">)</span>
-</span><span data-line="102">        <span class="k">if</span> <span class="n">when</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="103">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="104">                <span class="s2">"a read token always expires: give a duration, at most 90d"</span>
-</span><span data-line="105">            <span class="p">)</span>
-</span><span data-line="106">        <span class="k">if</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">when</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">now</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_days</span><span class="p">):</span>
-</span><span data-line="107">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a read token lives at most </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_days</span><span class="si">}</span><span class="s2"> days"</span><span class="p">)</span>
-</span><span data-line="108">        <span class="n">ident</span><span class="p">,</span> <span class="n">secret</span> <span class="o">=</span> <span class="n">new_token</span><span class="p">(),</span> <span class="n">new_token</span><span class="p">()</span> <span class="o">+</span> <span class="n">new_token</span><span class="p">()</span>
-</span><span data-line="109">        <span class="n">record</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="110">            <span class="s2">"id"</span><span class="p">:</span> <span class="n">ident</span><span class="p">,</span>
-</span><span data-line="111">            <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">[:</span><span class="mi">80</span><span class="p">],</span>
-</span><span data-line="112">            <span class="s2">"group"</span><span class="p">:</span> <span class="n">group</span><span class="p">,</span>
-</span><span data-line="113">            <span class="s2">"created"</span><span class="p">:</span> <span class="n">now</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
-</span><span data-line="114">            <span class="s2">"expires"</span><span class="p">:</span> <span class="n">when</span><span class="p">,</span>
-</span><span data-line="115">            <span class="s2">"hash"</span><span class="p">:</span> <span class="n">_digest</span><span class="p">(</span><span class="n">secret</span><span class="p">),</span>
-</span><span data-line="116">            <span class="s2">"revoked"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="117">        <span class="p">}</span>
-</span><span data-line="118">        <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span> <span class="o">=</span> <span class="n">record</span>
-</span><span data-line="119">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">PREFIX</span><span class="si">}{</span><span class="n">ident</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">secret</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">record</span></div>
+</span><span data-line="92">    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span>
+</span><span data-line="93">        <span class="bp">self</span><span class="p">,</span> <span class="n">group</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">expires</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_EXPIRES</span>
+</span><span data-line="94">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span data-line="95"><span class="w">        </span><span class="sd">"""``(token, record)``: the token is shown once, only its hash is kept."""</span>
+</span><span data-line="96">        <span class="n">check_id</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</span><span data-line="97">        <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>  <span class="c1"># KeyError for a group that does not exist</span>
+</span><span data-line="98">        <span class="n">name</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span data-line="99">        <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span><span class="p">:</span>
+</span><span data-line="100">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a token needs a name (who holds it)"</span><span class="p">)</span>
+</span><span data-line="101">        <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
+</span><span data-line="102">        <span class="n">when</span> <span class="o">=</span> <span class="n">parse_expires</span><span class="p">(</span><span class="n">expires</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="n">now</span><span class="p">)</span>
+</span><span data-line="103">        <span class="k">if</span> <span class="n">when</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="104">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="105">                <span class="s2">"a read token always expires: give a duration, at most 90d"</span>
+</span><span data-line="106">            <span class="p">)</span>
+</span><span data-line="107">        <span class="k">if</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">when</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">now</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_days</span><span class="p">):</span>
+</span><span data-line="108">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a read token lives at most </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_days</span><span class="si">}</span><span class="s2"> days"</span><span class="p">)</span>
+</span><span data-line="109">        <span class="n">ident</span><span class="p">,</span> <span class="n">secret</span> <span class="o">=</span> <span class="n">new_token</span><span class="p">(),</span> <span class="n">new_token</span><span class="p">()</span> <span class="o">+</span> <span class="n">new_token</span><span class="p">()</span>
+</span><span data-line="110">        <span class="n">record</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="111">            <span class="s2">"id"</span><span class="p">:</span> <span class="n">ident</span><span class="p">,</span>
+</span><span data-line="112">            <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">[:</span><span class="mi">80</span><span class="p">],</span>
+</span><span data-line="113">            <span class="s2">"group"</span><span class="p">:</span> <span class="n">group</span><span class="p">,</span>
+</span><span data-line="114">            <span class="s2">"created"</span><span class="p">:</span> <span class="n">now</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
+</span><span data-line="115">            <span class="s2">"expires"</span><span class="p">:</span> <span class="n">when</span><span class="p">,</span>
+</span><span data-line="116">            <span class="s2">"hash"</span><span class="p">:</span> <span class="n">_digest</span><span class="p">(</span><span class="n">secret</span><span class="p">),</span>
+</span><span data-line="117">            <span class="s2">"revoked"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="118">        <span class="p">}</span>
+</span><span data-line="119">        <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span> <span class="o">=</span> <span class="n">record</span>
+</span><span data-line="120">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">PREFIX</span><span class="si">}{</span><span class="n">ident</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">secret</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">record</span></div>
 
-</span><span data-line="120">
+</span><span data-line="121">
 <div class="viewcode-block" id="ReadTokens.verify">
 <a class="viewcode-back" href="../../_autosummary/annals.tokens.html#annals.tokens.ReadTokens.verify">[docs]</a>
-</span><span data-line="121">    <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="122"><span class="w">        </span><span class="sd">"""The record of a good token, else ``None``: unknown, wrong secret, revoked, expired."""</span>
-</span><span data-line="123">        <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">token</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">PREFIX</span><span class="p">):</span>
-</span><span data-line="124">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="125">        <span class="n">ident</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">secret</span> <span class="o">=</span> <span class="n">token</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">PREFIX</span><span class="p">)</span> <span class="p">:]</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
-</span><span data-line="126">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="127">            <span class="n">record</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span>
-</span><span data-line="128">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span data-line="129">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="130">        <span class="k">if</span> <span class="ow">not</span> <span class="n">hmac</span><span class="o">.</span><span class="n">compare_digest</span><span class="p">(</span>
-</span><span data-line="131">            <span class="nb">str</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"hash"</span><span class="p">])</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span> <span class="n">_digest</span><span class="p">(</span><span class="n">secret</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
-</span><span data-line="132">        <span class="p">):</span>
-</span><span data-line="133">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="134">        <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
-</span><span data-line="135">        <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"revoked"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">is_expired</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="n">now</span><span class="p">):</span>
-</span><span data-line="136">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="137">        <span class="k">try</span><span class="p">:</span>  <span class="c1"># a record edited past the ceiling is not honoured</span>
-</span><span data-line="138">            <span class="k">if</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"expires"</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">now</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span>
-</span><span data-line="139">                <span class="n">days</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_days</span>
-</span><span data-line="140">            <span class="p">):</span>
-</span><span data-line="141">                <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="142">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="143">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="144">        <span class="k">return</span> <span class="n">record</span></div>
+</span><span data-line="122">    <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="123"><span class="w">        </span><span class="sd">"""The record of a good token, else ``None``: unknown, wrong secret, revoked, expired."""</span>
+</span><span data-line="124">        <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">token</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">PREFIX</span><span class="p">):</span>
+</span><span data-line="125">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="126">        <span class="n">ident</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">secret</span> <span class="o">=</span> <span class="n">token</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">PREFIX</span><span class="p">)</span> <span class="p">:]</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
+</span><span data-line="127">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="128">            <span class="n">record</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span>
+</span><span data-line="129">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="130">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="131">        <span class="k">if</span> <span class="ow">not</span> <span class="n">hmac</span><span class="o">.</span><span class="n">compare_digest</span><span class="p">(</span>
+</span><span data-line="132">            <span class="nb">str</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"hash"</span><span class="p">])</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span> <span class="n">_digest</span><span class="p">(</span><span class="n">secret</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+</span><span data-line="133">        <span class="p">):</span>
+</span><span data-line="134">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="135">        <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
+</span><span data-line="136">        <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"revoked"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">is_expired</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="n">now</span><span class="p">):</span>
+</span><span data-line="137">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="138">        <span class="k">try</span><span class="p">:</span>  <span class="c1"># a record edited past the ceiling is not honoured</span>
+</span><span data-line="139">            <span class="k">if</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"expires"</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">now</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span>
+</span><span data-line="140">                <span class="n">days</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_days</span>
+</span><span data-line="141">            <span class="p">):</span>
+</span><span data-line="142">                <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="143">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="144">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="145">        <span class="k">return</span> <span class="n">record</span></div>
 
-</span><span data-line="145">
+</span><span data-line="146">
 <div class="viewcode-block" id="ReadTokens.list">
 <a class="viewcode-back" href="../../_autosummary/annals.tokens.html#annals.tokens.ReadTokens.list">[docs]</a>
-</span><span data-line="146">    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="nb">all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span data-line="147"><span class="w">        </span><span class="sd">"""The records without their hash, newest first (``all``: revoked and expired too)."""</span>
-</span><span data-line="148">        <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="149">        <span class="k">for</span> <span class="n">ident</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">):</span>
-</span><span data-line="150">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="151">                <span class="n">rec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span>
-</span><span data-line="152">            <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-</span><span data-line="153">                <span class="k">continue</span>
-</span><span data-line="154">            <span class="n">live</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"revoked"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_expired</span><span class="p">(</span><span class="n">rec</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">())</span>
-</span><span data-line="155">            <span class="k">if</span> <span class="nb">all</span> <span class="ow">or</span> <span class="n">live</span><span class="p">:</span>
-</span><span data-line="156">                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">rec</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"hash"</span><span class="p">})</span>
-</span><span data-line="157">        <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"created"</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+</span><span data-line="147">    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="nb">all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span data-line="148"><span class="w">        </span><span class="sd">"""The records without their hash, newest first (``all``: revoked and expired too)."""</span>
+</span><span data-line="149">        <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="150">        <span class="k">for</span> <span class="n">ident</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">):</span>
+</span><span data-line="151">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="152">                <span class="n">rec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span>
+</span><span data-line="153">            <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+</span><span data-line="154">                <span class="k">continue</span>
+</span><span data-line="155">            <span class="n">live</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"revoked"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_expired</span><span class="p">(</span><span class="n">rec</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">())</span>
+</span><span data-line="156">            <span class="k">if</span> <span class="nb">all</span> <span class="ow">or</span> <span class="n">live</span><span class="p">:</span>
+</span><span data-line="157">                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">rec</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"hash"</span><span class="p">})</span>
+</span><span data-line="158">        <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"created"</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
 
-</span><span data-line="158">
+</span><span data-line="159">
 <div class="viewcode-block" id="ReadTokens.revoke">
 <a class="viewcode-back" href="../../_autosummary/annals.tokens.html#annals.tokens.ReadTokens.revoke">[docs]</a>
-</span><span data-line="159">    <span class="k">def</span><span class="w"> </span><span class="nf">revoke</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ident</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="160"><span class="w">        </span><span class="sd">"""Stop a token working at once (its id, or the token itself); the record stays."""</span>
-</span><span data-line="161">        <span class="n">ident</span> <span class="o">=</span> <span class="n">ident</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="n">PREFIX</span><span class="p">)</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="162">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="163">            <span class="n">record</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span>
-</span><span data-line="164">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span data-line="165">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no such token: </span><span class="si">{</span><span class="n">ident</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="166">        <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"revoked"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()}</span>
-</span><span data-line="167">        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"hash"</span><span class="p">}</span></div>
+</span><span data-line="160">    <span class="k">def</span><span class="w"> </span><span class="nf">revoke</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ident</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="161"><span class="w">        </span><span class="sd">"""Stop a token working at once (its id, or the token itself); the record stays."""</span>
+</span><span data-line="162">        <span class="n">ident</span> <span class="o">=</span> <span class="n">ident</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="n">PREFIX</span><span class="p">)</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="163">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="164">            <span class="n">record</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span>
+</span><span data-line="165">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="166">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no such token: </span><span class="si">{</span><span class="n">ident</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="167">        <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"revoked"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()}</span>
+</span><span data-line="168">        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">records</span><span class="p">[</span><span class="n">ident</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"hash"</span><span class="p">}</span></div>
 </div>
 
 </span></pre></div>
@@ -361,7 +362,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=5751785c"></script>
+      <script src="../../_static/documentation_options.js?v=f329fc45"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

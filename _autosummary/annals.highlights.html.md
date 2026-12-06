@@ -182,14 +182,14 @@ Keep a new highlight. Raises `ValueError` when it is invalid, when its id is tak
 or when the reader already has [`MAX_HIGHLIGHTS`](#annals.highlights.MAX_HIGHLIGHTS).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.apply_patch(record, patch, , now=None)
 
 `record` with a cleaned patch applied; a `None` colour goes back to the default.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.clean(data, \*, names=(), now=None, new_id=<function new_id>)
 
@@ -200,21 +200,21 @@ or `created` the caller sent is kept when well formed (the page makes the id, so
 undo puts back the very same highlight); unknown fields are dropped.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.clean_patch(patch)
 
 What a reader may change ([`PATCHABLE`](#annals.highlights.PATCHABLE)), validated; anything else is refused.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.clean_settings(patch)
 
 The settings a reader may set, validated: `color` and `showOthers`.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.clean_target(target)
 
@@ -224,7 +224,7 @@ Raises `ValueError` for a target with no source id, with neither a quote nor
 `whole`, or with a field of the wrong kind or size.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.default_name(title, names=())
 
@@ -245,7 +245,7 @@ Raises `ValueError` for a target with no source id, with neither a quote nor
 Change a highlight’s name, note, tags or colour. `KeyError` when there is none.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.for_reader(root)
 
@@ -283,7 +283,7 @@ ssh): for a caller that only reads. The one other place that knows the file layo
 [`for_reader()`](#annals.highlights.for_reader).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.highlights.readers(target)
 
@@ -297,7 +297,7 @@ Who has highlights under a data root, read through its `Target` (so over ssh too
 Delete a highlight and return it. `KeyError` when there is none.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.highlights.search(records, q='', , source=None, tag=None)
 
@@ -307,7 +307,7 @@ The highlights matching every word of `q` (case ignored), newest first.
 the function a wider search calls to list a reader’s highlights beside documents.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.highlights.search_text(record)
 
@@ -321,4 +321,4 @@ What a highlight is found by: its name, passage, note, tags and its page’s tit
 A reader’s settings over the defaults (a stored value of the wrong kind is ignored).
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
