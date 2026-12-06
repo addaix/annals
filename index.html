@@ -69,6 +69,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.aggregate.html">annals.aggregate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.auth.html">annals.auth</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.bulk.html">annals.bulk</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.bundle.html">annals.bundle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.catalog.html">annals.catalog</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.combine.html">annals.combine</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.config.html">annals.config</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#for-agents">For agents</a><ul>
 <li><a class="reference internal" href="#interactive-version-artifact">Interactive version (<code class="docutils literal notranslate"><span class="pre">--artifact</span></code>)</a></li>
+<li><a class="reference internal" href="#a-web-app-as-a-page-bundle-html">A web app as a page (<code class="docutils literal notranslate"><span class="pre">bundle-html</span></code>)</a></li>
 <li><a class="reference internal" href="#links-to-what-a-document-mentions">Links to what a document mentions</a></li>
 <li><a class="reference internal" href="#every-html-page-carries-its-own-pdf-button">Every html page carries its own PDF button</a></li>
 <li><a class="reference internal" href="#living-pages-replace-upsert">Living pages (<code class="docutils literal notranslate"><span class="pre">--replace</span></code>, <code class="docutils literal notranslate"><span class="pre">--upsert</span></code>)</a></li>
@@ -240,6 +242,10 @@ data-aria-dark="Switch to auto color mode">
 <section id="interactive-version-artifact">
 <span id="interactive-version---artifact"></span><h3>Interactive version (<code class="docutils literal notranslate"><span class="pre">--artifact</span></code>)<a class="headerlink" href="#interactive-version-artifact" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span> <span class="pre">page.html</span> <span class="pre">--artifact</span> <span class="pre">https://claude.ai/...</span></code> stores the link of a Claude Artifact holding the same page in the document’s meta (<code class="docutils literal notranslate"><span class="pre">artifact</span></code>), and the document’s page shows an “Open the interactive version” button next to the frame. Comments, per-viewer and shared state and sharing then live on the artifact while annals stays the single in-tray. Only plain <code class="docutils literal notranslate"><span class="pre">https</span></code> links to <code class="docutils literal notranslate"><span class="pre">claude.ai</span></code> are accepted (<code class="docutils literal notranslate"><span class="pre">annals.store.ARTIFACT_HOSTS</span></code>; no port, credentials or odd characters), <code class="docutils literal notranslate"><span class="pre">--artifact</span></code> takes one path, and a <code class="docutils literal notranslate"><span class="pre">--replace</span></code> without <code class="docutils literal notranslate"><span class="pre">--artifact</span></code> keeps the current link.</p>
+</section>
+<section id="a-web-app-as-a-page-bundle-html">
+<h3>A web app as a page (<code class="docutils literal notranslate"><span class="pre">bundle-html</span></code>)<a class="headerlink" href="#a-web-app-as-a-page-bundle-html" title="Link to this heading">#</a></h3>
+<p>A published html page runs in a sandbox that refuses module scripts and sibling files, so a stock Vite build loads blank. <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">bundle-html</span> <span class="pre">dist/</span> <span class="pre">-o</span> <span class="pre">page.html</span> <span class="pre">--check</span></code> makes one html file from the built folder (styles inline, the script inline and classic after the root element, icon links and a Content-Security-Policy meta dropped), refuses an ES module with imports and says to build an IIFE, and with <code class="docutils literal notranslate"><span class="pre">--check</span></code> loads the result under the same sandbox policy and lists the console errors (needs Playwright and a browser). Then <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span> <span class="pre">page.html</span></code>. The code is <code class="docutils literal notranslate"><span class="pre">annals.bundle</span></code>.</p>
 </section>
 <section id="links-to-what-a-document-mentions">
 <h3>Links to what a document mentions<a class="headerlink" href="#links-to-what-a-document-mentions" title="Link to this heading">#</a></h3>
@@ -562,7 +568,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 12:19 UTC from <a href="https://github.com/addaix/annals/commit/0fe627b281f971455cfd7aeb44f7598dde540f94">0fe627b</a> (main) · annals 0.0.88 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 12:36 UTC from <a href="https://github.com/addaix/annals/commit/55948cb050166123d39d13fabc6428c450584b6b">55948cb</a> (main) · annals 0.0.89 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -597,7 +603,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=7ffc8fc3"></script>
+      <script src="_static/documentation_options.js?v=db840bda"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

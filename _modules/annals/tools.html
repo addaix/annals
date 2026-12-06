@@ -66,6 +66,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.aggregate.html">annals.aggregate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.auth.html">annals.auth</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.bulk.html">annals.bulk</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.bundle.html">annals.bundle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.catalog.html">annals.catalog</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.combine.html">annals.combine</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.config.html">annals.config</a></li>
@@ -1678,492 +1679,540 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="1460">
 </span><span data-line="1461">
+<div class="viewcode-block" id="bundle_html">
+<a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.bundle_html">[docs]</a>
+</span><span data-line="1462"><span class="k">def</span><span class="w"> </span><span class="nf">bundle_html</span><span class="p">(</span>
+</span><span data-line="1463">    <span class="n">folder</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1464">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1465">    <span class="n">output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1466">    <span class="n">entry</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"index.html"</span><span class="p">,</span>
+</span><span data-line="1467">    <span class="n">check</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="1468"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="1469"><span class="w">    </span><span class="sd">"""A built web app (a folder with ``index.html``, its js and css) as ONE html file that renders here.</span>
+</span><span data-line="1470">
+</span><span data-line="1471"><span class="sd">    A published page runs in a sandbox that refuses module scripts and sibling files, so a</span>
+</span><span data-line="1472"><span class="sd">    stock Vite build loads blank. This inlines the styles, inlines the script as a classic</span>
+</span><span data-line="1473"><span class="sd">    script after the root element, drops icon links and any Content-Security-Policy meta, and</span>
+</span><span data-line="1474"><span class="sd">    refuses a script that is an ES module with imports (build it as an IIFE). The page is</span>
+</span><span data-line="1475"><span class="sd">    printed, or written to ``output``; then ``annals publish page.html``. ``check`` also loads</span>
+</span><span data-line="1476"><span class="sd">    it under the sandbox policy and says what the console reported (needs Playwright and a</span>
+</span><span data-line="1477"><span class="sd">    browser: the ``pdf`` extra, then ``playwright install chromium``).</span>
+</span><span data-line="1478"><span class="sd">    """</span>
+</span><span data-line="1479">    <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+</span><span data-line="1480">
+</span><span data-line="1481">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.bundle</span><span class="w"> </span><span class="kn">import</span> <span class="n">BundleError</span><span class="p">,</span> <span class="n">check_in_sandbox</span>
+</span><span data-line="1482">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.bundle</span><span class="w"> </span><span class="kn">import</span> <span class="n">bundle_html</span> <span class="k">as</span> <span class="n">make</span>
+</span><span data-line="1483">
+</span><span data-line="1484">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1485">        <span class="n">result</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">entry</span><span class="o">=</span><span class="n">entry</span><span class="p">)</span>
+</span><span data-line="1486">    <span class="k">except</span> <span class="n">BundleError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="1487">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span data-line="1488">    <span class="k">for</span> <span class="n">warning</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">warnings</span><span class="p">:</span>
+</span><span data-line="1489">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"warning: </span><span class="si">{</span><span class="n">warning</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="1490">    <span class="k">if</span> <span class="n">check</span><span class="p">:</span>
+</span><span data-line="1491">        <span class="n">problems</span> <span class="o">=</span> <span class="n">check_in_sandbox</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">html</span><span class="p">)</span>
+</span><span data-line="1492">        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">problems</span><span class="p">:</span>
+</span><span data-line="1493">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sandbox: </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="1494">        <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
+</span><span data-line="1495">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="1496">                <span class="sa">f</span><span class="s2">"the page reported </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span><span class="si">}</span><span class="s2"> error(s) under the sandbox policy; "</span>
+</span><span data-line="1497">                <span class="s2">"it would render wrong where it is published"</span>
+</span><span data-line="1498">            <span class="p">)</span>
+</span><span data-line="1499">    <span class="k">if</span> <span class="n">output</span><span class="p">:</span>
+</span><span data-line="1500">        <span class="n">Path</span><span class="p">(</span><span class="n">output</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">html</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+</span><span data-line="1501">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"wrote </span><span class="si">{</span><span class="n">output</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">html</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">))</span><span class="si">}</span><span class="s2"> bytes)"</span>
+</span><span data-line="1502">    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">html</span></div>
+
+</span><span data-line="1503">
+</span><span data-line="1504">
 <div class="viewcode-block" id="page_shell">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.page_shell">[docs]</a>
-</span><span data-line="1462"><span class="k">def</span><span class="w"> </span><span class="nf">page_shell</span><span class="p">(</span>
-</span><span data-line="1463">    <span class="o">*</span><span class="p">,</span> <span class="n">api</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"/api/annals"</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"/annals"</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"annals"</span>
-</span><span data-line="1464"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="1465"><span class="w">    </span><span class="sd">"""The page's html shell, for a host that serves the API under its own prefix.</span>
-</span><span data-line="1466">
-</span><span data-line="1467"><span class="sd">    An enlace app writes it once as its frontend:</span>
-</span><span data-line="1468"><span class="sd">    ``annals page-shell --api /api/annals --base /annals &gt; frontend/index.html``.</span>
-</span><span data-line="1469"><span class="sd">    The shell only names the two paths; the page's code loads from the API, so it upgrades</span>
-</span><span data-line="1470"><span class="sd">    with the package.</span>
-</span><span data-line="1471"><span class="sd">    """</span>
-</span><span data-line="1472">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">page_html</span>
-</span><span data-line="1473">
-</span><span data-line="1474">    <span class="k">return</span> <span class="n">page_html</span><span class="p">(</span><span class="n">base</span><span class="o">=</span><span class="n">base</span><span class="p">,</span> <span class="n">api</span><span class="o">=</span><span class="n">api</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">)</span></div>
+</span><span data-line="1505"><span class="k">def</span><span class="w"> </span><span class="nf">page_shell</span><span class="p">(</span>
+</span><span data-line="1506">    <span class="o">*</span><span class="p">,</span> <span class="n">api</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"/api/annals"</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"/annals"</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"annals"</span>
+</span><span data-line="1507"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="1508"><span class="w">    </span><span class="sd">"""The page's html shell, for a host that serves the API under its own prefix.</span>
+</span><span data-line="1509">
+</span><span data-line="1510"><span class="sd">    An enlace app writes it once as its frontend:</span>
+</span><span data-line="1511"><span class="sd">    ``annals page-shell --api /api/annals --base /annals &gt; frontend/index.html``.</span>
+</span><span data-line="1512"><span class="sd">    The shell only names the two paths; the page's code loads from the API, so it upgrades</span>
+</span><span data-line="1513"><span class="sd">    with the package.</span>
+</span><span data-line="1514"><span class="sd">    """</span>
+</span><span data-line="1515">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">page_html</span>
+</span><span data-line="1516">
+</span><span data-line="1517">    <span class="k">return</span> <span class="n">page_html</span><span class="p">(</span><span class="n">base</span><span class="o">=</span><span class="n">base</span><span class="p">,</span> <span class="n">api</span><span class="o">=</span><span class="n">api</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">)</span></div>
 
-</span><span data-line="1475">
-</span><span data-line="1476">
-</span><span data-line="1477"><span class="k">def</span><span class="w"> </span><span class="nf">_overviews_here</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="p">):</span>
-</span><span data-line="1478"><span class="w">    </span><span class="sd">"""The store and the request files, or an error saying this is the wrong machine."""</span>
-</span><span data-line="1479">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.overview</span><span class="w"> </span><span class="kn">import</span> <span class="n">Requests</span>
-</span><span data-line="1480">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.target</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalTarget</span>
-</span><span data-line="1481">
-</span><span data-line="1482">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
-</span><span data-line="1483">    <span class="n">store</span> <span class="o">=</span> <span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
-</span><span data-line="1484">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">outbox</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">LocalTarget</span><span class="p">):</span>
-</span><span data-line="1485">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="1486">            <span class="s2">"spoken overviews run where the documents are: this target is not local"</span>
-</span><span data-line="1487">        <span class="p">)</span>
-</span><span data-line="1488">    <span class="k">return</span> <span class="n">store</span><span class="p">,</span> <span class="n">Requests</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>
-</span><span data-line="1489">
-</span><span data-line="1490">
+</span><span data-line="1518">
+</span><span data-line="1519">
+</span><span data-line="1520"><span class="k">def</span><span class="w"> </span><span class="nf">_overviews_here</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="p">):</span>
+</span><span data-line="1521"><span class="w">    </span><span class="sd">"""The store and the request files, or an error saying this is the wrong machine."""</span>
+</span><span data-line="1522">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.overview</span><span class="w"> </span><span class="kn">import</span> <span class="n">Requests</span>
+</span><span data-line="1523">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.target</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalTarget</span>
+</span><span data-line="1524">
+</span><span data-line="1525">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
+</span><span data-line="1526">    <span class="n">store</span> <span class="o">=</span> <span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+</span><span data-line="1527">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">outbox</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">LocalTarget</span><span class="p">):</span>
+</span><span data-line="1528">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="1529">            <span class="s2">"spoken overviews run where the documents are: this target is not local"</span>
+</span><span data-line="1530">        <span class="p">)</span>
+</span><span data-line="1531">    <span class="k">return</span> <span class="n">store</span><span class="p">,</span> <span class="n">Requests</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>
+</span><span data-line="1532">
+</span><span data-line="1533">
 <div class="viewcode-block" id="listen">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.listen">[docs]</a>
-</span><span data-line="1491"><span class="k">def</span><span class="w"> </span><span class="nf">listen</span><span class="p">(</span>
-</span><span data-line="1492">    <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1493">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1494">    <span class="n">minutes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
-</span><span data-line="1495">    <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="1496">    <span class="n">also</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1497">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1498">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1499"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1500"><span class="w">    </span><span class="sd">"""Ask for a spoken overview of a document, as its page's Listen button does. Spends money.</span>
-</span><span data-line="1501">
-</span><span data-line="1502"><span class="sd">    ``also`` (more document ids) asks for ONE overview of all of them together, as the page</span>
-</span><span data-line="1503"><span class="sd">    does for a pick: their text is put in one document (made when the worker starts the job),</span>
-</span><span data-line="1504"><span class="sd">    and the same documents at the same versions reuse it. ``force`` then does not apply.</span>
-</span><span data-line="1505"><span class="sd">    """</span>
-</span><span data-line="1506">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">overview</span>
-</span><span data-line="1507">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">MAX_AGGREGATE_BYTES</span>
-</span><span data-line="1508">
-</span><span data-line="1509">    <span class="n">store</span><span class="p">,</span> <span class="n">requests</span> <span class="o">=</span> <span class="n">_overviews_here</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
-</span><span data-line="1510">    <span class="k">if</span> <span class="ow">not</span> <span class="n">also</span><span class="p">:</span>
-</span><span data-line="1511">        <span class="k">return</span> <span class="n">overview</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">requests</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">minutes</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="n">force</span><span class="p">)</span>
-</span><span data-line="1512">    <span class="k">if</span> <span class="n">force</span><span class="p">:</span>
-</span><span data-line="1513">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="1514">            <span class="s2">"--force asks again for one document's overview; it does not apply to --also"</span>
-</span><span data-line="1515">        <span class="p">)</span>
-</span><span data-line="1516">    <span class="n">ids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">_parse_ref</span><span class="p">(</span><span class="n">i</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">[</span><span class="n">doc_id</span><span class="p">,</span> <span class="o">*</span><span class="n">_as_list</span><span class="p">(</span><span class="n">also</span><span class="p">)]))</span>
-</span><span data-line="1517">    <span class="n">docs</span> <span class="o">=</span> <span class="p">[</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">]</span>
-</span><span data-line="1518">    <span class="k">if</span> <span class="n">binned</span> <span class="o">:=</span> <span class="p">[</span><span class="n">m</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">docs</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">)]:</span>
-</span><span data-line="1519">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"in the bin, so not combined: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">binned</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1520">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">docs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>  <span class="c1"># the same document twice: the ordinary overview, reused</span>
-</span><span data-line="1521">        <span class="k">return</span> <span class="n">overview</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">requests</span><span class="p">,</span> <span class="n">ids</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">minutes</span><span class="o">=</span><span class="n">minutes</span><span class="p">)</span>
-</span><span data-line="1522">    <span class="k">return</span> <span class="n">overview</span><span class="o">.</span><span class="n">request_combined</span><span class="p">(</span>
-</span><span data-line="1523">        <span class="n">store</span><span class="p">,</span>
-</span><span data-line="1524">        <span class="n">requests</span><span class="p">,</span>
-</span><span data-line="1525">        <span class="n">docs</span><span class="p">,</span>
-</span><span data-line="1526">        <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">docs</span><span class="p">)</span><span class="si">}</span><span class="s2"> documents together"</span><span class="p">,</span>
-</span><span data-line="1527">        <span class="n">minutes</span><span class="o">=</span><span class="n">minutes</span><span class="p">,</span>
-</span><span data-line="1528">        <span class="n">max_bytes</span><span class="o">=</span><span class="n">MAX_AGGREGATE_BYTES</span><span class="p">,</span>
-</span><span data-line="1529">    <span class="p">)</span></div>
+</span><span data-line="1534"><span class="k">def</span><span class="w"> </span><span class="nf">listen</span><span class="p">(</span>
+</span><span data-line="1535">    <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1536">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1537">    <span class="n">minutes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
+</span><span data-line="1538">    <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="1539">    <span class="n">also</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1540">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1541">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1542"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1543"><span class="w">    </span><span class="sd">"""Ask for a spoken overview of a document, as its page's Listen button does. Spends money.</span>
+</span><span data-line="1544">
+</span><span data-line="1545"><span class="sd">    ``also`` (more document ids) asks for ONE overview of all of them together, as the page</span>
+</span><span data-line="1546"><span class="sd">    does for a pick: their text is put in one document (made when the worker starts the job),</span>
+</span><span data-line="1547"><span class="sd">    and the same documents at the same versions reuse it. ``force`` then does not apply.</span>
+</span><span data-line="1548"><span class="sd">    """</span>
+</span><span data-line="1549">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">overview</span>
+</span><span data-line="1550">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">MAX_AGGREGATE_BYTES</span>
+</span><span data-line="1551">
+</span><span data-line="1552">    <span class="n">store</span><span class="p">,</span> <span class="n">requests</span> <span class="o">=</span> <span class="n">_overviews_here</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
+</span><span data-line="1553">    <span class="k">if</span> <span class="ow">not</span> <span class="n">also</span><span class="p">:</span>
+</span><span data-line="1554">        <span class="k">return</span> <span class="n">overview</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">requests</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">minutes</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="n">force</span><span class="p">)</span>
+</span><span data-line="1555">    <span class="k">if</span> <span class="n">force</span><span class="p">:</span>
+</span><span data-line="1556">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="1557">            <span class="s2">"--force asks again for one document's overview; it does not apply to --also"</span>
+</span><span data-line="1558">        <span class="p">)</span>
+</span><span data-line="1559">    <span class="n">ids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">_parse_ref</span><span class="p">(</span><span class="n">i</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">[</span><span class="n">doc_id</span><span class="p">,</span> <span class="o">*</span><span class="n">_as_list</span><span class="p">(</span><span class="n">also</span><span class="p">)]))</span>
+</span><span data-line="1560">    <span class="n">docs</span> <span class="o">=</span> <span class="p">[</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">]</span>
+</span><span data-line="1561">    <span class="k">if</span> <span class="n">binned</span> <span class="o">:=</span> <span class="p">[</span><span class="n">m</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">docs</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">)]:</span>
+</span><span data-line="1562">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"in the bin, so not combined: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">binned</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1563">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">docs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>  <span class="c1"># the same document twice: the ordinary overview, reused</span>
+</span><span data-line="1564">        <span class="k">return</span> <span class="n">overview</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">requests</span><span class="p">,</span> <span class="n">ids</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">minutes</span><span class="o">=</span><span class="n">minutes</span><span class="p">)</span>
+</span><span data-line="1565">    <span class="k">return</span> <span class="n">overview</span><span class="o">.</span><span class="n">request_combined</span><span class="p">(</span>
+</span><span data-line="1566">        <span class="n">store</span><span class="p">,</span>
+</span><span data-line="1567">        <span class="n">requests</span><span class="p">,</span>
+</span><span data-line="1568">        <span class="n">docs</span><span class="p">,</span>
+</span><span data-line="1569">        <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">docs</span><span class="p">)</span><span class="si">}</span><span class="s2"> documents together"</span><span class="p">,</span>
+</span><span data-line="1570">        <span class="n">minutes</span><span class="o">=</span><span class="n">minutes</span><span class="p">,</span>
+</span><span data-line="1571">        <span class="n">max_bytes</span><span class="o">=</span><span class="n">MAX_AGGREGATE_BYTES</span><span class="p">,</span>
+</span><span data-line="1572">    <span class="p">)</span></div>
 
-</span><span data-line="1530">
-</span><span data-line="1531">
+</span><span data-line="1573">
+</span><span data-line="1574">
 <div class="viewcode-block" id="overview_state">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.overview_state">[docs]</a>
-</span><span data-line="1532"><span class="k">def</span><span class="w"> </span><span class="nf">overview_state</span><span class="p">(</span>
-</span><span data-line="1533">    <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="1534"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1535"><span class="w">    </span><span class="sd">"""Where a document's spoken overview stands (not asked for, queued, made, failed), without asking for one.</span>
-</span><span data-line="1536">
-</span><span data-line="1537"><span class="sd">    Poll this after ``annals listen``. For a combined overview (``listen --also``) give the</span>
-</span><span data-line="1538"><span class="sd">    combined document's id once the worker has made it; until then ``listen`` returns the state.</span>
-</span><span data-line="1539"><span class="sd">    """</span>
-</span><span data-line="1540">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">overview</span>
-</span><span data-line="1541">
-</span><span data-line="1542">    <span class="n">store</span><span class="p">,</span> <span class="n">requests</span> <span class="o">=</span> <span class="n">_overviews_here</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
-</span><span data-line="1543">    <span class="k">return</span> <span class="n">overview</span><span class="o">.</span><span class="n">state_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">requests</span><span class="p">,</span> <span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">_parse_ref</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)[</span><span class="mi">1</span><span class="p">]))</span></div>
+</span><span data-line="1575"><span class="k">def</span><span class="w"> </span><span class="nf">overview_state</span><span class="p">(</span>
+</span><span data-line="1576">    <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="1577"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1578"><span class="w">    </span><span class="sd">"""Where a document's spoken overview stands (not asked for, queued, made, failed), without asking for one.</span>
+</span><span data-line="1579">
+</span><span data-line="1580"><span class="sd">    Poll this after ``annals listen``. For a combined overview (``listen --also``) give the</span>
+</span><span data-line="1581"><span class="sd">    combined document's id once the worker has made it; until then ``listen`` returns the state.</span>
+</span><span data-line="1582"><span class="sd">    """</span>
+</span><span data-line="1583">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">overview</span>
+</span><span data-line="1584">
+</span><span data-line="1585">    <span class="n">store</span><span class="p">,</span> <span class="n">requests</span> <span class="o">=</span> <span class="n">_overviews_here</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
+</span><span data-line="1586">    <span class="k">return</span> <span class="n">overview</span><span class="o">.</span><span class="n">state_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">requests</span><span class="p">,</span> <span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">_parse_ref</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)[</span><span class="mi">1</span><span class="p">]))</span></div>
 
-</span><span data-line="1544">
-</span><span data-line="1545">
+</span><span data-line="1587">
+</span><span data-line="1588">
 <div class="viewcode-block" id="listen_work">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.listen_work">[docs]</a>
-</span><span data-line="1546"><span class="k">def</span><span class="w"> </span><span class="nf">listen_work</span><span class="p">(</span>
-</span><span data-line="1547">    <span class="o">*</span><span class="p">,</span> <span class="n">command</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="1548"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1549"><span class="w">    </span><span class="sd">"""Fulfil the queued overview requests, one at a time (a timer runs this on the server).</span>
-</span><span data-line="1550">
-</span><span data-line="1551"><span class="sd">    ``command`` makes one overview, with {source}, {minutes}, {out} and {url} filled in; by default,</span>
-</span><span data-line="1552"><span class="sd">    ``$ANNALS_OVERVIEW_COMMAND``.</span>
-</span><span data-line="1553"><span class="sd">    """</span>
-</span><span data-line="1554">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">overview</span>
-</span><span data-line="1555">
-</span><span data-line="1556">    <span class="n">store</span><span class="p">,</span> <span class="n">requests</span> <span class="o">=</span> <span class="n">_overviews_here</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
-</span><span data-line="1557">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
-</span><span data-line="1558">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="1559">        <span class="s2">"results"</span><span class="p">:</span> <span class="n">overview</span><span class="o">.</span><span class="n">work</span><span class="p">(</span>
-</span><span data-line="1560">            <span class="n">store</span><span class="p">,</span>
-</span><span data-line="1561">            <span class="n">requests</span><span class="p">,</span>
-</span><span data-line="1562">            <span class="n">command</span><span class="o">=</span><span class="n">command</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1563">            <span class="n">doc_url</span><span class="o">=</span><span class="k">lambda</span> <span class="n">doc_id</span><span class="p">:</span> <span class="n">_doc_url</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">),</span>
-</span><span data-line="1564">        <span class="p">)</span>
-</span><span data-line="1565">    <span class="p">}</span></div>
+</span><span data-line="1589"><span class="k">def</span><span class="w"> </span><span class="nf">listen_work</span><span class="p">(</span>
+</span><span data-line="1590">    <span class="o">*</span><span class="p">,</span> <span class="n">command</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="1591"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1592"><span class="w">    </span><span class="sd">"""Fulfil the queued overview requests, one at a time (a timer runs this on the server).</span>
+</span><span data-line="1593">
+</span><span data-line="1594"><span class="sd">    ``command`` makes one overview, with {source}, {minutes}, {out} and {url} filled in; by default,</span>
+</span><span data-line="1595"><span class="sd">    ``$ANNALS_OVERVIEW_COMMAND``.</span>
+</span><span data-line="1596"><span class="sd">    """</span>
+</span><span data-line="1597">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">overview</span>
+</span><span data-line="1598">
+</span><span data-line="1599">    <span class="n">store</span><span class="p">,</span> <span class="n">requests</span> <span class="o">=</span> <span class="n">_overviews_here</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
+</span><span data-line="1600">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
+</span><span data-line="1601">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="1602">        <span class="s2">"results"</span><span class="p">:</span> <span class="n">overview</span><span class="o">.</span><span class="n">work</span><span class="p">(</span>
+</span><span data-line="1603">            <span class="n">store</span><span class="p">,</span>
+</span><span data-line="1604">            <span class="n">requests</span><span class="p">,</span>
+</span><span data-line="1605">            <span class="n">command</span><span class="o">=</span><span class="n">command</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1606">            <span class="n">doc_url</span><span class="o">=</span><span class="k">lambda</span> <span class="n">doc_id</span><span class="p">:</span> <span class="n">_doc_url</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">),</span>
+</span><span data-line="1607">        <span class="p">)</span>
+</span><span data-line="1608">    <span class="p">}</span></div>
 
-</span><span data-line="1566">
-</span><span data-line="1567">
+</span><span data-line="1609">
+</span><span data-line="1610">
 <div class="viewcode-block" id="listen_down">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.listen_down">[docs]</a>
-</span><span data-line="1568"><span class="k">def</span><span class="w"> </span><span class="nf">listen_down</span><span class="p">(</span>
-</span><span data-line="1569">    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="1570">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1571">    <span class="n">link</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="1572">    <span class="n">clear</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="1573">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1574">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1575"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1576"><span class="w">    </span><span class="sd">"""Say why spoken overviews cannot be made, and where that is being fixed; or clear it.</span>
-</span><span data-line="1577">
-</span><span data-line="1578"><span class="sd">    With nothing given, shows the current state. The Audio tab then shows the reason and the</span>
-</span><span data-line="1579"><span class="sd">    link instead of a Try again that cannot work, e.g.</span>
-</span><span data-line="1580"><span class="sd">    ``annals listen-down "the server's login expired" --link &lt;issue url&gt;``. The worker finds</span>
-</span><span data-line="1581"><span class="sd">    out by itself too, and clears it on the next success; ``--clear`` clears it now and</span>
-</span><span data-line="1582"><span class="sd">    queues every request that waited.</span>
-</span><span data-line="1583"><span class="sd">    """</span>
-</span><span data-line="1584">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">overview</span>
-</span><span data-line="1585">
-</span><span data-line="1586">    <span class="n">_</span><span class="p">,</span> <span class="n">requests</span> <span class="o">=</span> <span class="n">_overviews_here</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
-</span><span data-line="1587">    <span class="k">if</span> <span class="n">clear</span><span class="p">:</span>
-</span><span data-line="1588">        <span class="k">return</span> <span class="p">{</span><span class="s2">"down"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"queued"</span><span class="p">:</span> <span class="n">overview</span><span class="o">.</span><span class="n">mark_up</span><span class="p">(</span><span class="n">requests</span><span class="p">)}</span>
-</span><span data-line="1589">    <span class="k">if</span> <span class="n">reason</span> <span class="ow">or</span> <span class="n">link</span><span class="p">:</span>
-</span><span data-line="1590">        <span class="n">overview</span><span class="o">.</span><span class="n">mark_down</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span> <span class="n">reason</span><span class="p">,</span> <span class="n">link</span><span class="o">=</span><span class="n">link</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
-</span><span data-line="1591">    <span class="k">return</span> <span class="p">{</span><span class="s2">"down"</span><span class="p">:</span> <span class="n">overview</span><span class="o">.</span><span class="n">maker_down</span><span class="p">(</span><span class="n">requests</span><span class="p">)}</span></div>
+</span><span data-line="1611"><span class="k">def</span><span class="w"> </span><span class="nf">listen_down</span><span class="p">(</span>
+</span><span data-line="1612">    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1613">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1614">    <span class="n">link</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1615">    <span class="n">clear</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="1616">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1617">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1618"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1619"><span class="w">    </span><span class="sd">"""Say why spoken overviews cannot be made, and where that is being fixed; or clear it.</span>
+</span><span data-line="1620">
+</span><span data-line="1621"><span class="sd">    With nothing given, shows the current state. The Audio tab then shows the reason and the</span>
+</span><span data-line="1622"><span class="sd">    link instead of a Try again that cannot work, e.g.</span>
+</span><span data-line="1623"><span class="sd">    ``annals listen-down "the server's login expired" --link &lt;issue url&gt;``. The worker finds</span>
+</span><span data-line="1624"><span class="sd">    out by itself too, and clears it on the next success; ``--clear`` clears it now and</span>
+</span><span data-line="1625"><span class="sd">    queues every request that waited.</span>
+</span><span data-line="1626"><span class="sd">    """</span>
+</span><span data-line="1627">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">overview</span>
+</span><span data-line="1628">
+</span><span data-line="1629">    <span class="n">_</span><span class="p">,</span> <span class="n">requests</span> <span class="o">=</span> <span class="n">_overviews_here</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
+</span><span data-line="1630">    <span class="k">if</span> <span class="n">clear</span><span class="p">:</span>
+</span><span data-line="1631">        <span class="k">return</span> <span class="p">{</span><span class="s2">"down"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"queued"</span><span class="p">:</span> <span class="n">overview</span><span class="o">.</span><span class="n">mark_up</span><span class="p">(</span><span class="n">requests</span><span class="p">)}</span>
+</span><span data-line="1632">    <span class="k">if</span> <span class="n">reason</span> <span class="ow">or</span> <span class="n">link</span><span class="p">:</span>
+</span><span data-line="1633">        <span class="n">overview</span><span class="o">.</span><span class="n">mark_down</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span> <span class="n">reason</span><span class="p">,</span> <span class="n">link</span><span class="o">=</span><span class="n">link</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="1634">    <span class="k">return</span> <span class="p">{</span><span class="s2">"down"</span><span class="p">:</span> <span class="n">overview</span><span class="o">.</span><span class="n">maker_down</span><span class="p">(</span><span class="n">requests</span><span class="p">)}</span></div>
 
-</span><span data-line="1592">
-</span><span data-line="1593">
-</span><span data-line="1594"><span class="c1"># -- highlights: the passages a reader kept (annals.highlights) ---------------------------</span>
-</span><span data-line="1595">
-</span><span data-line="1596">
-</span><span data-line="1597"><span class="k">def</span><span class="w"> </span><span class="nf">_highlight_reader</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">DocStore</span><span class="p">,</span> <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1598"><span class="w">    </span><span class="sd">"""Whose highlights a verb is about: the one named, else the only reader who has any.</span>
-</span><span data-line="1599">
-</span><span data-line="1600"><span class="sd">    ``ANNALS_HIGHLIGHTS_READER`` names the reader an agent surface answers for. ``None``</span>
-</span><span data-line="1601"><span class="sd">    when nobody has any yet. With several readers and none named, a ``ValueError`` says so</span>
-</span><span data-line="1602"><span class="sd">    (without naming them): one reader's notes are never mixed with another's, nor shown unasked.</span>
-</span><span data-line="1603"><span class="sd">    """</span>
-</span><span data-line="1604">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
-</span><span data-line="1605">
-</span><span data-line="1606">    <span class="n">reader</span> <span class="o">=</span> <span class="n">reader</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">hl</span><span class="o">.</span><span class="n">ENV_READER</span><span class="p">)</span>
-</span><span data-line="1607">    <span class="k">if</span> <span class="n">reader</span><span class="p">:</span>
-</span><span data-line="1608">        <span class="k">return</span> <span class="n">reader</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span data-line="1609">    <span class="n">known</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">readers</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">)</span>
-</span><span data-line="1610">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">known</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
-</span><span data-line="1611">        <span class="c1"># how many, not who: a sign-in address is not for whoever happens to ask</span>
-</span><span data-line="1612">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="1613">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">known</span><span class="p">)</span><span class="si">}</span><span class="s2"> readers have highlights: say whose with --reader (the address "</span>
-</span><span data-line="1614">            <span class="sa">f</span><span class="s2">"they sign in with), or set </span><span class="si">{</span><span class="n">hl</span><span class="o">.</span><span class="n">ENV_READER</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="1615">        <span class="p">)</span>
-</span><span data-line="1616">    <span class="k">return</span> <span class="n">known</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">known</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="1617">
-</span><span data-line="1618">
-</span><span data-line="1619"><span class="k">def</span><span class="w"> </span><span class="nf">_highlight_records</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">,</span> <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">):</span>
-</span><span data-line="1620"><span class="w">    </span><span class="sd">"""``(reader, their highlight store)``, for a change. Changes are made where the</span>
-</span><span data-line="1621"><span class="sd">    documents are (the server locks its files; a write from another machine would not), so</span>
-</span><span data-line="1622"><span class="sd">    this refuses a remote target or an outbox, and asks for ``reader`` when it cannot tell."""</span>
-</span><span data-line="1623">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
-</span><span data-line="1624">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.target</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalTarget</span>
-</span><span data-line="1625">
-</span><span data-line="1626">    <span class="n">store</span> <span class="o">=</span> <span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
-</span><span data-line="1627">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">outbox</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">LocalTarget</span><span class="p">):</span>
-</span><span data-line="1628">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="1629">            <span class="s2">"highlights are changed where the documents are kept: this target is not local "</span>
-</span><span data-line="1630">            <span class="s2">"(or is an outbox). Run this on that machine (ssh &lt;host&gt; annals ...), or use the page"</span>
-</span><span data-line="1631">        <span class="p">)</span>
-</span><span data-line="1632">    <span class="n">who</span> <span class="o">=</span> <span class="n">_highlight_reader</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
-</span><span data-line="1633">    <span class="k">if</span> <span class="n">who</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1634">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="1635">            <span class="s2">"say whose highlights with --reader (the address they sign in with): "</span>
-</span><span data-line="1636">            <span class="s2">"nobody has any yet"</span>
-</span><span data-line="1637">        <span class="p">)</span>
-</span><span data-line="1638">    <span class="k">return</span> <span class="n">who</span><span class="p">,</span> <span class="n">hl</span><span class="o">.</span><span class="n">for_reader</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">root</span><span class="p">)(</span><span class="n">who</span><span class="p">)</span><span class="o">.</span><span class="n">records</span>
+</span><span data-line="1635">
+</span><span data-line="1636">
+</span><span data-line="1637"><span class="c1"># -- highlights: the passages a reader kept (annals.highlights) ---------------------------</span>
+</span><span data-line="1638">
 </span><span data-line="1639">
-</span><span data-line="1640">
-</span><span data-line="1641"><span class="k">def</span><span class="w"> </span><span class="nf">_highlight_row</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1642"><span class="w">    </span><span class="sd">"""A highlight as a verb prints it: the record, whose it is, and ``url``, its page opened on it."""</span>
-</span><span data-line="1643">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
-</span><span data-line="1644">
-</span><span data-line="1645">    <span class="n">link</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">href</span><span class="p">(</span><span class="n">record</span><span class="p">)</span>
-</span><span data-line="1646">    <span class="n">row</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"reader"</span><span class="p">:</span> <span class="n">reader</span><span class="p">}</span>
-</span><span data-line="1647">    <span class="k">if</span> <span class="n">link</span><span class="p">:</span>
-</span><span data-line="1648">        <span class="n">row</span><span class="p">[</span><span class="s2">"url"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">link</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="1649">    <span class="k">return</span> <span class="n">row</span>
-</span><span data-line="1650">
-</span><span data-line="1651">
-</span><span data-line="1652"><span class="k">def</span><span class="w"> </span><span class="nf">_highlight_source</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">DocStore</span><span class="p">,</span> <span class="n">doc</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1653"><span class="w">    </span><span class="sd">"""The page a highlight is on, as the document's page names it: the document, or one file of it."""</span>
-</span><span data-line="1654">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">quote</span>
-</span><span data-line="1655">
-</span><span data-line="1656">    <span class="n">meta</span> <span class="o">=</span> <span class="n">_document_meta</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
-</span><span data-line="1657">    <span class="n">title</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
-</span><span data-line="1658">    <span class="k">if</span> <span class="ow">not</span> <span class="n">file</span><span class="p">:</span>
-</span><span data-line="1659">        <span class="k">return</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">title</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"d/</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
-</span><span data-line="1660">    <span class="k">if</span> <span class="n">file</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]):</span>
-</span><span data-line="1661">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2"> has no file </span><span class="si">{</span><span class="n">file</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1662">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="1663">        <span class="s2">"id"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">?f=</span><span class="si">{</span><span class="n">file</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="1664">        <span class="s2">"title"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> · </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="1665">        <span class="s2">"url"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"d/</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">?f=</span><span class="si">{</span><span class="n">quote</span><span class="p">(</span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="n">safe</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="1666">    <span class="p">}</span>
-</span><span data-line="1667">
+</span><span data-line="1640"><span class="k">def</span><span class="w"> </span><span class="nf">_highlight_reader</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">DocStore</span><span class="p">,</span> <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1641"><span class="w">    </span><span class="sd">"""Whose highlights a verb is about: the one named, else the only reader who has any.</span>
+</span><span data-line="1642">
+</span><span data-line="1643"><span class="sd">    ``ANNALS_HIGHLIGHTS_READER`` names the reader an agent surface answers for. ``None``</span>
+</span><span data-line="1644"><span class="sd">    when nobody has any yet. With several readers and none named, a ``ValueError`` says so</span>
+</span><span data-line="1645"><span class="sd">    (without naming them): one reader's notes are never mixed with another's, nor shown unasked.</span>
+</span><span data-line="1646"><span class="sd">    """</span>
+</span><span data-line="1647">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
+</span><span data-line="1648">
+</span><span data-line="1649">    <span class="n">reader</span> <span class="o">=</span> <span class="n">reader</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">hl</span><span class="o">.</span><span class="n">ENV_READER</span><span class="p">)</span>
+</span><span data-line="1650">    <span class="k">if</span> <span class="n">reader</span><span class="p">:</span>
+</span><span data-line="1651">        <span class="k">return</span> <span class="n">reader</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span data-line="1652">    <span class="n">known</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">readers</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">)</span>
+</span><span data-line="1653">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">known</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+</span><span data-line="1654">        <span class="c1"># how many, not who: a sign-in address is not for whoever happens to ask</span>
+</span><span data-line="1655">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="1656">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">known</span><span class="p">)</span><span class="si">}</span><span class="s2"> readers have highlights: say whose with --reader (the address "</span>
+</span><span data-line="1657">            <span class="sa">f</span><span class="s2">"they sign in with), or set </span><span class="si">{</span><span class="n">hl</span><span class="o">.</span><span class="n">ENV_READER</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="1658">        <span class="p">)</span>
+</span><span data-line="1659">    <span class="k">return</span> <span class="n">known</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">known</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="1660">
+</span><span data-line="1661">
+</span><span data-line="1662"><span class="k">def</span><span class="w"> </span><span class="nf">_highlight_records</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">,</span> <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">):</span>
+</span><span data-line="1663"><span class="w">    </span><span class="sd">"""``(reader, their highlight store)``, for a change. Changes are made where the</span>
+</span><span data-line="1664"><span class="sd">    documents are (the server locks its files; a write from another machine would not), so</span>
+</span><span data-line="1665"><span class="sd">    this refuses a remote target or an outbox, and asks for ``reader`` when it cannot tell."""</span>
+</span><span data-line="1666">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
+</span><span data-line="1667">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.target</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalTarget</span>
 </span><span data-line="1668">
+</span><span data-line="1669">    <span class="n">store</span> <span class="o">=</span> <span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+</span><span data-line="1670">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">outbox</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">LocalTarget</span><span class="p">):</span>
+</span><span data-line="1671">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="1672">            <span class="s2">"highlights are changed where the documents are kept: this target is not local "</span>
+</span><span data-line="1673">            <span class="s2">"(or is an outbox). Run this on that machine (ssh &lt;host&gt; annals ...), or use the page"</span>
+</span><span data-line="1674">        <span class="p">)</span>
+</span><span data-line="1675">    <span class="n">who</span> <span class="o">=</span> <span class="n">_highlight_reader</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
+</span><span data-line="1676">    <span class="k">if</span> <span class="n">who</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1677">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="1678">            <span class="s2">"say whose highlights with --reader (the address they sign in with): "</span>
+</span><span data-line="1679">            <span class="s2">"nobody has any yet"</span>
+</span><span data-line="1680">        <span class="p">)</span>
+</span><span data-line="1681">    <span class="k">return</span> <span class="n">who</span><span class="p">,</span> <span class="n">hl</span><span class="o">.</span><span class="n">for_reader</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">root</span><span class="p">)(</span><span class="n">who</span><span class="p">)</span><span class="o">.</span><span class="n">records</span>
+</span><span data-line="1682">
+</span><span data-line="1683">
+</span><span data-line="1684"><span class="k">def</span><span class="w"> </span><span class="nf">_highlight_row</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1685"><span class="w">    </span><span class="sd">"""A highlight as a verb prints it: the record, whose it is, and ``url``, its page opened on it."""</span>
+</span><span data-line="1686">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
+</span><span data-line="1687">
+</span><span data-line="1688">    <span class="n">link</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">href</span><span class="p">(</span><span class="n">record</span><span class="p">)</span>
+</span><span data-line="1689">    <span class="n">row</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"reader"</span><span class="p">:</span> <span class="n">reader</span><span class="p">}</span>
+</span><span data-line="1690">    <span class="k">if</span> <span class="n">link</span><span class="p">:</span>
+</span><span data-line="1691">        <span class="n">row</span><span class="p">[</span><span class="s2">"url"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">link</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="1692">    <span class="k">return</span> <span class="n">row</span>
+</span><span data-line="1693">
+</span><span data-line="1694">
+</span><span data-line="1695"><span class="k">def</span><span class="w"> </span><span class="nf">_highlight_source</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">DocStore</span><span class="p">,</span> <span class="n">doc</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1696"><span class="w">    </span><span class="sd">"""The page a highlight is on, as the document's page names it: the document, or one file of it."""</span>
+</span><span data-line="1697">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">quote</span>
+</span><span data-line="1698">
+</span><span data-line="1699">    <span class="n">meta</span> <span class="o">=</span> <span class="n">_document_meta</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
+</span><span data-line="1700">    <span class="n">title</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
+</span><span data-line="1701">    <span class="k">if</span> <span class="ow">not</span> <span class="n">file</span><span class="p">:</span>
+</span><span data-line="1702">        <span class="k">return</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">title</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"d/</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+</span><span data-line="1703">    <span class="k">if</span> <span class="n">file</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]):</span>
+</span><span data-line="1704">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2"> has no file </span><span class="si">{</span><span class="n">file</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1705">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="1706">        <span class="s2">"id"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">?f=</span><span class="si">{</span><span class="n">file</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="1707">        <span class="s2">"title"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> · </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="1708">        <span class="s2">"url"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"d/</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">?f=</span><span class="si">{</span><span class="n">quote</span><span class="p">(</span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="n">safe</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="1709">    <span class="p">}</span>
+</span><span data-line="1710">
+</span><span data-line="1711">
 <div class="viewcode-block" id="highlights">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.highlights">[docs]</a>
-</span><span data-line="1669"><span class="k">def</span><span class="w"> </span><span class="nf">highlights</span><span class="p">(</span>
-</span><span data-line="1670">    <span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="1671">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1672">    <span class="n">doc</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1673">    <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1674">    <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1675">    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
-</span><span data-line="1676">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1677">    <span class="n">base_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1678">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1679"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1680"><span class="w">    </span><span class="sd">"""List or search the highlights a reader kept on documents' pages, newest first.</span>
-</span><span data-line="1681">
-</span><span data-line="1682"><span class="sd">    A highlight is a passage of a document kept with a name, a note (``comment``) and tags;</span>
-</span><span data-line="1683"><span class="sd">    one whose ``target.whole`` is true and ``target.part`` is ``title`` keeps the whole</span>
-</span><span data-line="1684"><span class="sd">    document (a favourite). ``q``: words that must all appear in the name, the passage, the</span>
-</span><span data-line="1685"><span class="sd">    note, the tags or the document's title. ``doc`` (an id or a link) keeps one document's</span>
-</span><span data-line="1686"><span class="sd">    (its files' included), ``tag`` one tag's. ``reader`` is whose (the address they sign in</span>
-</span><span data-line="1687"><span class="sd">    with); it may be left out when one reader has highlights. Each row has ``reader`` and</span>
-</span><span data-line="1688"><span class="sd">    ``url``, the page opened on the passage. Returns ``{highlights, total, reader}``;</span>
-</span><span data-line="1689"><span class="sd">    ``total`` counts matches before ``limit``.</span>
-</span><span data-line="1690"><span class="sd">    """</span>
-</span><span data-line="1691">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
-</span><span data-line="1692">
-</span><span data-line="1693">    <span class="n">settings</span> <span class="o">=</span> <span class="n">_readable</span><span class="p">(</span><span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">base_url</span><span class="o">=</span><span class="n">base_url</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">))</span>
-</span><span data-line="1694">    <span class="n">store</span> <span class="o">=</span> <span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
-</span><span data-line="1695">    <span class="n">who</span> <span class="o">=</span> <span class="n">_highlight_reader</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
-</span><span data-line="1696">    <span class="n">found</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">hl</span><span class="o">.</span><span class="n">read_records</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">who</span><span class="p">),</span> <span class="n">q</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="n">tag</span><span class="p">)</span> <span class="k">if</span> <span class="n">who</span> <span class="k">else</span> <span class="p">[]</span>
-</span><span data-line="1697">    <span class="k">if</span> <span class="n">doc</span><span class="p">:</span>
-</span><span data-line="1698">        <span class="n">doc_id</span> <span class="o">=</span> <span class="n">_parse_ref</span><span class="p">(</span><span class="n">doc</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
-</span><span data-line="1699">        <span class="n">found</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="1700">            <span class="n">r</span>
-</span><span data-line="1701">            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">found</span>
-</span><span data-line="1702">            <span class="k">if</span> <span class="nb">str</span><span class="p">((</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span><span class="o">.</span><span class="n">split</span><span class="p">(</span>
-</span><span data-line="1703">                <span class="s2">"?f="</span>
-</span><span data-line="1704">            <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="1705">            <span class="o">==</span> <span class="n">doc_id</span>
-</span><span data-line="1706">        <span class="p">]</span>
-</span><span data-line="1707">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="1708">        <span class="s2">"highlights"</span><span class="p">:</span> <span class="p">[</span>
-</span><span data-line="1709">            <span class="n">_highlight_row</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">who</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">found</span><span class="p">[:</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">limit</span><span class="p">)]</span>
-</span><span data-line="1710">        <span class="p">],</span>
-</span><span data-line="1711">        <span class="s2">"total"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">),</span>
-</span><span data-line="1712">        <span class="s2">"reader"</span><span class="p">:</span> <span class="n">who</span><span class="p">,</span>
-</span><span data-line="1713">    <span class="p">}</span></div>
+</span><span data-line="1712"><span class="k">def</span><span class="w"> </span><span class="nf">highlights</span><span class="p">(</span>
+</span><span data-line="1713">    <span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1714">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1715">    <span class="n">doc</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1716">    <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1717">    <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1718">    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
+</span><span data-line="1719">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1720">    <span class="n">base_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1721">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1722"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1723"><span class="w">    </span><span class="sd">"""List or search the highlights a reader kept on documents' pages, newest first.</span>
+</span><span data-line="1724">
+</span><span data-line="1725"><span class="sd">    A highlight is a passage of a document kept with a name, a note (``comment``) and tags;</span>
+</span><span data-line="1726"><span class="sd">    one whose ``target.whole`` is true and ``target.part`` is ``title`` keeps the whole</span>
+</span><span data-line="1727"><span class="sd">    document (a favourite). ``q``: words that must all appear in the name, the passage, the</span>
+</span><span data-line="1728"><span class="sd">    note, the tags or the document's title. ``doc`` (an id or a link) keeps one document's</span>
+</span><span data-line="1729"><span class="sd">    (its files' included), ``tag`` one tag's. ``reader`` is whose (the address they sign in</span>
+</span><span data-line="1730"><span class="sd">    with); it may be left out when one reader has highlights. Each row has ``reader`` and</span>
+</span><span data-line="1731"><span class="sd">    ``url``, the page opened on the passage. Returns ``{highlights, total, reader}``;</span>
+</span><span data-line="1732"><span class="sd">    ``total`` counts matches before ``limit``.</span>
+</span><span data-line="1733"><span class="sd">    """</span>
+</span><span data-line="1734">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
+</span><span data-line="1735">
+</span><span data-line="1736">    <span class="n">settings</span> <span class="o">=</span> <span class="n">_readable</span><span class="p">(</span><span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">base_url</span><span class="o">=</span><span class="n">base_url</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">))</span>
+</span><span data-line="1737">    <span class="n">store</span> <span class="o">=</span> <span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+</span><span data-line="1738">    <span class="n">who</span> <span class="o">=</span> <span class="n">_highlight_reader</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
+</span><span data-line="1739">    <span class="n">found</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">hl</span><span class="o">.</span><span class="n">read_records</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">who</span><span class="p">),</span> <span class="n">q</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="n">tag</span><span class="p">)</span> <span class="k">if</span> <span class="n">who</span> <span class="k">else</span> <span class="p">[]</span>
+</span><span data-line="1740">    <span class="k">if</span> <span class="n">doc</span><span class="p">:</span>
+</span><span data-line="1741">        <span class="n">doc_id</span> <span class="o">=</span> <span class="n">_parse_ref</span><span class="p">(</span><span class="n">doc</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+</span><span data-line="1742">        <span class="n">found</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="1743">            <span class="n">r</span>
+</span><span data-line="1744">            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">found</span>
+</span><span data-line="1745">            <span class="k">if</span> <span class="nb">str</span><span class="p">((</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span><span class="o">.</span><span class="n">split</span><span class="p">(</span>
+</span><span data-line="1746">                <span class="s2">"?f="</span>
+</span><span data-line="1747">            <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="1748">            <span class="o">==</span> <span class="n">doc_id</span>
+</span><span data-line="1749">        <span class="p">]</span>
+</span><span data-line="1750">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="1751">        <span class="s2">"highlights"</span><span class="p">:</span> <span class="p">[</span>
+</span><span data-line="1752">            <span class="n">_highlight_row</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">who</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">found</span><span class="p">[:</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">limit</span><span class="p">)]</span>
+</span><span data-line="1753">        <span class="p">],</span>
+</span><span data-line="1754">        <span class="s2">"total"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">),</span>
+</span><span data-line="1755">        <span class="s2">"reader"</span><span class="p">:</span> <span class="n">who</span><span class="p">,</span>
+</span><span data-line="1756">    <span class="p">}</span></div>
 
-</span><span data-line="1714">
-</span><span data-line="1715">
+</span><span data-line="1757">
+</span><span data-line="1758">
 <div class="viewcode-block" id="highlight_add">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.highlight_add">[docs]</a>
-</span><span data-line="1716"><span class="k">def</span><span class="w"> </span><span class="nf">highlight_add</span><span class="p">(</span>
-</span><span data-line="1717">    <span class="n">doc</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1718">    <span class="n">exact</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1719">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1720">    <span class="n">file</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1721">    <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="1722">    <span class="n">suffix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="1723">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1724">    <span class="n">comment</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="1725">    <span class="n">tags</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="1726">    <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1727">    <span class="n">whole</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="1728">    <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1729">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1730">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1731"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1732"><span class="w">    </span><span class="sd">"""Keep a passage of a document as a highlight, as selecting it on the page does.</span>
-</span><span data-line="1733">
-</span><span data-line="1734"><span class="sd">    ``doc`` is the document's id or link; ``file`` names one file of it (as its page's</span>
-</span><span data-line="1735"><span class="sd">    ``?f=`` does) when the passage is not in its main text. ``exact`` is the passage word for</span>
-</span><span data-line="1736"><span class="sd">    word as the page shows it (rendered text, not markdown marks); ``prefix`` and ``suffix``</span>
-</span><span data-line="1737"><span class="sd">    (the text just before and after) tell two identical passages apart. ``whole`` keeps the</span>
-</span><span data-line="1738"><span class="sd">    document itself by its title (``exact`` is then the title, or anything). ``name``</span>
-</span><span data-line="1739"><span class="sd">    defaults to ``&lt;title&gt;-highlight-&lt;n&gt;``; ``tags`` is comma separated; ``color`` is one of</span>
-</span><span data-line="1740"><span class="sd">    yellow, green, blue, pink, orange, purple. Run where the documents are kept; ``reader``</span>
-</span><span data-line="1741"><span class="sd">    is whose (needed until one reader, and only one, has highlights). Returns</span>
-</span><span data-line="1742"><span class="sd">    ``{highlight}``, with its ``url``.</span>
-</span><span data-line="1743"><span class="sd">    """</span>
-</span><span data-line="1744">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
-</span><span data-line="1745">
-</span><span data-line="1746">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
-</span><span data-line="1747">    <span class="n">who</span><span class="p">,</span> <span class="n">records</span> <span class="o">=</span> <span class="n">_highlight_records</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
-</span><span data-line="1748">    <span class="k">if</span> <span class="n">whole</span> <span class="ow">and</span> <span class="n">file</span><span class="p">:</span>
-</span><span data-line="1749">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="1750">            <span class="s2">"a file of a document has no title of its own to keep: drop --file or --whole"</span>
-</span><span data-line="1751">        <span class="p">)</span>
-</span><span data-line="1752">    <span class="n">data</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="1753">        <span class="s2">"target"</span><span class="p">:</span> <span class="p">{</span>
-</span><span data-line="1754">            <span class="s2">"source"</span><span class="p">:</span> <span class="n">_highlight_source</span><span class="p">(</span><span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">),</span> <span class="n">doc</span><span class="p">,</span> <span class="n">file</span><span class="p">),</span>
-</span><span data-line="1755">            <span class="s2">"part"</span><span class="p">:</span> <span class="s2">"title"</span> <span class="k">if</span> <span class="n">whole</span> <span class="k">else</span> <span class="n">hl</span><span class="o">.</span><span class="n">DEFAULT_PART</span><span class="p">,</span>
-</span><span data-line="1756">            <span class="s2">"quote"</span><span class="p">:</span> <span class="p">{</span>
-</span><span data-line="1757">                <span class="s2">"exact"</span><span class="p">:</span> <span class="n">exact</span><span class="p">,</span>
-</span><span data-line="1758">                <span class="s2">"prefix"</span><span class="p">:</span> <span class="n">prefix</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1759">                <span class="s2">"suffix"</span><span class="p">:</span> <span class="n">suffix</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1760">            <span class="p">},</span>
-</span><span data-line="1761">            <span class="s2">"whole"</span><span class="p">:</span> <span class="n">whole</span><span class="p">,</span>
-</span><span data-line="1762">        <span class="p">},</span>
-</span><span data-line="1763">        <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
-</span><span data-line="1764">        <span class="s2">"comment"</span><span class="p">:</span> <span class="n">comment</span><span class="p">,</span>
-</span><span data-line="1765">        <span class="s2">"tags"</span><span class="p">:</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tags</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="n">strip</span><span class="p">()],</span>
-</span><span data-line="1766">        <span class="s2">"color"</span><span class="p">:</span> <span class="n">color</span><span class="p">,</span>
-</span><span data-line="1767">    <span class="p">}</span>
-</span><span data-line="1768">    <span class="k">return</span> <span class="p">{</span><span class="s2">"highlight"</span><span class="p">:</span> <span class="n">_highlight_row</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">hl</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">data</span><span class="p">),</span> <span class="n">who</span><span class="p">)}</span></div>
+</span><span data-line="1759"><span class="k">def</span><span class="w"> </span><span class="nf">highlight_add</span><span class="p">(</span>
+</span><span data-line="1760">    <span class="n">doc</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1761">    <span class="n">exact</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1762">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1763">    <span class="n">file</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1764">    <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1765">    <span class="n">suffix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1766">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1767">    <span class="n">comment</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1768">    <span class="n">tags</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1769">    <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1770">    <span class="n">whole</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="1771">    <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1772">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1773">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1774"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1775"><span class="w">    </span><span class="sd">"""Keep a passage of a document as a highlight, as selecting it on the page does.</span>
+</span><span data-line="1776">
+</span><span data-line="1777"><span class="sd">    ``doc`` is the document's id or link; ``file`` names one file of it (as its page's</span>
+</span><span data-line="1778"><span class="sd">    ``?f=`` does) when the passage is not in its main text. ``exact`` is the passage word for</span>
+</span><span data-line="1779"><span class="sd">    word as the page shows it (rendered text, not markdown marks); ``prefix`` and ``suffix``</span>
+</span><span data-line="1780"><span class="sd">    (the text just before and after) tell two identical passages apart. ``whole`` keeps the</span>
+</span><span data-line="1781"><span class="sd">    document itself by its title (``exact`` is then the title, or anything). ``name``</span>
+</span><span data-line="1782"><span class="sd">    defaults to ``&lt;title&gt;-highlight-&lt;n&gt;``; ``tags`` is comma separated; ``color`` is one of</span>
+</span><span data-line="1783"><span class="sd">    yellow, green, blue, pink, orange, purple. Run where the documents are kept; ``reader``</span>
+</span><span data-line="1784"><span class="sd">    is whose (needed until one reader, and only one, has highlights). Returns</span>
+</span><span data-line="1785"><span class="sd">    ``{highlight}``, with its ``url``.</span>
+</span><span data-line="1786"><span class="sd">    """</span>
+</span><span data-line="1787">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
+</span><span data-line="1788">
+</span><span data-line="1789">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
+</span><span data-line="1790">    <span class="n">who</span><span class="p">,</span> <span class="n">records</span> <span class="o">=</span> <span class="n">_highlight_records</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
+</span><span data-line="1791">    <span class="k">if</span> <span class="n">whole</span> <span class="ow">and</span> <span class="n">file</span><span class="p">:</span>
+</span><span data-line="1792">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="1793">            <span class="s2">"a file of a document has no title of its own to keep: drop --file or --whole"</span>
+</span><span data-line="1794">        <span class="p">)</span>
+</span><span data-line="1795">    <span class="n">data</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1796">        <span class="s2">"target"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="1797">            <span class="s2">"source"</span><span class="p">:</span> <span class="n">_highlight_source</span><span class="p">(</span><span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">),</span> <span class="n">doc</span><span class="p">,</span> <span class="n">file</span><span class="p">),</span>
+</span><span data-line="1798">            <span class="s2">"part"</span><span class="p">:</span> <span class="s2">"title"</span> <span class="k">if</span> <span class="n">whole</span> <span class="k">else</span> <span class="n">hl</span><span class="o">.</span><span class="n">DEFAULT_PART</span><span class="p">,</span>
+</span><span data-line="1799">            <span class="s2">"quote"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="1800">                <span class="s2">"exact"</span><span class="p">:</span> <span class="n">exact</span><span class="p">,</span>
+</span><span data-line="1801">                <span class="s2">"prefix"</span><span class="p">:</span> <span class="n">prefix</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1802">                <span class="s2">"suffix"</span><span class="p">:</span> <span class="n">suffix</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1803">            <span class="p">},</span>
+</span><span data-line="1804">            <span class="s2">"whole"</span><span class="p">:</span> <span class="n">whole</span><span class="p">,</span>
+</span><span data-line="1805">        <span class="p">},</span>
+</span><span data-line="1806">        <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+</span><span data-line="1807">        <span class="s2">"comment"</span><span class="p">:</span> <span class="n">comment</span><span class="p">,</span>
+</span><span data-line="1808">        <span class="s2">"tags"</span><span class="p">:</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tags</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="n">strip</span><span class="p">()],</span>
+</span><span data-line="1809">        <span class="s2">"color"</span><span class="p">:</span> <span class="n">color</span><span class="p">,</span>
+</span><span data-line="1810">    <span class="p">}</span>
+</span><span data-line="1811">    <span class="k">return</span> <span class="p">{</span><span class="s2">"highlight"</span><span class="p">:</span> <span class="n">_highlight_row</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">hl</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">data</span><span class="p">),</span> <span class="n">who</span><span class="p">)}</span></div>
 
-</span><span data-line="1769">
-</span><span data-line="1770">
+</span><span data-line="1812">
+</span><span data-line="1813">
 <div class="viewcode-block" id="highlight_edit">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.highlight_edit">[docs]</a>
-</span><span data-line="1771"><span class="k">def</span><span class="w"> </span><span class="nf">highlight_edit</span><span class="p">(</span>
-</span><span data-line="1772">    <span class="n">highlight_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1773">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1774">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1775">    <span class="n">comment</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1776">    <span class="n">tags</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1777">    <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1778">    <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1779">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1780">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1781"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1782"><span class="w">    </span><span class="sd">"""Change a highlight's name, note, tags or colour; its passage never changes.</span>
-</span><span data-line="1783">
-</span><span data-line="1784"><span class="sd">    Only what is given changes: ``comment ""`` clears the note, ``tags ""`` the tags,</span>
-</span><span data-line="1785"><span class="sd">    ``color default`` goes back to the reader's default colour. Run where the documents are</span>
-</span><span data-line="1786"><span class="sd">    kept. Returns ``{highlight}``.</span>
-</span><span data-line="1787"><span class="sd">    """</span>
-</span><span data-line="1788">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
-</span><span data-line="1789">
-</span><span data-line="1790">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
-</span><span data-line="1791">    <span class="n">patch</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="1792">    <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1793">        <span class="n">patch</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">name</span>
-</span><span data-line="1794">    <span class="k">if</span> <span class="n">comment</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1795">        <span class="n">patch</span><span class="p">[</span><span class="s2">"comment"</span><span class="p">]</span> <span class="o">=</span> <span class="n">comment</span>
-</span><span data-line="1796">    <span class="k">if</span> <span class="n">tags</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1797">        <span class="n">patch</span><span class="p">[</span><span class="s2">"tags"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tags</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
-</span><span data-line="1798">    <span class="k">if</span> <span class="n">color</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1799">        <span class="n">patch</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">color</span> <span class="o">==</span> <span class="s2">"default"</span> <span class="k">else</span> <span class="n">color</span>
-</span><span data-line="1800">    <span class="k">if</span> <span class="ow">not</span> <span class="n">patch</span><span class="p">:</span>
-</span><span data-line="1801">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"nothing to change: give --name, --comment, --tags or --color"</span><span class="p">)</span>
-</span><span data-line="1802">    <span class="n">who</span><span class="p">,</span> <span class="n">records</span> <span class="o">=</span> <span class="n">_highlight_records</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
-</span><span data-line="1803">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1804">        <span class="n">record</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">edit</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">highlight_id</span><span class="p">,</span> <span class="n">patch</span><span class="p">)</span>
-</span><span data-line="1805">    <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-</span><span data-line="1806">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no highlight with id </span><span class="si">{</span><span class="n">highlight_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="1807">    <span class="k">return</span> <span class="p">{</span><span class="s2">"highlight"</span><span class="p">:</span> <span class="n">_highlight_row</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">record</span><span class="p">,</span> <span class="n">who</span><span class="p">)}</span></div>
+</span><span data-line="1814"><span class="k">def</span><span class="w"> </span><span class="nf">highlight_edit</span><span class="p">(</span>
+</span><span data-line="1815">    <span class="n">highlight_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1816">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1817">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1818">    <span class="n">comment</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1819">    <span class="n">tags</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1820">    <span class="n">color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1821">    <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1822">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1823">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1824"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1825"><span class="w">    </span><span class="sd">"""Change a highlight's name, note, tags or colour; its passage never changes.</span>
+</span><span data-line="1826">
+</span><span data-line="1827"><span class="sd">    Only what is given changes: ``comment ""`` clears the note, ``tags ""`` the tags,</span>
+</span><span data-line="1828"><span class="sd">    ``color default`` goes back to the reader's default colour. Run where the documents are</span>
+</span><span data-line="1829"><span class="sd">    kept. Returns ``{highlight}``.</span>
+</span><span data-line="1830"><span class="sd">    """</span>
+</span><span data-line="1831">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
+</span><span data-line="1832">
+</span><span data-line="1833">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
+</span><span data-line="1834">    <span class="n">patch</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="1835">    <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1836">        <span class="n">patch</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">name</span>
+</span><span data-line="1837">    <span class="k">if</span> <span class="n">comment</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1838">        <span class="n">patch</span><span class="p">[</span><span class="s2">"comment"</span><span class="p">]</span> <span class="o">=</span> <span class="n">comment</span>
+</span><span data-line="1839">    <span class="k">if</span> <span class="n">tags</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1840">        <span class="n">patch</span><span class="p">[</span><span class="s2">"tags"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tags</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+</span><span data-line="1841">    <span class="k">if</span> <span class="n">color</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1842">        <span class="n">patch</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">color</span> <span class="o">==</span> <span class="s2">"default"</span> <span class="k">else</span> <span class="n">color</span>
+</span><span data-line="1843">    <span class="k">if</span> <span class="ow">not</span> <span class="n">patch</span><span class="p">:</span>
+</span><span data-line="1844">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"nothing to change: give --name, --comment, --tags or --color"</span><span class="p">)</span>
+</span><span data-line="1845">    <span class="n">who</span><span class="p">,</span> <span class="n">records</span> <span class="o">=</span> <span class="n">_highlight_records</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
+</span><span data-line="1846">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1847">        <span class="n">record</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">edit</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">highlight_id</span><span class="p">,</span> <span class="n">patch</span><span class="p">)</span>
+</span><span data-line="1848">    <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+</span><span data-line="1849">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no highlight with id </span><span class="si">{</span><span class="n">highlight_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="1850">    <span class="k">return</span> <span class="p">{</span><span class="s2">"highlight"</span><span class="p">:</span> <span class="n">_highlight_row</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">record</span><span class="p">,</span> <span class="n">who</span><span class="p">)}</span></div>
 
-</span><span data-line="1808">
-</span><span data-line="1809">
+</span><span data-line="1851">
+</span><span data-line="1852">
 <div class="viewcode-block" id="highlight_remove">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.highlight_remove">[docs]</a>
-</span><span data-line="1810"><span class="k">def</span><span class="w"> </span><span class="nf">highlight_remove</span><span class="p">(</span>
-</span><span data-line="1811">    <span class="n">highlight_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1812">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1813">    <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1814">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1815">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1816"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1817"><span class="w">    </span><span class="sd">"""Delete a highlight. Returns ``{removed}``, the highlight as it was.</span>
-</span><span data-line="1818">
-</span><span data-line="1819"><span class="sd">    Run where the documents are kept. Nothing brings it back but adding it again.</span>
-</span><span data-line="1820"><span class="sd">    """</span>
-</span><span data-line="1821">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
-</span><span data-line="1822">
-</span><span data-line="1823">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
-</span><span data-line="1824">    <span class="n">who</span><span class="p">,</span> <span class="n">records</span> <span class="o">=</span> <span class="n">_highlight_records</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
-</span><span data-line="1825">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1826">        <span class="n">gone</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">highlight_id</span><span class="p">)</span>
-</span><span data-line="1827">    <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-</span><span data-line="1828">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no highlight with id </span><span class="si">{</span><span class="n">highlight_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="1829">    <span class="k">return</span> <span class="p">{</span><span class="s2">"removed"</span><span class="p">:</span> <span class="p">{</span><span class="o">**</span><span class="n">gone</span><span class="p">,</span> <span class="s2">"reader"</span><span class="p">:</span> <span class="n">who</span><span class="p">}}</span></div>
+</span><span data-line="1853"><span class="k">def</span><span class="w"> </span><span class="nf">highlight_remove</span><span class="p">(</span>
+</span><span data-line="1854">    <span class="n">highlight_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1855">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1856">    <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1857">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1858">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1859"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1860"><span class="w">    </span><span class="sd">"""Delete a highlight. Returns ``{removed}``, the highlight as it was.</span>
+</span><span data-line="1861">
+</span><span data-line="1862"><span class="sd">    Run where the documents are kept. Nothing brings it back but adding it again.</span>
+</span><span data-line="1863"><span class="sd">    """</span>
+</span><span data-line="1864">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlights</span> <span class="k">as</span> <span class="n">hl</span>
+</span><span data-line="1865">
+</span><span data-line="1866">    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">to</span><span class="p">)</span>
+</span><span data-line="1867">    <span class="n">who</span><span class="p">,</span> <span class="n">records</span> <span class="o">=</span> <span class="n">_highlight_records</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">reader</span><span class="p">)</span>
+</span><span data-line="1868">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1869">        <span class="n">gone</span> <span class="o">=</span> <span class="n">hl</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">highlight_id</span><span class="p">)</span>
+</span><span data-line="1870">    <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+</span><span data-line="1871">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no highlight with id </span><span class="si">{</span><span class="n">highlight_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="1872">    <span class="k">return</span> <span class="p">{</span><span class="s2">"removed"</span><span class="p">:</span> <span class="p">{</span><span class="o">**</span><span class="n">gone</span><span class="p">,</span> <span class="s2">"reader"</span><span class="p">:</span> <span class="n">who</span><span class="p">}}</span></div>
 
-</span><span data-line="1830">
-</span><span data-line="1831">
-</span><span data-line="1832"><span class="n">_dispatch_funcs</span><span class="p">[:]</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="1833">    <span class="n">publish</span><span class="p">,</span>
-</span><span data-line="1834">    <span class="n">ls</span><span class="p">,</span>
-</span><span data-line="1835">    <span class="n">show</span><span class="p">,</span>
-</span><span data-line="1836">    <span class="n">trash</span><span class="p">,</span>
-</span><span data-line="1837">    <span class="n">restore</span><span class="p">,</span>
-</span><span data-line="1838">    <span class="n">purge</span><span class="p">,</span>
-</span><span data-line="1839">    <span class="n">rename</span><span class="p">,</span>
-</span><span data-line="1840">    <span class="n">tag</span><span class="p">,</span>
-</span><span data-line="1841">    <span class="n">group</span><span class="p">,</span>
-</span><span data-line="1842">    <span class="n">groups</span><span class="p">,</span>
-</span><span data-line="1843">    <span class="n">aggregate</span><span class="p">,</span>
-</span><span data-line="1844">    <span class="n">export</span><span class="p">,</span>
-</span><span data-line="1845">    <span class="n">references</span><span class="p">,</span>
-</span><span data-line="1846">    <span class="n">shareable</span><span class="p">,</span>
-</span><span data-line="1847">    <span class="n">copy</span><span class="p">,</span>
-</span><span data-line="1848">    <span class="n">share</span><span class="p">,</span>
-</span><span data-line="1849">    <span class="n">shares</span><span class="p">,</span>
-</span><span data-line="1850">    <span class="n">unshare</span><span class="p">,</span>
-</span><span data-line="1851">    <span class="n">token_new</span><span class="p">,</span>
-</span><span data-line="1852">    <span class="n">tokens</span><span class="p">,</span>
-</span><span data-line="1853">    <span class="n">token_revoke</span><span class="p">,</span>
-</span><span data-line="1854">    <span class="n">configure</span><span class="p">,</span>
-</span><span data-line="1855">    <span class="n">serve</span><span class="p">,</span>
-</span><span data-line="1856">    <span class="n">page_shell</span><span class="p">,</span>
-</span><span data-line="1857">    <span class="n">listen</span><span class="p">,</span>
-</span><span data-line="1858">    <span class="n">overview_state</span><span class="p">,</span>
-</span><span data-line="1859">    <span class="n">listen_work</span><span class="p">,</span>
-</span><span data-line="1860">    <span class="n">listen_down</span><span class="p">,</span>
-</span><span data-line="1861">    <span class="n">highlights</span><span class="p">,</span>
-</span><span data-line="1862">    <span class="n">highlight_add</span><span class="p">,</span>
-</span><span data-line="1863">    <span class="n">highlight_edit</span><span class="p">,</span>
-</span><span data-line="1864">    <span class="n">highlight_remove</span><span class="p">,</span>
-</span><span data-line="1865"><span class="p">]</span>
-</span><span data-line="1866">
-</span><span data-line="1867">
-</span><span data-line="1868"><span class="c1">#: what a function does to the world, least to most: a surface serves the levels its caller</span>
-</span><span data-line="1869"><span class="c1">#: allows. ``read`` changes nothing; ``write`` changes the store or a setting and can be undone</span>
-</span><span data-line="1870"><span class="c1">#: or repeated; ``file`` writes a path on the machine that runs it; ``destructive`` cannot be</span>
-</span><span data-line="1871"><span class="c1">#: undone; ``spend`` costs money or queues work that does; ``server`` is run by a server or a</span>
-</span><span data-line="1872"><span class="c1">#: timer, never by a caller; ``credential`` mints or revokes a credential, which a caller</span>
-</span><span data-line="1873"><span class="c1">#: (an agent) must not do for itself.</span>
-</span><span data-line="1874"><span class="n">EFFECTS</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="1875">    <span class="s2">"publish"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1876">    <span class="s2">"ls"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
-</span><span data-line="1877">    <span class="s2">"show"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
-</span><span data-line="1878">    <span class="s2">"trash"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1879">    <span class="s2">"restore"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1880">    <span class="s2">"purge"</span><span class="p">:</span> <span class="s2">"destructive"</span><span class="p">,</span>
-</span><span data-line="1881">    <span class="s2">"rename"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1882">    <span class="s2">"tag"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1883">    <span class="s2">"group"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1884">    <span class="s2">"groups"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
-</span><span data-line="1885">    <span class="s2">"aggregate"</span><span class="p">:</span> <span class="s2">"file"</span><span class="p">,</span>
-</span><span data-line="1886">    <span class="s2">"references"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
-</span><span data-line="1887">    <span class="s2">"export"</span><span class="p">:</span> <span class="s2">"file"</span><span class="p">,</span>
-</span><span data-line="1888">    <span class="s2">"shareable"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
-</span><span data-line="1889">    <span class="s2">"copy"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1890">    <span class="s2">"share"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1891">    <span class="s2">"shares"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
-</span><span data-line="1892">    <span class="s2">"unshare"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1893">    <span class="s2">"token_new"</span><span class="p">:</span> <span class="s2">"credential"</span><span class="p">,</span>
-</span><span data-line="1894">    <span class="s2">"tokens"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
-</span><span data-line="1895">    <span class="s2">"token_revoke"</span><span class="p">:</span> <span class="s2">"credential"</span><span class="p">,</span>
-</span><span data-line="1896">    <span class="s2">"configure"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1897">    <span class="s2">"serve"</span><span class="p">:</span> <span class="s2">"server"</span><span class="p">,</span>
-</span><span data-line="1898">    <span class="s2">"page_shell"</span><span class="p">:</span> <span class="s2">"server"</span><span class="p">,</span>
-</span><span data-line="1899">    <span class="s2">"listen"</span><span class="p">:</span> <span class="s2">"spend"</span><span class="p">,</span>
-</span><span data-line="1900">    <span class="s2">"overview_state"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
-</span><span data-line="1901">    <span class="s2">"listen_work"</span><span class="p">:</span> <span class="s2">"server"</span><span class="p">,</span>
-</span><span data-line="1902">    <span class="s2">"listen_down"</span><span class="p">:</span> <span class="s2">"spend"</span><span class="p">,</span>
-</span><span data-line="1903">    <span class="s2">"highlights"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
-</span><span data-line="1904">    <span class="s2">"highlight_add"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1905">    <span class="s2">"highlight_edit"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
-</span><span data-line="1906">    <span class="s2">"highlight_remove"</span><span class="p">:</span> <span class="s2">"destructive"</span><span class="p">,</span>
-</span><span data-line="1907"><span class="p">}</span>
-</span><span data-line="1908"><span class="c1">#: what an agent or a tool is offered unless its host asks for more (MCP reads this)</span>
-</span><span data-line="1909"><span class="n">DFLT_EFFECTS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"read"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">})</span>
+</span><span data-line="1873">
+</span><span data-line="1874">
+</span><span data-line="1875"><span class="n">_dispatch_funcs</span><span class="p">[:]</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="1876">    <span class="n">publish</span><span class="p">,</span>
+</span><span data-line="1877">    <span class="n">ls</span><span class="p">,</span>
+</span><span data-line="1878">    <span class="n">show</span><span class="p">,</span>
+</span><span data-line="1879">    <span class="n">trash</span><span class="p">,</span>
+</span><span data-line="1880">    <span class="n">restore</span><span class="p">,</span>
+</span><span data-line="1881">    <span class="n">purge</span><span class="p">,</span>
+</span><span data-line="1882">    <span class="n">rename</span><span class="p">,</span>
+</span><span data-line="1883">    <span class="n">tag</span><span class="p">,</span>
+</span><span data-line="1884">    <span class="n">group</span><span class="p">,</span>
+</span><span data-line="1885">    <span class="n">groups</span><span class="p">,</span>
+</span><span data-line="1886">    <span class="n">aggregate</span><span class="p">,</span>
+</span><span data-line="1887">    <span class="n">bundle_html</span><span class="p">,</span>
+</span><span data-line="1888">    <span class="n">export</span><span class="p">,</span>
+</span><span data-line="1889">    <span class="n">references</span><span class="p">,</span>
+</span><span data-line="1890">    <span class="n">shareable</span><span class="p">,</span>
+</span><span data-line="1891">    <span class="n">copy</span><span class="p">,</span>
+</span><span data-line="1892">    <span class="n">share</span><span class="p">,</span>
+</span><span data-line="1893">    <span class="n">shares</span><span class="p">,</span>
+</span><span data-line="1894">    <span class="n">unshare</span><span class="p">,</span>
+</span><span data-line="1895">    <span class="n">token_new</span><span class="p">,</span>
+</span><span data-line="1896">    <span class="n">tokens</span><span class="p">,</span>
+</span><span data-line="1897">    <span class="n">token_revoke</span><span class="p">,</span>
+</span><span data-line="1898">    <span class="n">configure</span><span class="p">,</span>
+</span><span data-line="1899">    <span class="n">serve</span><span class="p">,</span>
+</span><span data-line="1900">    <span class="n">page_shell</span><span class="p">,</span>
+</span><span data-line="1901">    <span class="n">listen</span><span class="p">,</span>
+</span><span data-line="1902">    <span class="n">overview_state</span><span class="p">,</span>
+</span><span data-line="1903">    <span class="n">listen_work</span><span class="p">,</span>
+</span><span data-line="1904">    <span class="n">listen_down</span><span class="p">,</span>
+</span><span data-line="1905">    <span class="n">highlights</span><span class="p">,</span>
+</span><span data-line="1906">    <span class="n">highlight_add</span><span class="p">,</span>
+</span><span data-line="1907">    <span class="n">highlight_edit</span><span class="p">,</span>
+</span><span data-line="1908">    <span class="n">highlight_remove</span><span class="p">,</span>
+</span><span data-line="1909"><span class="p">]</span>
 </span><span data-line="1910">
 </span><span data-line="1911">
+</span><span data-line="1912"><span class="c1">#: what a function does to the world, least to most: a surface serves the levels its caller</span>
+</span><span data-line="1913"><span class="c1">#: allows. ``read`` changes nothing; ``write`` changes the store or a setting and can be undone</span>
+</span><span data-line="1914"><span class="c1">#: or repeated; ``file`` writes a path on the machine that runs it; ``destructive`` cannot be</span>
+</span><span data-line="1915"><span class="c1">#: undone; ``spend`` costs money or queues work that does; ``server`` is run by a server or a</span>
+</span><span data-line="1916"><span class="c1">#: timer, never by a caller; ``credential`` mints or revokes a credential, which a caller</span>
+</span><span data-line="1917"><span class="c1">#: (an agent) must not do for itself.</span>
+</span><span data-line="1918"><span class="n">EFFECTS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1919">    <span class="s2">"publish"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1920">    <span class="s2">"ls"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
+</span><span data-line="1921">    <span class="s2">"show"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
+</span><span data-line="1922">    <span class="s2">"trash"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1923">    <span class="s2">"restore"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1924">    <span class="s2">"purge"</span><span class="p">:</span> <span class="s2">"destructive"</span><span class="p">,</span>
+</span><span data-line="1925">    <span class="s2">"rename"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1926">    <span class="s2">"tag"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1927">    <span class="s2">"group"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1928">    <span class="s2">"groups"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
+</span><span data-line="1929">    <span class="s2">"aggregate"</span><span class="p">:</span> <span class="s2">"file"</span><span class="p">,</span>
+</span><span data-line="1930">    <span class="s2">"bundle_html"</span><span class="p">:</span> <span class="s2">"file"</span><span class="p">,</span>
+</span><span data-line="1931">    <span class="s2">"references"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
+</span><span data-line="1932">    <span class="s2">"export"</span><span class="p">:</span> <span class="s2">"file"</span><span class="p">,</span>
+</span><span data-line="1933">    <span class="s2">"shareable"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
+</span><span data-line="1934">    <span class="s2">"copy"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1935">    <span class="s2">"share"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1936">    <span class="s2">"shares"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
+</span><span data-line="1937">    <span class="s2">"unshare"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1938">    <span class="s2">"token_new"</span><span class="p">:</span> <span class="s2">"credential"</span><span class="p">,</span>
+</span><span data-line="1939">    <span class="s2">"tokens"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
+</span><span data-line="1940">    <span class="s2">"token_revoke"</span><span class="p">:</span> <span class="s2">"credential"</span><span class="p">,</span>
+</span><span data-line="1941">    <span class="s2">"configure"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1942">    <span class="s2">"serve"</span><span class="p">:</span> <span class="s2">"server"</span><span class="p">,</span>
+</span><span data-line="1943">    <span class="s2">"page_shell"</span><span class="p">:</span> <span class="s2">"server"</span><span class="p">,</span>
+</span><span data-line="1944">    <span class="s2">"listen"</span><span class="p">:</span> <span class="s2">"spend"</span><span class="p">,</span>
+</span><span data-line="1945">    <span class="s2">"overview_state"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
+</span><span data-line="1946">    <span class="s2">"listen_work"</span><span class="p">:</span> <span class="s2">"server"</span><span class="p">,</span>
+</span><span data-line="1947">    <span class="s2">"listen_down"</span><span class="p">:</span> <span class="s2">"spend"</span><span class="p">,</span>
+</span><span data-line="1948">    <span class="s2">"highlights"</span><span class="p">:</span> <span class="s2">"read"</span><span class="p">,</span>
+</span><span data-line="1949">    <span class="s2">"highlight_add"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1950">    <span class="s2">"highlight_edit"</span><span class="p">:</span> <span class="s2">"write"</span><span class="p">,</span>
+</span><span data-line="1951">    <span class="s2">"highlight_remove"</span><span class="p">:</span> <span class="s2">"destructive"</span><span class="p">,</span>
+</span><span data-line="1952"><span class="p">}</span>
+</span><span data-line="1953"><span class="c1">#: what an agent or a tool is offered unless its host asks for more (MCP reads this)</span>
+</span><span data-line="1954"><span class="n">DFLT_EFFECTS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"read"</span><span class="p">,</span> <span class="s2">"write"</span><span class="p">})</span>
+</span><span data-line="1955">
+</span><span data-line="1956">
 <div class="viewcode-block" id="tools_with">
 <a class="viewcode-back" href="../../_autosummary/annals.tools.html#annals.tools_with">[docs]</a>
-</span><span data-line="1912"><span class="k">def</span><span class="w"> </span><span class="nf">tools_with</span><span class="p">(</span><span class="n">effects</span><span class="o">=</span><span class="n">DFLT_EFFECTS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span data-line="1913"><span class="w">    </span><span class="sd">"""The operations whose effect is in ``effects``, in the CLI's order: the list a caller-facing surface serves.</span>
-</span><span data-line="1914">
-</span><span data-line="1915"><span class="sd">    &gt;&gt;&gt; [f.__name__ for f in tools_with({"read"})]</span>
-</span><span data-line="1916"><span class="sd">    ['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'tokens', 'overview_state', 'highlights']</span>
-</span><span data-line="1917"><span class="sd">    """</span>
-</span><span data-line="1918">    <span class="k">return</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">_dispatch_funcs</span> <span class="k">if</span> <span class="n">EFFECTS</span><span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="vm">__name__</span><span class="p">]</span> <span class="ow">in</span> <span class="n">effects</span><span class="p">]</span></div>
+</span><span data-line="1957"><span class="k">def</span><span class="w"> </span><span class="nf">tools_with</span><span class="p">(</span><span class="n">effects</span><span class="o">=</span><span class="n">DFLT_EFFECTS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span data-line="1958"><span class="w">    </span><span class="sd">"""The operations whose effect is in ``effects``, in the CLI's order: the list a caller-facing surface serves.</span>
+</span><span data-line="1959">
+</span><span data-line="1960"><span class="sd">    &gt;&gt;&gt; [f.__name__ for f in tools_with({"read"})]</span>
+</span><span data-line="1961"><span class="sd">    ['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'tokens', 'overview_state', 'highlights']</span>
+</span><span data-line="1962"><span class="sd">    """</span>
+</span><span data-line="1963">    <span class="k">return</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">_dispatch_funcs</span> <span class="k">if</span> <span class="n">EFFECTS</span><span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="vm">__name__</span><span class="p">]</span> <span class="ow">in</span> <span class="n">effects</span><span class="p">]</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -2192,7 +2241,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=7ffc8fc3"></script>
+      <script src="../../_static/documentation_options.js?v=db840bda"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

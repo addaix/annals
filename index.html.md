@@ -61,6 +61,10 @@ A folder skips hidden files and caches (`.*`, `__pycache__`, `*.pyc`); `--all-fi
 
 `annals publish page.html --artifact https://claude.ai/...` stores the link of a Claude Artifact holding the same page in the document’s meta (`artifact`), and the document’s page shows an “Open the interactive version” button next to the frame. Comments, per-viewer and shared state and sharing then live on the artifact while annals stays the single in-tray. Only plain `https` links to `claude.ai` are accepted (`annals.store.ARTIFACT_HOSTS`; no port, credentials or odd characters), `--artifact` takes one path, and a `--replace` without `--artifact` keeps the current link.
 
+### A web app as a page (`bundle-html`)
+
+A published html page runs in a sandbox that refuses module scripts and sibling files, so a stock Vite build loads blank. `annals bundle-html dist/ -o page.html --check` makes one html file from the built folder (styles inline, the script inline and classic after the root element, icon links and a Content-Security-Policy meta dropped), refuses an ES module with imports and says to build an IIFE, and with `--check` loads the result under the same sandbox policy and lists the console errors (needs Playwright and a browser). Then `annals publish page.html`. The code is `annals.bundle`.
+
 ### Links to what a document mentions
 
 The owner reads on a phone and clicks through, so a document that mentions an issue or a message should link to it. `annals publish` reads markdown and text documents before publishing and warns on stderr about bare issue references (`#12`, `owner/repo#12`) and dated mentions of a message (“Karl asked on 10-29 in #tech-app-test”) that have no link (`annals.linkcheck`). It is a warning, not a gate: the document is published either way. `--no-link-check` turns it off.

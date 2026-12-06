@@ -22,6 +22,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 | [`aggregate`](#annals.tools.aggregate)(group_id, \*[, format, output, ...])     | The files of a group (or one document) as ONE markdown, html or pdf file (nothing is stored).             |
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| [`bundle_html`](#annals.tools.bundle_html)(folder, \*[, output, entry, check])    | A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.          |
 | [`configure`](#annals.tools.configure)(\*[, target, base_url, to, outbox, ...]) | Write the publisher config (where to publish, what link to print) and show it.                            |
 | [`copy`](#annals.tools.copy)(refs, \*, to[, source, target, base_url])     | Copy documents or groups to a named target, keeping their ids; print the new link.                        |
 | [`export`](#annals.tools.export)(doc_id, \*[, format, file, output, ...])    | One markdown file of a document as a `.md` or a titled `.pdf`, as the page's Export gives it.             |
@@ -59,7 +60,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 what an agent or a tool is offered unless its host asks for more (MCP reads this)
 
-### annals.tools.EFFECTS *= {'aggregate': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
+### annals.tools.EFFECTS *= {'aggregate': 'file', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
 
 a surface serves the levels its caller
 allows. `read` changes nothing; `write` changes the store or a setting and can be undone
@@ -110,6 +111,21 @@ leaves out the table of contents. Redirect to save text, or name the file:
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.tools.bundle_html(folder, , output=None, entry='index.html', check=False)
+
+A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.
+
+A published page runs in a sandbox that refuses module scripts and sibling files, so a
+stock Vite build loads blank. This inlines the styles, inlines the script as a classic
+script after the root element, drops icon links and any Content-Security-Policy meta, and
+refuses a script that is an ES module with imports (build it as an IIFE). The page is
+printed, or written to `output`; then `annals publish page.html`. `check` also loads
+it under the sandbox policy and says what the console reported (needs Playwright and a
+browser: the `pdf` extra, then `playwright install chromium`).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.tools.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False)
 

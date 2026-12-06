@@ -1,0 +1,32 @@
+annals.bundle
+=============
+
+.. automodule:: annals.bundle
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_ENTRY
+      DFLT_SETTLE_S
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      bundle_html
+      check_in_sandbox
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Bundle
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      BundleError
+   

@@ -1,4 +1,4 @@
-> built 2026-12-06 12:19 UTC from 0fe627b (main) · annals 0.0.88. Details: build_info.json
+> built 2026-12-06 12:36 UTC from 55948cb (main) · annals 0.0.89. Details: build_info.json
 
 # index.html.md
 
@@ -64,6 +64,10 @@ A folder skips hidden files and caches (`.*`, `__pycache__`, `*.pyc`); `--all-fi
 ### Interactive version (`--artifact`)
 
 `annals publish page.html --artifact https://claude.ai/...` stores the link of a Claude Artifact holding the same page in the document’s meta (`artifact`), and the document’s page shows an “Open the interactive version” button next to the frame. Comments, per-viewer and shared state and sharing then live on the artifact while annals stays the single in-tray. Only plain `https` links to `claude.ai` are accepted (`annals.store.ARTIFACT_HOSTS`; no port, credentials or odd characters), `--artifact` takes one path, and a `--replace` without `--artifact` keeps the current link.
+
+### A web app as a page (`bundle-html`)
+
+A published html page runs in a sandbox that refuses module scripts and sibling files, so a stock Vite build loads blank. `annals bundle-html dist/ -o page.html --check` makes one html file from the built folder (styles inline, the script inline and classic after the root element, icon links and a Content-Security-Policy meta dropped), refuses an ES module with imports and says to build an IIFE, and with `--check` loads the result under the same sandbox policy and lists the console errors (needs Playwright and a browser). Then `annals publish page.html`. The code is `annals.bundle`.
 
 ### Links to what a document mentions
 
@@ -723,6 +727,104 @@ Move each document to the recycle bin (already there counts as done).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/annals.bundle.html.md
+
+# annals.bundle
+
+One html file from a built web app, so it renders in the page’s sandbox.
+
+A published html page is shown in a sandboxed frame (`annals.api.RAW_SANDBOX_CSP`): a
+module script and a fetch of a sibling file are refused there, so the folder a bundler
+(Vite, Rollup, esbuild) writes loads blank. What works is one html file with its styles
+inline and its script inline as a *classic* script placed after the root element.
+[`bundle_html()`](_autosummary/annals.bundle.html.md#annals.bundle.bundle_html) makes that file from a built folder, and [`check_in_sandbox()`](_autosummary/annals.bundle.html.md#annals.bundle.check_in_sandbox) loads
+the result under the same sandbox policy and reports what the browser complained about, so
+a page that would render blank is caught before the link is sent.
+
+```pycon
+>>> import tempfile, pathlib
+>>> d = pathlib.Path(tempfile.mkdtemp())
+>>> _ = (d / "app.js").write_text("document.title = 'hi'")
+>>> _ = (d / "app.css").write_text("body { margin: 0 }")
+>>> _ = (d / "index.html").write_text(
+...     '<html><head><link rel="stylesheet" href="app.css"><link rel="icon" href="x.ico">'
+...     '<script defer src="app.js"></script></head><body><div id="root"></div></body></html>')
+>>> out = bundle_html(d).html
+>>> "<style>body { margin: 0 }</style>" in out and 'src="app.js"' not in out and "icon" not in out
+True
+>>> out.index('id="root"') < out.index("document.title")
+True
+```
+
+### Module Attributes
+
+| [`DFLT_ENTRY`](_autosummary/annals.bundle.html.md#annals.bundle.DFLT_ENTRY)    | the entry file of a built folder                        |
+|----------------------------------------------------------------|---------------------------------------------------------|
+| [`DFLT_SETTLE_S`](_autosummary/annals.bundle.html.md#annals.bundle.DFLT_SETTLE_S) | seconds the page gets to run before the console is read |
+
+### Functions
+
+| [`bundle_html`](_autosummary/annals.bundle.html.md#annals.bundle.bundle_html)(folder, \*[, entry])       | The built `folder`'s `entry` page as ONE html file.                                                                                                             |
+|-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`check_in_sandbox`](_autosummary/annals.bundle.html.md#annals.bundle.check_in_sandbox)(html, \*[, settle_s]) | Load `html` as annals serves a raw page (the sandbox policy) and return the browser's console errors and uncaught exceptions; an empty list means it ran clean. |
+
+### Classes
+
+| [`Bundle`](_autosummary/annals.bundle.html.md#annals.bundle.Bundle)(html[, warnings])   | The one file, and what a person should know about it.   |
+|-----------------------------------------------------------------------------|---------------------------------------------------------|
+
+### Exceptions
+
+| [`BundleError`](_autosummary/annals.bundle.html.md#annals.bundle.BundleError)   | The folder cannot be made into one sandbox-safe page; the message says why and what to do.   |
+|----------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+
+### *class* annals.bundle.Bundle(html, warnings=list())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The one file, and what a person should know about it.
+
+### *exception* annals.bundle.BundleError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+The folder cannot be made into one sandbox-safe page; the message says why and what to do.
+
+### annals.bundle.DFLT_ENTRY *= 'index.html'*
+
+the entry file of a built folder
+
+### annals.bundle.DFLT_SETTLE_S *= 1.5*
+
+seconds the page gets to run before the console is read
+
+### annals.bundle.bundle_html(folder, , entry='index.html')
+
+The built `folder`’s `entry` page as ONE html file.
+
+Local stylesheets become `<style>`; local scripts become classic inline scripts placed
+at the end of `<body>` (after the root element, as a deferred module would have run),
+with `</script` escaped; icon links and any `Content-Security-Policy` meta (it would
+refuse the inline script) are dropped. A script or stylesheet at an `http(s)` address
+stays as it is. A script that is an ES module with imports or exports is refused: build
+it as an IIFE (`format: 'iife'`). `warnings` list what the page may still miss (a
+stylesheet that points at a sibling file).
+
+* **Return type:**
+  [`Bundle`](_autosummary/annals.bundle.html.md#annals.bundle.Bundle)
+
+### annals.bundle.check_in_sandbox(html, , settle_s=1.5)
+
+Load `html` as annals serves a raw page (the sandbox policy) and return the browser’s
+console errors and uncaught exceptions; an empty list means it ran clean.
+
+Needs Playwright and a browser (the `pdf` extra of annals, then `playwright install
+chromium`); a missing one is a [`annals.requirements.MissingDependency`](_autosummary/annals.requirements.html.md#annals.requirements.MissingDependency).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 
 # _autosummary/annals.catalog.html.md
@@ -2352,6 +2454,7 @@ Move documents to the recycle bin (restorable).
 |------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`auth`](_autosummary/annals.auth.html.md#module-annals.auth)                 | The auth seam: who may read the annals.                                                                                                            |
 | [`bulk`](_autosummary/annals.bulk.html.md#module-annals.bulk)                 | Bulk actions: one action over a selection of items, in one request.                                                                                |
+| [`bundle`](_autosummary/annals.bundle.html.md#module-annals.bundle)             | One html file from a built web app, so it renders in the page's sandbox.                                                                           |
 | [`catalog`](_autosummary/annals.catalog.html.md#module-annals.catalog)           | The catalog: every source's items as one list, with search and the owner's tags.                                                                   |
 | [`combine`](_autosummary/annals.combine.html.md#module-annals.combine)           | Many files of many kinds as ONE document: a Markdown, html or PDF file.                                                                            |
 | [`config`](_autosummary/annals.config.html.md#module-annals.config)             | Settings: where documents are published and what link to print.                                                                                    |
@@ -6576,6 +6679,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 | [`aggregate`](_autosummary/annals.tools.html.md#annals.tools.aggregate)(group_id, \*[, format, output, ...])     | The files of a group (or one document) as ONE markdown, html or pdf file (nothing is stored).             |
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| [`bundle_html`](_autosummary/annals.tools.html.md#annals.tools.bundle_html)(folder, \*[, output, entry, check])    | A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.          |
 | [`configure`](_autosummary/annals.tools.html.md#annals.tools.configure)(\*[, target, base_url, to, outbox, ...]) | Write the publisher config (where to publish, what link to print) and show it.                            |
 | [`copy`](_autosummary/annals.tools.html.md#annals.tools.copy)(refs, \*, to[, source, target, base_url])     | Copy documents or groups to a named target, keeping their ids; print the new link.                        |
 | [`export`](_autosummary/annals.tools.html.md#annals.tools.export)(doc_id, \*[, format, file, output, ...])    | One markdown file of a document as a `.md` or a titled `.pdf`, as the page's Export gives it.             |
@@ -6613,7 +6717,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 what an agent or a tool is offered unless its host asks for more (MCP reads this)
 
-### annals.tools.EFFECTS *= {'aggregate': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
+### annals.tools.EFFECTS *= {'aggregate': 'file', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
 
 a surface serves the levels its caller
 allows. `read` changes nothing; `write` changes the store or a setting and can be undone
@@ -6664,6 +6768,21 @@ leaves out the table of contents. Redirect to save text, or name the file:
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### annals.tools.bundle_html(folder, , output=None, entry='index.html', check=False)
+
+A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.
+
+A published page runs in a sandbox that refuses module scripts and sibling files, so a
+stock Vite build loads blank. This inlines the styles, inlines the script as a classic
+script after the root element, drops icon links and any Content-Security-Policy meta, and
+refuses a script that is an ES module with imports (build it as an IIFE). The page is
+printed, or written to `output`; then `annals publish page.html`. `check` also loads
+it under the sandbox policy and says what the console reported (needs Playwright and a
+browser: the `pdf` extra, then `playwright install chromium`).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.tools.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False)
 
@@ -7087,7 +7206,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-06 12:19 UTC** from commit <a href="https://github.com/addaix/annals/commit/0fe627b281f971455cfd7aeb44f7598dde540f94"><code>0fe627b</code></a> on branch <code>main</code>, for **annals 0.0.88** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 12:36 UTC** from commit <a href="https://github.com/addaix/annals/commit/55948cb050166123d39d13fabc6428c450584b6b"><code>55948cb</code></a> on branch <code>main</code>, for **annals 0.0.89** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -7096,7 +7215,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/0fe627b281f971455cfd7aeb44f7598dde540f94"><code>0fe627b281f971455cfd7aeb44f7598dde540f94</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/55948cb050166123d39d13fabc6428c450584b6b"><code>55948cb050166123d39d13fabc6428c450584b6b</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7107,9 +7226,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47647836752">47647836752</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47649461077">47649461077</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>0fe627b281f971455cfd7aeb44f7598dde540f94</code> (in the history of the built commit) |
+| Event commit | <code>55948cb050166123d39d13fabc6428c450584b6b</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7134,13 +7253,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.88/">0.0.88</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.89/">0.0.89</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 0fe627b281f971455cfd7aeb44f7598dde540f94
+git checkout 55948cb050166123d39d13fabc6428c450584b6b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -21,6 +21,7 @@ annals.tools
    .. autosummary::
    
       aggregate
+      bundle_html
       configure
       copy
       export

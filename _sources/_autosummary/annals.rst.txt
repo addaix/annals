@@ -38,6 +38,7 @@
    api
    auth
    bulk
+   bundle
    catalog
    combine
    config

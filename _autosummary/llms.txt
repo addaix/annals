@@ -9,6 +9,7 @@
 - [annals.aggregate](annals.aggregate.html.md): Many markdown files as ONE markdown document: a title, a table of contents, a section per file.
 - [annals.auth](annals.auth.html.md): The auth seam: who may read the annals.
 - [annals.bulk](annals.bulk.html.md): Bulk actions: one action over a selection of items, in one request.
+- [annals.bundle](annals.bundle.html.md): One html file from a built web app, so it renders in the page’s sandbox.
 - [annals.catalog](annals.catalog.html.md): The catalog: every source’s items as one list, with search and the owner’s tags.
 - [annals.combine](annals.combine.html.md): Many files of many kinds as ONE document: a Markdown, html or PDF file.
 - [annals.config](annals.config.html.md): Settings: where documents are published and what link to print.
