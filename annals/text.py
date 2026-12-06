@@ -34,11 +34,16 @@ def document_text(
 ) -> str:
     """The text of a document, or ``""`` when it has none (or cannot be read).
 
-    ``max_bytes`` skips a document stored larger than that (``None``: no limit);
+    ``max_bytes`` skips a document whose text is larger than that: the size of the file read for a page or a
+    text document, of its markdown files for a folder (a photo beside them does not count)
+    (``None``: no limit);
     ``max_chars`` cuts the text.
     """
-    if max_bytes is not None and meta.get("size", 0) > max_bytes:
-        return ""
+    if max_bytes is not None and meta["kind"] in READ_KINDS:
+        # the file that is read, not the folder around it (a photo beside it does not count)
+        read_size = (meta.get("sizes") or {}).get(meta.get("main"), meta.get("size", 0))
+        if read_size > max_bytes:
+            return ""
     try:
         if meta["kind"] in READ_KINDS:
             text = store.read_text(meta["id"])
@@ -47,7 +52,9 @@ def document_text(
         else:
             pairs = list(
                 doc_markdown_files(
-                    [(meta, meta.get("files", []))], read=store.read_text
+                    [(meta, meta.get("files", []))],
+                    read=store.read_text,
+                    max_bytes=max_bytes,  # only the markdown that will be read counts
                 )
             )
             text = (
