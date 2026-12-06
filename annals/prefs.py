@@ -52,7 +52,7 @@ class PrefsStore(JsonFileStore):
 
     label = "annals prefs"
 
-    def valid(self, value) -> bool:
+    def valid(self, value: Any) -> bool:
         return isinstance(value, dict)
 
 

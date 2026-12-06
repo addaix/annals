@@ -36,6 +36,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Mapping
 from typing import Callable, Optional, Protocol
 
 ENV_WHOAMI_URL = "ANNALS_WHOAMI_URL"
@@ -55,7 +56,7 @@ class RequestLike(Protocol):
     """The two things an authorizer reads from a request."""
 
     @property
-    def headers(self): ...  # Mapping[str, str], case-insensitive
+    def headers(self) -> Mapping[str, str]: ...  # case-insensitive
 
 
 Authorizer = Callable[[RequestLike], Optional[str]]
@@ -77,15 +78,15 @@ class CookieWhoami:
         login_url: str = DFLT_LOGIN_URL,
         cache_ttl_s: float = WHOAMI_CACHE_TTL_S,
         cache_max: int = WHOAMI_CACHE_MAX,
-        clock=time.monotonic,
-    ):
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self.whoami_url = whoami_url
         self._ttl, self._cache_max, self._clock = cache_ttl_s, cache_max, clock
         self._cache: dict[str, tuple[float, Optional[str]]] = {}
         self._lock = (
             threading.Lock()
         )  # guards the cache dict only, never the network call
-        self.allowed = {u.strip().lower() for u in allowed_users if u.strip()}
+        self.allowed: set[str] = {u.strip().lower() for u in allowed_users if u.strip()}
         self.login_url = login_url
 
     def __call__(self, request: RequestLike) -> Optional[str]:
@@ -163,9 +164,9 @@ class TrustedHeader:
             raise ValueError(
                 "TrustedHeader needs the name of the header the gateway sets"
             )
-        self.header = header.strip()
+        self.header: str = header.strip()
         allowed = {u.strip().lower() for u in allowed_users or () if u.strip()}
-        self.allowed = allowed or None
+        self.allowed: set[str] | None = allowed or None
 
     def __call__(self, request: RequestLike) -> Optional[str]:
         # lower case, as HTTP header names are and as a plain dict of them is keyed
@@ -175,7 +176,7 @@ class TrustedHeader:
         return who
 
 
-def authorizer_from_env(env=None) -> Authorizer:
+def authorizer_from_env(env: Mapping[str, str] | None = None) -> Authorizer:
     """Pick the authorizer the environment describes; see the module docstring."""
     env = os.environ if env is None else env
     whoami, allowed = env.get(ENV_WHOAMI_URL), env.get(ENV_ALLOWED_USERS)

@@ -38,7 +38,7 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-log = logging.getLogger(__name__)
+log: logging.Logger = logging.getLogger(__name__)
 
 #: ``path of a staged html page -> PDF bytes``; raises when it cannot print
 PdfRenderer = Callable[[Path], bytes]

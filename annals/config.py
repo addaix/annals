@@ -47,6 +47,7 @@ read in place (``ledgers=~/.local/share/crowsnest/ledger``; several, comma-separ
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from typing import Any
 import json
 import os
@@ -117,7 +118,7 @@ class Settings:
     #: an outside audience reads this target: what is written to it carries no provenance
     room: bool = False
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not self.share_base_url:
             object.__setattr__(self, "share_base_url", f"{self.base_url}/shared")
 
@@ -161,7 +162,9 @@ def is_safe_href(href: str) -> bool:
     return bool(parts.hostname) and "%" not in parts.netloc
 
 
-def safe_page_links(links) -> list[dict[str, str]]:
+def safe_page_links(
+    links: Iterable[Mapping[str, Any]] | None,
+) -> list[dict[str, str]]:
     """The ``{"label", "href"}`` rows of ``links`` whose address :func:`is_safe_href`, with
     the text trimmed: the one filter every way of giving the page its links goes through."""
     out = []

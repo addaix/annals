@@ -64,9 +64,9 @@ SUBSTRINGS_MIN_SQLITE = (3, 43, 0)
 #: bound variables per statement (SQLite's default limit is far above; this stays safe)
 SQL_VARS = 500
 
-TextOf = Callable[[dict], str]
+TextOf = Callable[[dict[str, Any]], str]
 
-log = logging.getLogger(__name__)
+log: logging.Logger = logging.getLogger(__name__)
 
 
 class SearchStrategy(Protocol):
@@ -231,8 +231,8 @@ class IndexedSearch:
     ):
         if len(weights) != len(_COLUMNS):
             raise ValueError(f"weights: one per column {_COLUMNS}, got {len(weights)}")
-        self.path = str(path)
-        self.weights = tuple(float(w) for w in weights)
+        self.path: str = str(path)
+        self.weights: tuple[float, ...] = tuple(float(w) for w in weights)
         self.max_results = max_results
         self.snippet_tokens = snippet_tokens
         self.snippet_rows = snippet_rows

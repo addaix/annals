@@ -21,6 +21,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 from collections.abc import Iterable
+from types import ModuleType
 
 #: the extra of annals that installs everything a conversion may need
 DFLT_EXTRA = "pdf"
@@ -43,7 +44,7 @@ class MissingDependency(RuntimeError):
     """A library an operation needs is not installed (the message says how to install it)."""
 
     def __init__(self, modules: Iterable[str], *, what: str, extra: str = DFLT_EXTRA):
-        self.modules = tuple(modules)
+        self.modules: tuple[str, ...] = tuple(modules)
         self.what = what
         pips = [PACKAGES.get(m, (m, ""))[0] for m in self.modules]
         hints = " ".join(h for m in self.modules if (h := PACKAGES.get(m, ("", ""))[1]))
@@ -82,7 +83,7 @@ def check_requirements(*modules: str, what: str, extra: str = DFLT_EXTRA) -> Non
         raise MissingDependency(missing, what=what, extra=extra)
 
 
-def import_lazily(name: str, *, what: str, extra: str = DFLT_EXTRA):
+def import_lazily(name: str, *, what: str, extra: str = DFLT_EXTRA) -> ModuleType:
     """The module ``name``, imported now; a failure to import it is a :class:`MissingDependency`.
 
     A library that is installed but cannot load (WeasyPrint without Pango raises

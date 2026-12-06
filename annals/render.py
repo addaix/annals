@@ -121,7 +121,7 @@ class Embedder:
             str, tuple[bytes, str]
         ] = {}  # placeholder url -> (bytes, mime)
         self.max_total = max_total
-        self.used = 0
+        self.used: int = 0
 
     def add_image(self, read: Callable[[], bytes], rel: str, size: int) -> str | None:
         """A placeholder url for an image (shrunk), or ``None`` when it is too big to embed."""

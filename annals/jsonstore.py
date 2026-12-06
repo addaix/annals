@@ -37,13 +37,13 @@ try:  # POSIX: writers in several processes (a server's workers) take turns
 except ImportError:  # pragma: no cover - Windows: one process, the thread lock suffices
     fcntl = None
 
-log = logging.getLogger(__name__)
+log: logging.Logger = logging.getLogger(__name__)
 
 #: the suffix a damaged file is kept under, so a hand edit gone wrong can be recovered
 DAMAGED_SUFFIX = ".damaged"
 
 
-class JsonFileStore(MutableMapping):
+class JsonFileStore(MutableMapping[str, Any]):
     """``{key: value}`` in one JSON file, re-read when another process changed it.
 
     A write takes an exclusive ``flock`` on ``<file>.lock``, re-reads the file, changes it
@@ -54,7 +54,7 @@ class JsonFileStore(MutableMapping):
     label = "annals store"
 
     def __init__(self, path: Path | str):
-        self.path = Path(path).expanduser()
+        self.path: Path = Path(path).expanduser()
         self._data: dict[str, Any] = {}
         self._stamp: tuple[Any, ...] | None = None
         self._damaged = False

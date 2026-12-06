@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from typing import Any
 
 from annals.jsonstore import JsonFileStore
 
@@ -56,7 +57,7 @@ class JsonTagStore(JsonFileStore):
 
     label = "annals tags"
 
-    def valid(self, value) -> bool:
+    def valid(self, value: Any) -> bool:
         return isinstance(value, list) and all(isinstance(t, str) for t in value)
 
     def clean(self, value: Iterable[str]) -> list[str]:

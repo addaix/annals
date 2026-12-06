@@ -17,7 +17,7 @@ an allowlist of meta fields that does not name it.
 from typing import Any
 
 import os
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 
 #: the claude.ai link of a session, from its Remote Control (bridge) session id
 SESSION_URL_TEMPLATE = "https://claude.ai/code/{bridge_id}"
@@ -115,7 +115,7 @@ def session_names(meta: Mapping[str, Any]) -> set[str]:
 
 
 def checked_sessions(
-    sessions: Iterable[dict[str, Any]], check_url
+    sessions: Iterable[dict[str, Any]], check_url: Callable[[str], Any]
 ) -> list[dict[str, Any]]:
     """``sessions`` with each link ``check_url`` refuses (it raises ``ValueError``) emptied:
     a meta written by another publisher is checked again before a page shows its links."""

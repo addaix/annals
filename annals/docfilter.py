@@ -29,7 +29,9 @@ from annals.sessions import session_names
 RESERVED_META = frozenset({"host", "cwd", "session", "session_url"})
 
 
-def parse_meta(meta, *, reserved: frozenset[str] = RESERVED_META) -> dict[str, str]:
+def parse_meta(
+    meta: str | Iterable[str] | None, *, reserved: frozenset[str] = RESERVED_META
+) -> dict[str, str]:
     """``["corpus=x", "issue=12"]`` (or one such string) as ``{"corpus": "x", "issue": "12"}``.
 
     A key in ``reserved`` (what annals records itself) is refused: writing it would forge
