@@ -463,6 +463,11 @@ body .mn-layer, body .mn-list, body .mn-control {
   --mn-accent: var(--accent); --mn-strong: var(--accent); --mn-strong-fg: var(--accent-fg);
 }
 .hl-all { margin-top: 8px; }
+.hl-hits { margin: 6px 0 12px; display: grid; gap: 6px; }
+.hl-hits h3 { margin: 0; font-size: .85rem; color: var(--muted); font-weight: 600; }
+.hl-hit { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--accent, currentColor); border-radius: var(--radius); background: var(--card); color: inherit; text-decoration: none; }
+.hl-hit q { quotes: "“" "”"; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hl-hit .muted { font-size: .8rem; }
 
 /* bulk actions on a pick: the Tags sheet, and a confirmation that may ask for the count */
 .tags-bulk .tag-add { display: flex; gap: 8px; margin-bottom: 10px; }

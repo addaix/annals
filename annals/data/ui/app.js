@@ -47,6 +47,7 @@
   var MEDIA_SLOW_MS = 3000;
   var GALLERY_PAGE = 120;
   var LIST_PAGE = 60;
+  var HL_HITS_SHOWN = 5;  /* highlight matches shown above a search's documents */
   var SEARCH_DEBOUNCE_MS = 300;
   var LIST_REUSE_MS = 60000;   /* Back to a list re-filters what was loaded, no refetch */
   var FACET_SHOWN = 8;         /* values shown before "Show all" */
@@ -578,7 +579,7 @@
     var restoreY = back.scrollY || 0;
     var sel = {};
     fams.forEach(function (f) { sel[f.key] = params.getAll(f.key); });
-    var rows = [], groups = [], loading = true, failed = null;
+    var rows = [], groups = [], hls = [], loading = true, failed = null;
     var famBar = h("div", { class: "facets", role: "group", "aria-label": "Filters" });
     var panel = h("div", { class: "facet-panel", hidden: "" });
     var applied = h("div", { class: "applied", "aria-live": "polite" });
@@ -759,7 +760,9 @@
       var shown = rows.filter(function (r) { return fams.every(function (f) { return inFamily(r, f, sel[f.key]); }); }).sort(SORTS[activeSort()].fn);
       var gs = scope === "published" && !anySelected() && !selecting ? groups.filter(function (g) { return !state.q || (g.title || "").toLowerCase().indexOf(state.q.toLowerCase()) >= 0; }) : [];
       countEl.textContent = shown.length + (shown.length === 1 ? " item" : " items") + (gs.length ? ", " + gs.length + (gs.length === 1 ? " group" : " groups") : "");
-      if (!shown.length && !gs.length) { listEl.appendChild(emptyState()); return; }
+      var hits = state.q && !selecting ? hlHits() : null;
+      if (!shown.length && !gs.length && !hits) { listEl.appendChild(emptyState()); return; }
+      if (hits) listEl.appendChild(hits);
       var sortKey = activeSort(), byTime = sortKey === "newest" || sortKey === "oldest";
       /* a search's best matches come first; the groups whose title matched lead them */
       var entries = byTime ? byDate(shown, gs, rows, sortKey === "newest")
@@ -777,6 +780,21 @@
       }
       listShown = state.shown;
       if (restoreY) { window.scrollTo(0, restoreY); restoreY = 0; }
+    }
+    /* the matching highlights: the name, the kept passage and its page, each opening the page on it */
+    function hlHits() {
+      if (!hls.length) return null;
+      var lead = hls.slice(0, HL_HITS_SHOWN);
+      var items = lead.map(function (x) {
+        var href = hlHref(x), t = x.target || {};
+        return h("a", { class: "hl-hit", href: href, onclick: function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(href); } }, [
+          x.name ? h("strong", null, [x.name]) : null,
+          h("q", null, [(t.quote || {}).exact || ""]),
+          h("span", { class: "muted" }, [(t.source || {}).title || ""])
+        ]);
+      });
+      var more = hls.length > lead.length ? h("a", { class: "muted", href: BASE + "/highlights?q=" + encodeURIComponent(state.q) }, ["All " + hls.length + " highlights"]) : null;
+      return h("section", { class: "hl-hits", "aria-label": "Matching highlights" }, [h("h3", null, ["Highlights"])].concat(items, more ? [more] : []));
     }
     /* "no results" always names the way back */
     function emptyState() {
@@ -805,15 +823,18 @@
     function load() {
       var sig = scope + "|" + state.q, my = ++seq;
       if (lastList && lastList.sig === sig && Date.now() - lastList.at < LIST_REUSE_MS) {
-        rows = lastList.rows; groups = lastList.groups; loading = false; render(); return;
+        rows = lastList.rows; groups = lastList.groups; hls = lastList.hls || []; loading = false; render(); return;
       }
       loading = true; failed = null; render();
       var reqs = [itemsProvider({ source: source, trash: trash }).then(function (p) { return viaStore(p.getList({ search: state.q || undefined })); })];
       if (scope === "published") reqs.push(api("/groups"));
-      Promise.all(reqs).then(function (res) {
+      /* the passages the reader kept that match, shown above the documents: they are per reader,
+         so they are not a source, and a failure here never fails the search */
+      var hlReq = state.q && HIGHLIGHTS && !trash ? api("/highlights?q=" + encodeURIComponent(state.q)).then(function (b) { return b.data || []; }).catch(function () { return []; }) : Promise.resolve([]);
+      Promise.all(reqs.concat([hlReq])).then(function (res) {
         if (my !== seq) return;  /* a newer search is on its way */
-        rows = res[0].data || []; groups = res[1] ? (res[1].groups || []) : [];
-        lastList = { sig: sig, rows: rows, groups: groups, at: Date.now() };
+        rows = res[0].data || []; groups = res.length > 2 ? (res[1].groups || []) : []; hls = res[res.length - 1];
+        lastList = { sig: sig, rows: rows, groups: groups, hls: hls, at: Date.now() };
         loading = false; render();
       }).catch(function (e) { if (my !== seq) return; loading = false; failed = String(e.message || e); render(); });
     }

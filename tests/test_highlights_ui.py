@@ -384,3 +384,29 @@ def test_a_note_being_typed_is_saved_when_the_reader_leaves_the_page(phone, site
         phone.evaluate("document.querySelector('header.bar h1 a').click()")
     phone.wait_for_selector(".card")
     assert _stored(site)[made["id"]]["comment"] == "typed, then Back"
+
+
+def test_a_search_in_the_list_shows_the_matching_highlights_above_the_documents(phone, site):
+    """#124: a passage kept is found from the main search, and opens its page on it."""
+    _open(phone, site)
+    marked = _keep(phone, MARKER)
+    _dismiss(phone)
+    phone.goto(f"{site['base']}/")
+    phone.wait_for_selector(".list .card")
+    phone.locator("input[type=search]").fill("marker middle")
+    phone.wait_for_selector(".hl-hits .hl-hit")
+    hit = phone.locator(".hl-hits .hl-hit")
+    assert hit.count() == 1 and MARKER in hit.inner_text()
+    assert "Bread notes" in hit.inner_text()
+    assert hit.get_attribute("href").endswith(f"/d/{site['doc']}?h={marked['id']}")
+    # above the documents, which still answer
+    order = phone.evaluate("""() => { const l = document.querySelector('.list');
+      return [...l.children].map(c => c.className.split(' ')[0]); }""")
+    assert order.index("hl-hits") < order.index("card")
+    hit.tap()
+    phone.wait_for_selector(".mn-card:not([hidden])")
+    assert phone.url.endswith(f"/d/{site['doc']}?h={marked['id']}")
+    # no highlight matches: no block
+    phone.goto(f"{site['base']}/?q=crumb")
+    phone.wait_for_selector(".list .card")
+    assert phone.locator(".hl-hits").count() == 0
