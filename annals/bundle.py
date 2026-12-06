@@ -76,7 +76,9 @@ def _read(folder: Path, ref: str, *, what: str) -> str:
     try:
         return path.read_text(encoding="utf-8")
     except OSError as e:
-        raise BundleError(f"{what} {ref!r} is not in {folder}: {e.strerror or e}") from e
+        raise BundleError(
+            f"{what} {ref!r} is not in {folder}: {e.strerror or e}"
+        ) from e
 
 
 def _is_remote(ref: str) -> bool:
@@ -119,7 +121,9 @@ def bundle_html(folder: Path | str, *, entry: str = DFLT_ENTRY) -> Bundle:
             return "<style>" + css.replace("</style", "<\\/style") + "</style>"
         src = attrs.get("src", "")
         if not src or _is_remote(src):
-            return m[0]  # an inline script, or one at an http(s) address, stays as it is
+            return m[
+                0
+            ]  # an inline script, or one at an http(s) address, stays as it is
         code = _read(folder, src, what="the script")
         if attrs.get("type", "").lower() == "module" and _ES_MODULE.search(code):
             raise BundleError(
@@ -134,7 +138,9 @@ def bundle_html(folder: Path | str, *, entry: str = DFLT_ENTRY) -> Bundle:
     block = "".join(f"<script>{code}</script>" for code in scripts)
     if block:
         if re.search(r"</body\s*>", out, re.I):
-            out = re.sub(r"</body\s*>", lambda m: block + m[0], out, count=1, flags=re.I)
+            out = re.sub(
+                r"</body\s*>", lambda m: block + m[0], out, count=1, flags=re.I
+            )
         else:
             out += block
     return Bundle(out, warnings)
@@ -179,7 +185,9 @@ def check_in_sandbox(html: str, *, settle_s: float = DFLT_SETTLE_S) -> list[str]
                 page.on("pageerror", lambda e: problems.append(f"error: {e}"))
                 page.on(
                     "console",
-                    lambda m: m.type == "error" and problems.append(f"console: {m.text}"),
+                    lambda m: (
+                        m.type == "error" and problems.append(f"console: {m.text}")
+                    ),
                 )
                 page.goto(f"http://127.0.0.1:{server.server_port}/page.html")
                 page.wait_for_timeout(int(settle_s * 1000))
