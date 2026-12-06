@@ -38,13 +38,13 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping
 
-from annals.aggregate import aggregate_markdown, doc_markdown_files
 from annals.catalog import default_tags
 from annals.config import MAX_INLINE_TEXT_BYTES, load_settings
-from annals.overview import COMBINED_TAG, TAG as OVERVIEW_TAG, html_to_text
+from annals.overview import COMBINED_TAG, TAG as OVERVIEW_TAG
 from annals.sources import PUBLISHED, mk_key
-from annals.store import TEXT_KINDS, DocStore
+from annals.store import DocStore
 from annals.target import LocalTarget, parse_target
+from annals.text import document_text
 
 #: a document with one of these tags (any case) is never indexed
 DFLT_SKIP_TAGS = frozenset({"noindex", "private"})
@@ -68,24 +68,8 @@ def is_withheld(
 
 
 def _text_of(store: DocStore, meta: dict) -> str:
-    """What a document says: its text, a folder's markdown files joined, else its title and excerpt."""
-    try:
-        if meta["kind"] in TEXT_KINDS | {"html"}:
-            text = store.read_text(meta["id"])
-            text = html_to_text(text) if meta["kind"] == "html" else text
-        else:
-            pairs = list(
-                doc_markdown_files(
-                    [(meta, meta.get("files", []))], read=store.read_text
-                )
-            )
-            text = (
-                aggregate_markdown(dict(pairs), title=meta["title"], toc=False)
-                if pairs
-                else ""
-            )
-    except (KeyError, ValueError, OSError):
-        text = ""
+    """What a document says, else its title and excerpt."""
+    text = document_text(store, meta, max_chars=MAX_TEXT_CHARS)
     return (text or f"{meta['title']}\n\n{meta.get('excerpt', '')}")[:MAX_TEXT_CHARS]
 
 
