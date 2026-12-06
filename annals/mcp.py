@@ -9,6 +9,7 @@ destructive ``purge`` or ``listen``, which spends money.
 from __future__ import annotations
 
 import os
+from collections.abc import Collection
 
 from annals.tools import DFLT_EFFECTS, tools_with
 
@@ -21,7 +22,7 @@ def _refs(effects=DFLT_EFFECTS) -> list[str]:
     return [f"annals.tools:{f.__name__}" for f in tools_with(effects)]
 
 
-def mk_server(*, effects=None):
+def mk_server(*, effects: Collection[str] | None = None):
     """Build the MCP server over :mod:`annals.tools`.
 
     ``effects`` (default ``read`` and ``write``, or the comma separated ``ANNALS_MCP_EFFECTS``)

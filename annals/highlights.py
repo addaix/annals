@@ -476,7 +476,7 @@ class HighlightStore(JsonFileStore):
 
     label = "annals highlights"
 
-    def valid(self, value) -> bool:
+    def valid(self, value: Any) -> bool:
         return isinstance(value, dict) and isinstance(value.get("target"), dict)
 
     def has_room(self) -> bool:
@@ -493,7 +493,7 @@ class SettingsStore(JsonFileStore):
 
     label = "annals highlight settings"
 
-    def valid(self, value) -> bool:
+    def valid(self, value: Any) -> bool:
         return isinstance(value, (str, bool))
 
 

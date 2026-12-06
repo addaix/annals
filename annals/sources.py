@@ -237,7 +237,7 @@ def top_level_name(rel: str) -> str:
     return parts[0] if len(parts) > 1 else PurePosixPath(parts[0]).stem
 
 
-class FolderSource(Mapping):
+class FolderSource(Mapping[str, Any]):
     """A folder of files, read in place and never written, as a ``Mapping`` of rows.
 
     Keys are paths relative to ``root`` (``"annals.md"``, ``"cw-liaise/design.md"``), values

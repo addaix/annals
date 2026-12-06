@@ -81,7 +81,9 @@ class ReadTokens:
         clock: Callable[[], datetime] = now_utc,
         max_days: int = MAX_DAYS,
     ):
-        self.store, self.clock, self.max_days = store, clock, max_days
+        self.store: DocStore = store
+        self.clock: Callable[[], datetime] = clock
+        self.max_days: int = max_days
         self.records = JsonRecords(
             _TargetTexts(store.target, TOKENS),
             valid=_is_token_record,

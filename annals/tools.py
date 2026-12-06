@@ -8,6 +8,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 from __future__ import annotations
 
+from collections.abc import Container
 from typing import Any
 import json
 import os
@@ -1961,7 +1962,7 @@ EFFECTS = {
 DFLT_EFFECTS = frozenset({"read", "write"})
 
 
-def tools_with(effects=DFLT_EFFECTS) -> list[Any]:
+def tools_with(effects: Container[str] = DFLT_EFFECTS) -> list[Any]:
     """The operations whose effect is in ``effects``, in the CLI's order: the list a caller-facing surface serves.
 
     >>> [f.__name__ for f in tools_with({"read"})]

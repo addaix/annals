@@ -212,7 +212,7 @@ class ListeningStore(JsonFileStore):
 
     label = "annals listening"
 
-    def valid(self, value) -> bool:
+    def valid(self, value: Any) -> bool:
         return isinstance(value, dict) and isinstance(value.get("heard", []), list)
 
 
