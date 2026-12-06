@@ -16,7 +16,9 @@ Two ship here:
   so the first query after a restart costs one pass over the texts and every later one a
   few milliseconds. Matching is by word prefix with English stemming (``rate`` finds
   "rates" and "rated", not "separate"), every word required, ranked by BM25 with the
-  title weighted most.
+  title weighted most. When the words find nothing, a second index (the ``trigram``
+  tokenizer) is asked for them as substrings: part of a word, a fragment of a dotted
+  number (``1.2.3`` in ``v1.2.3``), CJK text inside a longer run.
 * :func:`scan_search`, the index-free fallback (a remote data root, tests): every word
   must appear as a substring of the title, tags, session, excerpt, id or full text;
   newest first, as listed.
@@ -49,11 +51,13 @@ _COLUMNS = ("title", "tags", "meta", "excerpt", "body")
 #: where index files live, under the data root (``<name>.sqlite``)
 INDEX_DIR = "cache/search"
 #: bumped when the schema or what is indexed changes: an old index is rebuilt
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 #: characters of the body kept around the match for rows past ``snippet_rows``
 WINDOW_CHARS = 90
 #: rows indexed per write transaction, so a first build never holds the lock for long
 SYNC_BATCH = 200
+#: the shortest word the trigram index can look up; a shorter one is a ``LIKE`` over it
+TRIGRAM_MIN = 3
 #: bound variables per statement (SQLite's default limit is far above; this stays safe)
 SQL_VARS = 500
 
@@ -170,7 +174,9 @@ def _stamp(row: dict) -> str:
     """
     body = row.get("stamp") or f"{row.get('time', '')}|{row.get('size', '')}"
     fields = hashlib.sha1("\x1f".join(_indexed(row)).encode()).hexdigest()[:16]
-    return f"{body}|{row.get('updated', '')}|{fields}"
+    # the schema is in the stamp: a worker still running older code (a deploy in flight)
+    # writes rows that lack a table the new code reads, and they must be redone
+    return f"{SCHEMA_VERSION}|{body}|{row.get('updated', '')}|{fields}"
 
 
 #: prefixed to a stamp whose text could not be read, so the next query tries again
@@ -193,6 +199,9 @@ class IndexedSearch:
     rather than redo it) and across processes sharing the file (two web workers): every
     write is one short ``BEGIN IMMEDIATE`` transaction. If the index fails (a locked or
     damaged file), a query falls back to :func:`scan_search` rather than fail.
+    ``substrings`` keeps a second, trigram index (text kept once, not twice: it is
+    contentless) that finds a word's middle, ``1.2.3`` in ``v1.2.3``, CJK in a longer run,
+    when no word matches; ``False`` skips it (a smaller, faster-to-build index).
     """
 
     def __init__(
@@ -203,6 +212,7 @@ class IndexedSearch:
         max_results: int = MAX_RESULTS,
         snippet_tokens: int = SNIPPET_TOKENS,
         snippet_rows: int = SNIPPET_ROWS,
+        substrings: bool = True,
     ):
         if len(weights) != len(_COLUMNS):
             raise ValueError(f"weights: one per column {_COLUMNS}, got {len(weights)}")
@@ -211,9 +221,15 @@ class IndexedSearch:
         self.max_results = max_results
         self.snippet_tokens = snippet_tokens
         self.snippet_rows = snippet_rows
+        self.substrings = substrings
         self._lock = threading.Lock()  # the connection
         self._syncing = threading.Lock()  # one sync at a time
         self._db: sqlite3.Connection | None = None
+
+    @property
+    def _tables(self) -> tuple[str, ...]:
+        """The FTS5 tables an item is written to: by word, then (if kept) by substring."""
+        return ("fts", "fts_sub") if self.substrings else ("fts",)
 
     # -- the connection ------------------------------------------------------------
 
@@ -238,7 +254,7 @@ class IndexedSearch:
             except sqlite3.OperationalError:
                 pass
             if not version or version[0] != SCHEMA_VERSION:
-                for table in ("fts", "stamps", "info"):
+                for table in ("fts", "fts_sub", "stamps", "info"):
                     db.execute(f"DROP TABLE IF EXISTS {table}")
                 db.execute("CREATE TABLE info (k TEXT PRIMARY KEY, v TEXT)")
                 db.execute("INSERT INTO info VALUES ('schema', ?)", (SCHEMA_VERSION,))
@@ -252,6 +268,13 @@ class IndexedSearch:
                     + ", ".join(_COLUMNS)
                     + ", tokenize='porter unicode61 remove_diacritics 2')"
                 )
+                # the same text again, for substrings (consulted only when words fail)
+                if self.substrings:
+                    db.execute(
+                        "CREATE VIRTUAL TABLE fts_sub USING fts5("
+                        + ", ".join(_COLUMNS)
+                        + ", content='', contentless_delete=1, tokenize='trigram')"
+                    )
         self._db = db
         return db
 
@@ -292,12 +315,13 @@ class IndexedSearch:
                         "DO UPDATE SET stamp=excluded.stamp RETURNING id",
                         (key, stamp),
                     ).fetchone()
-                    db.execute("DELETE FROM fts WHERE rowid=?", (rowid,))
-                    db.execute(
-                        "INSERT INTO fts (rowid, " + ", ".join(_COLUMNS) + ") "
-                        "VALUES (?, ?, ?, ?, ?, ?)",
-                        (rowid, *fields, body),
-                    )
+                    for table in self._tables:
+                        db.execute(f"DELETE FROM {table} WHERE rowid=?", (rowid,))
+                        db.execute(
+                            f"INSERT INTO {table} (rowid, " + ", ".join(_COLUMNS) + ") "
+                            "VALUES (?, ?, ?, ?, ?, ?)",
+                            (rowid, *fields, body),
+                        )
 
     def forget(self, key: str) -> None:
         """Drop an item from the index (it is gone for good)."""
@@ -308,7 +332,8 @@ class IndexedSearch:
                     "SELECT id FROM stamps WHERE key=?", (key,)
                 ).fetchone()
                 if found:
-                    db.execute("DELETE FROM fts WHERE rowid=?", found)
+                    for table in self._tables:
+                        db.execute(f"DELETE FROM {table} WHERE rowid=?", found)
                     db.execute("DELETE FROM stamps WHERE id=?", found)
 
     # -- the strategy --------------------------------------------------------------
@@ -337,8 +362,13 @@ class IndexedSearch:
             ).fetchall()
             # only the rows asked about (not the bin's, not another store's), capped
             kept = [(i, k, rank) for i, k, rank in ranked if k in by_key]
+            by_word = bool(kept)
+            if not by_word and self.substrings:  # no word matches: try them as substrings
+                kept = self._substrings(db, query, weights, by_key)
             kept = kept[: self.max_results]
-            best, rest = kept[: self.snippet_rows], kept[self.snippet_rows :]
+            # FTS5's snippet needs a word match; a substring hit gets the plain window
+            cut = self.snippet_rows if by_word else 0
+            best, rest = kept[:cut], kept[cut:]
             snips = dict(
                 self._in(
                     db,
@@ -364,12 +394,49 @@ class IndexedSearch:
         out = []
         for rowid, key, rank in kept:
             row = by_key[key]
-            row["score"] = -rank  # bm25 is lower-is-better; a score is not
+            if rank is not None:
+                row["score"] = -rank  # bm25 is lower-is-better; a score is not
             snip = snips.get(rowid)
             if snip:
                 row["snippet"] = re.sub(r"\s+", " ", snip).strip()
             out.append(row)
         return out
+
+    def _substrings(self, db, query: str, weights: str, by_key: dict) -> list[tuple]:
+        """``(rowid, key, rank)`` of the rows holding every query word as a substring.
+
+        A word of :data:`TRIGRAM_MIN` characters or more is asked of the trigram index; a
+        shorter one is a ``LIKE`` over the word index's text. Only short words: no ranking
+        (``rank`` is ``None``) and the rows come back in the order they were listed.
+        """
+        words = [w for w in query_words(query) if any(c.isalnum() for c in w)]
+        long = [w for w in words if len(w) >= TRIGRAM_MIN]
+        short = [w for w in words if len(w) < TRIGRAM_MIN]
+        if not words:
+            return []
+        every = " || ' ' || ".join(_COLUMNS)
+        like = [  # too short for a trigram: a scan of the word index's text
+            "%" + re.sub(r"([%_\\])", r"\\\1", w) + "%" for w in short
+        ]
+        cond = " AND ".join(f"({every}) LIKE ? ESCAPE '\\'" for _ in like)
+        if long:
+            sql = (
+                f"SELECT s.id, s.key, bm25(fts_sub, {weights}) FROM fts_sub "
+                "JOIN stamps s ON s.id = fts_sub.rowid WHERE fts_sub MATCH ?"
+            )
+            args = [" ".join('"' + w.replace('"', '""') + '"' for w in long)]
+            if like:
+                sql += f" AND s.id IN (SELECT rowid FROM fts WHERE {cond})"
+                args += like
+            found = db.execute(sql + " ORDER BY 3", args).fetchall()
+            return [(i, k, r) for i, k, r in found if k in by_key]
+        found = db.execute(
+            "SELECT s.id, s.key FROM fts JOIN stamps s ON s.id = fts.rowid WHERE " + cond,
+            like,
+        ).fetchall()
+        order = {k: n for n, k in enumerate(by_key)}
+        found = sorted((f for f in found if f[1] in by_key), key=lambda f: order[f[1]])
+        return [(i, k, None) for i, k in found]
 
     @staticmethod
     def _in(db, sql: str, args: tuple, ids: list[int]) -> list[tuple]:
