@@ -168,7 +168,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="17"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 </span><span data-line="18">
 </span><span data-line="19"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-</span><span data-line="20"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
+</span><span data-line="20"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
 </span><span data-line="21">
 </span><span data-line="22"><span class="c1">#: the claude.ai link of a session, from its Remote Control (bridge) session id</span>
 </span><span data-line="23"><span class="n">SESSION_URL_TEMPLATE</span> <span class="o">=</span> <span class="s2">"https://claude.ai/code/</span><span class="si">{bridge_id}</span><span class="s2">"</span>
@@ -280,7 +280,7 @@ data-aria-dark="Switch to auto color mode">
 <div class="viewcode-block" id="checked_sessions">
 <a class="viewcode-back" href="../../_autosummary/annals.sessions.html#annals.sessions.checked_sessions">[docs]</a>
 </span><span data-line="117"><span class="k">def</span><span class="w"> </span><span class="nf">checked_sessions</span><span class="p">(</span>
-</span><span data-line="118">    <span class="n">sessions</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="n">check_url</span>
+</span><span data-line="118">    <span class="n">sessions</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="n">check_url</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span>
 </span><span data-line="119"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
 </span><span data-line="120"><span class="w">    </span><span class="sd">"""``sessions`` with each link ``check_url`` refuses (it raises ``ValueError``) emptied:</span>
 </span><span data-line="121"><span class="sd">    a meta written by another publisher is checked again before a page shows its links."""</span>
@@ -322,7 +322,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=f329fc45"></script>
+      <script src="../../_static/documentation_options.js?v=1b335f87"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

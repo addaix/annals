@@ -68,6 +68,9 @@ The module `name`, imported now; a failure to import it is a [`MissingDependency
 A library that is installed but cannot load (WeasyPrint without Pango raises
 `OSError`) is reported the same way.
 
+* **Return type:**
+  [`ModuleType`](https://docs.python.org/3/library/types.html#types.ModuleType)
+
 ### annals.requirements.missing_modules(modules)
 
 The `modules` that cannot be imported, found without importing them.

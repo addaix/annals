@@ -188,7 +188,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="37"><span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>  <span class="c1"># pragma: no cover - Windows: one process, the thread lock suffices</span>
 </span><span data-line="38">    <span class="n">fcntl</span> <span class="o">=</span> <span class="kc">None</span>
 </span><span data-line="39">
-</span><span data-line="40"><span class="n">log</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+</span><span data-line="40"><span class="n">log</span><span class="p">:</span> <span class="n">logging</span><span class="o">.</span><span class="n">Logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 </span><span data-line="41">
 </span><span data-line="42"><span class="c1">#: the suffix a damaged file is kept under, so a hand edit gone wrong can be recovered</span>
 </span><span data-line="43"><span class="n">DAMAGED_SUFFIX</span> <span class="o">=</span> <span class="s2">".damaged"</span>
@@ -196,7 +196,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="45">
 <div class="viewcode-block" id="JsonFileStore">
 <a class="viewcode-back" href="../../_autosummary/annals.jsonstore.html#annals.jsonstore.JsonFileStore">[docs]</a>
-</span><span data-line="46"><span class="k">class</span><span class="w"> </span><span class="nc">JsonFileStore</span><span class="p">(</span><span class="n">MutableMapping</span><span class="p">):</span>
+</span><span data-line="46"><span class="k">class</span><span class="w"> </span><span class="nc">JsonFileStore</span><span class="p">(</span><span class="n">MutableMapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]):</span>
 </span><span data-line="47"><span class="w">    </span><span class="sd">"""``{key: value}`` in one JSON file, re-read when another process changed it.</span>
 </span><span data-line="48">
 </span><span data-line="49"><span class="sd">    A write takes an exclusive ``flock`` on ``&lt;file&gt;.lock``, re-reads the file, changes it</span>
@@ -207,7 +207,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="54">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"annals store"</span>
 </span><span data-line="55">
 </span><span data-line="56">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">):</span>
-</span><span data-line="57">        <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
+</span><span data-line="57">        <span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
 </span><span data-line="58">        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 </span><span data-line="59">        <span class="bp">self</span><span class="o">.</span><span class="n">_stamp</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 </span><span data-line="60">        <span class="bp">self</span><span class="o">.</span><span class="n">_damaged</span> <span class="o">=</span> <span class="kc">False</span>
@@ -425,7 +425,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=f329fc45"></script>
+      <script src="../../_static/documentation_options.js?v=1b335f87"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

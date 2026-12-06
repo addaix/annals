@@ -39,7 +39,7 @@ the suffix a damaged file is kept under, so a hand edit gone wrong can be recove
 
 ### *class* annals.jsonstore.JsonFileStore(path)
 
-Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 `{key: value}` in one JSON file, re-read when another process changed it.
 

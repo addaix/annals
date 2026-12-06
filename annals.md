@@ -1,4 +1,4 @@
-> built 2026-12-06 22:45 UTC from 635b4c5 (main) · annals 0.0.97. Details: build_info.json
+> built 2026-12-06 22:57 UTC from 9ae7fff (main) · annals 0.0.98. Details: build_info.json
 
 # index.html.md
 
@@ -2558,7 +2558,7 @@ the suffix a damaged file is kept under, so a hand edit gone wrong can be recove
 
 ### *class* annals.jsonstore.JsonFileStore(path)
 
-Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 `{key: value}` in one JSON file, re-read when another process changed it.
 
@@ -4484,6 +4484,9 @@ The module `name`, imported now; a failure to import it is a [`MissingDependency
 A library that is installed but cannot load (WeasyPrint without Pango raises
 `OSError`) is reported the same way.
 
+* **Return type:**
+  [`ModuleType`](https://docs.python.org/3/library/types.html#types.ModuleType)
+
 ### annals.requirements.missing_modules(modules)
 
 The `modules` that cannot be imported, found without importing them.
@@ -5328,7 +5331,7 @@ of folder is a new class or a new keyword argument, never a change to the API.
 
 ### *class* annals.sources.FolderSource(root, \*, name, title=None, exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), session_of=<function top_level_name>)
 
-Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
+Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 A folder of files, read in place and never written, as a `Mapping` of rows.
 
@@ -7239,7 +7242,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-06 22:45 UTC** from commit <a href="https://github.com/addaix/annals/commit/635b4c51125f52cb3c6a83d1b6919d00fe3b1e48"><code>635b4c5</code></a> on branch <code>main</code>, for **annals 0.0.97** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 22:57 UTC** from commit <a href="https://github.com/addaix/annals/commit/9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf"><code>9ae7fff</code></a> on branch <code>main</code>, for **annals 0.0.98** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -7248,7 +7251,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/635b4c51125f52cb3c6a83d1b6919d00fe3b1e48"><code>635b4c51125f52cb3c6a83d1b6919d00fe3b1e48</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf"><code>9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7259,9 +7262,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47711219158">47711219158</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47712420110">47712420110</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>635b4c51125f52cb3c6a83d1b6919d00fe3b1e48</code> (in the history of the built commit) |
+| Event commit | <code>9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7286,13 +7289,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.97/">0.0.97</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.98/">0.0.98</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 635b4c51125f52cb3c6a83d1b6919d00fe3b1e48
+git checkout 9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-06T22:45:24Z",
+  "built_at": "2026-12-06T22:57:18Z",
   "package": {
     "name": "annals",
-    "version": "0.0.97",
+    "version": "0.0.98",
     "display_name": "annals",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "635b4c51125f52cb3c6a83d1b6919d00fe3b1e48",
-    "short_commit": "635b4c5",
+    "commit": "9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf",
+    "short_commit": "9ae7fff",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/635b4c51125f52cb3c6a83d1b6919d00fe3b1e48",
+    "commit_url": "https://github.com/addaix/annals/commit/9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "635b4c51125f52cb3c6a83d1b6919d00fe3b1e48",
+    "sha": "9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47711219158",
-    "run_url": "https://github.com/addaix/annals/actions/runs/47711219158",
+    "run_id": "47712420110",
+    "run_url": "https://github.com/addaix/annals/actions/runs/47712420110",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.97",
+    "latest": "0.0.98",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 635b4c51125f52cb3c6a83d1b6919d00fe3b1e48\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

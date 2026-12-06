@@ -160,37 +160,38 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="9"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 </span><span data-line="10">
 </span><span data-line="11"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-</span><span data-line="12">
-</span><span data-line="13"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">DFLT_EFFECTS</span><span class="p">,</span> <span class="n">tools_with</span>
-</span><span data-line="14">
-</span><span data-line="15"><span class="c1">#: the environment variable that widens (or narrows) what the server offers</span>
-</span><span data-line="16"><span class="n">ENV_EFFECTS</span> <span class="o">=</span> <span class="s2">"ANNALS_MCP_EFFECTS"</span>
-</span><span data-line="17">
+</span><span data-line="12"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Collection</span>
+</span><span data-line="13">
+</span><span data-line="14"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">DFLT_EFFECTS</span><span class="p">,</span> <span class="n">tools_with</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="c1">#: the environment variable that widens (or narrows) what the server offers</span>
+</span><span data-line="17"><span class="n">ENV_EFFECTS</span> <span class="o">=</span> <span class="s2">"ANNALS_MCP_EFFECTS"</span>
 </span><span data-line="18">
-</span><span data-line="19"><span class="k">def</span><span class="w"> </span><span class="nf">_refs</span><span class="p">(</span><span class="n">effects</span><span class="o">=</span><span class="n">DFLT_EFFECTS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="20"><span class="w">    </span><span class="sd">"""String refs to the operations of :func:`annals.tools.tools_with` ``effects``."""</span>
-</span><span data-line="21">    <span class="k">return</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"annals.tools:</span><span class="si">{</span><span class="n">f</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">tools_with</span><span class="p">(</span><span class="n">effects</span><span class="p">)]</span>
-</span><span data-line="22">
+</span><span data-line="19">
+</span><span data-line="20"><span class="k">def</span><span class="w"> </span><span class="nf">_refs</span><span class="p">(</span><span class="n">effects</span><span class="o">=</span><span class="n">DFLT_EFFECTS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="21"><span class="w">    </span><span class="sd">"""String refs to the operations of :func:`annals.tools.tools_with` ``effects``."""</span>
+</span><span data-line="22">    <span class="k">return</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"annals.tools:</span><span class="si">{</span><span class="n">f</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">tools_with</span><span class="p">(</span><span class="n">effects</span><span class="p">)]</span>
 </span><span data-line="23">
+</span><span data-line="24">
 <div class="viewcode-block" id="mk_server">
 <a class="viewcode-back" href="../../_autosummary/annals.mcp.html#annals.mcp.mk_server">[docs]</a>
-</span><span data-line="24"><span class="k">def</span><span class="w"> </span><span class="nf">mk_server</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">effects</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span data-line="25"><span class="w">    </span><span class="sd">"""Build the MCP server over :mod:`annals.tools`.</span>
-</span><span data-line="26">
-</span><span data-line="27"><span class="sd">    ``effects`` (default ``read`` and ``write``, or the comma separated ``ANNALS_MCP_EFFECTS``)</span>
-</span><span data-line="28"><span class="sd">    says which operations to serve; ``destructive`` adds ``purge``, ``spend`` adds ``listen``</span>
-</span><span data-line="29"><span class="sd">    (it costs money), ``file`` adds ``aggregate --output``.</span>
-</span><span data-line="30"><span class="sd">    """</span>
-</span><span data-line="31">    <span class="kn">from</span><span class="w"> </span><span class="nn">py2mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">mk_mcp_from_refs</span>
-</span><span data-line="32">
-</span><span data-line="33">    <span class="k">if</span> <span class="n">effects</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_EFFECTS</span><span class="p">):</span>
-</span><span data-line="34">        <span class="n">effects</span> <span class="o">=</span> <span class="p">{</span><span class="n">e</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="n">ENV_EFFECTS</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">strip</span><span class="p">()}</span>
-</span><span data-line="35">    <span class="k">return</span> <span class="n">mk_mcp_from_refs</span><span class="p">(</span><span class="n">_refs</span><span class="p">(</span><span class="n">effects</span> <span class="ow">or</span> <span class="n">DFLT_EFFECTS</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"annals"</span><span class="p">)</span></div>
+</span><span data-line="25"><span class="k">def</span><span class="w"> </span><span class="nf">mk_server</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">effects</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+</span><span data-line="26"><span class="w">    </span><span class="sd">"""Build the MCP server over :mod:`annals.tools`.</span>
+</span><span data-line="27">
+</span><span data-line="28"><span class="sd">    ``effects`` (default ``read`` and ``write``, or the comma separated ``ANNALS_MCP_EFFECTS``)</span>
+</span><span data-line="29"><span class="sd">    says which operations to serve; ``destructive`` adds ``purge``, ``spend`` adds ``listen``</span>
+</span><span data-line="30"><span class="sd">    (it costs money), ``file`` adds ``aggregate --output``.</span>
+</span><span data-line="31"><span class="sd">    """</span>
+</span><span data-line="32">    <span class="kn">from</span><span class="w"> </span><span class="nn">py2mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">mk_mcp_from_refs</span>
+</span><span data-line="33">
+</span><span data-line="34">    <span class="k">if</span> <span class="n">effects</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_EFFECTS</span><span class="p">):</span>
+</span><span data-line="35">        <span class="n">effects</span> <span class="o">=</span> <span class="p">{</span><span class="n">e</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="n">ENV_EFFECTS</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">strip</span><span class="p">()}</span>
+</span><span data-line="36">    <span class="k">return</span> <span class="n">mk_mcp_from_refs</span><span class="p">(</span><span class="n">_refs</span><span class="p">(</span><span class="n">effects</span> <span class="ow">or</span> <span class="n">DFLT_EFFECTS</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"annals"</span><span class="p">)</span></div>
 
-</span><span data-line="36">
 </span><span data-line="37">
-</span><span data-line="38"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-</span><span data-line="39">    <span class="n">mk_server</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+</span><span data-line="38">
+</span><span data-line="39"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+</span><span data-line="40">    <span class="n">mk_server</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -218,7 +219,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=f329fc45"></script>
+      <script src="../../_static/documentation_options.js?v=1b335f87"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
