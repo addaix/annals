@@ -820,7 +820,9 @@ def combine(
         missing = requirements.missing_modules(pair.requires)
         if missing:
             first_missing = first_missing or MissingDependency(missing, what=what)
-            skipped.append(Skipped(item.file_label, str(first_missing).replace("\n", " ")))
+            skipped.append(
+                Skipped(item.file_label, str(first_missing).replace("\n", " "))
+            )
         else:
             usable.append((item, pair))
     if not usable:
