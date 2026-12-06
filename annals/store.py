@@ -60,7 +60,7 @@ EXCERPT_CHARS = 280
 HEAD_CHARS = 4000
 #: names never published from a directory: hidden files, caches, compiled python
 DFLT_EXCLUDE = (".*", "__pycache__", "*.pyc", "*.pyo")
-ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$")
+ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}")  # used with fullmatch: ``$`` lets a final newline in
 #: where a document keeps its earlier versions (hidden: a published folder's own content
 #: skips hidden names, and a document that carries one anyway is refused)
 VERSIONS = ".versions"
@@ -166,7 +166,7 @@ def clean_title(title: str) -> str:
 
 def check_id(doc_id: str) -> str:
     """Raise ``ValueError`` on an id that could not have come from :func:`mk_id`."""
-    if not ID_RE.match(doc_id):
+    if not isinstance(doc_id, str) or not ID_RE.fullmatch(doc_id):
         raise ValueError(f"not a document id: {doc_id!r}")
     return doc_id
 
@@ -230,7 +230,7 @@ def _is_pending_of(name, doc_id) -> bool:
     """True when ``name`` is a well-formed pending replacement of ``doc_id``."""
     return (
         isinstance(name, str)
-        and bool(ID_RE.match(name))
+        and bool(ID_RE.fullmatch(name))
         and name.rpartition(PENDING_SEP)[0] == doc_id
     )
 
@@ -497,9 +497,8 @@ class DocStore:
 
     def holds(self, ref_id: str) -> bool:
         """Whether a document (or a version of one) or a group with this id is here, in the bin or not."""
-        base = split_version(ref_id)[0]
         try:
-            check_id(base)
+            base = check_id(split_version(ref_id)[0])
         except ValueError:
             return False
         return self._root_of(base) is not None or self.target.exists(
