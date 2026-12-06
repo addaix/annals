@@ -853,39 +853,9 @@ def _make_combined(store, record: dict) -> str:
     )["id"]  # fmt: skip
 
 
-#: where a command that answers in JSON (``claude -p --output-format json``) says what went wrong
-_REASON_KEYS = ("error", "message", "result")
-
-
-def _readable(line: str) -> str:
-    """The line, with a JSON object at its end replaced by the reason inside it, if it has one.
-
-    A failed ``claude -p`` run surfaces as ``RuntimeError: claude -p exited 1: {...}``, its
-    JSON envelope whole, with the reason far into it; cut to the first characters, the reader
-    saw only token counts.
-
-    >>> _readable('RuntimeError: claude -p exited 1: {"usage": {}, "is_error": true, "result": "Not logged in"}')
-    'RuntimeError: claude -p exited 1: Not logged in'
-    >>> _readable("ValueError: no {braces} here")
-    'ValueError: no {braces} here'
-    """
-    at = line.find("{")
-    if at < 0:
-        return line
-    try:
-        said = json.loads(line[at:])
-    except ValueError:
-        return line
-    if isinstance(said, dict):
-        for key in _REASON_KEYS:
-            if isinstance(said.get(key), str) and said[key].strip():
-                return (line[:at] + said[key].strip()).strip()
-    return line
-
-
 def _last_line(text: str) -> str:
     lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
-    return _readable(lines[-1])[:MAX_ERROR_CHARS] if lines else ""
+    return lines[-1][:MAX_ERROR_CHARS] if lines else ""
 
 
 class MakerFailed(RuntimeError):
