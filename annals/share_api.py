@@ -38,7 +38,7 @@ import json
 import secrets
 import threading
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 from urllib.parse import parse_qs
 
 import anyio
@@ -278,7 +278,7 @@ def mk_share_api(
     def _link(request: Request, token: str) -> str:
         return f"{_root(request)}/{token}"
 
-    def _open(token: str, request: Request) -> dict:
+    def _open(token: str, request: Request) -> dict[str, Any]:
         """The live record, or the HTTP error a JSON or file request gets."""
         state, rec = shares.status(token)
         if state == "missing":
@@ -291,7 +291,9 @@ def mk_share_api(
             raise HTTPException(401, "this link needs its password")
         return rec
 
-    def _shared_files(rec: dict, doc_id: str) -> tuple[dict, list[str]]:
+    def _shared_files(
+        rec: dict[str, Any], doc_id: str
+    ) -> tuple[dict[str, Any], list[str]]:
         """The document's meta and the files of it the share includes (or a 404)."""
         if doc_id not in rec["docs"]:
             raise HTTPException(404, "no such document in this share")
@@ -304,7 +306,9 @@ def mk_share_api(
         allowed = set(rec["docs"][doc_id] or [])
         return meta, [f for f in meta.get("files", []) if f in allowed]
 
-    def _shared_to(rec: dict, request: Request) -> Callable[[str], str | None]:
+    def _shared_to(
+        rec: dict[str, Any], request: Request
+    ) -> Callable[[str], str | None]:
         link = _link(request, rec["token"])
 
         def shared(annals_id: str) -> str | None:
@@ -328,7 +332,12 @@ def mk_share_api(
         return next((h for h in reversed(hops) if h and h not in trusted), peer)
 
     def _filtered(
-        rec: dict, request: Request, doc_id: str, rel: str, files: list[str], text: str
+        rec: dict[str, Any],
+        request: Request,
+        doc_id: str,
+        rel: str,
+        files: list[str],
+        text: str,
     ) -> str:
         return filter_refs(
             text,
@@ -350,7 +359,7 @@ def mk_share_api(
     # -- the page --------------------------------------------------------------------
 
     def _static_page(
-        rec: dict, request: Request, doc_id: str | None, ui: str
+        rec: dict[str, Any], request: Request, doc_id: str | None, ui: str
     ) -> Response:
         """The page a link opens: the shared text itself, no script (:mod:`annals.share_page`).
 
@@ -413,7 +422,7 @@ def mk_share_api(
         )
 
     def _designed(
-        rec: dict,
+        rec: dict[str, Any],
         request: Request,
         doc_id: str,
         rel: str,
@@ -749,7 +758,7 @@ def mk_share_api(
         )
 
     @app.get("/{token}/combine/formats")
-    def shared_combine_formats(token: str, request: Request) -> dict:
+    def shared_combine_formats(token: str, request: Request) -> dict[str, Any]:
         """What ``/aggregate`` can make, as the owner's ``/combine/formats``."""
         _open(token, request)
         return {"formats": supported()}
@@ -868,7 +877,9 @@ def _is_text(rel: str) -> bool:
 _PUBLIC_META_KEYS = ("id", "title", "kind", "main", "created")
 
 
-def _public_meta(meta: dict, files: list[str], *, list_only: bool = False) -> dict:
+def _public_meta(
+    meta: dict[str, Any], files: list[str], *, list_only: bool = False
+) -> dict[str, Any]:
     out = {k: meta.get(k) for k in _PUBLIC_META_KEYS}
     sizes = {f: (meta.get("sizes") or {}).get(f, 0) for f in files}
     out["size"] = sum(sizes.values())

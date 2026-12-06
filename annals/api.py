@@ -37,7 +37,7 @@ import warnings
 from pathlib import Path
 from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from html.parser import HTMLParser
-from typing import Callable
+from typing import Any, Callable
 from urllib.parse import quote, urlsplit
 
 import anyio
@@ -511,12 +511,12 @@ def _mk_api(
     api = FastAPI(title=f"{title} api", docs_url=None, redoc_url=None, openapi_url=None)
     # No swagger: its /docs route would shadow ours.
 
-    def _owner_tags(meta: dict) -> dict:
+    def _owner_tags(meta: dict[str, Any]) -> dict[str, Any]:
         """A document's tags as the owner left them (the publisher's until the owner edits)."""
         return with_owner_tags([meta], catalog.tags)[0]
 
     @api.get("/health")
-    def health() -> dict:
+    def health() -> dict[str, Any]:
         """Cheap liveness probe (also says which data dir is served, except in a room)."""
         if room:
             return {"ok": True, "room": True}
@@ -530,7 +530,7 @@ def _mk_api(
         session: str = "",
         tag: str = "",
         meta: list[str] = Query(default=[]),
-    ) -> dict:
+    ) -> dict[str, Any]:
         """All documents (or the bin), newest first; ``q`` filters by words.
 
         ``since`` (an ISO date or time, or an age such as ``6h``), ``session``, ``tag`` and
@@ -551,7 +551,7 @@ def _mk_api(
         return {"docs": wanted.apply(rows)}
 
     @api.get("/docs/{doc_id}")
-    def get_doc(doc_id: str) -> dict:
+    def get_doc(doc_id: str) -> dict[str, Any]:
         """One document's meta, each file's kind, and its text inline when markdown or text."""
         meta = _owner_tags(with_thumb(_meta_or_404(store, doc_id)))
         meta["listenable"] = listening is not None and is_listenable(meta)
@@ -583,18 +583,20 @@ def _mk_api(
                 raise HTTPException(404, "no readable text for this document")
         return meta
 
-    def _spoken(doc_id: str) -> dict:
+    def _spoken(doc_id: str) -> dict[str, Any]:
         if not requests:
             raise HTTPException(404, "overviews are not offered here")
         return _meta_or_404(store, doc_id)
 
     @api.get("/docs/{doc_id}/overview")
-    def get_overview(doc_id: str) -> dict:
+    def get_overview(doc_id: str) -> dict[str, Any]:
         """The state of a document's spoken overview; a page polls this while one is made."""
         return overview.state_of(store, requests, _spoken(doc_id))
 
     @api.post("/docs/{doc_id}/overview", dependencies=[Depends(_require_same_origin)])
-    def request_overview(doc_id: str, body: dict = Body(default={})) -> dict:
+    def request_overview(
+        doc_id: str, body: dict[str, Any] = Body(default={})
+    ) -> dict[str, Any]:
         """Ask for a spoken overview ``{"minutes": 3|5|7, "force"?: true}``. This spends money.
 
         A current overview is returned as it is, unless ``force``.
@@ -618,7 +620,7 @@ def _mk_api(
             raise HTTPException(400, str(e))
 
     @api.get("/audio")
-    def list_audio(request: Request, q: str = "") -> dict:
+    def list_audio(request: Request, q: str = "") -> dict[str, Any]:
         """Every audio overview, newest first, each with this reader's ``listening`` summary.
 
         ``q`` filters by words, as ``/docs`` does. ``statuses`` lists the filter values in order.
@@ -642,14 +644,16 @@ def _mk_api(
         }
 
     @api.get("/listening/{doc_id}")
-    def get_listening(doc_id: str, request: Request) -> dict:
+    def get_listening(doc_id: str, request: Request) -> dict[str, Any]:
         """What this reader has heard of a document."""
         records = _records(request)
         _meta_or_404(store, doc_id, settle=False)
         return listen_log.summary(records.get(doc_id))
 
     @api.post("/listening/{doc_id}", dependencies=[Depends(_require_same_origin)])
-    def report_listening(doc_id: str, request: Request, body: dict = Body(...)) -> dict:
+    def report_listening(
+        doc_id: str, request: Request, body: dict[str, Any] = Body(...)
+    ) -> dict[str, Any]:
         """Fold in what was just played: ``{"spans": [[a, b]], "duration", "position", "ended"?}``."""
         records = _records(request)
         _meta_or_404(store, doc_id, settle=False)
@@ -663,7 +667,9 @@ def _mk_api(
         return listen_log.summary(rec)
 
     @api.patch("/listening/{doc_id}", dependencies=[Depends(_require_same_origin)])
-    def mark_listening(doc_id: str, request: Request, body: dict = Body(...)) -> dict:
+    def mark_listening(
+        doc_id: str, request: Request, body: dict[str, Any] = Body(...)
+    ) -> dict[str, Any]:
         """The reader's own mark: ``{"done": true}``, ``{"done": false}`` or ``{"done": null}``."""
         records = _records(request)
         _meta_or_404(store, doc_id, settle=False)
@@ -678,7 +684,7 @@ def _mk_api(
         return listen_log.summary(rec)
 
     @api.delete("/listening/{doc_id}", dependencies=[Depends(_require_same_origin)])
-    def forget_listening(doc_id: str, request: Request) -> dict:
+    def forget_listening(doc_id: str, request: Request) -> dict[str, Any]:
         """Forget what this reader heard of a document: it reads as not started again."""
         _records(request).modify(doc_id, lambda r: None)
         return listen_log.summary(None)
@@ -693,12 +699,14 @@ def _mk_api(
             raise HTTPException(400, str(e))
 
     @api.get("/prefs")
-    def get_prefs(request: Request) -> dict:
+    def get_prefs(request: Request) -> dict[str, Any]:
         """This reader's preferences: ``{section: object}`` (the page knows what each means)."""
         return _prefs(request).snapshot()
 
     @api.put("/prefs/{section}", dependencies=[Depends(_require_same_origin)])
-    def put_prefs(section: str, request: Request, body: dict = Body(...)) -> dict:
+    def put_prefs(
+        section: str, request: Request, body: dict[str, Any] = Body(...)
+    ) -> dict[str, Any]:
         """Keep ``body`` as this reader's ``section``; answers every section."""
         try:
             return prefs_log.put_section(_prefs(request), section, body)
@@ -706,7 +714,7 @@ def _mk_api(
             raise HTTPException(422, str(e))
 
     @api.delete("/prefs/{section}", dependencies=[Depends(_require_same_origin)])
-    def reset_prefs(section: str, request: Request) -> dict:
+    def reset_prefs(section: str, request: Request) -> dict[str, Any]:
         """Forget this reader's ``section``: the page's defaults apply again."""
         records = _prefs(request)
         records.modify(section, lambda v: None)
@@ -724,13 +732,13 @@ def _mk_api(
     )
 
     @api.post("/docs/{doc_id}/trash", dependencies=[Depends(_require_same_origin)])
-    def trash_doc(doc_id: str) -> dict:
+    def trash_doc(doc_id: str) -> dict[str, Any]:
         """Move a document to the recycle bin."""
         _meta_or_404(store, doc_id)
         return store.trash(doc_id)
 
     @api.post("/docs/{doc_id}/restore", dependencies=[Depends(_require_same_origin)])
-    def restore_doc(doc_id: str) -> dict:
+    def restore_doc(doc_id: str) -> dict[str, Any]:
         """Bring a document back from the bin."""
         _meta_or_404(store, doc_id)
         return store.restore(doc_id)
@@ -744,33 +752,33 @@ def _mk_api(
         except ValueError as e:
             raise HTTPException(422, str(e))
 
-    def _body_list(body: dict, name: str) -> list:
+    def _body_list(body: dict[str, Any], name: str) -> list[Any]:
         value = body.get(name) if isinstance(body, dict) else None
         if not isinstance(value, list):
             raise HTTPException(422, f'send {{"{name}": [...]}}')
         return value
 
     @api.post("/bulk/tags", dependencies=[Depends(_require_same_origin)])
-    def bulk_tags(body: dict = Body(...)) -> dict:
+    def bulk_tags(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Add and remove tags on many items: ``{"ops": [{"key", "add", "remove"}]}``."""
         return _bulk(lambda: bulk.edit_tags(catalog, _body_list(body, "ops")))
 
     @api.post("/bulk/trash", dependencies=[Depends(_require_same_origin)])
-    def bulk_trash(body: dict = Body(...)) -> dict:
+    def bulk_trash(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Move many documents to the recycle bin: ``{"ids": [...]}``."""
         return _bulk(lambda: bulk.trash(store, _body_list(body, "ids")))
 
     @api.post("/bulk/restore", dependencies=[Depends(_require_same_origin)])
-    def bulk_restore(body: dict = Body(...)) -> dict:
+    def bulk_restore(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Bring many documents back from the recycle bin: ``{"ids": [...]}``."""
         return _bulk(lambda: bulk.restore(store, _body_list(body, "ids")))
 
     @api.post("/bulk/purge", dependencies=[Depends(_require_same_origin)])
-    def bulk_purge(body: dict = Body(...)) -> dict:
+    def bulk_purge(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Delete forever the listed documents that are in the bin: ``{"ids": [...]}``."""
         return _bulk(lambda: bulk.purge(store, catalog, _body_list(body, "ids")))
 
-    def _new_title(patch: dict) -> str:
+    def _new_title(patch: dict[str, Any]) -> str:
         if set(patch) != {"title"} or not isinstance(patch["title"], str):
             raise HTTPException(
                 422, 'send {"title": "..."}; the title is the only field renamed here'
@@ -778,7 +786,7 @@ def _mk_api(
         return patch["title"]
 
     @api.patch("/docs/{doc_id}", dependencies=[Depends(_require_same_origin)])
-    def rename_doc(doc_id: str, patch: dict = Body(...)) -> dict:
+    def rename_doc(doc_id: str, patch: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Rename a document: ``{"title": "..."}``. A later version keeps the owner's name."""
         title = _new_title(patch)
         _meta_or_404(store, doc_id)
@@ -792,7 +800,7 @@ def _mk_api(
             raise HTTPException(409, str(e))
 
     @api.patch("/groups/{gid}", dependencies=[Depends(_require_same_origin)])
-    def rename_group(gid: str, patch: dict = Body(...)) -> dict:
+    def rename_group(gid: str, patch: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Rename a group: ``{"title": "..."}``."""
         title = _new_title(patch)
         try:
@@ -809,7 +817,7 @@ def _mk_api(
             raise HTTPException(409, str(e))
 
     @api.delete("/docs/{doc_id}", dependencies=[Depends(_require_same_origin)])
-    def purge_doc(doc_id: str) -> dict:
+    def purge_doc(doc_id: str) -> dict[str, Any]:
         """Delete forever; only allowed for a document already in the bin."""
         _meta_or_404(store, doc_id)
         try:
@@ -818,11 +826,11 @@ def _mk_api(
             raise HTTPException(409, str(e))
 
     @api.get("/groups")
-    def list_groups() -> dict:
+    def list_groups() -> dict[str, Any]:
         """Every group, newest first."""
         return {"groups": store.list_groups()}
 
-    def _doc_ids(body: dict) -> list[str]:
+    def _doc_ids(body: dict[str, Any]) -> list[str]:
         """The ``docs`` of a request body, as a list of strings (the store checks them)."""
         ids = body.get("docs")
         if not (
@@ -832,7 +840,7 @@ def _mk_api(
         return ids
 
     @api.post("/groups", dependencies=[Depends(_require_same_origin)])
-    def make_group(body: dict = Body(...)) -> dict:
+    def make_group(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Make a group by hand: ``{"title": str, "docs": [<document ids>]}``; returns it."""
         try:
             return store.make_group(body.get("title"), _doc_ids(body))
@@ -840,7 +848,7 @@ def _mk_api(
             raise HTTPException(422, str(e)[:200])
 
     @api.post("/groups/{gid}/docs", dependencies=[Depends(_require_same_origin)])
-    def add_to_group(gid: str, body: dict = Body(...)) -> dict:
+    def add_to_group(gid: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Add documents to a group, keeping its order and skipping ones already in it.
 
         ``{"docs": [<document ids>]}``; returns the group. Nothing is ever removed this way.
@@ -858,7 +866,7 @@ def _mk_api(
             raise HTTPException(409, str(e))
 
     @api.get("/groups/{gid}")
-    def get_group(gid: str) -> dict:
+    def get_group(gid: str) -> dict[str, Any]:
         """A group with the meta of each document it names (missing ones are skipped)."""
         try:
             group = store.group(gid)
@@ -888,7 +896,9 @@ def _mk_api(
         return out
 
     @api.post("/overviews", dependencies=[Depends(_require_same_origin)])
-    def request_combined_overview(body: dict = Body(default={})) -> dict:
+    def request_combined_overview(
+        body: dict[str, Any] = Body(default={}),
+    ) -> dict[str, Any]:
         """ONE spoken overview of several documents ``{"docs": [...], "group"?, "minutes"?}``.
 
         Their text is put in one document (added to ``group`` when given; the documents must
@@ -921,7 +931,9 @@ def _mk_api(
         except ValueError as e:
             raise HTTPException(400, str(e))
 
-    def _group_selection(gid: str, doc: list[str]) -> tuple[dict, list[dict]]:
+    def _group_selection(
+        gid: str, doc: list[str]
+    ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """A group and its documents, only the ``doc`` ids among them when any are given."""
         try:
             group, docs = store.group_docs(gid)
@@ -937,7 +949,7 @@ def _mk_api(
             docs = [m for m in docs if m["id"] in chosen]
         return group, docs
 
-    def _selection(doc: list[str], group: str) -> tuple[str, list[dict]]:
+    def _selection(doc: list[str], group: str) -> tuple[str, list[dict[str, Any]]]:
         """What an action works on: a group (or some of its documents), or documents by id.
 
         Returns a title for the result and the documents' meta; binned ones are left out.
@@ -1011,7 +1023,7 @@ def _mk_api(
             raise HTTPException(413, str(e))
 
     @api.get("/originals/info")
-    async def originals_info(doc: list[str] = Query(default=[])) -> dict:
+    async def originals_info(doc: list[str] = Query(default=[])) -> dict[str, Any]:
         """What ``/originals.zip`` would hold, before it starts: ``{docs, files, bytes, text}``.
 
         413 (with the cap in the message) when the pick is over the cap.
@@ -1041,7 +1053,7 @@ def _mk_api(
         )
 
     @api.get("/combine/formats")
-    def combine_formats() -> dict:
+    def combine_formats() -> dict[str, Any]:
         """What ``/aggregate`` can make: ``{format: {label, ext, kinds}}`` (see ``annals.combine``)."""
         return {"formats": supported()}
 
@@ -1110,12 +1122,12 @@ def _mk_api(
     # reach. Here the owner makes, lists and revokes them; a password arrives in the clear
     # over the owner's own session and only its hash is stored.
 
-    def _with_link(rec: dict) -> dict:
+    def _with_link(rec: dict[str, Any]) -> dict[str, Any]:
         rec["url"] = share_url(share_base, rec["token"])
         return rec
 
     @api.get("/shares")
-    def list_shares(all: bool = False, ref: str = "") -> dict:
+    def list_shares(all: bool = False, ref: str = "") -> dict[str, Any]:
         """Live shares, newest first (``all``: revoked and expired too; ``ref``: of one id)."""
         recs = [
             r for r in shares.list(all=all) if not ref or r["root"].get("id") == ref
@@ -1123,7 +1135,7 @@ def _mk_api(
         return {"shares": [_with_link(r) for r in recs], "linkable": bool(share_base)}
 
     @api.post("/shares", dependencies=[Depends(_require_same_origin)])
-    def create_share(body: dict = Body(...)) -> dict:
+    def create_share(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Share ``{"ref": id, "include"?, "exclude"?, "password"?, "expires"?, "title"?, "files"?}``.
 
         ``expires`` defaults to 7 days; ``"never"`` (or ``null``) makes a lasting link.
@@ -1167,7 +1179,7 @@ def _mk_api(
         return _with_link(rec)
 
     @api.get("/shares/{token}/sources")
-    def share_sources(token: str) -> dict:
+    def share_sources(token: str) -> dict[str, Any]:
         """A share's text files as notebook sources: a title and a public link each.
 
         One link per markdown or html file of the documents the share includes, in its
@@ -1187,7 +1199,7 @@ def _mk_api(
         }
 
     @api.delete("/shares/{token}", dependencies=[Depends(_require_same_origin)])
-    def revoke_share(token: str) -> dict:
+    def revoke_share(token: str) -> dict[str, Any]:
         """Turn a link off now; its record stays, revoked, in ``/shares?all=1``."""
         try:
             return _with_link(shares.revoke(token))
@@ -1195,7 +1207,7 @@ def _mk_api(
             raise HTTPException(404, "no such share")
 
     @api.get("/docs/{doc_id}/shareable")
-    def shareable(doc_id: str) -> dict:
+    def shareable(doc_id: str) -> dict[str, Any]:
         """What the Share dialog offers: the document's files, and the pages it links."""
         _meta_or_404(store, doc_id)
         try:
@@ -1208,7 +1220,7 @@ def _mk_api(
     # {data, total}; GET and PATCH /items/{key} one item. A key is "<source>:<id>".
 
     @api.get("/sources")
-    def list_sources() -> dict:
+    def list_sources() -> dict[str, Any]:
         """The sources listed, in order (``published`` first); ``room`` tells the page to
         show a reader's view (no owner controls), ``highlights`` that readers' highlights
         are kept here (the page then offers them), ``prefs`` that their settings are (the page
@@ -1222,7 +1234,9 @@ def _mk_api(
         }
 
     @api.get("/items")
-    def list_items(q: str = "", source: str = "", trash: bool = False) -> dict:
+    def list_items(
+        q: str = "", source: str = "", trash: bool = False
+    ) -> dict[str, Any]:
         """Items newest first, from every source or one, matching every word of ``q``."""
         try:
             rows = catalog.rows(q, source=source or None, trash=trash)
@@ -1231,12 +1245,12 @@ def _mk_api(
         return {"data": rows, "total": len(rows)}
 
     @api.get("/items/{key:path}")
-    def get_item(key: str) -> dict:
+    def get_item(key: str) -> dict[str, Any]:
         """One item: its row, plus its text when it is markdown or text."""
         return _item_or_404(catalog, key)
 
     @api.patch("/items/{key:path}", dependencies=[Depends(_require_same_origin)])
-    def patch_item(key: str, patch: dict = Body(...)) -> dict:
+    def patch_item(key: str, patch: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Change an item's tags, the one thing the owner edits: ``{"tags": [...]}``."""
         extra = set(patch) - {"tags"}
         if extra or not isinstance(patch.get("tags"), list):
@@ -1250,7 +1264,7 @@ def _mk_api(
             raise HTTPException(422, str(e))
 
     @api.get("/tags")
-    def list_tags() -> dict:
+    def list_tags() -> dict[str, Any]:
         """Every tag in use, with how many items carry it."""
         return {"tags": catalog.tag_counts()}
 
@@ -1352,7 +1366,7 @@ def _mk_api(
     return api
 
 
-def is_listenable(meta: dict) -> bool:
+def is_listenable(meta: dict[str, Any]) -> bool:
     """Whether a document is listed under Audio and its listening is recorded (where it
     stopped, what was heard): a spoken overview (tagged :data:`annals.overview.TAG`) or an
     audio file, in sight. The page reads this answer (``listenable`` on a document), so
@@ -1455,7 +1469,7 @@ class ThumbServer:
         return fallback()
 
 
-def _item_or_404(catalog: Catalog, key: str) -> dict:
+def _item_or_404(catalog: Catalog, key: str) -> dict[str, Any]:
     try:
         return catalog.item(key)
     except (KeyError, ValueError, OSError):
@@ -1924,7 +1938,9 @@ def mk_app(
     return app
 
 
-def _meta_or_404(store: DocStore, doc_id: str, *, settle: bool = True) -> dict:
+def _meta_or_404(
+    store: DocStore, doc_id: str, *, settle: bool = True
+) -> dict[str, Any]:
     try:
         return store.meta(doc_id, settle=settle)
     except (KeyError, ValueError):

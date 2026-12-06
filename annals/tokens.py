@@ -32,6 +32,7 @@ nothing to stretch); it is compared in constant time.
 
 from __future__ import annotations
 
+from typing import Any
 import hashlib
 import hmac
 from collections.abc import Callable
@@ -49,7 +50,7 @@ DFLT_EXPIRES = "14d"
 MAX_DAYS = 90
 
 
-def _is_token_record(rec: dict) -> bool:
+def _is_token_record(rec: dict[str, Any]) -> bool:
     return all(isinstance(rec.get(k), str) for k in ("id", "group", "hash", "expires"))
 
 
@@ -90,7 +91,7 @@ class ReadTokens:
 
     def create(
         self, group: str, *, name: str, expires: str = DFLT_EXPIRES
-    ) -> tuple[str, dict]:
+    ) -> tuple[str, dict[str, Any]]:
         """``(token, record)``: the token is shown once, only its hash is kept."""
         check_id(group)
         self.store.group(group)  # KeyError for a group that does not exist
@@ -118,7 +119,7 @@ class ReadTokens:
         self.records[ident] = record
         return f"{PREFIX}{ident}.{secret}", record
 
-    def verify(self, token: str | None) -> dict | None:
+    def verify(self, token: str | None) -> dict[str, Any] | None:
         """The record of a good token, else ``None``: unknown, wrong secret, revoked, expired."""
         if not token or not token.startswith(PREFIX):
             return None
@@ -143,7 +144,7 @@ class ReadTokens:
             return None
         return record
 
-    def list(self, *, all: bool = False) -> list[dict]:
+    def list(self, *, all: bool = False) -> list[dict[str, Any]]:
         """The records without their hash, newest first (``all``: revoked and expired too)."""
         out = []
         for ident in list(self.records):
@@ -156,7 +157,7 @@ class ReadTokens:
                 out.append({k: v for k, v in rec.items() if k != "hash"})
         return sorted(out, key=lambda r: r["created"], reverse=True)
 
-    def revoke(self, ident: str) -> dict:
+    def revoke(self, ident: str) -> dict[str, Any]:
         """Stop a token working at once (its id, or the token itself); the record stays."""
         ident = ident.removeprefix(PREFIX).partition(".")[0]
         try:

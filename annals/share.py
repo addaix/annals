@@ -37,7 +37,7 @@ from collections.abc import Iterator, MutableMapping
 from html import escape as _escape
 from html.parser import HTMLParser
 from datetime import datetime
-from typing import Callable, Iterable
+from typing import Any, Callable, Iterable
 
 from caplinks import (  # noqa: F401  (ScryptHasher, is_expired, parse_expires: re-exported)
     DFLT_EXPIRES,
@@ -113,7 +113,7 @@ class _StartTags(HTMLParser):
 
     def __init__(self, text: str):
         super().__init__(convert_charrefs=False)
-        self.tags: list[tuple[int, int, list]] = []
+        self.tags: list[tuple[int, int, list[Any]]] = []
         lines = text.split("\n")
         self._line_start = [0]
         for line in lines[:-1]:
@@ -481,7 +481,7 @@ def _url_host(url: str) -> str:
     return re.sub(r":\d*$", "", host).rstrip(".")
 
 
-def references(text: str, kind: str, *, from_dir: str = "") -> dict:
+def references(text: str, kind: str, *, from_dir: str = "") -> dict[str, Any]:
     """What a page points at: files of its document, and annals pages (by id).
 
     ``{"files": [rel, ...], "ids": [annals id, ...]}``, each in first-seen order; it
@@ -635,7 +635,7 @@ class _TargetTexts(MutableMapping):
         return sum(1 for _ in self)
 
 
-def _is_share_record(rec: dict) -> bool:
+def _is_share_record(rec: dict[str, Any]) -> bool:
     """A record without its scope grants nothing: the link is then missing."""
     return isinstance(rec.get("docs"), dict) and isinstance(rec.get("root"), dict)
 
@@ -671,7 +671,7 @@ class Shares:
 
     # -- what can be shared --
 
-    def resources(self, doc_id: str) -> dict:
+    def resources(self, doc_id: str) -> dict[str, Any]:
         """What the Share dialog offers for a document: its files, and the pages it links.
 
         ``{"main", "files": [{"rel", "kind", "size", "referenced"}], "pages": [{"id",
@@ -756,7 +756,7 @@ class Shares:
             docs[i] = self._page_files(i, m)
         return docs
 
-    def _page_files(self, doc_id: str, meta: dict) -> list[str]:
+    def _page_files(self, doc_id: str, meta: dict[str, Any]) -> list[str]:
         """A linked page goes with what it shows, not with every file beside it."""
         shown = {meta["main"]}
         if meta["kind"] in ("md", "html"):
@@ -776,7 +776,7 @@ class Shares:
         gid: str,
         include: list[str] | None,
         exclude: list[str],
-        files_of: Callable[[dict], list[str]] | None = None,
+        files_of: Callable[[dict[str, Any]], list[str]] | None = None,
     ) -> dict[str, list[str]]:
         group = self.store.group(gid)
         docs: dict[str, list[str]] = {}
@@ -809,8 +809,8 @@ class Shares:
         password: str | None = None,
         expires=DFLT_EXPIRES,
         title: str | None = None,
-        files_of: Callable[[dict], list[str]] | None = None,
-    ) -> dict:
+        files_of: Callable[[dict[str, Any]], list[str]] | None = None,
+    ) -> dict[str, Any]:
         """Share a document or a group (``ref`` is its id); return the record (no hash).
 
         A document is shared with all its files unless ``include`` names some (the page
@@ -848,7 +848,9 @@ class Shares:
             expires=expires,
         )
 
-    def included(self, record: dict) -> list[tuple[dict, list[str]]]:
+    def included(
+        self, record: dict[str, Any]
+    ) -> list[tuple[dict[str, Any], list[str]]]:
         """``(meta, files)`` for each document of a share still there, in the share's order.
 
         ``files`` are the document's files the share includes; a document deleted or in
@@ -868,7 +870,7 @@ class Shares:
 
     # -- the link itself, delegated to caplinks --
 
-    def _in_sight(self, record: dict | None) -> bool:
+    def _in_sight(self, record: dict[str, Any] | None) -> bool:
         """Whether the store shows everything a share reaches. Over a store that hides some
         documents (:class:`annals.store.HidingStore`), a share reaching one is hidden too:
         its token would open what the store hides."""
@@ -879,35 +881,37 @@ class Shares:
         ids = {*(record.get("docs") or {}), root.get("id")}
         return not any(hides(i) for i in ids if isinstance(i, str))
 
-    def record(self, token: str) -> dict | None:
+    def record(self, token: str) -> dict[str, Any] | None:
         """The stored record (hash included), revoked or not; ``None`` if there is none."""
         rec = self.links.record(token)
         return rec if self._in_sight(rec) else None
 
-    def status(self, token: str) -> tuple[str, dict | None]:
+    def status(self, token: str) -> tuple[str, dict[str, Any] | None]:
         """``("ok" | "expired" | "missing", record)``; a revoked link is ``missing``."""
         state, rec = self.links.status(token)
         return (state, rec) if self._in_sight(rec) else ("missing", None)
 
-    def list(self, *, all: bool = False) -> list[dict]:
+    def list(self, *, all: bool = False) -> list[dict[str, Any]]:
         """Every share, newest first, without hashes; ``all`` adds revoked and expired."""
         return [r for r in self.links.list(include_inactive=all) if self._in_sight(r)]
 
-    def revoke(self, token: str) -> dict:
+    def revoke(self, token: str) -> dict[str, Any]:
         """End a link now (idempotent). The record stays, as a tombstone, for the list."""
         if not self._in_sight(self.links.record(token)):
             raise KeyError(token)
         return self.links.revoke(token)
 
-    def check_password(self, record: dict, password: str) -> bool:
+    def check_password(self, record: dict[str, Any], password: str) -> bool:
         """Whether ``password`` opens ``record``."""
         return self.links.check_password(record, password)
 
-    def unlock_value(self, record: dict) -> str:
+    def unlock_value(self, record: dict[str, Any]) -> str:
         """The cookie value a correct password earns."""
         return self.links.unlock_value(record)
 
-    def unlocked(self, record: dict, value: str | None, *, max_age_s: int) -> bool:
+    def unlocked(
+        self, record: dict[str, Any], value: str | None, *, max_age_s: int
+    ) -> bool:
         """Whether a cookie value is a live unlock of this record (no password: always)."""
         return self.links.unlocked(record, value, max_age_s=max_age_s)
 

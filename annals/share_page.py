@@ -34,6 +34,7 @@ served as itself at its own link, filtered and sandboxed as ``/raw`` serves it, 
 
 from __future__ import annotations
 
+from typing import Any
 import html
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -130,7 +131,7 @@ class _Budget:
         self.files_left -= 1
 
 
-def designed_page(meta: Mapping, files: Sequence[str]) -> str | None:
+def designed_page(meta: Mapping[str, Any], files: Sequence[str]) -> str | None:
     """The html file a document's page *is*, when it is one, else ``None``.
 
     Such a document is served as itself at its link (filtered and sandboxed, as ``/raw``
@@ -165,7 +166,7 @@ def with_base(page: bytes, href: str) -> bytes:
 
 
 def _doc_html(
-    meta: Mapping,
+    meta: Mapping[str, Any],
     files: Sequence[str],
     *,
     read_text: Callable[[str, str], str],
@@ -284,7 +285,7 @@ def _html_doc(
 
 
 def page_body(
-    docs: Iterable[tuple[Mapping, Sequence[str]]],
+    docs: Iterable[tuple[Mapping[str, Any], Sequence[str]]],
     *,
     title: str,
     read_text: Callable[[str, str], str],

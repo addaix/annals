@@ -189,7 +189,7 @@ def _page_url(value: Any) -> str:
     return url
 
 
-def href(record: Mapping) -> str:
+def href(record: Mapping[str, Any]) -> str:
     """A highlight's page, opened on it, relative to the page's base (``""`` when it names none).
 
     The one place that address is built: the API's ``href``, the CLI's ``url`` and the page
@@ -220,7 +220,7 @@ def _offset(value: Any, *, what: str) -> int:
     return value
 
 
-def clean_target(target: Any) -> dict:
+def clean_target(target: Any) -> dict[str, Any]:
     """A target as stored: its source, its part, and the selectors, each bounded.
 
     Raises ``ValueError`` for a target with no source id, with neither a quote nor
@@ -245,7 +245,7 @@ def clean_target(target: Any) -> dict:
     part = target.get("part") or DEFAULT_PART
     if not isinstance(part, str) or not _PART_RE.match(part):
         raise ValueError("part is a short name (letters, digits, - and _)")
-    out: dict = {"source": out_source, "part": part}
+    out: dict[str, Any] = {"source": out_source, "part": part}
     quote = target.get("quote")
     if quote is not None:
         if not isinstance(quote, Mapping):
@@ -287,7 +287,7 @@ def clean_target(target: Any) -> dict:
     return out
 
 
-def clean_patch(patch: Any) -> dict:
+def clean_patch(patch: Any) -> dict[str, Any]:
     """What a reader may change (:data:`PATCHABLE`), validated; anything else is refused."""
     if not isinstance(patch, Mapping):
         raise ValueError("send the fields to change as an object")
@@ -296,7 +296,7 @@ def clean_patch(patch: Any) -> dict:
         raise ValueError(
             f"only {', '.join(PATCHABLE)} can be changed, not {', '.join(sorted(extra))}"
         )
-    out: dict = {}
+    out: dict[str, Any] = {}
     if "name" in patch:
         out["name"] = _text(
             patch["name"], what="name", max_len=MAX_NAME_LEN, required=True
@@ -320,7 +320,7 @@ def clean(
     names: Iterable[str] = (),
     now: str | None = None,
     new_id: Callable[[], str] = new_id,
-) -> dict:
+) -> dict[str, Any]:
     """A complete highlight from what a caller sent, validated and bounded.
 
     ``names`` are the names of the page's other highlights, for the default name. An ``id``
@@ -359,7 +359,9 @@ def clean(
     return record
 
 
-def apply_patch(record: dict, patch: Mapping, *, now: str | None = None) -> dict:
+def apply_patch(
+    record: dict[str, Any], patch: Mapping[str, Any], *, now: str | None = None
+) -> dict[str, Any]:
     """``record`` with a cleaned patch applied; a ``None`` colour goes back to the default."""
     out = {**record, **patch, "modified": now or _now()}
     if out.get("color") is None:
@@ -367,14 +369,14 @@ def apply_patch(record: dict, patch: Mapping, *, now: str | None = None) -> dict
     return out
 
 
-def clean_settings(patch: Any) -> dict:
+def clean_settings(patch: Any) -> dict[str, Any]:
     """The settings a reader may set, validated: ``color`` and ``showOthers``."""
     if not isinstance(patch, Mapping):
         raise ValueError("send the settings to change as an object")
     extra = set(patch) - set(DEFAULT_SETTINGS)
     if extra:
         raise ValueError(f"no such setting: {', '.join(sorted(extra))}")
-    out: dict = {}
+    out: dict[str, Any] = {}
     if "color" in patch:
         colour = _colour(patch["color"])
         if colour is None:
@@ -398,7 +400,7 @@ def readers(target) -> list[str]:
     )
 
 
-def read_records(target, reader: str) -> dict[str, dict]:
+def read_records(target, reader: str) -> dict[str, dict[str, Any]]:
     """One reader's highlights by id, read through a ``Target`` (a local folder, or over
     ssh): for a caller that only reads. The one other place that knows the file layout is
     :func:`for_reader`."""
@@ -413,7 +415,7 @@ def read_records(target, reader: str) -> dict[str, dict]:
     return {k: v for k, v in records.items() if isinstance(v, dict)}
 
 
-def search_text(record: Mapping) -> str:
+def search_text(record: Mapping[str, Any]) -> str:
     """What a highlight is found by: its name, passage, note, tags and its page's title."""
     target = record.get("target") or {}
     return "\n".join(
@@ -428,12 +430,12 @@ def search_text(record: Mapping) -> str:
 
 
 def search(
-    records: Mapping[str, dict],
+    records: Mapping[str, dict[str, Any]],
     q: str = "",
     *,
     source: str | None = None,
     tag: str | None = None,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """The highlights matching every word of ``q`` (case ignored), newest first.
 
     ``source`` keeps one page's (its source id), ``tag`` the ones carrying a tag. This is
@@ -442,7 +444,7 @@ def search(
     words = q.lower().split()
     tag = tag.lower() if tag else None
 
-    def wanted(r: dict) -> bool:
+    def wanted(r: dict[str, Any]) -> bool:
         if source and (r.get("target") or {}).get("source", {}).get("id") != source:
             return False
         if tag and not any(t.lower() == tag for t in r.get("tags") or []):
@@ -524,7 +526,7 @@ def for_reader(root: Path | str) -> ForReader:
     return get
 
 
-def settings_of(store: Mapping[str, Any]) -> dict:
+def settings_of(store: Mapping[str, Any]) -> dict[str, Any]:
     """A reader's settings over the defaults (a stored value of the wrong kind is ignored)."""
     out = dict(DEFAULT_SETTINGS)
     try:
@@ -536,7 +538,7 @@ def settings_of(store: Mapping[str, Any]) -> dict:
     return out
 
 
-def add(records: Records, data: Any) -> dict:
+def add(records: Records, data: Any) -> dict[str, Any]:
     """Keep a new highlight. Raises ``ValueError`` when it is invalid, when its id is taken,
     or when the reader already has :data:`MAX_HIGHLIGHTS`."""
     existing = records.snapshot()
@@ -563,7 +565,7 @@ def add(records: Records, data: Any) -> dict:
     return records.modify(record["id"], create)
 
 
-def edit(records: Records, hid: str, patch: Any) -> dict:
+def edit(records: Records, hid: str, patch: Any) -> dict[str, Any]:
     """Change a highlight's name, note, tags or colour. ``KeyError`` when there is none."""
     cleaned = clean_patch(patch)
 
@@ -575,9 +577,9 @@ def edit(records: Records, hid: str, patch: Any) -> dict:
     return records.modify(hid, change)
 
 
-def remove(records: Records, hid: str) -> dict:
+def remove(records: Records, hid: str) -> dict[str, Any]:
     """Delete a highlight and return it. ``KeyError`` when there is none."""
-    gone: dict = {}
+    gone: dict[str, Any] = {}
 
     def drop(current):
         if current is None:

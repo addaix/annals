@@ -17,6 +17,7 @@ query would give.
 
 from __future__ import annotations
 
+from typing import Any
 import shutil
 from collections import Counter
 from collections.abc import Iterable, Mapping, MutableMapping
@@ -80,7 +81,9 @@ class Catalog:
         except KeyError:
             raise KeyError(f"no source named {name!r}")
 
-    def _overlay(self, row: dict, tags: Mapping[str, list[str]]) -> dict:
+    def _overlay(
+        self, row: dict[str, Any], tags: Mapping[str, list[str]]
+    ) -> dict[str, Any]:
         own = tags.get(row["key"])
         if own is not None:
             row["tags"] = list(own)
@@ -90,7 +93,7 @@ class Catalog:
         snap = getattr(self.tags, "snapshot", None)
         return snap() if snap else dict(self.tags)
 
-    def sources_info(self) -> list[dict]:
+    def sources_info(self) -> list[dict[str, Any]]:
         """Each source's name and title, in the order given; a mirror also says its ``machine``
         and when it was last pushed (``pushed_at``)."""
         return [
@@ -100,7 +103,7 @@ class Catalog:
 
     def rows(
         self, q: str = "", *, source: str | None = None, trash: bool = False
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         """Items from one source or all: newest first, or, with a query ``q``, the ones
         the search strategy matched, best first."""
         now = self.sources  # one look at the groups for the whole listing
@@ -118,12 +121,12 @@ class Catalog:
             return rows
         return self.search(q, rows, lambda row: now[row["source"]].text(row["id"]))
 
-    def item(self, key: str) -> dict:
+    def item(self, key: str) -> dict[str, Any]:
         """One item, with what the page shows; ``KeyError`` if there is none."""
         source, item_id = split_key(key)
         return self._overlay(self._source(source).item(item_id), self._tag_snapshot())
 
-    def set_tags(self, key: str, tags: list[str]) -> dict:
+    def set_tags(self, key: str, tags: list[str]) -> dict[str, Any]:
         """Replace an item's tags (in the tag store); the item's row, with them."""
         source, item_id = split_key(key)
         self._source(source).item(item_id)  # KeyError for an item that does not exist
@@ -132,7 +135,7 @@ class Catalog:
 
     def edit_tags(
         self, key: str, *, add: Iterable[str] = (), remove: Iterable[str] = ()
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Add and remove tags on one item; :meth:`edit_tags_many` with one op.
 
         Raises what that op was refused for (``KeyError``: no such item; ``ValueError``).
@@ -150,7 +153,7 @@ class Catalog:
             raise out["error"]
         return out
 
-    def edit_tags_many(self, ops: Iterable[Mapping]) -> list[dict]:
+    def edit_tags_many(self, ops: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
         """Add and remove tags on many items, in one atomic step on the tag store.
 
         Unlike :meth:`set_tags`, it never writes a list the caller read earlier, so a tag
@@ -179,7 +182,7 @@ class Catalog:
                 )
                 continue
             k = mk_key(source, item_id)
-            result: dict = {"key": key}
+            result: dict[str, Any] = {"key": key}
             out.append(result)
             plans[k] = (base, adding, {_fold(t) for t in remove}, result)
 
@@ -286,7 +289,7 @@ def _tag_list(value) -> list[str]:
     return list(value)
 
 
-def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict:
+def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict[str, Any]:
     """Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
 
     ``PermissionError`` for one that is not in the bin. Every surface purges through here.
@@ -306,7 +309,9 @@ def owner_tags(store: DocStore) -> dict[str, list[str]]:
     return snap() if snap else dict(tags)
 
 
-def with_owner_tags(metas: list[dict], tags: Mapping[str, list[str]]) -> list[dict]:
+def with_owner_tags(
+    metas: list[dict[str, Any]], tags: Mapping[str, list[str]]
+) -> list[dict[str, Any]]:
     """``metas`` (documents' meta) with each one's tags replaced by the owner's, where the owner set them.
 
     >>> with_owner_tags([{"id": "a", "tags": ["x"]}, {"id": "b", "tags": ["y"]}], {"published:a": ["z"]})

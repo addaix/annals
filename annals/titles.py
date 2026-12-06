@@ -15,6 +15,8 @@ True
 'theremin and gesture controlled'
 """
 
+from typing import Any
+
 import json
 import re
 import unicodedata
@@ -60,7 +62,7 @@ UNINFORMATIVE_FOLDERS = frozenset(
 
 
 def is_generic(
-    stem: str, *, generic: frozenset = GENERIC_STEMS | UNINFORMATIVE_FOLDERS
+    stem: str, *, generic: frozenset[Any] = GENERIC_STEMS | UNINFORMATIVE_FOLDERS
 ) -> bool:
     """Whether a file name (without extension) says nothing about what it holds: one of
     ``generic``, or two of them ("final output", "audio overview")."""

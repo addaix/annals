@@ -102,12 +102,12 @@ def merge_spans(
     return [[round(a, 2), round(b, 2)] for a, b in out]
 
 
-def heard_seconds(record: dict | None) -> float:
+def heard_seconds(record: dict[str, Any] | None) -> float:
     """How many distinct seconds of the audio were heard."""
     return sum(b - a for a, b in (record or {}).get("heard", []))
 
 
-def percent(record: dict | None) -> int:
+def percent(record: dict[str, Any] | None) -> int:
     """The share of the audio heard, 0 to 100 (0 while the duration is unknown)."""
     d = (record or {}).get("duration") or 0
     if d <= 0:
@@ -115,7 +115,7 @@ def percent(record: dict | None) -> int:
     return min(100, int(round(100 * heard_seconds(record) / d)))
 
 
-def status(record: dict | None) -> str:
+def status(record: dict[str, Any] | None) -> str:
     """``done``, ``started`` or ``not_started``; the reader's own mark wins when set."""
     if not record:
         return NOT_STARTED
@@ -134,7 +134,7 @@ def status(record: dict | None) -> str:
     return STARTED if heard_seconds(record) >= MIN_STARTED_S else NOT_STARTED
 
 
-def summary(record: dict | None) -> dict:
+def summary(record: dict[str, Any] | None) -> dict[str, Any]:
     """A record as the page shows it: the record plus ``percent`` and ``status``."""
     out = {"heard": [], "duration": None, "position": 0.0, "listens": 0}
     out.update(record or {})
@@ -144,7 +144,9 @@ def summary(record: dict | None) -> dict:
     return out
 
 
-def apply_report(record: dict | None, report: dict) -> dict:
+def apply_report(
+    record: dict[str, Any] | None, report: dict[str, Any]
+) -> dict[str, Any]:
     """``record`` with a report from the page folded in. Raises ``ValueError`` on a bad report.
 
     A report: ``{"spans": [[a, b], ...], "duration": s, "position": s, "ended"?: play_id}``.
@@ -188,7 +190,9 @@ def apply_report(record: dict | None, report: dict) -> dict:
     return rec
 
 
-def apply_mark(record: dict | None, done: bool | None) -> dict | None:
+def apply_mark(
+    record: dict[str, Any] | None, done: bool | None
+) -> dict[str, Any] | None:
     """``record`` with the reader's own mark set (``True``/``False``) or cleared (``None``)."""
     if done is not None and not isinstance(done, bool):
         raise ValueError("done is true, false or null")

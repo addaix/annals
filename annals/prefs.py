@@ -36,7 +36,7 @@ MAX_SECTIONS = 32
 _NAME_RE = re.compile(r"[a-z][a-z0-9-]{0,31}")
 
 
-def clean_section(name: str, value: Any) -> dict:
+def clean_section(name: str, value: Any) -> dict[str, Any]:
     """``value`` as kept under ``name``, or ``ValueError`` saying why it cannot be."""
     if not _NAME_RE.fullmatch(name or ""):
         raise ValueError("a section name is a lower-case slug of at most 32 characters")
@@ -73,7 +73,7 @@ def for_reader(root: Path | str) -> ForReader:
     return get
 
 
-def put_section(records: Records, name: str, value: Any) -> dict:
+def put_section(records: Records, name: str, value: Any) -> dict[str, Any]:
     """Keep ``value`` as the reader's ``name`` section; the sections as they now stand."""
     value = clean_section(name, value)
 
