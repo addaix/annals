@@ -309,3 +309,56 @@ def test_a_search_lists_the_best_match_first_and_clearing_it_restores_newest(pho
         " && document.querySelectorAll('.list .card').length === 12"
     )
     assert phone.locator("select[aria-label=Sort]").input_value() == "newest"
+
+
+# -- substrings, when no word matches (#125) ----------------------------------------------
+
+SUB_ROWS = [
+    _row("p:v", "Release", "Shipped v1.2.3 on Tuesday.", time="2026-01-03"),
+    _row("p:j", "メモ", "日本語のテキスト検索を試す", time="2026-01-02"),
+    _row("p:w", "Words", "The cat sat on a mat.", time="2026-01-01"),
+]
+
+
+def test_a_query_no_word_matches_is_tried_as_a_substring():
+    search = IndexedSearch()
+    assert [r["key"] for r in search("1.2.3", SUB_ROWS, _text_of)] == ["p:v"]  # in "v1.2.3"
+    assert [r["key"] for r in search("istrib", [_row("p:d", "d", "a distribution")], _text_of)] == ["p:d"]
+    hit = search("テキスト", SUB_ROWS, _text_of)
+    assert [r["key"] for r in hit] == ["p:j"] and "テキスト" in hit[0]["snippet"]
+    assert [r["key"] for r in search("検索 試", SUB_ROWS, _text_of)] == ["p:j"]  # a short word too
+    assert search("zzzz", SUB_ROWS, _text_of) == []
+
+
+def test_substring_matching_is_a_fallback_not_the_rule():
+    search = IndexedSearch()
+    rows = ROWS + [_row("p:x", "Other", "Nothing relevant here.")]
+    assert [r["key"] for r in search("rate", rows, _text_of)] == ["p:b"]  # not "separate"
+    assert search("ate%", rows, _text_of) == []  # LIKE wildcards are text
+    assert search("a_e", rows, _text_of) == []
+    wild = [_row("p:1", "t", "zxy"), _row("p:2", "t", "zx_y")]
+    assert [r["key"] for r in IndexedSearch()("x_", wild, _text_of)] == ["p:2"]  # a short word
+    assert [r["key"] for r in IndexedSearch()("x%", wild, _text_of)] == []
+
+
+def test_substrings_can_be_left_out():
+    off = IndexedSearch(substrings=False)
+    assert off("1.2.3", SUB_ROWS, _text_of) == []
+    assert [r["key"] for r in off("tuesday", SUB_ROWS, _text_of)] == ["p:v"]
+    names = {r[0] for r in off._connect().execute("SELECT name FROM sqlite_master")}
+    assert "fts_sub" not in names
+
+
+def test_a_row_written_by_an_older_schema_is_reindexed():
+    from annals import search as mod
+
+    row = SUB_ROWS[0]
+    assert mod._stamp(row).startswith(mod.SCHEMA_VERSION + "|")
+
+
+def test_a_forgotten_item_leaves_the_substring_index_too():
+    search = IndexedSearch()
+    assert search("1.2.3", SUB_ROWS, _text_of)
+    search.forget("p:v")
+    db = search._connect()
+    assert db.execute("SELECT count(*) FROM fts_sub WHERE fts_sub MATCH '\"1.2.3\"'").fetchone() == (0,)
