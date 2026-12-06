@@ -20,6 +20,7 @@ annals.config
       link_target
       load_settings
       named_targets
+      page_links
       write_config
    
    .. rubric:: Classes

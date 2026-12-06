@@ -1,4 +1,4 @@
-> built 2026-12-06 11:23 UTC from 786e01e (main) · annals 0.0.85. Details: build_info.json
+> built 2026-12-06 11:33 UTC from 016bc93 (main) · annals 0.0.86. Details: build_info.json
 
 # index.html.md
 
@@ -1271,13 +1271,14 @@ read in place (`ledgers=~/.local/share/crowsnest/ledger`; several, comma-separat
 
 ### Functions
 
-| [`default_config_path`](_autosummary/annals.config.html.md#annals.config.default_config_path)()                          | `$ANNALS_CONFIG`, else `$XDG_CONFIG_HOME/annals/config.toml`.                                        |
-|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| [`default_data_dir`](_autosummary/annals.config.html.md#annals.config.default_data_dir)()                             | The local data root: `$ANNALS_DATA_DIR` or `~/.local/share/annals`.                                  |
-| [`link_target`](_autosummary/annals.config.html.md#annals.config.link_target)(ref, \*[, config_path])            | The configured place a document's or group's link lives in: `None` (the default) or a target's name. |
-| [`load_settings`](_autosummary/annals.config.html.md#annals.config.load_settings)(\*[, target, base_url, to, ...]) | Resolve settings: arguments, then `to`, env, the config file, then local defaults.                   |
-| [`named_targets`](_autosummary/annals.config.html.md#annals.config.named_targets)(\*[, config_path])               | The `[targets.NAME]` tables of the config file: name -> {target, base_url}.                          |
-| [`write_config`](_autosummary/annals.config.html.md#annals.config.write_config)(settings, \*[, to, config_path])  | Write the config file (string keys only; no TOML writer dependency needed).                          |
+| [`default_config_path`](_autosummary/annals.config.html.md#annals.config.default_config_path)()                          | `$ANNALS_CONFIG`, else `$XDG_CONFIG_HOME/annals/config.toml`.                                                                                             |
+|-------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`default_data_dir`](_autosummary/annals.config.html.md#annals.config.default_data_dir)()                             | The local data root: `$ANNALS_DATA_DIR` or `~/.local/share/annals`.                                                                                       |
+| [`link_target`](_autosummary/annals.config.html.md#annals.config.link_target)(ref, \*[, config_path])            | The configured place a document's or group's link lives in: `None` (the default) or a target's name.                                                      |
+| [`load_settings`](_autosummary/annals.config.html.md#annals.config.load_settings)(\*[, target, base_url, to, ...]) | Resolve settings: arguments, then `to`, env, the config file, then local defaults.                                                                        |
+| [`named_targets`](_autosummary/annals.config.html.md#annals.config.named_targets)(\*[, config_path])               | The `[targets.NAME]` tables of the config file: name -> {target, base_url}.                                                                               |
+| [`page_links`](_autosummary/annals.config.html.md#annals.config.page_links)(\*[, config_path])                  | The links the page shows to the owner's other pages: the config file's `[links]` table of `label = address` pairs, in file order, as `{"label", "href"}`. |
+| [`write_config`](_autosummary/annals.config.html.md#annals.config.write_config)(settings, \*[, to, config_path])  | Write the config file (string keys only; no TOML writer dependency needed).                                                                               |
 
 ### Classes
 
@@ -1393,6 +1394,26 @@ The `[targets.NAME]` tables of the config file: name -> {target, base_url}.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.config.page_links(, config_path=None)
+
+The links the page shows to the owner’s other pages: the config file’s `[links]`
+table of `label = address` pairs, in file order, as `{"label", "href"}`.
+
+An address is an `http(s)` URL or a path on this host (`/crowsnest/`); anything else
+(`javascript:`, a scheme-less `//host`, an empty one) is left out, so a link never
+runs code. No table, no links.
+
+```pycon
+>>> import tempfile, pathlib
+>>> p = pathlib.Path(tempfile.mkdtemp()) / "c.toml"
+>>> _ = p.write_text('[links]\nTasks = "/tasks/"\nBad = "javascript:alert(1)"\n')
+>>> page_links(config_path=p)
+[{'label': 'Tasks', 'href': '/tasks/'}]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 ### annals.config.write_config(settings, , to=None, config_path=None)
 
@@ -7044,16 +7065,18 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-06 11:23 UTC** from commit <a href="https://github.com/addaix/annals/commit/786e01e54936976af21423791826b383d0f689da"><code>786e01e</code></a> on branch <code>main</code>, for **annals 0.0.85** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 11:33 UTC** from commit <a href="https://github.com/addaix/annals/commit/016bc9315891604e442b8254f7b92776558becab"><code>016bc93</code></a> on branch <code>main</code>, for **annals 0.0.86** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.86) is behind the latest release on PyPI (0.0.87): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/786e01e54936976af21423791826b383d0f689da"><code>786e01e54936976af21423791826b383d0f689da</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/016bc9315891604e442b8254f7b92776558becab"><code>016bc9315891604e442b8254f7b92776558becab</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7064,9 +7087,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47642829196">47642829196</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47643824827">47643824827</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>786e01e54936976af21423791826b383d0f689da</code> (in the history of the built commit) |
+| Event commit | <code>016bc9315891604e442b8254f7b92776558becab</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7091,13 +7114,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.85/">0.0.85</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.87/">0.0.87</a>, newer than the documented version (0.0.86).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 786e01e54936976af21423791826b383d0f689da
+git checkout 016bc9315891604e442b8254f7b92776558becab
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
