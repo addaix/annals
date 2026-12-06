@@ -58,6 +58,14 @@ def _escaped(code: str) -> str:
     return _CLOSER.sub(r"<\\/\1", code)
 
 
+def _free_mark(page: str) -> str:
+    """A marker that does not occur in ``page``, to hold an inlined script's place."""
+    n = 0
+    while (mark := f"\x00annals-script-{n}\x00") in page:
+        n += 1
+    return mark
+
+
 _CSS_URL = re.compile(r"url\(\s*['\"]?(?!data:|#|https?:|//)([^)'\"]+)")
 
 
@@ -112,6 +120,8 @@ def bundle_html(folder: Path | str, *, entry: str = DFLT_ENTRY) -> Bundle:
     page = _read(folder, entry, what="the entry page")
     warnings: list[str] = []
     scripts: list[str] = []
+    inlined: list[str] = []  # classic scripts, put back after the deferred block is placed
+    mark = _free_mark(page)
 
     def one(m: re.Match) -> str:
         if m["name"] is None and m["name2"] is None:
@@ -147,19 +157,23 @@ def bundle_html(folder: Path | str, *, entry: str = DFLT_ENTRY) -> Bundle:
                 "rollupOptions.output.format = 'iife'; esbuild: --format=iife)."
             )
         if not deferred:
-            return f"<script>{_escaped(code)}</script>"  # a classic script runs where it stood
+            # a classic script runs where it stood; its code goes in after the deferred
+            # block is placed, so a "</body>" in it is never taken for the page's (#158)
+            inlined.append(f"<script>{_escaped(code)}</script>")
+            return f"{mark}{len(inlined) - 1}{mark}"
         scripts.append(_escaped(code))
         return ""
 
     out = _TAG.sub(one, page)
     block = "".join(f"<script>{code}</script>" for code in scripts)
     if block:
-        if re.search(r"</body\s*>", out, re.I):
-            out = re.sub(
-                r"</body\s*>", lambda m: block + m[0], out, count=1, flags=re.I
-            )
-        else:
-            out += block
+        # the page's own closer is the last one: an earlier one sits in a comment or a string
+        closers = list(re.finditer(r"</body\s*>", out, re.I))
+        at = closers[-1].start() if closers else len(out)
+        out = out[:at] + block + out[at:]
+    out = re.sub(
+        re.escape(mark) + r"(\d+)" + re.escape(mark), lambda m: inlined[int(m[1])], out
+    )
     return Bundle(out, warnings)
 
 

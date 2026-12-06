@@ -143,3 +143,21 @@ def test_the_closing_tag_is_escaped_in_any_case(tricky):
     _page(tricky, body='<script src="upper.js"></script>')
     out = bundle_html(tricky).html
     assert "<\\/SCRIPT>" in out and out.count("</script>") == 1
+
+
+@pytest.mark.parametrize(
+    "lib, comment",
+    [('window.tpl = "<p></body>";', ""), ("var a = 1;", "<!-- moved out of </body> -->")],
+)
+def test_deferred_scripts_go_before_the_pages_own_body_closer(tmp_path, lib, comment):
+    """A ``</body>`` in an inlined classic script or in a comment is not the page's (#158)."""
+    (tmp_path / "index.html").write_text(
+        f'<html><head><script src="lib.js"></script></head><body>{comment}<div id=root></div>'
+        '<script type="module" src="main.js"></script></body></html>'
+    )
+    (tmp_path / "lib.js").write_text(lib)
+    (tmp_path / "main.js").write_text('document.getElementById("root").textContent="ok";')
+    html = bundle_html(tmp_path).html
+    assert f"<script>{lib}</script>" in html  # the classic script whole, where it stood
+    assert html.index("<div id=root>") < html.index("textContent")
+    assert html.endswith('textContent="ok";</script></body></html>')
