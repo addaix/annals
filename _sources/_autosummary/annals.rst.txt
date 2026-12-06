@@ -69,6 +69,7 @@
    tables
    tags
    target
+   text
    titles
    tokens
    tools

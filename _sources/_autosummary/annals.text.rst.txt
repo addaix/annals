@@ -1,0 +1,18 @@
+annals.text
+===========
+
+.. automodule:: annals.text
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      READ_KINDS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      document_text
+   

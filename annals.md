@@ -1,4 +1,4 @@
-> built 2026-12-06 10:53 UTC from 5fa7f96 (main) · annals 0.0.83. Details: build_info.json
+> built 2026-12-06 11:13 UTC from 40f0ae7 (main) · annals 0.0.84. Details: build_info.json
 
 # index.html.md
 
@@ -2337,6 +2337,7 @@ Move documents to the recycle bin (restorable).
 | [`tables`](_autosummary/annals.tables.html.md#module-annals.tables)             | Scrolling, zooming tables for published html pages.                                                                                                |
 | [`tags`](_autosummary/annals.tags.html.md#module-annals.tags)                 | The owner's tags: a `MutableMapping` from item key to tag list, kept apart from the items.                                                         |
 | [`target`](_autosummary/annals.target.html.md#module-annals.target)             | The transport seam: a document tree lands in a directory, here or on another machine.                                                              |
+| [`text`](_autosummary/annals.text.html.md#module-annals.text)                 | What a published document says, as plain text: one function the search index and `ir` share.                                                       |
 | [`titles`](_autosummary/annals.titles.html.md#module-annals.titles)             | A title for a file whose name says nothing: `overview.mp3`, `output.html`, `index.md`.                                                             |
 | [`tokens`](_autosummary/annals.tokens.html.md#module-annals.tokens)             | Read tokens: a credential for an agent that cannot reach the store (a cloud session).                                                              |
 | [`tools`](_autosummary/annals.tools.html.md#module-annals.tools)               | The operations, as plain functions: JSON-able arguments in, JSON-able dicts out.                                                                   |
@@ -6257,6 +6258,53 @@ directory every call opens its own connection, as plain `ssh` would.
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
 
+# _autosummary/annals.text.html.md
+
+# annals.text
+
+What a published document says, as plain text: one function the search index and `ir` share.
+
+A markdown or text document is its own text; an html document is its text without markup
+([`annals.overview.html_to_text()`](_autosummary/annals.overview.html.md#annals.overview.html_to_text)); a folder, or a document of several markdown files, is
+those files joined as `annals aggregate` makes it. Any other kind (an image, a PDF, a video)
+says nothing here, so the answer is `""` and the caller falls back on the title and excerpt it
+already holds. This module imports neither `catalog` nor `records`, so `sources` (the
+search index’s reader) and `records` (`ir`’s fetcher) can both use it.
+
+```pycon
+>>> import tempfile, pathlib
+>>> from annals.store import DocStore
+>>> store = DocStore(pathlib.Path(tempfile.mkdtemp()))
+>>> meta = store.publish(text="<html><body><p>Needle in a page</p></body></html>", title="P", filename="p.html")
+>>> document_text(store, meta)
+'Needle in a page'
+```
+
+### Module Attributes
+
+| [`READ_KINDS`](_autosummary/annals.text.html.md#annals.text.READ_KINDS)   | kinds whose text is read straight from the document   |
+|---------------------------------------------------------------|-------------------------------------------------------|
+
+### Functions
+
+| [`document_text`](_autosummary/annals.text.html.md#annals.text.document_text)(store, meta, \*[, max_bytes, ...])   | The text of a document, or `""` when it has none (or cannot be read).   |
+|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+
+### annals.text.READ_KINDS *= frozenset({'html', 'md', 'text'})*
+
+kinds whose text is read straight from the document
+
+### annals.text.document_text(store, meta, , max_bytes=None, max_chars=None)
+
+The text of a document, or `""` when it has none (or cannot be read).
+
+`max_bytes` skips a document stored larger than that (`None`: no limit);
+`max_chars` cuts the text.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
 # _autosummary/annals.titles.html.md
 
 # annals.titles
@@ -6996,7 +7044,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-06 10:53 UTC** from commit <a href="https://github.com/addaix/annals/commit/5fa7f9663daea4792a8cb49dad90fdcb64050aba"><code>5fa7f96</code></a> on branch <code>main</code>, for **annals 0.0.83** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 11:13 UTC** from commit <a href="https://github.com/addaix/annals/commit/40f0ae739febd42c8fea7eb0c7aa25ce5beec0cf"><code>40f0ae7</code></a> on branch <code>main</code>, for **annals 0.0.84** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -7005,7 +7053,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/5fa7f9663daea4792a8cb49dad90fdcb64050aba"><code>5fa7f9663daea4792a8cb49dad90fdcb64050aba</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/40f0ae739febd42c8fea7eb0c7aa25ce5beec0cf"><code>40f0ae739febd42c8fea7eb0c7aa25ce5beec0cf</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7016,9 +7064,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47640135140">47640135140</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47642024902">47642024902</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>5fa7f9663daea4792a8cb49dad90fdcb64050aba</code> (in the history of the built commit) |
+| Event commit | <code>40f0ae739febd42c8fea7eb0c7aa25ce5beec0cf</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7043,13 +7091,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.83/">0.0.83</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.84/">0.0.84</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 5fa7f9663daea4792a8cb49dad90fdcb64050aba
+git checkout 40f0ae739febd42c8fea7eb0c7aa25ce5beec0cf
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
