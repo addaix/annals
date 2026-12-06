@@ -48,6 +48,7 @@ from annals.store import (
     kind_of,
     title_and_excerpt,
 )
+from annals.text import document_text
 
 PUBLISHED = "published"
 KEY_SEP = ":"
@@ -199,13 +200,9 @@ class PublishedSource:
                 return cached[1]
         try:
             meta = self.store.meta(item_id)
-            ok = (
-                meta["kind"] in TEXT_KINDS
-                and meta.get("size", 0) <= MAX_INLINE_TEXT_BYTES
-            )
-            text = self.store.read_text(item_id) if ok else ""
         except (KeyError, ValueError, OSError):
             return ""
+        text = document_text(self.store, meta, max_bytes=MAX_INLINE_TEXT_BYTES)
         with self._lock:
             # a purge that ran while we read must not get its text cached again
             if item_id in self._stamps or not self._stamps:

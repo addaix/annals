@@ -362,3 +362,22 @@ def test_a_forgotten_item_leaves_the_substring_index_too():
     search.forget("p:v")
     db = search._connect()
     assert db.execute("SELECT count(*) FROM fts_sub WHERE fts_sub MATCH '\"1.2.3\"'").fetchone() == (0,)
+
+
+def test_a_word_only_in_the_body_of_an_html_page_or_a_folder_finds_it(store, tmp_path):
+    """#123: search read markdown and text bodies only; an html page or a folder was found by title."""
+    store.publish(
+        text="<html><body><script>var zz=1</script><h1>Report</h1><p>Wasps build paper nests.</p></body></html>",
+        title="Field report",
+        filename="r.html",
+    )
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "01-a.md").write_text("# A\n\nalpha text")
+    (folder / "02-b.md").write_text("# B\n\nthe quokka chapter")
+    store.publish(folder, title="Notebook")
+    cat = mk_catalog(store, sources={}, tags={})
+    assert [r["title"] for r in cat.rows("wasps nests")] == ["Field report"]
+    assert "paper" in cat.rows("wasps")[0]["snippet"]
+    assert cat.rows("zz") == []  # markup is not text
+    assert [r["title"] for r in cat.rows("quokka")] == ["Notebook"]
