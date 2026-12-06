@@ -22,6 +22,7 @@ b'hi'
 
 from __future__ import annotations
 
+from typing import Any
 import io
 import re
 import time
@@ -97,7 +98,7 @@ def _same_folder(name: str) -> str:
 
 
 def plan(
-    docs: Iterable[Mapping],
+    docs: Iterable[Mapping[str, Any]],
     *,
     path_of: Callable[[str, str], Path],
     max_bytes: int | None = None,

@@ -36,6 +36,7 @@ tagged ``noindex``; register with full builds). ``url`` uses this machine's ``ba
 
 from __future__ import annotations
 
+from typing import Any
 from collections.abc import Iterable, Iterator, Mapping
 
 from annals.catalog import default_tags
@@ -57,7 +58,7 @@ MAX_TEXT_CHARS = MAX_INLINE_TEXT_BYTES
 
 
 def is_withheld(
-    meta: dict, owner: Mapping, skip: Iterable[str] = DFLT_SKIP_TAGS
+    meta: dict[str, Any], owner: Mapping[str, Any], skip: Iterable[str] = DFLT_SKIP_TAGS
 ) -> bool:
     """Whether a document keeps out of an index or a token's reach: tagged with one of ``skip``
     (any case) by the owner or, still, by the publisher. ``owner`` is the owner's tag store."""
@@ -67,7 +68,7 @@ def is_withheld(
     return bool({t.casefold() for t in skip} & every)
 
 
-def _text_of(store: DocStore, meta: dict) -> str:
+def _text_of(store: DocStore, meta: dict[str, Any]) -> str:
     """What a document says, else its title and excerpt."""
     text = document_text(store, meta, max_chars=MAX_TEXT_CHARS)
     return (text or f"{meta['title']}\n\n{meta.get('excerpt', '')}")[:MAX_TEXT_CHARS]
@@ -79,7 +80,7 @@ def records(
     to: str | None = None,
     skip_tags: Iterable[str] = DFLT_SKIP_TAGS,
     include_derived: bool = False,
-) -> Iterator[dict]:
+) -> Iterator[dict[str, Any]]:
     """One dict per indexable document: ``id``, ``text`` and the :data:`METADATA_KEYS`.
 
     ``target`` / ``to`` choose the store as ``annals ls`` does (default: the configured one).

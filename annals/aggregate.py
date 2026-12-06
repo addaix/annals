@@ -40,6 +40,7 @@ Nothing is stored: the document is made per request.
 
 from __future__ import annotations
 
+from typing import Any
 import re
 import unicodedata
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
@@ -82,7 +83,7 @@ def numbered_first(paths: Sequence[str]) -> list[str]:
         for depth in range(1, len(parts) + 1):
             first_seen.setdefault(tuple(parts[:depth]), len(first_seen))
 
-    def key(i_path: tuple[int, str]) -> tuple:
+    def key(i_path: tuple[int, str]) -> tuple[Any, ...]:
         i, path = i_path
         parts = path.split("/")
         k = []
@@ -376,7 +377,7 @@ class TooLarge(ValueError):
 
 
 def doc_markdown_files(
-    docs: Iterable[tuple[dict, Iterable[str]]],
+    docs: Iterable[tuple[dict[str, Any], Iterable[str]]],
     *,
     read: Callable[[str, str], str],
     max_bytes: int | None = None,

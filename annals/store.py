@@ -41,7 +41,7 @@ import unicodedata
 from contextlib import contextmanager, nullcontext, suppress
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Iterable
+from typing import Any, Callable, Iterable
 from urllib.parse import urlsplit
 
 from annals.pagepdf import DFLT as DFLT_RENDERER
@@ -375,7 +375,7 @@ class DocStore:
         *sources: Path | str,
         title: str | None = None,
         tags: Iterable[str] = (),
-        source: dict | None = None,
+        source: dict[str, Any] | None = None,
         text: str | None = None,
         filename: str = "document.md",
         exclude: Iterable[str] = DFLT_EXCLUDE,
@@ -383,7 +383,7 @@ class DocStore:
         artifact: str | None = None,
         pdf: bool = True,
         pdf_renderer: PdfRenderer | None | str = DFLT_RENDERER,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Publish files (or a directory, or ``text``) as ONE document; return its meta.
 
         One markdown or html file is the common case. A directory is published whole, with
@@ -598,7 +598,7 @@ class DocStore:
             self._unlock(lock)
 
     @staticmethod
-    def _holder(**info) -> dict:
+    def _holder(**info) -> dict[str, Any]:
         return {
             "since": time.time(),
             "host": socket.gethostname(),
@@ -606,11 +606,11 @@ class DocStore:
             **info,
         }
 
-    def _lock_note(self, lock: str, info: dict) -> None:
+    def _lock_note(self, lock: str, info: dict[str, Any]) -> None:
         self.target.write_text(f"{lock}/{LOCK_INFO}", json.dumps(self._holder(**info)))
 
     @staticmethod
-    def _stale(info: dict) -> bool:
+    def _stale(info: dict[str, Any]) -> bool:
         """Old, or held by a process of this host that is gone."""
         if time.time() - float(info.get("since", 0)) >= float(
             info.get("ttl", LOCK_STALE_S)
@@ -676,7 +676,7 @@ class DocStore:
             return False  # leave it as it is: nothing is lost, it stays retryable
         return True
 
-    def _ready(self, pend: str, base: str) -> dict | None:
+    def _ready(self, pend: str, base: str) -> dict[str, Any] | None:
         """The pending replacement's meta when it is complete and well formed, else None.
 
         Complete means every file its meta lists is there at the size it records, so a
@@ -824,7 +824,7 @@ class DocStore:
         root = self._where(base)
         return f"{root}/{base}" + (f"/{VERSIONS}/{n}" if n else "")
 
-    def versions(self, doc_id: str) -> list[dict]:
+    def versions(self, doc_id: str) -> list[dict[str, Any]]:
         """Every version of a document, oldest first, the current one last."""
         meta = self.meta(doc_id)
         current = {
@@ -839,7 +839,7 @@ class DocStore:
 
     # -- reading ----------------------------------------------------------------------
 
-    def list(self, *, trash: bool = False) -> list[dict]:
+    def list(self, *, trash: bool = False) -> list[dict[str, Any]]:
         """Every document's meta, last changed first (``updated``, else ``created``).
 
         Pending replacements are applied first (when this store settles). One whose
@@ -875,7 +875,7 @@ class DocStore:
             self.target.exists(f"{r}/{LOCK_PREFIX}{doc_id}/old") for r in (DOCS, TRASH)
         )
 
-    def meta(self, doc_id: str, *, settle: bool = True) -> dict:
+    def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
         """One document's meta; ``in_trash`` says which side of the bin it is on.
 
         ``<id>@<n>`` is version ``n``: its own meta, with ``version_of`` naming the document.
@@ -923,13 +923,13 @@ class DocStore:
             raise KeyError(rel)
         return self.target.read_text(f"{self.doc_rel(doc_id)}/{rel}")
 
-    def search(self, query: str, *, trash: bool = False) -> list[dict]:
+    def search(self, query: str, *, trash: bool = False) -> list[dict[str, Any]]:
         """Case-insensitive match of every query word against title, tags, excerpt, source."""
         words = [w for w in query.lower().split() if w]
         if not words:
             return self.list(trash=trash)
 
-        def haystack(m: dict) -> str:
+        def haystack(m: dict[str, Any]) -> str:
             return " ".join(
                 [
                     m.get("title", ""),
@@ -945,7 +945,7 @@ class DocStore:
 
     # -- the recycle bin --------------------------------------------------------------
 
-    def trash(self, doc_id: str) -> dict:
+    def trash(self, doc_id: str) -> dict[str, Any]:
         """Move a document into the bin (idempotent)."""
         meta = self._whole(doc_id)
         if not meta["in_trash"]:
@@ -960,7 +960,7 @@ class DocStore:
         meta["in_trash"] = True
         return meta
 
-    def restore(self, doc_id: str) -> dict:
+    def restore(self, doc_id: str) -> dict[str, Any]:
         """Move a document out of the bin (idempotent)."""
         meta = self._whole(doc_id)
         if meta["in_trash"]:
@@ -975,7 +975,7 @@ class DocStore:
         meta["in_trash"] = False
         return meta
 
-    def rename(self, doc_id: str, title: str) -> dict:
+    def rename(self, doc_id: str, title: str) -> dict[str, Any]:
         """Give a document a title of the owner's choosing; a later version keeps it.
 
         The title is cleaned as a group's is (:func:`clean_title`). A version or a pending
@@ -997,7 +997,7 @@ class DocStore:
             self.target.write_text(path, json.dumps(stored, indent=1))
         return {**meta, "title": title, "renamed": stored["renamed"]}
 
-    def rename_group(self, gid: str, title: str) -> dict:
+    def rename_group(self, gid: str, title: str) -> dict[str, Any]:
         """Give a group a new title (cleaned as at creation); its documents stay as they are."""
         title = clean_title(title)
         with self._group_locked(check_id(gid)):
@@ -1008,7 +1008,7 @@ class DocStore:
             gid
         )  # as this store shows it: a hiding store hides members here too
 
-    def _whole(self, doc_id: str) -> dict:
+    def _whole(self, doc_id: str) -> dict[str, Any]:
         """The meta of a whole document; a version is not trashed, restored or renamed on its own."""
         if split_version(doc_id)[1] is not None:
             raise ValueError(f"{doc_id} is a version; act on the document itself")
@@ -1030,7 +1030,7 @@ class DocStore:
         *,
         gid: str | None = None,
         live_only: bool = True,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Create (or overwrite) a group: a titled, ordered list of documents.
 
         The title is cleaned (control characters dropped, whitespace collapsed, at most
@@ -1048,7 +1048,7 @@ class DocStore:
             self.target.write_text(f"{GROUPS}/{gid}.json", json.dumps(group, indent=1))
         return group
 
-    def add_to_group(self, gid: str, doc_ids: Iterable[str]) -> dict:
+    def add_to_group(self, gid: str, doc_ids: Iterable[str]) -> dict[str, Any]:
         """Append documents to an existing group, keeping order and skipping ones it has.
 
         Each document must exist and not be in the bin; ``KeyError`` for a group that is not
@@ -1075,7 +1075,7 @@ class DocStore:
                 raise ValueError(f"{i} is in the bin")
         return ids
 
-    def _append_to_group(self, gid: str, ids: list[str]) -> dict:
+    def _append_to_group(self, gid: str, ids: list[str]) -> dict[str, Any]:
         """Read, extend and write a group's file under its lock: concurrent adds all land."""
         check_id(gid)
         with self._group_locked(gid):
@@ -1100,14 +1100,14 @@ class DocStore:
         finally:
             self._unlock(lock)
 
-    def group(self, gid: str) -> dict:
+    def group(self, gid: str) -> dict[str, Any]:
         """One group, by id."""
         check_id(gid)
         if not self.target.exists(f"{GROUPS}/{gid}.json"):
             raise KeyError(gid)
         return json.loads(self.target.read_text(f"{GROUPS}/{gid}.json"))
 
-    def group_docs(self, gid: str) -> tuple[dict, list[dict]]:
+    def group_docs(self, gid: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """A group and the meta of each of its documents, in its order (missing or binned ones left out)."""
         group = self.group(gid)
         metas = []
@@ -1120,7 +1120,7 @@ class DocStore:
                 metas.append(meta)
         return group, metas
 
-    def list_groups(self) -> list[dict]:
+    def list_groups(self) -> list[dict[str, Any]]:
         """Every group, newest first."""
         groups = [  # one read for all of them: over ssh, one call rather than one per group
             g
@@ -1129,7 +1129,7 @@ class DocStore:
         ]
         return sorted(groups, key=lambda g: g.get("created", ""), reverse=True)
 
-    def groups_of(self, doc_id: str) -> list[dict]:
+    def groups_of(self, doc_id: str) -> list[dict[str, Any]]:
         """The groups a document is in, newest first, each as ``{"id", "title", "n"}``."""
         return [
             {"id": g["id"], "title": g.get("title") or g["id"], "n": len(g["docs"])}
@@ -1151,11 +1151,11 @@ class HidingStore(DocStore):
     and a group is always rewritten from its whole list, so hiding never deletes anything.
     """
 
-    def __init__(self, store: DocStore, *, hide: Callable[[dict], bool]):
+    def __init__(self, store: DocStore, *, hide: Callable[[dict[str, Any]], bool]):
         super().__init__(store.target, settle=store.auto_settle)
         self.whole, self.hide = store, hide
 
-    def _hidden(self, meta: dict) -> bool:
+    def _hidden(self, meta: dict[str, Any]) -> bool:
         """Hidden itself, or a version or pending replacement of a hidden document."""
         if self.hide(meta):
             return True
@@ -1175,16 +1175,16 @@ class HidingStore(DocStore):
             return False
         return self._hidden(meta)
 
-    def list(self, *, trash: bool = False) -> list[dict]:
+    def list(self, *, trash: bool = False) -> list[dict[str, Any]]:
         return [m for m in self.whole.list(trash=trash) if not self._hidden(m)]
 
-    def meta(self, doc_id: str, *, settle: bool = True) -> dict:
+    def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
         meta = self.whole.meta(doc_id, settle=settle)
         if self._hidden(meta):
             raise KeyError(doc_id)
         return meta
 
-    def _without_hidden(self, groups: list[dict]) -> list[dict]:
+    def _without_hidden(self, groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """The groups with their hidden ids left out; each id is looked at once."""
         seen: dict[str, bool] = {}
 
@@ -1195,13 +1195,13 @@ class HidingStore(DocStore):
 
         return [{**g, "docs": [i for i in g["docs"] if not hidden(i)]} for g in groups]
 
-    def group(self, gid: str) -> dict:
+    def group(self, gid: str) -> dict[str, Any]:
         return self._without_hidden([self.whole.group(gid)])[0]
 
-    def list_groups(self) -> list[dict]:
+    def list_groups(self) -> list[dict[str, Any]]:
         return self._without_hidden(self.whole.list_groups())
 
-    def add_to_group(self, gid: str, doc_ids: Iterable[str]) -> dict:
+    def add_to_group(self, gid: str, doc_ids: Iterable[str]) -> dict[str, Any]:
         """Append to the group's whole list (the hidden ids stay in it); a hidden document
         is refused as a missing one."""
         ids = self._group_docs_checked(doc_ids)
@@ -1239,7 +1239,9 @@ ROOM_META_KEYS = frozenset(
 _ROOM_VERSION_KEYS = ("n", "title", "kind", "size", "created")
 
 
-def without_provenance(meta: dict, *, keys: Iterable[str] = PROVENANCE_KEYS) -> dict:
+def without_provenance(
+    meta: dict[str, Any], *, keys: Iterable[str] = PROVENANCE_KEYS
+) -> dict[str, Any]:
     """``meta`` without the keys that say where it came from.
 
     >>> without_provenance({"id": "a", "source": {"host": "h"}, "artifact": "x"})
@@ -1249,7 +1251,9 @@ def without_provenance(meta: dict, *, keys: Iterable[str] = PROVENANCE_KEYS) -> 
     return {k: v for k, v in meta.items() if k not in keys}
 
 
-def room_meta(meta: dict, *, keys: Iterable[str] = ROOM_META_KEYS) -> dict:
+def room_meta(
+    meta: dict[str, Any], *, keys: Iterable[str] = ROOM_META_KEYS
+) -> dict[str, Any]:
     """Only the fields of ``meta`` a room shows (:data:`ROOM_META_KEYS`).
 
     >>> room_meta({"id": "a", "source": {"host": "h"}, "from_pending": "p", "versions": [{"n": 1, "from_pending": "p"}]})
@@ -1282,21 +1286,21 @@ class RoomStore(HidingStore):
         super().__init__(store, hide=lambda meta: bool(meta.get("in_trash")))
         self.keys = frozenset(keys)
 
-    def list(self, *, trash: bool = False) -> list[dict]:
+    def list(self, *, trash: bool = False) -> list[dict[str, Any]]:
         if trash:  # a room has no bin
             return []
         return [room_meta(m, keys=self.keys) for m in super().list()]
 
-    def meta(self, doc_id: str, *, settle: bool = True) -> dict:
+    def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
         return room_meta(super().meta(doc_id, settle=settle), keys=self.keys)
 
-    def group(self, gid: str) -> dict:
+    def group(self, gid: str) -> dict[str, Any]:
         g = super().group(gid)
         if not g["docs"]:
             raise KeyError(gid)
         return g
 
-    def list_groups(self) -> list[dict]:
+    def list_groups(self) -> list[dict[str, Any]]:
         return [g for g in super().list_groups() if g["docs"]]
 
 
@@ -1316,7 +1320,7 @@ class GroupScopedStore(RoomStore):
         store: DocStore,
         gid: str,
         *,
-        withheld: Callable[[dict], bool] = lambda meta: False,
+        withheld: Callable[[dict[str, Any]], bool] = lambda meta: False,
         ttl_s: float = 2.0,
         clock: Callable[[], float] = None,
     ):
@@ -1328,7 +1332,7 @@ class GroupScopedStore(RoomStore):
         outer = self.hide
         self._withheld = withheld
 
-        def hidden(meta: dict) -> bool:
+        def hidden(meta: dict[str, Any]) -> bool:
             return (
                 outer(meta)
                 or meta["id"] not in self._members()
@@ -1338,7 +1342,7 @@ class GroupScopedStore(RoomStore):
 
         self.hide = hidden
 
-    def _derived_hidden(self, meta: dict) -> bool:
+    def _derived_hidden(self, meta: dict[str, Any]) -> bool:
         """A combined document or an overview carries the text of the documents it was made
         from: it is out of reach unless every one of them is in reach too."""
         src = meta.get("source") or {}
@@ -1366,10 +1370,10 @@ class GroupScopedStore(RoomStore):
             self._members_at = (now, ids)
         return self._members_at[1]
 
-    def group(self, gid: str) -> dict:
+    def group(self, gid: str) -> dict[str, Any]:
         if gid != self.gid:
             raise KeyError(gid)
         return super().group(gid)
 
-    def list_groups(self) -> list[dict]:
+    def list_groups(self) -> list[dict[str, Any]]:
         return [g for g in super().list_groups() if g["id"] == self.gid]

@@ -17,6 +17,7 @@ search index's reader) and ``records`` (``ir``'s fetcher) can both use it.
 
 from __future__ import annotations
 
+from typing import Any
 from annals.aggregate import aggregate_markdown, doc_markdown_files
 from annals.overview import html_to_text
 from annals.store import TEXT_KINDS, DocStore
@@ -27,7 +28,7 @@ READ_KINDS = TEXT_KINDS | {"html"}
 
 def document_text(
     store: DocStore,
-    meta: dict,
+    meta: dict[str, Any],
     *,
     max_bytes: int | None = None,
     max_chars: int | None = None,

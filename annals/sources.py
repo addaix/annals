@@ -37,7 +37,7 @@ from collections import OrderedDict
 from collections.abc import Callable, Iterator, Mapping
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Iterable, Protocol
+from typing import Any, Iterable, Protocol
 
 from annals.config import DFLT_MAX_CACHED_TEXTS, MAX_INLINE_TEXT_BYTES
 from annals.store import (
@@ -75,11 +75,11 @@ class Source(Protocol):
     name: str
     title: str
 
-    def rows(self, *, trash: bool = False) -> list[dict]:
+    def rows(self, *, trash: bool = False) -> list[dict[str, Any]]:
         """Listing rows, newest first."""
         ...
 
-    def item(self, item_id: str) -> dict:
+    def item(self, item_id: str) -> dict[str, Any]:
         """One row plus what the page shows (``text`` for text kinds). ``KeyError`` if absent."""
         ...
 
@@ -107,7 +107,7 @@ def iso_utc(ts: float) -> str:
 # -- published documents ---------------------------------------------------------------
 
 
-def with_thumb(meta: dict) -> dict:
+def with_thumb(meta: dict[str, Any]) -> dict[str, Any]:
     """Add ``thumb`` (the first image, main file first) and fix pre-media kinds.
 
     Documents published before media kinds existed say ``file`` for an image or a video;
@@ -124,7 +124,7 @@ def with_thumb(meta: dict) -> dict:
     return meta
 
 
-def list_meta(meta: dict) -> dict:
+def list_meta(meta: dict[str, Any]) -> dict[str, Any]:
     """A listing row: the meta without its per-file tables (a folder can hold thousands)."""
     row = with_thumb(dict(meta))
     row["n_files"] = len(row.pop("files", []) or [])
@@ -155,7 +155,7 @@ class PublishedSource:
         self._stamps: dict[str, str] = {}  # id -> its ``updated``, as last listed
         self._lock = threading.Lock()  # sync endpoints run in a thread pool
 
-    def _row(self, meta: dict) -> dict:
+    def _row(self, meta: dict[str, Any]) -> dict[str, Any]:
         row = list_meta(meta)
         row.update(
             key=mk_key(self.name, meta["id"]),
@@ -167,7 +167,7 @@ class PublishedSource:
         )
         return row
 
-    def rows(self, *, trash: bool = False) -> list[dict]:
+    def rows(self, *, trash: bool = False) -> list[dict[str, Any]]:
         metas = self.store.list(trash=trash)
         with self._lock:
             if (
@@ -180,7 +180,7 @@ class PublishedSource:
             self._stamps.update((m["id"], m.get("updated", "")) for m in metas)
         return [self._row(m) for m in metas]
 
-    def item(self, item_id: str) -> dict:
+    def item(self, item_id: str) -> dict[str, Any]:
         try:
             meta = self.store.meta(item_id)
         except ValueError:
@@ -265,8 +265,8 @@ class FolderSource(Mapping):
         self.title = title or name.replace("-", " ").replace("_", " ").capitalize()
         self.exclude = tuple(exclude)
         self.session_of = session_of
-        self._rows: dict[str, tuple[tuple, dict]] = {}
-        self._texts: dict[str, tuple[tuple, str]] = {}
+        self._rows: dict[str, tuple[tuple[Any, ...], dict[str, Any]]] = {}
+        self._texts: dict[str, tuple[tuple[Any, ...], str]] = {}
         self._lock = threading.Lock()
 
     # -- the Mapping ---------------------------------------------------------------
@@ -314,11 +314,11 @@ class FolderSource(Mapping):
     def __len__(self) -> int:
         return sum(1 for _ in self._walk())
 
-    def __getitem__(self, rel: str) -> dict:
+    def __getitem__(self, rel: str) -> dict[str, Any]:
         path = self.file_path(rel)
         return self._row(rel, str(path), path.stat())
 
-    def _row(self, rel: str, path: str, st: os.stat_result) -> dict:
+    def _row(self, rel: str, path: str, st: os.stat_result) -> dict[str, Any]:
         """The row for a file, re-read only when it changed (:func:`file_stamp`)."""
         stamp = file_stamp(st)
         cached = self._rows.get(rel)
@@ -381,7 +381,7 @@ class FolderSource(Mapping):
             raise KeyError(rel)
         return path
 
-    def rows(self, *, trash: bool = False) -> list[dict]:
+    def rows(self, *, trash: bool = False) -> list[dict[str, Any]]:
         if trash:
             return []  # nothing here is ever binned: annals does not own these files
         out = []
@@ -392,7 +392,7 @@ class FolderSource(Mapping):
                 continue  # vanished between the walk and the stat
         return sorted(out, key=lambda r: r["time"], reverse=True)
 
-    def item(self, rel: str) -> dict:
+    def item(self, rel: str) -> dict[str, Any]:
         row = dict(self[rel])
         if row["kind"] in TEXT_KINDS and row["size"] <= MAX_INLINE_TEXT_BYTES:
             row["text"] = self.text(rel)
@@ -506,17 +506,17 @@ class MirrorSource(FolderSource):
             return ""
         return _valid_push_time(info.get("pushed_at")) if isinstance(info, dict) else ""
 
-    def _tag(self, row: dict, pushed: str) -> dict:
+    def _tag(self, row: dict[str, Any], pushed: str) -> dict[str, Any]:
         return {**row, "machine": self.machine, "pushed_at": pushed}
 
-    def rows(self, *, trash: bool = False) -> list[dict]:
+    def rows(self, *, trash: bool = False) -> list[dict[str, Any]]:
         pushed = self.pushed_at()
         return [self._tag(r, pushed) for r in super().rows(trash=trash)]
 
-    def item(self, rel: str) -> dict:
+    def item(self, rel: str) -> dict[str, Any]:
         return self._tag(super().item(rel), self.pushed_at())
 
-    def info(self) -> dict:
+    def info(self) -> dict[str, Any]:
         """What the page shows about the mirror: ``{machine, pushed_at}``."""
         return {"machine": self.machine, "pushed_at": self.pushed_at()}
 

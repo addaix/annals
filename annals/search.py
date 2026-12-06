@@ -34,7 +34,7 @@ import sqlite3
 import threading
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 #: characters of context on each side of the first match, in a snippet
 SNIPPET_CHARS = 90
@@ -78,8 +78,8 @@ class SearchStrategy(Protocol):
     """
 
     def __call__(
-        self, query: str, rows: Sequence[dict], text_of: TextOf
-    ) -> list[dict]: ...
+        self, query: str, rows: Sequence[dict[str, Any]], text_of: TextOf
+    ) -> list[dict[str, Any]]: ...
 
 
 def query_words(q: str) -> list[str]:
@@ -105,11 +105,13 @@ def snippet_around(
     return ("…" if start else "") + s + ("…" if end < len(text) else "")
 
 
-def _meta_text(row: dict) -> str:
+def _meta_text(row: dict[str, Any]) -> str:
     return " ".join([row.get("session", ""), row.get("id", ""), row.get("source", "")])
 
 
-def scan_search(query: str, rows: Sequence[dict], text_of: TextOf) -> list[dict]:
+def scan_search(
+    query: str, rows: Sequence[dict[str, Any]], text_of: TextOf
+) -> list[dict[str, Any]]:
     """Every word a substring of the row's fields or full text; rows kept in their order.
 
     The full text is read only for rows whose fields lack a word.
@@ -157,7 +159,7 @@ def fts_query(q: str) -> str:
     return " ".join('"' + w.replace('"', '""') + '"*' for w in words)
 
 
-def _indexed(row: dict) -> tuple[str, str, str, str]:
+def _indexed(row: dict[str, Any]) -> tuple[str, str, str, str]:
     """The listed fields the index holds besides the body: title, tags, meta, excerpt."""
     return (
         row.get("title", ""),
@@ -177,7 +179,7 @@ def _warn_no_substrings() -> None:
     )
 
 
-def _stamp(row: dict) -> str:
+def _stamp(row: dict[str, Any]) -> str:
     """What changes when what is indexed does: every listed field the index holds (so two
     views of one item that show different fields never share an entry), and the source's
     own ``stamp`` for the body, else its time and size.
@@ -310,7 +312,7 @@ class IndexedSearch:
 
     # -- keeping it current --------------------------------------------------------
 
-    def sync(self, rows: Sequence[dict], text_of: TextOf) -> int:
+    def sync(self, rows: Sequence[dict[str, Any]], text_of: TextOf) -> int:
         """(Re)index the rows whose stamp changed; returns how many.
 
         Nothing is dropped here: a query only ever answers with the rows it was given, so
@@ -325,8 +327,8 @@ class IndexedSearch:
                 self._index(changed[at : at + SYNC_BATCH], text_of)
             return len(changed)
 
-    def _index(self, rows: Sequence[dict], text_of: TextOf) -> None:
-        def read(row: dict) -> tuple[str, str]:
+    def _index(self, rows: Sequence[dict[str, Any]], text_of: TextOf) -> None:
+        def read(row: dict[str, Any]) -> tuple[str, str]:
             try:
                 return _stamp(row), text_of(row)
             except Exception:  # one unreadable item must not fail every search
@@ -368,7 +370,9 @@ class IndexedSearch:
 
     # -- the strategy --------------------------------------------------------------
 
-    def __call__(self, query: str, rows: Sequence[dict], text_of: TextOf) -> list[dict]:
+    def __call__(
+        self, query: str, rows: Sequence[dict[str, Any]], text_of: TextOf
+    ) -> list[dict[str, Any]]:
         match = fts_query(query)
         if not match:
             return list(rows)
@@ -379,7 +383,9 @@ class IndexedSearch:
             log.exception("search: the index failed; scanning instead")
             return scan_search(query, rows, text_of)
 
-    def _ranked(self, match: str, query: str, rows: Sequence[dict]) -> list[dict]:
+    def _ranked(
+        self, match: str, query: str, rows: Sequence[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
         by_key = {r["key"]: r for r in rows}
         weights = ", ".join(map(str, self.weights))
         body = _COLUMNS.index("body")
@@ -434,7 +440,9 @@ class IndexedSearch:
             out.append(row)
         return out
 
-    def _substrings(self, db, query: str, weights: str, by_key: dict) -> list[tuple]:
+    def _substrings(
+        self, db, query: str, weights: str, by_key: dict[str, Any]
+    ) -> list[tuple[Any, ...]]:
         """``(rowid, key, rank)`` of the rows holding every query word as a substring.
 
         A word of :data:`TRIGRAM_MIN` characters or more is asked of the trigram index; a
@@ -472,7 +480,9 @@ class IndexedSearch:
         return [(i, k, None) for i, k in found]
 
     @staticmethod
-    def _in(db, sql: str, args: tuple, ids: list[int]) -> list[tuple]:
+    def _in(
+        db, sql: str, args: tuple[Any, ...], ids: list[int]
+    ) -> list[tuple[Any, ...]]:
         """``sql`` (ending in ``AND``) restricted to ``rowid IN ids``, in chunks."""
         out = []
         for at in range(0, len(ids), SQL_VARS):

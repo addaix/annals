@@ -54,7 +54,7 @@ def mk_router(
         except ValueError as e:
             raise HTTPException(400, str(e))
 
-    def with_href(record: dict) -> dict:
+    def with_href(record: dict[str, Any]) -> dict[str, Any]:
         """A highlight with ``href``: its page under the page's base, opened on it."""
         link = hl.href(record)
         if link:
@@ -64,7 +64,7 @@ def mk_router(
     @router.get("/highlights")
     def list_highlights(
         request: Request, q: str = "", source: str = "", tag: str = ""
-    ) -> dict:
+    ) -> dict[str, Any]:
         """This reader's highlights, newest first: every word of ``q`` must appear in the
         name, the passage, the note, the tags or the page's title; ``source`` keeps one
         page's, ``tag`` one tag's. Each row has ``href``, its page (relative to the page's
@@ -75,12 +75,14 @@ def mk_router(
         return {"data": [with_href(r) for r in rows], "total": len(rows)}
 
     @router.get("/highlights/settings")
-    def get_highlight_settings(request: Request) -> dict:
+    def get_highlight_settings(request: Request) -> dict[str, Any]:
         """This reader's highlight settings, over the defaults."""
         return hl.settings_of(mine(request).settings.snapshot())
 
     @router.put("/highlights/settings", dependencies=guarded)
-    def set_highlight_settings(request: Request, body: dict = Body(...)) -> dict:
+    def set_highlight_settings(
+        request: Request, body: dict[str, Any] = Body(...)
+    ) -> dict[str, Any]:
         """Change settings: ``{"color": "green"}``, ``{"showOthers": false}``."""
         settings = mine(request).settings
         try:
@@ -91,7 +93,9 @@ def mk_router(
         return hl.settings_of(settings.snapshot())
 
     @router.post("/highlights", dependencies=guarded)
-    def add_highlight(request: Request, body: dict = Body(...)) -> dict:
+    def add_highlight(
+        request: Request, body: dict[str, Any] = Body(...)
+    ) -> dict[str, Any]:
         """Keep a highlight: ``{"target": {"source": {"id", "title", "url"}, "part",
         "quote": {"exact", "prefix", "suffix"}, "position": {"start", "end"}}}`` plus,
         optionally, ``name``, ``comment``, ``tags``, ``color`` and an ``id``."""
@@ -101,7 +105,7 @@ def mk_router(
             raise HTTPException(422, str(e))
 
     @router.get("/highlights/{hid}")
-    def get_highlight(hid: str, request: Request) -> dict:
+    def get_highlight(hid: str, request: Request) -> dict[str, Any]:
         """One of this reader's highlights."""
         record = mine(request).records.get(hid)
         if record is None:
@@ -109,7 +113,9 @@ def mk_router(
         return with_href(record)
 
     @router.patch("/highlights/{hid}", dependencies=guarded)
-    def edit_highlight(hid: str, request: Request, body: dict = Body(...)) -> dict:
+    def edit_highlight(
+        hid: str, request: Request, body: dict[str, Any] = Body(...)
+    ) -> dict[str, Any]:
         """Change a highlight's ``name``, ``comment``, ``tags`` or ``color`` (``null``: the
         default colour again). Its passage never changes."""
         try:
@@ -120,7 +126,7 @@ def mk_router(
             raise HTTPException(422, str(e))
 
     @router.delete("/highlights/{hid}", dependencies=guarded)
-    def remove_highlight(hid: str, request: Request) -> dict:
+    def remove_highlight(hid: str, request: Request) -> dict[str, Any]:
         """Delete a highlight; the answer is the highlight, so the page can put it back."""
         try:
             return hl.remove(mine(request).records, hid)

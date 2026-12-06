@@ -35,7 +35,7 @@ later, a share can use it alike.
 from __future__ import annotations
 
 import re
-from typing import Callable, Iterable, Iterator, Sequence
+from typing import Any, Callable, Iterable, Iterator, Sequence
 
 from annals.aggregate import numbered_first
 from annals.store import kind_of
@@ -207,7 +207,7 @@ def combine_references(
 
 
 def doc_reference_texts(
-    docs: Iterable[tuple[dict, Iterable[str]]],
+    docs: Iterable[tuple[dict[str, Any], Iterable[str]]],
     *,
     read: Callable[[str, str], str],
     skip: tuple[type[BaseException], ...] = (KeyError, OSError, ValueError),
@@ -228,12 +228,12 @@ def doc_reference_texts(
 
 
 def collect(
-    docs: Sequence[dict],
+    docs: Sequence[dict[str, Any]],
     *,
     read: Callable[[str, str], str],
     title: str,
     form: str = DFLT_FORM,
-) -> dict:
+) -> dict[str, Any]:
     """The references of ``docs`` (their meta) in ``form``, with the counts the page shows.
 
     ``{text, items, without, count}``: ``items`` documents had references, ``without`` had none,

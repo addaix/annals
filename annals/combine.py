@@ -44,6 +44,7 @@ work starts. Nothing is stored: the document is made per call.
 
 from __future__ import annotations
 
+from typing import Any
 import html
 import io
 import itertools
@@ -116,7 +117,7 @@ class Source:
     ``KeyError`` for a file that is gone, which leaves that file out.
     """
 
-    meta: dict
+    meta: dict[str, Any]
     files: Sequence[str]
     read_text: Callable[[str], str]
     open_path: Callable[[str], Path]
@@ -234,7 +235,7 @@ def kinds_for(fmt: str) -> tuple[str, ...]:
     return tuple(k for k in order if k in got) + tuple(sorted(got - set(order)))
 
 
-def supported() -> dict[str, dict]:
+def supported() -> dict[str, dict[str, Any]]:
     """What can be made: ``{format: {"label", "ext", "kinds"}}``, for a page or a message."""
     return {
         fmt: {"label": spec.label, "ext": spec.ext, "kinds": list(kinds_for(fmt))}

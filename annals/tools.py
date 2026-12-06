@@ -8,6 +8,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 from __future__ import annotations
 
+from typing import Any
 import json
 import os
 import hashlib
@@ -42,7 +43,9 @@ from annals.store import (
 from annals.sessions import session_url_from_env
 from annals.target import SshTarget, check_rel, parse_target
 
-_dispatch_funcs: list = []  # filled at the bottom; the SSOT list every surface reads
+_dispatch_funcs: list[
+    Any
+] = []  # filled at the bottom; the SSOT list every surface reads
 
 
 def _store(settings: Settings) -> DocStore:
@@ -57,7 +60,7 @@ def _group_url(settings: Settings, gid: str) -> str:
     return f"{settings.base_url}/g/{gid}"
 
 
-def _default_source() -> dict:
+def _default_source() -> dict[str, Any]:
     src = {"host": socket.gethostname(), "cwd": os.getcwd()}
     for key in ("ANNALS_SESSION", "CROWSNEST_SESSION", "CLAUDE_SESSION_NAME"):
         if os.environ.get(key):
@@ -69,7 +72,7 @@ def _default_source() -> dict:
     return src
 
 
-def _document_meta(store: DocStore, ref: str) -> dict:
+def _document_meta(store: DocStore, ref: str) -> dict[str, Any]:
     """The meta of the document ``ref`` names (id or link); a group or a missing id is a plain error."""
     kind, name = _parse_ref(ref)
     if kind == "group":
@@ -118,7 +121,7 @@ def _file_opener(store: DocStore, scratch: Path):
 
 def _resolve_selection(
     store: DocStore, ref: str, *, also=None
-) -> tuple[str, list[dict]]:
+) -> tuple[str, list[dict[str, Any]]]:
     """A title and the meta of what ``ref`` names: a group's documents, or a document (``also``: more documents).
 
     ``ref`` is a group's or a document's id or link; a bare id may be either. Raises a
@@ -241,7 +244,7 @@ def publish(
     no_pdf: bool = False,
     meta: list[str] | None = None,
     upsert: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Publish one document and print its link; several paths become several documents.
 
     An audio or video file takes its timed text along as one document: ``talk.mp3
@@ -408,7 +411,7 @@ def publish(
             publish_units()
     else:
         publish_units()
-    result: dict = docs[0] if len(docs) == 1 else {"docs": docs}
+    result: dict[str, Any] = docs[0] if len(docs) == 1 else {"docs": docs}
     if upsert is not None:
         result["created"] = created
     warnings = [w for w in link_warnings if w]
@@ -459,7 +462,7 @@ def ls(
     session: str | None = None,
     tag: str | None = None,
     meta: list[str] | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """List documents (newest first), optionally filtered by words or showing the bin.
 
     ``to`` lists a named target instead of the default one. The rest are exact filters,
@@ -503,7 +506,7 @@ def show(
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """A document's metadata, link, the groups it is in, and the annals links in its text.
 
     ``doc_id`` may be the document's link, on any annals this machine is configured for: the
@@ -569,7 +572,7 @@ def _settings_holding(name: str, *, base_url: str | None = None) -> Settings:
     say) is found wherever this machine can read it. Outboxes are skipped. Found nowhere:
     a ``ValueError`` naming every place looked in.
     """
-    places: list = [None, *named_targets()]
+    places: list[Any] = [None, *named_targets()]
     looked: list[str] = []
     for place in places:
         try:
@@ -596,7 +599,7 @@ LINKS_MAX_FILES = 20
 LINKS_MAX_FILE_BYTES = 1_000_000
 
 
-def _annals_links(store: DocStore, meta: dict) -> list[str]:
+def _annals_links(store: DocStore, meta: dict[str, Any]) -> list[str]:
     """The links to annals documents and groups in ``meta``'s text files, on an annals this machine can read.
 
     Best effort, and cheap: the document's directory is found once, at most
@@ -619,7 +622,7 @@ def _annals_links(store: DocStore, meta: dict) -> list[str]:
         doc_rel = store.doc_rel(meta["id"])
     except Exception:  # noqa: BLE001 -- links are extra; never fail show for them
         return []
-    readable: dict = {}
+    readable: dict[str, Any] = {}
 
     def can_read(url: str) -> bool:
         try:
@@ -654,7 +657,7 @@ def _readable(settings: Settings) -> Settings:
 
 def trash(
     doc_ids: list[str], *, target: str | None = None, to: str | None = None
-) -> dict:
+) -> dict[str, Any]:
     """Move documents to the recycle bin (restorable)."""
     store = _store(load_settings(target=target, to=to))
     return {"trashed": [store.trash(i)["id"] for i in _as_list(doc_ids)]}
@@ -662,7 +665,7 @@ def trash(
 
 def purge(
     doc_ids: list[str], *, target: str | None = None, to: str | None = None
-) -> dict:
+) -> dict[str, Any]:
     """Delete documents that are in the bin for good (not restorable). One that is not in the bin is refused."""
     from annals.catalog import mk_catalog, purge_document
 
@@ -685,7 +688,7 @@ def rename(
     *,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Rename a document or a group (its link or id), as the page's Rename does.
 
     The document keeps the owner's title when a new version is published over it
@@ -731,7 +734,7 @@ def tag(
     *,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Set a document's tags (comma separated; "" clears them), as the page's tag editor does.
 
     The tags are the owner's overlay, kept apart from the document and shown by ``ls`` and
@@ -762,7 +765,7 @@ def tag(
 
 def restore(
     doc_ids: list[str], *, target: str | None = None, to: str | None = None
-) -> dict:
+) -> dict[str, Any]:
     """Bring documents back from the recycle bin."""
     store = _store(load_settings(target=target, to=to))
     return {"restored": [store.restore(i)["id"] for i in _as_list(doc_ids)]}
@@ -776,7 +779,7 @@ def group(
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Make a group (one URL for a set of documents) from existing document ids.
 
     With ``add_to`` (a group id) the documents are added to that group instead, and ``title``
@@ -800,7 +803,7 @@ def group(
 
 def groups(
     *, target: str | None = None, base_url: str | None = None, to: str | None = None
-) -> dict:
+) -> dict[str, Any]:
     """List groups, newest first."""
     settings = load_settings(target=target, base_url=base_url, to=to)
     return {
@@ -827,7 +830,7 @@ def aggregate(
     keep_wraps: bool = False,
     target: str | None = None,
     to: str | None = None,
-) -> str | dict:
+) -> str | dict[str, Any]:
     """The files of a group (or one document) as ONE markdown, html or pdf file (nothing is stored).
 
     ``group_id`` is a group's or a document's id or link. ``format``: ``md`` (printed, or
@@ -905,7 +908,7 @@ def export(
     output: str | None = None,
     target: str | None = None,
     to: str | None = None,
-) -> str | dict:
+) -> str | dict[str, Any]:
     """One markdown file of a document as a ``.md`` or a titled ``.pdf``, as the page's Export gives it.
 
     ``file`` names another markdown file of a folder document (default: the main one). A PDF
@@ -957,7 +960,9 @@ def export(
     return {"output": str(dest), "bytes": len(pdf)}
 
 
-def shareable(doc_id: str, *, target: str | None = None, to: str | None = None) -> dict:
+def shareable(
+    doc_id: str, *, target: str | None = None, to: str | None = None
+) -> dict[str, Any]:
     """What the Share dialog offers for a document: its files, and the other annals documents its text links to.
 
     ``{main, files: [{rel, kind, size, referenced}], pages: [{id, title, kind}]}``: the
@@ -1009,7 +1014,7 @@ def configure(
     outbox: bool = False,
     share_base_url: str | None = None,
     room: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     """Write the publisher config (where to publish, what link to print) and show it.
 
     Example: ``annals configure --target tw:/root/.local/share/annals --base-url https://apps.example.com/annals``.
@@ -1083,7 +1088,7 @@ def _parse_ref(ref: str) -> tuple[str, str]:
     return "id", parts[-1]
 
 
-def _place_key(spec: str, *, resolve_home: bool = False) -> tuple:
+def _place_key(spec: str, *, resolve_home: bool = False) -> tuple[Any, ...]:
     """``("ssh", host, root)`` or ``("local", root)``: what makes two target specs one place.
 
     Roots are normalised (``..``, repeated or trailing slashes). A ``~/`` root on an ssh
@@ -1134,7 +1139,7 @@ def _binned(store: DocStore, doc_id: str) -> bool:
 
 def _copy_doc(
     src: DocStore, dst: DocStore, doc_id: str, *, redact: bool = False
-) -> dict:
+) -> dict[str, Any]:
     import tempfile
 
     if split_version(doc_id)[1] is not None:
@@ -1175,7 +1180,7 @@ def copy(
     source: str | None = None,
     target: str | None = None,
     base_url: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Copy documents or groups to a named target, keeping their ids; print the new link.
 
     ``refs`` are links (``https://.../annals/d/<id>``, ``.../g/<group-id>``) or bare ids; only
@@ -1192,8 +1197,8 @@ def copy(
             f"source and destination are the same place: {src_settings.target}"
         )
     src, dst = _store(src_settings), _store(dst_settings)
-    copied: list[dict] = []
-    group_out: dict | None = None
+    copied: list[dict[str, Any]] = []
+    group_out: dict[str, Any] | None = None
     for ref in _as_list(refs):
         kind, ident = _parse_ref(ref)
         if kind == "id":
@@ -1252,7 +1257,7 @@ def _split(x) -> list[str]:
     return [i.strip() for i in items if i and i.strip()]
 
 
-def _share_out(settings: Settings, rec: dict) -> dict:
+def _share_out(settings: Settings, rec: dict[str, Any]) -> dict[str, Any]:
     from annals.share import share_links, share_url
 
     return {
@@ -1280,7 +1285,7 @@ def share(
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
     Returns three forms of the one link (the CLI prints the first on stdout, the others
@@ -1343,7 +1348,7 @@ def shares(
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """List share links, newest first (``all``: revoked and expired ones too)."""
     settings = load_settings(target=target, base_url=base_url, to=to)
     recs = _shares(settings).list(all=all)
@@ -1355,7 +1360,7 @@ def unshare(
     *,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Revoke share links (their token or full link): they stop working at once."""
     settings = load_settings(target=target, to=to)
     s = _shares(settings)
@@ -1381,7 +1386,7 @@ def token_new(
     expires: str = "14d",
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Make a read token for ONE group: for an agent that cannot reach the store.
 
     The token reads (``GET``) that group's documents over the API as
@@ -1408,7 +1413,7 @@ def tokens(
     all: bool = False,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """List read tokens, newest first (``all``: revoked and expired ones too); never the token."""
     settings = load_settings(target=target, to=to)
     return {"tokens": _tokens(settings).list(all=all)}
@@ -1419,7 +1424,7 @@ def token_revoke(
     *,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Revoke read tokens (their id from ``annals tokens``, or the token): they stop working at once."""
     settings = load_settings(target=target, to=to)
     t = _tokens(settings)
@@ -1539,7 +1544,7 @@ def listen(
     also: list[str] | None = None,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Ask for a spoken overview of a document, as its page's Listen button does. Spends money.
 
     ``also`` (more document ids) asks for ONE overview of all of them together, as the page
@@ -1574,7 +1579,7 @@ def listen(
 
 def overview_state(
     doc_id: str, *, target: str | None = None, to: str | None = None
-) -> dict:
+) -> dict[str, Any]:
     """Where a document's spoken overview stands (not asked for, queued, made, failed), without asking for one.
 
     Poll this after ``annals listen``. For a combined overview (``listen --also``) give the
@@ -1588,7 +1593,7 @@ def overview_state(
 
 def listen_work(
     *, command: str = "", target: str | None = None, to: str | None = None
-) -> dict:
+) -> dict[str, Any]:
     """Fulfil the queued overview requests, one at a time (a timer runs this on the server).
 
     ``command`` makes one overview, with {source}, {minutes}, {out} and {url} filled in; by default,
@@ -1615,7 +1620,7 @@ def listen_down(
     clear: bool = False,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Say why spoken overviews cannot be made, and where that is being fixed; or clear it.
 
     With nothing given, shows the current state. The Audio tab then shows the reason and the
@@ -1681,7 +1686,9 @@ def _highlight_records(settings: Settings, reader: str | None):
     return who, hl.for_reader(store.target.root)(who).records
 
 
-def _highlight_row(settings: Settings, record: dict, reader: str) -> dict:
+def _highlight_row(
+    settings: Settings, record: dict[str, Any], reader: str
+) -> dict[str, Any]:
     """A highlight as a verb prints it: the record, whose it is, and ``url``, its page opened on it."""
     from annals import highlights as hl
 
@@ -1692,7 +1699,7 @@ def _highlight_row(settings: Settings, record: dict, reader: str) -> dict:
     return row
 
 
-def _highlight_source(store: DocStore, doc: str, file: str | None) -> dict:
+def _highlight_source(store: DocStore, doc: str, file: str | None) -> dict[str, Any]:
     """The page a highlight is on, as the document's page names it: the document, or one file of it."""
     from urllib.parse import quote
 
@@ -1719,7 +1726,7 @@ def highlights(
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """List or search the highlights a reader kept on documents' pages, newest first.
 
     A highlight is a passage of a document kept with a name, a note (``comment``) and tags;
@@ -1771,7 +1778,7 @@ def highlight_add(
     reader: str | None = None,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Keep a passage of a document as a highlight, as selecting it on the page does.
 
     ``doc`` is the document's id or link; ``file`` names one file of it (as its page's
@@ -1821,7 +1828,7 @@ def highlight_edit(
     reader: str | None = None,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Change a highlight's name, note, tags or colour; its passage never changes.
 
     Only what is given changes: ``comment ""`` clears the note, ``tags ""`` the tags,
@@ -1831,7 +1838,7 @@ def highlight_edit(
     from annals import highlights as hl
 
     settings = load_settings(target=target, to=to)
-    patch: dict = {}
+    patch: dict[str, Any] = {}
     if name is not None:
         patch["name"] = name
     if comment is not None:
@@ -1856,7 +1863,7 @@ def highlight_remove(
     reader: str | None = None,
     target: str | None = None,
     to: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Delete a highlight. Returns ``{removed}``, the highlight as it was.
 
     Run where the documents are kept. Nothing brings it back but adding it again.
@@ -1954,7 +1961,7 @@ EFFECTS = {
 DFLT_EFFECTS = frozenset({"read", "write"})
 
 
-def tools_with(effects=DFLT_EFFECTS) -> list:
+def tools_with(effects=DFLT_EFFECTS) -> list[Any]:
     """The operations whose effect is in ``effects``, in the CLI's order: the list a caller-facing surface serves.
 
     >>> [f.__name__ for f in tools_with({"read"})]

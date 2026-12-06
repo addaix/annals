@@ -29,6 +29,7 @@ True
 
 from __future__ import annotations
 
+from typing import Any
 from collections.abc import Iterable, Mapping, Sequence
 
 from annals.catalog import Catalog, purge_document
@@ -39,7 +40,7 @@ NO_SUCH_DOC = "no such document"
 NOT_IN_BIN = "not in the bin"
 
 
-def _checked(items: Sequence, max_items: int) -> Sequence:
+def _checked(items: Sequence[Any], max_items: int) -> Sequence[Any]:
     if not isinstance(items, (list, tuple)):
         raise ValueError("send a list")
     if len(items) > max_items:
@@ -47,7 +48,7 @@ def _checked(items: Sequence, max_items: int) -> Sequence:
     return items
 
 
-def _ids(ids: Iterable, max_items: int) -> list[str]:
+def _ids(ids: Iterable[Any], max_items: int) -> list[str]:
     ids = _checked(ids, max_items)
     if not all(isinstance(i, str) for i in ids):
         raise ValueError("ids are strings")
@@ -56,10 +57,10 @@ def _ids(ids: Iterable, max_items: int) -> list[str]:
 
 def edit_tags(
     catalog: Catalog,
-    ops: Sequence[Mapping],
+    ops: Sequence[Mapping[str, Any]],
     *,
     max_items: int = MAX_BULK_ITEMS,
-) -> dict:
+) -> dict[str, Any]:
     """Apply ``[{"key", "add": [...], "remove": [...]}, ...]``, each item on its own, in
     one write of the tag store.
 
@@ -93,7 +94,7 @@ def edit_tags(
     return {"done": done, "refused": refused}
 
 
-def _each(ids, act, *, max_items: int, already=None) -> dict:
+def _each(ids, act, *, max_items: int, already=None) -> dict[str, Any]:
     """``act`` on each id; ``already(id)`` true means there is nothing to do for it, and
     it goes in ``already``, not ``done`` (an Undo must not touch what this did not)."""
     done, skipped, refused = [], [], []
@@ -120,7 +121,7 @@ def _in_bin(store: DocStore, doc_id: str) -> bool:
 
 def trash(
     store: DocStore, ids: Sequence[str], *, max_items: int = MAX_BULK_ITEMS
-) -> dict:
+) -> dict[str, Any]:
     """Move each document to the recycle bin (already there counts as done)."""
     return _each(
         ids, store.trash, max_items=max_items, already=lambda i: _in_bin(store, i)
@@ -129,7 +130,7 @@ def trash(
 
 def restore(
     store: DocStore, ids: Sequence[str], *, max_items: int = MAX_BULK_ITEMS
-) -> dict:
+) -> dict[str, Any]:
     """Bring each document back from the recycle bin (already out counts as done)."""
     return _each(
         ids, store.restore, max_items=max_items, already=lambda i: not _in_bin(store, i)
@@ -142,7 +143,7 @@ def purge(
     ids: Sequence[str],
     *,
     max_items: int = MAX_BULK_ITEMS,
-) -> dict:
+) -> dict[str, Any]:
     """Delete each document forever, only those in the bin (the ids the person confirmed,
     never "everything in the bin now": one binned since from another tab survives)."""
     return _each(ids, lambda i: purge_document(store, catalog, i), max_items=max_items)

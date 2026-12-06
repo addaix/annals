@@ -20,6 +20,7 @@ from what the caller passes in. The page-rendering core is :mod:`annals.render`.
 
 from __future__ import annotations
 
+from typing import Any
 import functools
 import re
 from collections.abc import Callable, Iterable, Sequence
@@ -225,7 +226,7 @@ def _no_files(rel: str) -> Path:
 
 
 def sources_of(
-    docs: Iterable[tuple[dict, Iterable[str]]],
+    docs: Iterable[tuple[dict[str, Any], Iterable[str]]],
     *,
     read: Callable[[str, str], str],
     open_path: Callable[[str, str], Path] | None = None,
@@ -271,7 +272,9 @@ def sources_of(
     ]
 
 
-def combine_is_heavy(fmt: str, docs: Iterable[tuple[dict, Iterable[str]]]) -> bool:
+def combine_is_heavy(
+    fmt: str, docs: Iterable[tuple[dict[str, Any], Iterable[str]]]
+) -> bool:
     """Whether making ``fmt`` of ``docs`` takes real CPU: a PDF, or any PDF to read the text of.
 
     Heavy jobs share the ``PDF_CONCURRENCY`` slots; a markdown of plain text does not wait
@@ -281,7 +284,7 @@ def combine_is_heavy(fmt: str, docs: Iterable[tuple[dict, Iterable[str]]]) -> bo
 
 
 def aggregate_response(
-    docs: Iterable[tuple[dict, Iterable[str]]],
+    docs: Iterable[tuple[dict[str, Any], Iterable[str]]],
     *,
     read: Callable[[str, str], str],
     title: str,

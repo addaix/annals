@@ -25,7 +25,7 @@ import subprocess
 import tempfile
 import threading
 from pathlib import Path, PurePosixPath
-from typing import Protocol
+from typing import Any, Protocol
 
 #: Separator between concatenated meta.json files when reading many at once over ssh.
 RECORD_SEP = "\x1e"
@@ -127,7 +127,7 @@ class Target(Protocol):
 
     def list_dirs(self, rel: str) -> list[str]: ...
 
-    def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict]:
+    def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict[str, Any]]:
         """Every JSON file under ``rel`` matching ``pattern``, read in one go (hidden ones skipped)."""
         ...
 
@@ -157,7 +157,7 @@ class LocalTarget:
 
     def __init__(self, root: Path | str):
         self.root = Path(root).expanduser()
-        self._metas: dict[str, tuple[tuple[int, ...], dict]] = {}
+        self._metas: dict[str, tuple[tuple[int, ...], dict[str, Any]]] = {}
         self._metas_lock = threading.Lock()
 
     def _inside(self, path: Path | str, *, root: str | None = None) -> str | None:
@@ -259,7 +259,7 @@ class LocalTarget:
         real = self._inside(self._abs(rel))
         return Path(real) if real is not None else None
 
-    def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict]:
+    def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict[str, Any]]:
         base, pattern = self._abs(rel), check_glob(pattern)
         if not base.is_dir():
             return []
@@ -422,7 +422,7 @@ class SshTarget:
     def local_path(self, rel: str) -> Path | None:
         return None  # remote: nothing to stream from this machine's disk
 
-    def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict]:
+    def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict[str, Any]]:
         base = _q(self._abs(rel))
         script = (
             f"[ -d {base} ] || exit 0; for f in {base}/{check_glob(pattern)}; do "

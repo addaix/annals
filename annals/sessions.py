@@ -14,6 +14,8 @@ an allowlist of meta fields that does not name it.
 [{'name': 'a', 'url': 'https://claude.ai/code/s'}, {'name': 'b', 'url': ''}]
 """
 
+from typing import Any
+
 import os
 from collections.abc import Iterable, Mapping
 
@@ -46,13 +48,13 @@ def session_url_from_env(
     return template.format(bridge_id=bridge) if bridge else ""
 
 
-def _entry(name, url) -> dict | None:
+def _entry(name, url) -> dict[str, Any] | None:
     name = name.strip() if isinstance(name, str) else ""
     url = url.strip() if isinstance(url, str) else ""
     return {"name": name, "url": url} if name or url else None
 
 
-def sessions_of(meta: Mapping) -> list[dict]:
+def sessions_of(meta: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The sessions that made the document ``meta`` describes (see the module doc).
 
     A meta written before ``sessions`` existed names its one session in ``source``."""
@@ -72,8 +74,8 @@ def sessions_of(meta: Mapping) -> list[dict]:
 
 
 def merged_sessions(
-    *lists: Iterable[dict | None], limit: int = MAX_SESSIONS
-) -> list[dict]:
+    *lists: Iterable[dict[str, Any] | None], limit: int = MAX_SESSIONS
+) -> list[dict[str, Any]]:
     """The sessions of ``lists`` in order, one entry each: the same link, or the same name
     when one of the two has no link, is the same session (the link is kept). At most
     ``limit``: the first session and the latest ones.
@@ -81,7 +83,7 @@ def merged_sessions(
     >>> [s["name"] for s in merged_sessions([{"name": str(i), "url": ""} for i in range(20)], limit=4)]
     ['0', '17', '18', '19']
     """
-    out: list[dict] = []
+    out: list[dict[str, Any]] = []
     for items in lists:
         for s in items:
             if not s:
@@ -107,12 +109,14 @@ def merged_sessions(
     return out if len(out) <= limit else out[:1] + out[len(out) - limit + 1 :]
 
 
-def session_names(meta: Mapping) -> set[str]:
+def session_names(meta: Mapping[str, Any]) -> set[str]:
     """The names of the sessions that made ``meta``'s document (for ``ls --session``)."""
     return {s["name"] for s in sessions_of(meta) if s["name"]}
 
 
-def checked_sessions(sessions: Iterable[dict], check_url) -> list[dict]:
+def checked_sessions(
+    sessions: Iterable[dict[str, Any]], check_url
+) -> list[dict[str, Any]]:
     """``sessions`` with each link ``check_url`` refuses (it raises ``ValueError``) emptied:
     a meta written by another publisher is checked again before a page shows its links."""
     out = []

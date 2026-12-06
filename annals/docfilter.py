@@ -16,6 +16,7 @@ puts the owner's tags in, :func:`annals.catalog.with_owner_tags`) and this narro
 
 from __future__ import annotations
 
+from typing import Any
 import re
 from collections.abc import Iterable, Mapping
 from types import MappingProxyType
@@ -96,7 +97,7 @@ def parse_since(since: str, *, now: datetime | None = None) -> datetime:
         raise bad from None
 
 
-def changed_at(meta: dict) -> datetime | None:
+def changed_at(meta: dict[str, Any]) -> datetime | None:
     """When a document last changed: a replaced one counts from its newest version."""
     try:
         return parse_iso(str(meta.get("updated") or meta.get("created", "")))
@@ -135,7 +136,7 @@ class DocFilter:
             source=MappingProxyType(source),
         )
 
-    def matches(self, doc: dict) -> bool:
+    def matches(self, doc: dict[str, Any]) -> bool:
         """Whether ``doc`` (a meta) passes every filter that was given."""
         if self.since is not None:
             changed = changed_at(doc)
@@ -151,6 +152,6 @@ class DocFilter:
                 return False
         return all(have.get(k) == v for k, v in self.source.items())
 
-    def apply(self, docs: Iterable[dict]) -> list[dict]:
+    def apply(self, docs: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         """The documents that pass, in their order."""
         return [d for d in docs if self.matches(d)]

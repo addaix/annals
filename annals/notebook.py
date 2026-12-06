@@ -32,6 +32,7 @@ decides what becomes a source and how one looks::
 
 from __future__ import annotations
 
+from typing import Any
 import functools
 import html
 from collections.abc import Callable, Iterable, Mapping
@@ -84,7 +85,7 @@ RENDER_MAX_BYTES = 300_000
 SOURCE_CACHE_SIZE = 32
 
 
-def source_files(meta: Mapping, files: Iterable[str]) -> list[str]:
+def source_files(meta: Mapping[str, Any], files: Iterable[str]) -> list[str]:
     """The files of a document (``files``: those a caller may serve) that are sources."""
     del meta  # the kind of each file decides; kept for a caller who wants per-doc rules
     return list(numbered_first([f for f in files if kind_of(f) in SOURCE_KINDS]))
@@ -92,14 +93,14 @@ def source_files(meta: Mapping, files: Iterable[str]) -> list[str]:
 
 def source_scope(
     read_text: Callable[[str, str], str],
-) -> Callable[[Mapping], list[str]]:
+) -> Callable[[Mapping[str, Any]], list[str]]:
     """``meta -> files``: a document's source pages and the files they show, for a share.
 
     ``read_text(doc_id, rel)`` reads one file. A notebook share made with this (the
     ``files_of`` of :meth:`annals.share.Shares.create`) reaches nothing else of a folder.
     """
 
-    def files_of(meta: Mapping) -> list[str]:
+    def files_of(meta: Mapping[str, Any]) -> list[str]:
         files = list(meta.get("files", []))
         keep = set(source_files(meta, files))
         for rel in list(keep):
@@ -113,7 +114,7 @@ def source_scope(
     return files_of
 
 
-def source_title(meta: Mapping, rel: str, *, several: bool) -> str:
+def source_title(meta: Mapping[str, Any], rel: str, *, several: bool) -> str:
     """The source's name in the notebook: the document's title, plus the file if it has several."""
     title = (meta.get("title") or meta.get("id") or rel).strip()
     return f"{title} · {rel}" if several else title
@@ -126,8 +127,8 @@ def source_url(link: str, doc_id: str, rel: str) -> str:
 
 
 def notebook_sources(
-    scope: Iterable[tuple[Mapping, Iterable[str]]], *, link: str
-) -> dict:
+    scope: Iterable[tuple[Mapping[str, Any], Iterable[str]]], *, link: str
+) -> dict[str, Any]:
     """One row per source file of ``scope`` (``(meta, files)`` pairs, in the share's order).
 
     ``{"sources": [{"doc", "file", "title", "url"}], "skipped": [{"doc", "title",
@@ -186,7 +187,9 @@ def _default_markdown_renderer() -> Callable[..., str] | None:
     return render
 
 
-def _rewritten(children: list, rewrite_url: Callable[[str], str | None]) -> list:
+def _rewritten(
+    children: list[Any], rewrite_url: Callable[[str], str | None]
+) -> list[Any]:
     """Inline tokens with every link and image passed through ``rewrite_url``.
 
     A link it refuses keeps its words and loses its target, except an autolink, whose

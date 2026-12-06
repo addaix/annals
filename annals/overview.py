@@ -53,7 +53,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
 
 ENV_COMMAND = "ANNALS_OVERVIEW_COMMAND"
 #: who is offered overviews, for a host built from the environment: see :func:`readers_offered`
@@ -106,7 +106,7 @@ _BLOCK_TAGS = frozenset(
 )
 
 
-def choices() -> list[dict]:
+def choices() -> list[dict[str, Any]]:
     """Each length on offer and what it would cost in voice characters."""
     return [{"minutes": m, "characters": m * CHARS_PER_MINUTE} for m in MINUTES]
 
@@ -161,7 +161,7 @@ def _older_than(stamp, seconds: float) -> bool:
     return datetime.now(timezone.utc) - when > timedelta(seconds=seconds)
 
 
-def _lost(record: dict) -> str | None:
+def _lost(record: dict[str, Any]) -> str | None:
     """Why an active request will never finish by itself, or ``None`` if it still may."""
     if record.get("state") == QUEUED and _older_than(
         record.get("requested"), QUEUED_EXPIRY_S
@@ -179,7 +179,7 @@ def valid_minutes(minutes) -> bool:
     return type(minutes) is int and minutes in MINUTES
 
 
-def eligible(meta: dict) -> bool:
+def eligible(meta: dict[str, Any]) -> bool:
     """Whether a document can be spoken: readable text, current, and not itself an overview."""
     return (
         meta.get("kind") in SUPPORTED_KINDS
@@ -225,7 +225,7 @@ def readers_offered(spec) -> Callable[[str], bool] | bool:
     return lambda reader: str(reader).strip().lower() in names
 
 
-def made_here(meta: dict) -> bool:
+def made_here(meta: dict[str, Any]) -> bool:
     """Whether the overview feature made this document: a spoken overview, or the text it
     combined to speak several documents as one. These are what a reader who is not offered
     overviews never sees."""
@@ -249,17 +249,17 @@ class Requests:
     def _path(self, doc_id: str) -> Path:
         return self.folder / f"{doc_id}.json"
 
-    def get(self, doc_id: str) -> dict | None:
+    def get(self, doc_id: str) -> dict[str, Any] | None:
         try:
             record = json.loads(self._path(doc_id).read_text(encoding="utf-8"))
         except (FileNotFoundError, ValueError):
             return None
         return record if isinstance(record, dict) else None
 
-    def put(self, doc_id: str, record: dict) -> dict:
+    def put(self, doc_id: str, record: dict[str, Any]) -> dict[str, Any]:
         return self._write(self._path(doc_id), record)
 
-    def _write(self, path: Path, record: dict) -> dict:
+    def _write(self, path: Path, record: dict[str, Any]) -> dict[str, Any]:
         self.folder.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=self.folder, prefix=".tmp-", suffix=".part")
         # mkstemp makes the file 0600, readable by its writer alone. The worker and the server
@@ -280,7 +280,7 @@ class Requests:
         except FileNotFoundError:
             pass
 
-    def mark(self) -> dict:
+    def mark(self) -> dict[str, Any]:
         """What the worker knows of the maker's recent failures (see :func:`maker_down`)."""
         try:
             mark = json.loads((self.folder / DOWN_FILE).read_text(encoding="utf-8"))
@@ -288,7 +288,7 @@ class Requests:
             return {}
         return mark if isinstance(mark, dict) else {}
 
-    def put_mark(self, mark: dict | None) -> None:
+    def put_mark(self, mark: dict[str, Any] | None) -> None:
         """Replace the mark, or remove it (``None``)."""
         if mark is not None:
             self._write(self.folder / DOWN_FILE, mark)
@@ -329,7 +329,7 @@ class Requests:
             f.write(f"{_now()} {doc_id}\n")
 
 
-def _is_down(mark: dict) -> bool:
+def _is_down(mark: dict[str, Any]) -> bool:
     docs = mark.get("docs")
     return (
         isinstance(mark.get("reason"), str)
@@ -338,7 +338,7 @@ def _is_down(mark: dict) -> bool:
     )
 
 
-def maker_down(requests: Requests) -> dict | None:
+def maker_down(requests: Requests) -> dict[str, Any] | None:
     """Why no overview can be made until someone acts, or ``None`` while the maker works.
 
     ``{"reason", "since", "link"}``: in words, from when, and where it is being fixed (or
@@ -358,7 +358,9 @@ def maker_down(requests: Requests) -> dict | None:
     }
 
 
-def mark_down(requests: Requests, reason: str = "", *, link: str | None = None) -> dict:
+def mark_down(
+    requests: Requests, reason: str = "", *, link: str | None = None
+) -> dict[str, Any]:
     """Say the maker is down, why, and where it is being fixed; keep what is not given.
 
     For an agent that filed the task that would fix it: the page then links to it. A link
@@ -449,19 +451,21 @@ def _probe_due(requests: Requests) -> bool:
     return _older_than(requests.mark().get("tried"), PROBE_EVERY_S)
 
 
-def state_of(store, requests: Requests, meta: dict) -> dict:
+def state_of(store, requests: Requests, meta: dict[str, Any]) -> dict[str, Any]:
     """What a page shows for a document: its request's state and what it can start."""
     record = requests.get(meta["id"]) or {}
     return _state_from(store, requests, record, version=meta.get("version"))
 
 
-def _combination_state(store, requests: Requests, rid: str) -> dict:
+def _combination_state(store, requests: Requests, rid: str) -> dict[str, Any]:
     """:func:`state_of` for a queued combination, which has no document to ask about yet."""
     record = requests.get(rid) or {}
     return _state_from(store, requests, record, version=record.get("version"))
 
 
-def _state_from(store, requests: Requests, record: dict, *, version) -> dict:
+def _state_from(
+    store, requests: Requests, record: dict[str, Any], *, version
+) -> dict[str, Any]:
     state = record.get("state", NONE)
     overview = record.get("overview")
     error = record.get("error")
@@ -492,7 +496,7 @@ def _state_from(store, requests: Requests, record: dict, *, version) -> dict:
 FAILED_SHOWN_S = 7 * 24 * 3600
 
 
-def _shown_unmade(state: dict, record: dict) -> bool:
+def _shown_unmade(state: dict[str, Any], record: dict[str, Any]) -> bool:
     when = record.get("finished") or record.get("requested")
     return state["state"] in ACTIVE | {WAITING} or (
         state["state"] == FAILED and not _older_than(when, FAILED_SHOWN_S)
@@ -500,8 +504,8 @@ def _shown_unmade(state: dict, record: dict) -> bool:
 
 
 def _unmade_combination(
-    store, requests: Requests, rid: str, record: dict
-) -> dict | None:
+    store, requests: Requests, rid: str, record: dict[str, Any]
+) -> dict[str, Any] | None:
     """An :func:`unmade` row for a queued combination: no ``doc``, but what to ask again with."""
     state = _combination_state(store, requests, rid)
     if not _shown_unmade(state, record):
@@ -529,7 +533,7 @@ def _unmade_combination(
     }
 
 
-def unmade(store, requests: Requests) -> list[dict]:
+def unmade(store, requests: Requests) -> list[dict[str, Any]]:
     """The overviews asked for and not (yet) made: being made, waiting, or failed recently.
 
     Each is ``state_of`` its document plus ``doc``, ``title``, ``created`` (the document's),
@@ -585,7 +589,7 @@ def request(
     *,
     minutes: int = DFLT_MINUTES,
     force: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     """Ask for an overview of a document. Raises ``ValueError`` if it cannot be asked for.
 
     Asking again while one is being made changes nothing, and neither does asking for one
@@ -618,7 +622,7 @@ COMBINED_REQUEST_PREFIX = "combined-"
 COMBINE_KIND = "combine"
 
 
-def combined_key(docs: Sequence[dict]) -> str:
+def combined_key(docs: Sequence[dict[str, Any]]) -> str:
     """Names a set of documents at their current versions, in any order.
 
     >>> combined_key([{"id": "b", "version": 2}, {"id": "a"}]) == combined_key([{"id": "a"}, {"id": "b", "version": 2}])
@@ -630,7 +634,7 @@ def combined_key(docs: Sequence[dict]) -> str:
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
-def _members(store, docs: Sequence[dict]) -> list[dict]:
+def _members(store, docs: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     """``docs`` with each combined document replaced by the documents it combines, once each.
 
     So a group's "all", which includes a combined document made from it earlier, names the
@@ -658,7 +662,7 @@ def _members(store, docs: Sequence[dict]) -> list[dict]:
     return out
 
 
-def _combined_pairs(store, docs: Sequence[dict], *, max_bytes: int | None):
+def _combined_pairs(store, docs: Sequence[dict[str, Any]], *, max_bytes: int | None):
     """``(path, text)`` for each document's speakable text: its page, or a folder's markdown.
 
     Past ``max_bytes`` of text in all, :class:`annals.aggregate.TooLarge`.
@@ -704,12 +708,12 @@ def _combine_lock(store):
 
 def combined_document(
     store,
-    docs: Sequence[dict],
+    docs: Sequence[dict[str, Any]],
     *,
     title: str,
     group: str | None = None,
     max_bytes: int | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """One document holding the text of ``docs``, so a review of it covers them all.
 
     A combined document among ``docs`` counts as the documents it combines. The same
@@ -748,7 +752,7 @@ def combined_document(
         return meta
 
 
-def find_combined(store, key: str) -> dict | None:
+def find_combined(store, key: str) -> dict[str, Any] | None:
     """The combined document made for ``key`` (:func:`combined_key`), if there is one."""
     for meta in store.list():
         src = meta.get("source") or {}
@@ -765,13 +769,13 @@ def combined_request_id(key: str) -> str:
 def request_combined(
     store,
     requests: Requests,
-    docs: Sequence[dict],
+    docs: Sequence[dict[str, Any]],
     *,
     title: str,
     group: str | None = None,
     minutes: int = DFLT_MINUTES,
     max_bytes: int | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Ask for ONE overview of several documents: of the document combining their text.
 
     Nothing is published here. When the documents were combined before, that document gets
@@ -838,7 +842,7 @@ def _forget_failed_combinations(requests: Requests, keep: str, members) -> None:
             requests.delete(rid)
 
 
-def _make_combined(store, record: dict) -> str:
+def _make_combined(store, record: dict[str, Any]) -> str:
     """The worker's first step for a queued combination: make its document; return its id."""
     spec = record["combine"]
     docs = []
@@ -862,7 +866,7 @@ class MakerFailed(RuntimeError):
     """The overview command ran and failed: the maker's fault, not the document's."""
 
 
-def _source_text(store, meta: dict) -> str:
+def _source_text(store, meta: dict[str, Any]) -> str:
     text = store.read_text(meta["id"])
     return html_to_text(text) if meta.get("kind") == "html" else text
 
@@ -1014,7 +1018,7 @@ def _step(
     timeout: float,
     limit: int,
     doc_url=str,
-) -> dict | None:
+) -> dict[str, Any] | None:
     """Take one request as far as it goes; return what happened, or ``None`` if nothing did."""
     record = requests.get(doc_id)
     if not record:
@@ -1023,7 +1027,7 @@ def _step(
     if state not in ACTIVE:
         return None
 
-    def fail(why: str) -> dict:
+    def fail(why: str) -> dict[str, Any]:
         why = str(why)[:MAX_ERROR_CHARS]
         requests.put(
             doc_id, {**record, "state": FAILED, "error": why, "finished": _now()}
@@ -1041,7 +1045,9 @@ def _step(
         return fail(f"not a length on offer: {minutes!r}")
     down = maker_down(requests) is not None
 
-    def wait(why=None) -> dict:  # made later, never dropped: nobody has to ask again
+    def wait(
+        why=None,
+    ) -> dict[str, Any]:  # made later, never dropped: nobody has to ask again
         requests.put(
             doc_id, {**record, "state": WAITING, **({"error": why} if why else {})}
         )
@@ -1128,7 +1134,7 @@ def work(
     timeout: float = DFLT_TIMEOUT_S,
     daily_limit: int | None = None,
     doc_url: Callable[[str], str] = str,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Fulfil every queued request, one at a time, until none is left; return what happened.
 
     A failure is recorded on its request, for the page to show, and the next one still runs.
@@ -1138,7 +1144,7 @@ def work(
     """
     argv = _command(command)
     limit = _daily_limit(daily_limit)
-    results: list[dict] = []
+    results: list[dict[str, Any]] = []
     seen: set[str] = set()
     with _only_one_worker(requests.folder) as mine:
         if not mine:

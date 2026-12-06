@@ -47,6 +47,7 @@ read in place (``ledgers=~/.local/share/crowsnest/ledger``; several, comma-separ
 
 from __future__ import annotations
 
+from typing import Any
 import json
 import os
 import re
@@ -120,19 +121,19 @@ class Settings:
         if not self.share_base_url:
             object.__setattr__(self, "share_base_url", f"{self.base_url}/shared")
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> dict[str, Any]:
         """Plain dict, for the CLI and MCP surfaces."""
         return asdict(self)
 
 
-def _read_toml(path: Path) -> dict:
+def _read_toml(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {}
     with path.open("rb") as f:
         return tomllib.load(f)
 
 
-def _read_config_file(path: Path) -> dict:
+def _read_config_file(path: Path) -> dict[str, Any]:
     section = _read_toml(path)
     section = section.get(APP_NAME, section)
     return {k: v for k, v in section.items() if isinstance(v, (str, bool))}
@@ -383,7 +384,7 @@ def write_config(
     path.parent.mkdir(parents=True, exist_ok=True)
     default = _read_config_file(path)
     targets = named_targets(config_path=path)
-    values: dict = {"target": settings.target, "base_url": settings.base_url}
+    values: dict[str, Any] = {"target": settings.target, "base_url": settings.base_url}
     if settings.outbox:
         values["outbox"] = True
     if settings.room:

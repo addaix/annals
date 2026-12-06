@@ -56,7 +56,7 @@ class JsonFileStore(MutableMapping):
     def __init__(self, path: Path | str):
         self.path = Path(path).expanduser()
         self._data: dict[str, Any] = {}
-        self._stamp: tuple | None = None
+        self._stamp: tuple[Any, ...] | None = None
         self._damaged = False
         self._lock = threading.Lock()
 
