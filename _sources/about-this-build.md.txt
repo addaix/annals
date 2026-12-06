@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-06 17:12 UTC** from commit <a href="https://github.com/addaix/annals/commit/e579fb03e44c085e5d251e08017c3a49f79aac93"><code>e579fb0</code></a> on branch <code>main</code>, for **annals 0.0.91** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 17:13 UTC** from commit <a href="https://github.com/addaix/annals/commit/0d9ac48c6bfcc75d4b101705e8aac036e5ad1410"><code>0d9ac48</code></a> on branch <code>main</code>, for **annals 0.0.92** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/annals/commit/e579fb03e44c085e5d251e08017c3a49f79aac93"><code>e579fb03e44c085e5d251e08017c3a49f79aac93</code></a> |
+| Commit | <a href="https://github.com/addaix/annals/commit/0d9ac48c6bfcc75d4b101705e8aac036e5ad1410"><code>0d9ac48c6bfcc75d4b101705e8aac036e5ad1410</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>addaix/annals</code> |
-| Run | <a href="https://github.com/addaix/annals/actions/runs/47676840167">47676840167</a> |
+| Run | <a href="https://github.com/addaix/annals/actions/runs/47676875297">47676875297</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>e1bd4e74a3db01d3e34dd26f61fb005345032b8e</code> (in the history of the built commit) |
+| Event commit | <code>196a09ad71a6b8f9b1d497d12461edca8a623f65</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.91/">0.0.91</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.92/">0.0.92</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout e579fb03e44c085e5d251e08017c3a49f79aac93
+git checkout 0d9ac48c6bfcc75d4b101705e8aac036e5ad1410
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
