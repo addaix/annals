@@ -381,3 +381,29 @@ def test_a_word_only_in_the_body_of_an_html_page_or_a_folder_finds_it(store, tmp
     assert "paper" in cat.rows("wasps")[0]["snippet"]
     assert cat.rows("zz") == []  # markup is not text
     assert [r["title"] for r in cat.rows("quokka")] == ["Notebook"]
+
+
+def test_an_old_sqlite_keeps_the_word_index_and_drops_only_the_substrings(monkeypatch):
+    """#153: a SQLite without ``contentless_delete`` must not lose the whole index."""
+    import sqlite3
+
+    monkeypatch.setattr(sqlite3, "sqlite_version_info", (3, 37, 2))
+    search = IndexedSearch()
+    assert search.substrings is False
+    assert [r["key"] for r in search("trains", ROWS, _text_of)] == ["p:b"]  # words work, no scan
+    assert search("1.2.3", SUB_ROWS, _text_of) == []  # no fallback, and no error
+
+
+def test_two_settings_on_one_index_file_rebuild_rather_than_corrupt_each_other(tmp_path, caplog):
+    """#153: ``substrings`` is recorded with the schema."""
+    path = tmp_path / "index.sqlite"
+    off, on = lambda: IndexedSearch(path, substrings=False), lambda: IndexedSearch(path)
+    off()("trains", ROWS, _text_of)
+    caplog.clear()
+    assert [r["key"] for r in on()("1.2.3", SUB_ROWS, _text_of)] == ["p:v"]
+    assert not caplog.records  # the index answered: no 'no such table: fts_sub', no scan fallback
+    old = [_row("p:k", "Zoo", "kangaroos here")]
+    new = [dict(old[0], updated="later")]
+    on()("zzz", old, _text_of)
+    off()("zzz", new, lambda r: "nothing about it")  # the other setting re-indexes it
+    assert [r["key"] for r in on()("angaro", old, _text_of)] == ["p:k"]  # the default finds the new body
