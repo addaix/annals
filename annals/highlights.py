@@ -85,7 +85,9 @@ MAX_HIGHLIGHTS = 5000
 #: and their file at most this big: every list, search and page view reads it whole
 MAX_STORE_BYTES = 20_000_000
 _NAME_SUFFIX = "-highlight-"
-_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,%d}" % MAX_ID_LEN)  # fullmatch: ``$`` lets a final newline in
+_ID_RE = re.compile(
+    r"[A-Za-z0-9_-]{1,%d}" % MAX_ID_LEN
+)  # fullmatch: ``$`` lets a final newline in
 _PART_RE = re.compile(r"^[A-Za-z0-9_-]{1,%d}$" % MAX_PART_LEN)
 #: ids the API's own routes use (``/highlights/settings``)
 RESERVED_IDS = frozenset({"settings"})

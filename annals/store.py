@@ -60,7 +60,9 @@ EXCERPT_CHARS = 280
 HEAD_CHARS = 4000
 #: names never published from a directory: hidden files, caches, compiled python
 DFLT_EXCLUDE = (".*", "__pycache__", "*.pyc", "*.pyo")
-ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}")  # used with fullmatch: ``$`` lets a final newline in
+ID_RE = re.compile(
+    r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}"
+)  # used with fullmatch: ``$`` lets a final newline in
 #: where a document keeps its earlier versions (hidden: a published folder's own content
 #: skips hidden names, and a document that carries one anyway is refused)
 VERSIONS = ".versions"
