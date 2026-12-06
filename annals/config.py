@@ -67,6 +67,8 @@ ENV_OUTBOX = "ANNALS_OUTBOX"
 _TRUE = frozenset({"1", "true", "yes", "on"})
 DFLT_SERVE_PORT = 8765
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+#: an address a page link may have: http(s) or a path on this host (not ``//host``)
+_SAFE_HREF = re.compile(r"^(https?://\S+|/(?!/)\S*)$", re.I)
 # A document's content file is read whole into the API's JSON response; this is the cap.
 MAX_INLINE_TEXT_BYTES = 2_000_000
 # All the markdown one combined download (annals.aggregate) may hold.
@@ -133,6 +135,29 @@ def _read_config_file(path: Path) -> dict:
     section = _read_toml(path)
     section = section.get(APP_NAME, section)
     return {k: v for k, v in section.items() if isinstance(v, (str, bool))}
+
+
+def page_links(*, config_path: Path | None = None) -> list[dict[str, str]]:
+    """The links the page shows to the owner's other pages: the config file's ``[links]``
+    table of ``label = address`` pairs, in file order, as ``{"label", "href"}``.
+
+    An address is an ``http(s)`` URL or a path on this host (``/crowsnest/``); anything else
+    (``javascript:``, a scheme-less ``//host``, an empty one) is left out, so a link never
+    runs code. No table, no links.
+
+    >>> import tempfile, pathlib
+    >>> p = pathlib.Path(tempfile.mkdtemp()) / "c.toml"
+    >>> _ = p.write_text('[links]\\nTasks = "/tasks/"\\nBad = "javascript:alert(1)"\\n')
+    >>> page_links(config_path=p)
+    [{'label': 'Tasks', 'href': '/tasks/'}]
+    """
+    data = _read_toml(config_path or default_config_path())
+    table = data.get("links") or (data.get(APP_NAME) or {}).get("links") or {}
+    out = []
+    for label, href in table.items() if isinstance(table, dict) else ():
+        if isinstance(href, str) and _SAFE_HREF.match(href.strip()) and str(label).strip():
+            out.append({"label": str(label).strip(), "href": href.strip()})
+    return out
 
 
 def named_targets(*, config_path: Path | None = None) -> dict[str, dict[str, str]]:
