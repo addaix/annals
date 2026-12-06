@@ -39,6 +39,7 @@
   var NAME = CFG.title || "annals";
   var SHARE = CFG.share || null;   /* set when this page is a share link's, for a recipient */
   var PREFS = false;   /* the server keeps each reader's settings (annals.prefs; told by /sources) */
+  var LINKS = [];  /* the owner's other pages, from the config file (told by /sources): a row of links */
   var READER = false;  /* a room (mk_api(room=True), told by /sources): reading only, no owner controls */
   var HIGHLIGHTS = false;  /* readers' highlights are kept here (told by /sources) */
   var UI = (CFG.ui || API + "/ui").replace(/\/$/, "");
@@ -351,7 +352,7 @@
   /* The sources, for the navigation: published first, then folders read in place. */
   var sourcesReady;
   function sources() {
-    sourcesReady = sourcesReady || api("/sources").then(function (b) { READER = !!b.room; HIGHLIGHTS = !!b.highlights; PREFS = !!b.prefs; return b.sources || []; }).catch(function () { sourcesReady = null; return [{ name: "published", title: "Published" }]; });
+    sourcesReady = sourcesReady || api("/sources").then(function (b) { READER = !!b.room; LINKS = b.room ? [] : (b.links || []); HIGHLIGHTS = !!b.highlights; PREFS = !!b.prefs; return b.sources || []; }).catch(function () { sourcesReady = null; return [{ name: "published", title: "Published" }]; });
     return sourcesReady;
   }
   var knownSources = [{ name: "published", title: "Published" }];
@@ -427,11 +428,26 @@
     wrap.appendChild(h("header", { class: "bar" }, [h("div", { class: "row" }, [
       h("h1", { class: "grow" }, [link(BASE + "/", NAME)]),
       h("nav", null, nav || [])
-    ])]));
+    ]), otherPages()]));
     body.forEach(function (b) { if (b) wrap.appendChild(b); });
     app.appendChild(wrap);
     liveBars = liveBars.filter(function (b) { return b.el.isConnected; });   /* the last view's bars go */
     window.scrollTo(0, 0);
+  }
+  /* The owner's other pages (config [links]): a row on a wide screen, one menu button on a
+     phone. Each opens in the top window; the one whose address is this page's is marked. */
+  function otherPages() {
+    if (SHARE || READER || !LINKS.length) return null;
+    var here = location.origin + location.pathname.replace(/\/$/, "");
+    function one(x) {
+      var url = new URL(x.href, location.href), a = h("a", { href: x.href, target: "_top" }, [x.label]);
+      if (url.origin + url.pathname.replace(/\/$/, "") === here) a.setAttribute("aria-current", "page");
+      return a;
+    }
+    return h("div", { class: "otherpages" }, [
+      h("nav", { class: "pages-row", "aria-label": "Other pages" }, LINKS.map(one)),
+      h("details", { class: "pages-menu" }, [h("summary", { class: "btn" }, ["Pages"]), h("nav", { "aria-label": "Other pages" }, LINKS.map(one))])
+    ]);
   }
   /* One link per source, then everything at once, then the bin; the current one marked. */
   function mainNav(current) {

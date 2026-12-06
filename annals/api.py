@@ -35,7 +35,7 @@ import re
 import tempfile
 import warnings
 from pathlib import Path
-from collections.abc import Iterable, Mapping, MutableMapping
+from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from html.parser import HTMLParser
 from typing import Callable
 from urllib.parse import quote, urlsplit
@@ -70,6 +70,7 @@ from annals.config import (
     MAX_AGGREGATE_BYTES,
     MAX_INLINE_TEXT_BYTES,
     default_data_dir,
+    page_links,
 )
 from annals.catalog import (
     Catalog,
@@ -299,6 +300,7 @@ def mk_api(
     reader: Callable[[Request], str] | None = None,
     title: str = APP_NAME,
     room: bool = False,
+    links: Sequence[Mapping[str, str]] | None = None,
 ) -> FastAPI:
     """The JSON API, raw files and page assets, rooted at ``/``, with no auth of its own.
 
@@ -314,6 +316,9 @@ def mk_api(
     ``search`` answers ``GET /items?q=`` (a strategy from :mod:`annals.search`); by default
     a full-text index kept under the data root, ranked, or a plain scan when the data root
     is remote.
+    ``links`` are the owner's other pages, shown as a row of links on the page: ``{"label",
+    "href"}`` pairs, by default the config file's ``[links]`` table (:func:`annals.config.page_links`);
+    none, no row. A room shows none.
     ``share_base_url`` is where the public share server (:mod:`annals.share_api`) answers,
     so a new share comes back with its link (by default ``ANNALS_SHARE_BASE_URL``; with
     neither, shares are made but carry no link, since nothing public serves them here).
@@ -360,6 +365,7 @@ def mk_api(
         return _mk_room(
             store, thumbnailer=thumbnailer, tags=tags, search=search, title=title
         )
+    page_link_rows = list(page_links() if links is None else links)
     offered = overview.readers_offered(overviews)
     local = isinstance(store.target, LocalTarget)
     if offered and not local:
@@ -394,6 +400,7 @@ def mk_api(
         prefs=prefs or None,
         reader=reader or reader_of,
         title=title,
+        links=page_link_rows,
     )
     requests = Requests(store.target.root) if offered else None
     api = build(store, requests=requests)
@@ -495,6 +502,7 @@ def _mk_api(
     reader: Callable[[Request], str],
     title: str,
     room: bool = False,
+    links: Sequence[Mapping[str, str]] = (),
 ) -> FastAPI:
     """The API of :func:`mk_api` over ``store``, every default already resolved."""
     shares = Shares(store)
@@ -1209,6 +1217,7 @@ def _mk_api(
             "room": room,
             "highlights": highlights is not None,
             "prefs": prefs is not None,
+            "links": [dict(x) for x in links],
         }
 
     @api.get("/items")
@@ -1844,12 +1853,13 @@ def mk_app(
     highlights: hl_log.ForReader | bool | None = True,
     prefs: prefs_log.ForReader | bool | None = True,
     title: str = APP_NAME,
+    links: Sequence[Mapping[str, str]] | None = None,
 ) -> FastAPI:
     """The standalone server: page + API under ``base_path``, behind ``authorizer``.
 
     Every argument has a working default (the local data dir; auth from the environment,
     which is none on a bare machine, so bind to localhost). ``sources``, ``tags`` and
-    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights`` and ``prefs``; ``overviews`` defaults to
+    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights``, ``prefs`` and ``links`` (the owner's other pages); ``overviews`` defaults to
     ``ANNALS_OVERVIEWS`` (unset: off; ``*``: every reader; else the readers offered them,
     separated by commas), so a server started from a factory can turn them on. Share links are served, ungated, at ``{base_path}/shared/<token>/``
     (:func:`annals.share_api.mk_share_api`).
@@ -1899,6 +1909,7 @@ def mk_app(
         listening=listening,
         highlights=highlights,
         prefs=prefs,
+        links=links,
     )
     app.mount(base + "/api", owner_api)
     app.mount(shared, mk_share_api(shares=owner_api.state.shares, title=title))

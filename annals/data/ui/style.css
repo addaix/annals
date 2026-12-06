@@ -31,6 +31,18 @@ header.bar { position: sticky; top: 0; z-index: 2; background: var(--bg); paddin
 header.bar h1 { font-size: 1.15rem; margin: 0; letter-spacing: .01em; }
 header.bar h1 a { color: inherit; }
 header.bar nav a { margin-left: 12px; font-size: .95rem; }
+/* the owner's other pages: a row when wide, one menu button when narrow */
+.otherpages { margin-top: 6px; font-size: .85rem; }
+.otherpages a { color: var(--muted); }
+.otherpages a[aria-current="page"] { color: var(--fg); font-weight: 600; }
+.otherpages .pages-row { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.otherpages .pages-row a { margin: 0; font-size: inherit; }
+.otherpages .pages-menu { display: none; position: relative; }
+.otherpages .pages-menu summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+.otherpages .pages-menu summary::-webkit-details-marker { display: none; }
+.otherpages .pages-menu nav { display: grid; position: absolute; z-index: 3; left: 0; min-width: 12rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px; }
+.otherpages .pages-menu nav a { margin: 0; padding: 12px 10px; min-height: 44px; box-sizing: border-box; font-size: .95rem; color: var(--fg); }
+@media (max-width: 640px) { .otherpages .pages-row { display: none; } .otherpages .pages-menu { display: block; } }
 .count { font-size: .85rem; color: var(--muted); }
 
 /* controls */
