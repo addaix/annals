@@ -1075,365 +1075,335 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="853">    <span class="p">)[</span><span class="s2">"id"</span><span class="p">]</span>  <span class="c1"># fmt: skip</span>
 </span><span data-line="854">
 </span><span data-line="855">
-</span><span data-line="856"><span class="c1">#: where a command that answers in JSON (``claude -p --output-format json``) says what went wrong</span>
-</span><span data-line="857"><span class="n">_REASON_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"error"</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">,</span> <span class="s2">"result"</span><span class="p">)</span>
-</span><span data-line="858">
+</span><span data-line="856"><span class="k">def</span><span class="w"> </span><span class="nf">_last_line</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="857">    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">ln</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">ln</span> <span class="ow">in</span> <span class="p">(</span><span class="n">text</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="k">if</span> <span class="n">ln</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+</span><span data-line="858">    <span class="k">return</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][:</span><span class="n">MAX_ERROR_CHARS</span><span class="p">]</span> <span class="k">if</span> <span class="n">lines</span> <span class="k">else</span> <span class="s2">""</span>
 </span><span data-line="859">
-</span><span data-line="860"><span class="k">def</span><span class="w"> </span><span class="nf">_readable</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="861"><span class="w">    </span><span class="sd">"""The line, with a JSON object at its end replaced by the reason inside it, if it has one.</span>
-</span><span data-line="862">
-</span><span data-line="863"><span class="sd">    A failed ``claude -p`` run surfaces as ``RuntimeError: claude -p exited 1: {...}``, its</span>
-</span><span data-line="864"><span class="sd">    JSON envelope whole, with the reason far into it; cut to the first characters, the reader</span>
-</span><span data-line="865"><span class="sd">    saw only token counts.</span>
-</span><span data-line="866">
-</span><span data-line="867"><span class="sd">    &gt;&gt;&gt; _readable('RuntimeError: claude -p exited 1: {"usage": {}, "is_error": true, "result": "Not logged in"}')</span>
-</span><span data-line="868"><span class="sd">    'RuntimeError: claude -p exited 1: Not logged in'</span>
-</span><span data-line="869"><span class="sd">    &gt;&gt;&gt; _readable("ValueError: no {braces} here")</span>
-</span><span data-line="870"><span class="sd">    'ValueError: no {braces} here'</span>
-</span><span data-line="871"><span class="sd">    """</span>
-</span><span data-line="872">    <span class="n">at</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"{"</span><span class="p">)</span>
-</span><span data-line="873">    <span class="k">if</span> <span class="n">at</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="874">        <span class="k">return</span> <span class="n">line</span>
-</span><span data-line="875">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="876">        <span class="n">said</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">[</span><span class="n">at</span><span class="p">:])</span>
-</span><span data-line="877">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="878">        <span class="k">return</span> <span class="n">line</span>
-</span><span data-line="879">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">said</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span data-line="880">        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_REASON_KEYS</span><span class="p">:</span>
-</span><span data-line="881">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">said</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">said</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-</span><span data-line="882">                <span class="k">return</span> <span class="p">(</span><span class="n">line</span><span class="p">[:</span><span class="n">at</span><span class="p">]</span> <span class="o">+</span> <span class="n">said</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="883">    <span class="k">return</span> <span class="n">line</span>
-</span><span data-line="884">
-</span><span data-line="885">
-</span><span data-line="886"><span class="k">def</span><span class="w"> </span><span class="nf">_last_line</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="887">    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">ln</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">ln</span> <span class="ow">in</span> <span class="p">(</span><span class="n">text</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="k">if</span> <span class="n">ln</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
-</span><span data-line="888">    <span class="k">return</span> <span class="n">_readable</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])[:</span><span class="n">MAX_ERROR_CHARS</span><span class="p">]</span> <span class="k">if</span> <span class="n">lines</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span data-line="889">
-</span><span data-line="890">
+</span><span data-line="860">
 <div class="viewcode-block" id="MakerFailed">
 <a class="viewcode-back" href="../../_autosummary/annals.overview.html#annals.overview.MakerFailed">[docs]</a>
-</span><span data-line="891"><span class="k">class</span><span class="w"> </span><span class="nc">MakerFailed</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
-</span><span data-line="892"><span class="w">    </span><span class="sd">"""The overview command ran and failed: the maker's fault, not the document's."""</span></div>
+</span><span data-line="861"><span class="k">class</span><span class="w"> </span><span class="nc">MakerFailed</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
+</span><span data-line="862"><span class="w">    </span><span class="sd">"""The overview command ran and failed: the maker's fault, not the document's."""</span></div>
 
-</span><span data-line="893">
+</span><span data-line="863">
+</span><span data-line="864">
+</span><span data-line="865"><span class="k">def</span><span class="w"> </span><span class="nf">_source_text</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="866">    <span class="n">text</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">])</span>
+</span><span data-line="867">    <span class="k">return</span> <span class="n">html_to_text</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"html"</span> <span class="k">else</span> <span class="n">text</span>
+</span><span data-line="868">
+</span><span data-line="869">
+</span><span data-line="870"><span class="k">def</span><span class="w"> </span><span class="nf">_already_made</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">version</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="871"><span class="w">    </span><span class="sd">"""A published overview of this version: what a worker that died after publishing left."""</span>
+</span><span data-line="872">    <span class="k">for</span> <span class="n">meta</span> <span class="ow">in</span> <span class="n">store</span><span class="o">.</span><span class="n">list</span><span class="p">():</span>
+</span><span data-line="873">        <span class="n">src</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span data-line="874">        <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="875">            <span class="n">src</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"of"</span><span class="p">)</span> <span class="o">==</span> <span class="n">doc_id</span>
+</span><span data-line="876">            <span class="ow">and</span> <span class="n">src</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"of_version"</span><span class="p">)</span> <span class="o">==</span> <span class="n">version</span>
+</span><span data-line="877">            <span class="ow">and</span> <span class="n">TAG</span> <span class="ow">in</span> <span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tags"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span>
+</span><span data-line="878">        <span class="p">):</span>
+</span><span data-line="879">            <span class="k">return</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
+</span><span data-line="880">    <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="881">
+</span><span data-line="882">
+</span><span data-line="883"><span class="k">def</span><span class="w"> </span><span class="nf">_run</span><span class="p">(</span><span class="n">argv</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">cwd</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="884"><span class="w">    </span><span class="sd">"""Run ``argv`` in its own process group; return its exit code and what it last said.</span>
+</span><span data-line="885">
+</span><span data-line="886"><span class="sd">    Output goes to a file, so a daemon left holding the pipe cannot hang this. A timeout stops</span>
+</span><span data-line="887"><span class="sd">    the whole group, because a generator's children are what bill.</span>
+</span><span data-line="888"><span class="sd">    """</span>
+</span><span data-line="889">    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryFile</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"w+"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">)</span> <span class="k">as</span> <span class="n">said</span><span class="p">:</span>
+</span><span data-line="890">        <span class="n">proc</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">(</span>
+</span><span data-line="891">            <span class="n">argv</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="n">cwd</span><span class="p">,</span> <span class="n">stdin</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">DEVNULL</span><span class="p">,</span> <span class="n">stdout</span><span class="o">=</span><span class="n">said</span><span class="p">,</span> <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">STDOUT</span><span class="p">,</span>
+</span><span data-line="892">            <span class="n">start_new_session</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="893">        <span class="p">)</span>  <span class="c1"># fmt: skip</span>
 </span><span data-line="894">
-</span><span data-line="895"><span class="k">def</span><span class="w"> </span><span class="nf">_source_text</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="896">    <span class="n">text</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">])</span>
-</span><span data-line="897">    <span class="k">return</span> <span class="n">html_to_text</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"html"</span> <span class="k">else</span> <span class="n">text</span>
-</span><span data-line="898">
-</span><span data-line="899">
-</span><span data-line="900"><span class="k">def</span><span class="w"> </span><span class="nf">_already_made</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">version</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="901"><span class="w">    </span><span class="sd">"""A published overview of this version: what a worker that died after publishing left."""</span>
-</span><span data-line="902">    <span class="k">for</span> <span class="n">meta</span> <span class="ow">in</span> <span class="n">store</span><span class="o">.</span><span class="n">list</span><span class="p">():</span>
-</span><span data-line="903">        <span class="n">src</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span data-line="904">        <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="905">            <span class="n">src</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"of"</span><span class="p">)</span> <span class="o">==</span> <span class="n">doc_id</span>
-</span><span data-line="906">            <span class="ow">and</span> <span class="n">src</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"of_version"</span><span class="p">)</span> <span class="o">==</span> <span class="n">version</span>
-</span><span data-line="907">            <span class="ow">and</span> <span class="n">TAG</span> <span class="ow">in</span> <span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tags"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span>
-</span><span data-line="908">        <span class="p">):</span>
-</span><span data-line="909">            <span class="k">return</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
-</span><span data-line="910">    <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="911">
-</span><span data-line="912">
-</span><span data-line="913"><span class="k">def</span><span class="w"> </span><span class="nf">_run</span><span class="p">(</span><span class="n">argv</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">cwd</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="914"><span class="w">    </span><span class="sd">"""Run ``argv`` in its own process group; return its exit code and what it last said.</span>
+</span><span data-line="895">        <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="n">sig</span><span class="p">):</span>
+</span><span data-line="896">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="897">                <span class="n">os</span><span class="o">.</span><span class="n">killpg</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">pid</span><span class="p">,</span> <span class="n">sig</span><span class="p">)</span>
+</span><span data-line="898">            <span class="k">except</span> <span class="ne">ProcessLookupError</span><span class="p">:</span>
+</span><span data-line="899">                <span class="k">pass</span>
+</span><span data-line="900">
+</span><span data-line="901">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="902">            <span class="n">code</span> <span class="o">=</span> <span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
+</span><span data-line="903">        <span class="k">except</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">TimeoutExpired</span><span class="p">:</span>
+</span><span data-line="904">            <span class="n">stop</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGTERM</span><span class="p">)</span>
+</span><span data-line="905">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="906">                <span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="n">KILL_GRACE_S</span><span class="p">)</span>
+</span><span data-line="907">            <span class="k">except</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">TimeoutExpired</span><span class="p">:</span>
+</span><span data-line="908">                <span class="k">pass</span>
+</span><span data-line="909">            <span class="n">stop</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGKILL</span><span class="p">)</span>
+</span><span data-line="910">            <span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+</span><span data-line="911">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"gave up after </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">timeout</span><span class="p">)</span><span class="si">}</span><span class="s2"> seconds"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="912">        <span class="n">stop</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGTERM</span><span class="p">)</span>  <span class="c1"># nothing of a finished run keeps running</span>
+</span><span data-line="913">        <span class="n">said</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="914">        <span class="k">return</span> <span class="n">code</span><span class="p">,</span> <span class="n">_last_line</span><span class="p">(</span><span class="n">said</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
 </span><span data-line="915">
-</span><span data-line="916"><span class="sd">    Output goes to a file, so a daemon left holding the pipe cannot hang this. A timeout stops</span>
-</span><span data-line="917"><span class="sd">    the whole group, because a generator's children are what bill.</span>
-</span><span data-line="918"><span class="sd">    """</span>
-</span><span data-line="919">    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryFile</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"w+"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">)</span> <span class="k">as</span> <span class="n">said</span><span class="p">:</span>
-</span><span data-line="920">        <span class="n">proc</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">(</span>
-</span><span data-line="921">            <span class="n">argv</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="n">cwd</span><span class="p">,</span> <span class="n">stdin</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">DEVNULL</span><span class="p">,</span> <span class="n">stdout</span><span class="o">=</span><span class="n">said</span><span class="p">,</span> <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">STDOUT</span><span class="p">,</span>
-</span><span data-line="922">            <span class="n">start_new_session</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="923">        <span class="p">)</span>  <span class="c1"># fmt: skip</span>
-</span><span data-line="924">
-</span><span data-line="925">        <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="n">sig</span><span class="p">):</span>
-</span><span data-line="926">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="927">                <span class="n">os</span><span class="o">.</span><span class="n">killpg</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">pid</span><span class="p">,</span> <span class="n">sig</span><span class="p">)</span>
-</span><span data-line="928">            <span class="k">except</span> <span class="ne">ProcessLookupError</span><span class="p">:</span>
-</span><span data-line="929">                <span class="k">pass</span>
-</span><span data-line="930">
-</span><span data-line="931">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="932">            <span class="n">code</span> <span class="o">=</span> <span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
-</span><span data-line="933">        <span class="k">except</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">TimeoutExpired</span><span class="p">:</span>
-</span><span data-line="934">            <span class="n">stop</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGTERM</span><span class="p">)</span>
-</span><span data-line="935">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="936">                <span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="n">KILL_GRACE_S</span><span class="p">)</span>
-</span><span data-line="937">            <span class="k">except</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">TimeoutExpired</span><span class="p">:</span>
-</span><span data-line="938">                <span class="k">pass</span>
-</span><span data-line="939">            <span class="n">stop</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGKILL</span><span class="p">)</span>
-</span><span data-line="940">            <span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
-</span><span data-line="941">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"gave up after </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">timeout</span><span class="p">)</span><span class="si">}</span><span class="s2"> seconds"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="942">        <span class="n">stop</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGTERM</span><span class="p">)</span>  <span class="c1"># nothing of a finished run keeps running</span>
-</span><span data-line="943">        <span class="n">said</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span data-line="944">        <span class="k">return</span> <span class="n">code</span><span class="p">,</span> <span class="n">_last_line</span><span class="p">(</span><span class="n">said</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
-</span><span data-line="945">
-</span><span data-line="946">
-</span><span data-line="947"><span class="k">def</span><span class="w"> </span><span class="nf">_fulfil</span><span class="p">(</span>
-</span><span data-line="948">    <span class="n">store</span><span class="p">,</span>
-</span><span data-line="949">    <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="950">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="951">    <span class="n">minutes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-</span><span data-line="952">    <span class="n">command</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span data-line="953">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="954">    <span class="n">doc_url</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="955">    <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="956"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]:</span>
-</span><span data-line="957"><span class="w">    </span><span class="sd">"""Make the overview and publish it; return the new document's id and the version spoken."""</span>
-</span><span data-line="958">    <span class="n">meta</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="959">    <span class="k">if</span> <span class="ow">not</span> <span class="n">eligible</span><span class="p">(</span><span class="n">meta</span><span class="p">):</span>
-</span><span data-line="960">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"this document can no longer be spoken"</span><span class="p">)</span>
-</span><span data-line="961">    <span class="n">version</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"version"</span><span class="p">)</span>
-</span><span data-line="962">    <span class="k">if</span> <span class="ow">not</span> <span class="n">force</span> <span class="ow">and</span> <span class="p">(</span><span class="n">made</span> <span class="o">:=</span> <span class="n">_already_made</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">,</span> <span class="n">version</span><span class="p">)):</span>
-</span><span data-line="963">        <span class="k">return</span> <span class="n">made</span><span class="p">,</span> <span class="n">version</span>
-</span><span data-line="964">    <span class="n">text</span> <span class="o">=</span> <span class="n">_source_text</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">meta</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="965">    <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="p">:</span>
-</span><span data-line="966">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"this document has no text to speak"</span><span class="p">)</span>
-</span><span data-line="967">    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"annals-overview-"</span><span class="p">)</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
-</span><span data-line="968">        <span class="n">source</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"source.md"</span>
-</span><span data-line="969">        <span class="n">title</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">doc_id</span>
-</span><span data-line="970">        <span class="n">source</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"# </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
-</span><span data-line="971">        <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"overview.html"</span>
-</span><span data-line="972">        <span class="n">fill</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="973">            <span class="s2">"source"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">source</span><span class="p">),</span>
-</span><span data-line="974">            <span class="s2">"minutes"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">minutes</span><span class="p">),</span>
-</span><span data-line="975">            <span class="s2">"out"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">),</span>
-</span><span data-line="976">            <span class="s2">"url"</span><span class="p">:</span> <span class="n">doc_url</span><span class="p">(</span><span class="n">doc_id</span><span class="p">),</span>
-</span><span data-line="977">        <span class="p">}</span>
-</span><span data-line="978">        <span class="n">argv</span> <span class="o">=</span> <span class="p">[</span><span class="n">arg</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">fill</span><span class="p">)</span> <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">command</span><span class="p">]</span>
-</span><span data-line="979">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="980">            <span class="n">code</span><span class="p">,</span> <span class="n">said</span> <span class="o">=</span> <span class="n">_run</span><span class="p">(</span><span class="n">argv</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="n">tmp</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
-</span><span data-line="981">        <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="982">            <span class="k">raise</span> <span class="n">MakerFailed</span><span class="p">(</span>
-</span><span data-line="983">                <span class="sa">f</span><span class="s2">"could not run the overview command: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">strerror</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="984">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="985">        <span class="k">if</span> <span class="n">code</span><span class="p">:</span>
-</span><span data-line="986">            <span class="k">raise</span> <span class="n">MakerFailed</span><span class="p">(</span><span class="n">said</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"the overview command exited </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="987">        <span class="k">if</span> <span class="ow">not</span> <span class="n">out</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">out</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span><span class="p">:</span>
-</span><span data-line="988">            <span class="k">raise</span> <span class="n">MakerFailed</span><span class="p">(</span><span class="s2">"the overview command wrote no page"</span><span class="p">)</span>
-</span><span data-line="989">        <span class="n">made</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span>
-</span><span data-line="990">            <span class="n">out</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Listen: </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="n">TAG</span><span class="p">],</span>
-</span><span data-line="991">            <span class="n">source</span><span class="o">=</span><span class="p">{</span><span class="s2">"session"</span><span class="p">:</span> <span class="s2">"annals overview"</span><span class="p">,</span> <span class="s2">"of"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span> <span class="s2">"of_version"</span><span class="p">:</span> <span class="n">version</span><span class="p">},</span>
-</span><span data-line="992">        <span class="p">)</span>  <span class="c1"># fmt: skip</span>
-</span><span data-line="993">    <span class="k">return</span> <span class="n">made</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">version</span>
-</span><span data-line="994">
-</span><span data-line="995">
-</span><span data-line="996"><span class="nd">@contextmanager</span>
-</span><span data-line="997"><span class="k">def</span><span class="w"> </span><span class="nf">_only_one_worker</span><span class="p">(</span><span class="n">folder</span><span class="p">:</span> <span class="n">Path</span><span class="p">):</span>
-</span><span data-line="998"><span class="w">    </span><span class="sd">"""Yields whether this process holds the lock. Another worker means this one does nothing."""</span>
-</span><span data-line="999">    <span class="kn">import</span><span class="w"> </span><span class="nn">fcntl</span>
+</span><span data-line="916">
+</span><span data-line="917"><span class="k">def</span><span class="w"> </span><span class="nf">_fulfil</span><span class="p">(</span>
+</span><span data-line="918">    <span class="n">store</span><span class="p">,</span>
+</span><span data-line="919">    <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="920">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="921">    <span class="n">minutes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span data-line="922">    <span class="n">command</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span data-line="923">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="924">    <span class="n">doc_url</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="925">    <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="926"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]:</span>
+</span><span data-line="927"><span class="w">    </span><span class="sd">"""Make the overview and publish it; return the new document's id and the version spoken."""</span>
+</span><span data-line="928">    <span class="n">meta</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="929">    <span class="k">if</span> <span class="ow">not</span> <span class="n">eligible</span><span class="p">(</span><span class="n">meta</span><span class="p">):</span>
+</span><span data-line="930">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"this document can no longer be spoken"</span><span class="p">)</span>
+</span><span data-line="931">    <span class="n">version</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"version"</span><span class="p">)</span>
+</span><span data-line="932">    <span class="k">if</span> <span class="ow">not</span> <span class="n">force</span> <span class="ow">and</span> <span class="p">(</span><span class="n">made</span> <span class="o">:=</span> <span class="n">_already_made</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">,</span> <span class="n">version</span><span class="p">)):</span>
+</span><span data-line="933">        <span class="k">return</span> <span class="n">made</span><span class="p">,</span> <span class="n">version</span>
+</span><span data-line="934">    <span class="n">text</span> <span class="o">=</span> <span class="n">_source_text</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">meta</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="935">    <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="p">:</span>
+</span><span data-line="936">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"this document has no text to speak"</span><span class="p">)</span>
+</span><span data-line="937">    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"annals-overview-"</span><span class="p">)</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
+</span><span data-line="938">        <span class="n">source</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"source.md"</span>
+</span><span data-line="939">        <span class="n">title</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">doc_id</span>
+</span><span data-line="940">        <span class="n">source</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"# </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+</span><span data-line="941">        <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"overview.html"</span>
+</span><span data-line="942">        <span class="n">fill</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="943">            <span class="s2">"source"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">source</span><span class="p">),</span>
+</span><span data-line="944">            <span class="s2">"minutes"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">minutes</span><span class="p">),</span>
+</span><span data-line="945">            <span class="s2">"out"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">),</span>
+</span><span data-line="946">            <span class="s2">"url"</span><span class="p">:</span> <span class="n">doc_url</span><span class="p">(</span><span class="n">doc_id</span><span class="p">),</span>
+</span><span data-line="947">        <span class="p">}</span>
+</span><span data-line="948">        <span class="n">argv</span> <span class="o">=</span> <span class="p">[</span><span class="n">arg</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">fill</span><span class="p">)</span> <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">command</span><span class="p">]</span>
+</span><span data-line="949">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="950">            <span class="n">code</span><span class="p">,</span> <span class="n">said</span> <span class="o">=</span> <span class="n">_run</span><span class="p">(</span><span class="n">argv</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="n">tmp</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
+</span><span data-line="951">        <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="952">            <span class="k">raise</span> <span class="n">MakerFailed</span><span class="p">(</span>
+</span><span data-line="953">                <span class="sa">f</span><span class="s2">"could not run the overview command: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">strerror</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="954">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="955">        <span class="k">if</span> <span class="n">code</span><span class="p">:</span>
+</span><span data-line="956">            <span class="k">raise</span> <span class="n">MakerFailed</span><span class="p">(</span><span class="n">said</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"the overview command exited </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="957">        <span class="k">if</span> <span class="ow">not</span> <span class="n">out</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">out</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span><span class="p">:</span>
+</span><span data-line="958">            <span class="k">raise</span> <span class="n">MakerFailed</span><span class="p">(</span><span class="s2">"the overview command wrote no page"</span><span class="p">)</span>
+</span><span data-line="959">        <span class="n">made</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span>
+</span><span data-line="960">            <span class="n">out</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Listen: </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="n">TAG</span><span class="p">],</span>
+</span><span data-line="961">            <span class="n">source</span><span class="o">=</span><span class="p">{</span><span class="s2">"session"</span><span class="p">:</span> <span class="s2">"annals overview"</span><span class="p">,</span> <span class="s2">"of"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span> <span class="s2">"of_version"</span><span class="p">:</span> <span class="n">version</span><span class="p">},</span>
+</span><span data-line="962">        <span class="p">)</span>  <span class="c1"># fmt: skip</span>
+</span><span data-line="963">    <span class="k">return</span> <span class="n">made</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">version</span>
+</span><span data-line="964">
+</span><span data-line="965">
+</span><span data-line="966"><span class="nd">@contextmanager</span>
+</span><span data-line="967"><span class="k">def</span><span class="w"> </span><span class="nf">_only_one_worker</span><span class="p">(</span><span class="n">folder</span><span class="p">:</span> <span class="n">Path</span><span class="p">):</span>
+</span><span data-line="968"><span class="w">    </span><span class="sd">"""Yields whether this process holds the lock. Another worker means this one does nothing."""</span>
+</span><span data-line="969">    <span class="kn">import</span><span class="w"> </span><span class="nn">fcntl</span>
+</span><span data-line="970">
+</span><span data-line="971">    <span class="n">folder</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="972">    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">LOCK_NAME</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">lock</span><span class="p">:</span>
+</span><span data-line="973">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="974">            <span class="n">fcntl</span><span class="o">.</span><span class="n">flock</span><span class="p">(</span><span class="n">lock</span><span class="p">,</span> <span class="n">fcntl</span><span class="o">.</span><span class="n">LOCK_EX</span> <span class="o">|</span> <span class="n">fcntl</span><span class="o">.</span><span class="n">LOCK_NB</span><span class="p">)</span>
+</span><span data-line="975">        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+</span><span data-line="976">            <span class="k">yield</span> <span class="kc">False</span>
+</span><span data-line="977">            <span class="k">return</span>
+</span><span data-line="978">        <span class="k">yield</span> <span class="kc">True</span>
+</span><span data-line="979">
+</span><span data-line="980">
+</span><span data-line="981"><span class="k">def</span><span class="w"> </span><span class="nf">_command</span><span class="p">(</span><span class="n">command</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="982"><span class="w">    </span><span class="sd">"""The command as a list of arguments, checked now rather than after money is spent."""</span>
+</span><span data-line="983">    <span class="n">command</span> <span class="o">=</span> <span class="n">command</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_COMMAND</span><span class="p">)</span>
+</span><span data-line="984">    <span class="k">if</span> <span class="ow">not</span> <span class="n">command</span><span class="p">:</span>
+</span><span data-line="985">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no overview command: pass one, or set </span><span class="si">{</span><span class="n">ENV_COMMAND</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="986">    <span class="n">argv</span> <span class="o">=</span> <span class="n">shlex</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">command</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">command</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">command</span><span class="p">)</span>
+</span><span data-line="987">    <span class="n">probe</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="988">        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">source"</span><span class="p">,</span>
+</span><span data-line="989">        <span class="s2">"minutes"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">minutes"</span><span class="p">,</span>
+</span><span data-line="990">        <span class="s2">"out"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">out"</span><span class="p">,</span>
+</span><span data-line="991">        <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">url"</span><span class="p">,</span>
+</span><span data-line="992">    <span class="p">}</span>
+</span><span data-line="993">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="994">        <span class="n">filled</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">arg</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">probe</span><span class="p">)</span> <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">argv</span><span class="p">)</span>
+</span><span data-line="995">    <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">IndexError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="996">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the overview command has a bad placeholder: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="997">    <span class="k">if</span> <span class="n">probe</span><span class="p">[</span><span class="s2">"source"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">filled</span> <span class="ow">or</span> <span class="n">probe</span><span class="p">[</span><span class="s2">"out"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">filled</span><span class="p">:</span>
+</span><span data-line="998">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the overview command must name </span><span class="si">{source}</span><span class="s2"> and </span><span class="si">{out}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="999">    <span class="k">return</span> <span class="n">argv</span>
 </span><span data-line="1000">
-</span><span data-line="1001">    <span class="n">folder</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="1002">    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">LOCK_NAME</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">lock</span><span class="p">:</span>
-</span><span data-line="1003">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1004">            <span class="n">fcntl</span><span class="o">.</span><span class="n">flock</span><span class="p">(</span><span class="n">lock</span><span class="p">,</span> <span class="n">fcntl</span><span class="o">.</span><span class="n">LOCK_EX</span> <span class="o">|</span> <span class="n">fcntl</span><span class="o">.</span><span class="n">LOCK_NB</span><span class="p">)</span>
-</span><span data-line="1005">        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
-</span><span data-line="1006">            <span class="k">yield</span> <span class="kc">False</span>
-</span><span data-line="1007">            <span class="k">return</span>
-</span><span data-line="1008">        <span class="k">yield</span> <span class="kc">True</span>
-</span><span data-line="1009">
-</span><span data-line="1010">
-</span><span data-line="1011"><span class="k">def</span><span class="w"> </span><span class="nf">_command</span><span class="p">(</span><span class="n">command</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="1012"><span class="w">    </span><span class="sd">"""The command as a list of arguments, checked now rather than after money is spent."""</span>
-</span><span data-line="1013">    <span class="n">command</span> <span class="o">=</span> <span class="n">command</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_COMMAND</span><span class="p">)</span>
-</span><span data-line="1014">    <span class="k">if</span> <span class="ow">not</span> <span class="n">command</span><span class="p">:</span>
-</span><span data-line="1015">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no overview command: pass one, or set </span><span class="si">{</span><span class="n">ENV_COMMAND</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1016">    <span class="n">argv</span> <span class="o">=</span> <span class="n">shlex</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">command</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">command</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">command</span><span class="p">)</span>
-</span><span data-line="1017">    <span class="n">probe</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="1018">        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">source"</span><span class="p">,</span>
-</span><span data-line="1019">        <span class="s2">"minutes"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">minutes"</span><span class="p">,</span>
-</span><span data-line="1020">        <span class="s2">"out"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">out"</span><span class="p">,</span>
-</span><span data-line="1021">        <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">url"</span><span class="p">,</span>
-</span><span data-line="1022">    <span class="p">}</span>
-</span><span data-line="1023">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1024">        <span class="n">filled</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">arg</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">probe</span><span class="p">)</span> <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">argv</span><span class="p">)</span>
-</span><span data-line="1025">    <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">IndexError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="1026">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the overview command has a bad placeholder: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="1027">    <span class="k">if</span> <span class="n">probe</span><span class="p">[</span><span class="s2">"source"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">filled</span> <span class="ow">or</span> <span class="n">probe</span><span class="p">[</span><span class="s2">"out"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">filled</span><span class="p">:</span>
-</span><span data-line="1028">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the overview command must name </span><span class="si">{source}</span><span class="s2"> and </span><span class="si">{out}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1029">    <span class="k">return</span> <span class="n">argv</span>
-</span><span data-line="1030">
-</span><span data-line="1031">
-</span><span data-line="1032"><span class="k">def</span><span class="w"> </span><span class="nf">_daily_limit</span><span class="p">(</span><span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span data-line="1033">    <span class="k">if</span> <span class="n">limit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1034">        <span class="k">return</span> <span class="n">limit</span>
-</span><span data-line="1035">    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_DAILY_LIMIT</span><span class="p">)</span> <span class="ow">or</span> <span class="n">DFLT_DAILY_LIMIT</span><span class="p">)</span>
-</span><span data-line="1036">
-</span><span data-line="1037">
-</span><span data-line="1038"><span class="k">def</span><span class="w"> </span><span class="nf">_step</span><span class="p">(</span>
-</span><span data-line="1039">    <span class="n">store</span><span class="p">,</span>
-</span><span data-line="1040">    <span class="n">requests</span><span class="p">:</span> <span class="n">Requests</span><span class="p">,</span>
-</span><span data-line="1041">    <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1042">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1043">    <span class="n">argv</span><span class="p">,</span>
-</span><span data-line="1044">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="1045">    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-</span><span data-line="1046">    <span class="n">doc_url</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1047"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1048"><span class="w">    </span><span class="sd">"""Take one request as far as it goes; return what happened, or ``None`` if nothing did."""</span>
-</span><span data-line="1049">    <span class="n">record</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="1050">    <span class="k">if</span> <span class="ow">not</span> <span class="n">record</span><span class="p">:</span>
-</span><span data-line="1051">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="1052">    <span class="n">state</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"state"</span><span class="p">)</span>
-</span><span data-line="1053">    <span class="k">if</span> <span class="n">state</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ACTIVE</span><span class="p">:</span>
-</span><span data-line="1054">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="1055">
-</span><span data-line="1056">    <span class="k">def</span><span class="w"> </span><span class="nf">fail</span><span class="p">(</span><span class="n">why</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1057">        <span class="n">why</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">why</span><span class="p">)[:</span><span class="n">MAX_ERROR_CHARS</span><span class="p">]</span>
-</span><span data-line="1058">        <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span>
-</span><span data-line="1059">            <span class="n">doc_id</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">FAILED</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">:</span> <span class="n">why</span><span class="p">,</span> <span class="s2">"finished"</span><span class="p">:</span> <span class="n">_now</span><span class="p">()}</span>
-</span><span data-line="1060">        <span class="p">)</span>
-</span><span data-line="1061">        <span class="k">return</span> <span class="p">{</span><span class="s2">"doc"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">FAILED</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">:</span> <span class="n">why</span><span class="p">}</span>
-</span><span data-line="1062">
-</span><span data-line="1063">    <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="1064">        <span class="n">state</span> <span class="o">==</span> <span class="n">RUNNING</span>
-</span><span data-line="1065">    <span class="p">):</span>  <span class="c1"># this worker holds the lock, so whoever was running it is gone</span>
-</span><span data-line="1066">        <span class="k">return</span> <span class="n">fail</span><span class="p">(</span><span class="s2">"the worker stopped before finishing"</span><span class="p">)</span>
-</span><span data-line="1067">    <span class="k">if</span> <span class="n">why</span> <span class="o">:=</span> <span class="n">_lost</span><span class="p">(</span><span class="n">record</span><span class="p">):</span>
-</span><span data-line="1068">        <span class="k">return</span> <span class="n">fail</span><span class="p">(</span><span class="n">why</span><span class="p">)</span>
-</span><span data-line="1069">    <span class="n">minutes</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"minutes"</span><span class="p">)</span>
-</span><span data-line="1070">    <span class="k">if</span> <span class="ow">not</span> <span class="n">valid_minutes</span><span class="p">(</span><span class="n">minutes</span><span class="p">):</span>
-</span><span data-line="1071">        <span class="k">return</span> <span class="n">fail</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a length on offer: </span><span class="si">{</span><span class="n">minutes</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1072">    <span class="n">down</span> <span class="o">=</span> <span class="n">maker_down</span><span class="p">(</span><span class="n">requests</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-</span><span data-line="1073">
-</span><span data-line="1074">    <span class="k">def</span><span class="w"> </span><span class="nf">wait</span><span class="p">(</span><span class="n">why</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>  <span class="c1"># made later, never dropped: nobody has to ask again</span>
-</span><span data-line="1075">        <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span>
-</span><span data-line="1076">            <span class="n">doc_id</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">WAITING</span><span class="p">,</span> <span class="o">**</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="n">why</span><span class="p">}</span> <span class="k">if</span> <span class="n">why</span> <span class="k">else</span> <span class="p">{})}</span>
-</span><span data-line="1077">        <span class="p">)</span>
-</span><span data-line="1078">        <span class="k">return</span> <span class="p">{</span><span class="s2">"doc"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">WAITING</span><span class="p">,</span> <span class="o">**</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="n">why</span><span class="p">}</span> <span class="k">if</span> <span class="n">why</span> <span class="k">else</span> <span class="p">{})}</span>
-</span><span data-line="1079">
-</span><span data-line="1080">    <span class="k">if</span> <span class="n">down</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_probe_due</span><span class="p">(</span>
-</span><span data-line="1081">        <span class="n">requests</span>
-</span><span data-line="1082">    <span class="p">):</span>  <span class="c1"># it would only fail again, and use up the limit</span>
-</span><span data-line="1083">        <span class="k">return</span> <span class="n">wait</span><span class="p">()</span>
-</span><span data-line="1084">    <span class="k">if</span> <span class="n">requests</span><span class="o">.</span><span class="n">started_today</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
-</span><span data-line="1085">        <span class="n">why</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the limit of </span><span class="si">{</span><span class="n">limit</span><span class="si">}</span><span class="s2"> overviews a day was reached"</span>
-</span><span data-line="1086">        <span class="k">return</span> <span class="n">wait</span><span class="p">(</span><span class="n">why</span><span class="p">)</span> <span class="k">if</span> <span class="n">down</span> <span class="ow">or</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"waited"</span><span class="p">)</span> <span class="k">else</span> <span class="n">fail</span><span class="p">(</span><span class="n">why</span><span class="p">)</span>
-</span><span data-line="1087">    <span class="n">target</span> <span class="o">=</span> <span class="n">doc_id</span>
-</span><span data-line="1088">    <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="n">COMBINE_KIND</span><span class="p">:</span>
-</span><span data-line="1089">        <span class="c1"># the document is made now, before anything is counted against the daily limit</span>
-</span><span data-line="1090">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1091">            <span class="n">target</span> <span class="o">=</span> <span class="n">_make_combined</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">record</span><span class="p">)</span>
-</span><span data-line="1092">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># e.g. nothing left to speak: the request fails, free</span>
-</span><span data-line="1093">            <span class="k">return</span> <span class="n">fail</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
-</span><span data-line="1094">        <span class="k">if</span> <span class="p">(</span><span class="n">other</span> <span class="o">:=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">target</span><span class="p">))</span> <span class="ow">and</span> <span class="n">other</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"state"</span><span class="p">)</span> <span class="ow">in</span> <span class="n">ACTIVE</span> <span class="o">|</span> <span class="p">{</span><span class="n">DONE</span><span class="p">}:</span>
-</span><span data-line="1095">            <span class="n">requests</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span>
-</span><span data-line="1096">                <span class="n">doc_id</span>
-</span><span data-line="1097">            <span class="p">)</span>  <span class="c1"># its document has the request already: nothing to spend</span>
-</span><span data-line="1098">            <span class="k">return</span> <span class="p">{</span><span class="s2">"doc"</span><span class="p">:</span> <span class="n">target</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">other</span><span class="p">[</span><span class="s2">"state"</span><span class="p">]}</span>
-</span><span data-line="1099">        <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="1100">            <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
-</span><span data-line="1101">        <span class="p">):</span>  <span class="c1"># taken back (asked for again) while its document was made</span>
-</span><span data-line="1102">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="1103">    <span class="k">if</span> <span class="n">down</span><span class="p">:</span>
-</span><span data-line="1104">        <span class="n">requests</span><span class="o">.</span><span class="n">put_mark</span><span class="p">({</span><span class="o">**</span><span class="n">requests</span><span class="o">.</span><span class="n">mark</span><span class="p">(),</span> <span class="s2">"tried"</span><span class="p">:</span> <span class="n">_now</span><span class="p">()})</span>  <span class="c1"># this one is the probe</span>
-</span><span data-line="1105">    <span class="n">requests</span><span class="o">.</span><span class="n">note_start</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="1106">    <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">doc_id</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">RUNNING</span><span class="p">,</span> <span class="s2">"started"</span><span class="p">:</span> <span class="n">_now</span><span class="p">()})</span>
-</span><span data-line="1107">    <span class="n">began</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
-</span><span data-line="1108">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1109">        <span class="n">made</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="n">_fulfil</span><span class="p">(</span>
-</span><span data-line="1110">            <span class="n">store</span><span class="p">,</span>
-</span><span data-line="1111">            <span class="n">target</span><span class="p">,</span>
-</span><span data-line="1112">            <span class="n">minutes</span><span class="o">=</span><span class="n">minutes</span><span class="p">,</span>
-</span><span data-line="1113">            <span class="n">command</span><span class="o">=</span><span class="n">argv</span><span class="p">,</span>
-</span><span data-line="1114">            <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
-</span><span data-line="1115">            <span class="n">doc_url</span><span class="o">=</span><span class="n">doc_url</span><span class="p">,</span>
-</span><span data-line="1116">            <span class="n">force</span><span class="o">=</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"force"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">,</span>
-</span><span data-line="1117">        <span class="p">)</span>
-</span><span data-line="1118">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># recorded for the page; the next request must still run</span>
-</span><span data-line="1119">        <span class="n">why</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="n">MAX_ERROR_CHARS</span><span class="p">]</span>
-</span><span data-line="1120">        <span class="n">quick</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">began</span> <span class="o">&lt;=</span> <span class="n">FAST_FAILURE_S</span>
-</span><span data-line="1121">        <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="1122">            <span class="nb">isinstance</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">MakerFailed</span><span class="p">)</span>
-</span><span data-line="1123">            <span class="ow">and</span> <span class="n">quick</span>
-</span><span data-line="1124">            <span class="ow">and</span> <span class="n">_note_failure</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span> <span class="n">why</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="1125">        <span class="p">):</span>
-</span><span data-line="1126">            <span class="k">return</span> <span class="n">wait</span><span class="p">(</span><span class="n">why</span><span class="p">)</span>
-</span><span data-line="1127">        <span class="k">return</span> <span class="n">wait</span><span class="p">(</span><span class="n">why</span><span class="p">)</span> <span class="k">if</span> <span class="n">down</span> <span class="k">else</span> <span class="n">fail</span><span class="p">(</span><span class="n">why</span><span class="p">)</span>  <span class="c1"># a failed probe keeps its place</span>
-</span><span data-line="1128">    <span class="n">done</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="1129">        <span class="o">**</span><span class="n">record</span><span class="p">,</span>
-</span><span data-line="1130">        <span class="s2">"state"</span><span class="p">:</span> <span class="n">DONE</span><span class="p">,</span>
-</span><span data-line="1131">        <span class="s2">"overview"</span><span class="p">:</span> <span class="n">made</span><span class="p">,</span>
-</span><span data-line="1132">        <span class="s2">"version"</span><span class="p">:</span> <span class="n">version</span><span class="p">,</span>
-</span><span data-line="1133">        <span class="s2">"finished"</span><span class="p">:</span> <span class="n">_now</span><span class="p">(),</span>
-</span><span data-line="1134">    <span class="p">}</span>
-</span><span data-line="1135">    <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="n">doc_id</span><span class="p">:</span>
-</span><span data-line="1136">        <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">doc_id</span><span class="p">,</span> <span class="n">done</span><span class="p">)</span>
-</span><span data-line="1137">    <span class="k">else</span><span class="p">:</span>  <span class="c1"># a combination: its document now holds the request, as any other document does</span>
-</span><span data-line="1138">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1139">            <span class="n">held</span> <span class="o">=</span> <span class="n">state_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">requests</span><span class="p">,</span> <span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">target</span><span class="p">))[</span><span class="s2">"state"</span><span class="p">]</span>
-</span><span data-line="1140">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">):</span>
-</span><span data-line="1141">            <span class="n">held</span> <span class="o">=</span> <span class="n">NONE</span>
-</span><span data-line="1142">        <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="1143">            <span class="n">held</span> <span class="o">!=</span> <span class="n">RUNNING</span>
-</span><span data-line="1144">        <span class="p">):</span>  <span class="c1"># RUNNING: another worker's job; anything else yields to this result</span>
-</span><span data-line="1145">            <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span>
-</span><span data-line="1146">                <span class="n">target</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">done</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"combine"</span><span class="p">)}</span>
-</span><span data-line="1147">            <span class="p">)</span>
-</span><span data-line="1148">        <span class="n">requests</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="1149">    <span class="n">mark_up</span><span class="p">(</span><span class="n">requests</span><span class="p">)</span>  <span class="c1"># it works: whatever waited for it is queued again</span>
-</span><span data-line="1150">    <span class="k">return</span> <span class="p">{</span><span class="s2">"doc"</span><span class="p">:</span> <span class="n">target</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">DONE</span><span class="p">,</span> <span class="s2">"overview"</span><span class="p">:</span> <span class="n">made</span><span class="p">}</span>
-</span><span data-line="1151">
-</span><span data-line="1152">
+</span><span data-line="1001">
+</span><span data-line="1002"><span class="k">def</span><span class="w"> </span><span class="nf">_daily_limit</span><span class="p">(</span><span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="1003">    <span class="k">if</span> <span class="n">limit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1004">        <span class="k">return</span> <span class="n">limit</span>
+</span><span data-line="1005">    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_DAILY_LIMIT</span><span class="p">)</span> <span class="ow">or</span> <span class="n">DFLT_DAILY_LIMIT</span><span class="p">)</span>
+</span><span data-line="1006">
+</span><span data-line="1007">
+</span><span data-line="1008"><span class="k">def</span><span class="w"> </span><span class="nf">_step</span><span class="p">(</span>
+</span><span data-line="1009">    <span class="n">store</span><span class="p">,</span>
+</span><span data-line="1010">    <span class="n">requests</span><span class="p">:</span> <span class="n">Requests</span><span class="p">,</span>
+</span><span data-line="1011">    <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1012">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1013">    <span class="n">argv</span><span class="p">,</span>
+</span><span data-line="1014">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="1015">    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span data-line="1016">    <span class="n">doc_url</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1017"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1018"><span class="w">    </span><span class="sd">"""Take one request as far as it goes; return what happened, or ``None`` if nothing did."""</span>
+</span><span data-line="1019">    <span class="n">record</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="1020">    <span class="k">if</span> <span class="ow">not</span> <span class="n">record</span><span class="p">:</span>
+</span><span data-line="1021">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="1022">    <span class="n">state</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"state"</span><span class="p">)</span>
+</span><span data-line="1023">    <span class="k">if</span> <span class="n">state</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ACTIVE</span><span class="p">:</span>
+</span><span data-line="1024">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="1025">
+</span><span data-line="1026">    <span class="k">def</span><span class="w"> </span><span class="nf">fail</span><span class="p">(</span><span class="n">why</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1027">        <span class="n">why</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">why</span><span class="p">)[:</span><span class="n">MAX_ERROR_CHARS</span><span class="p">]</span>
+</span><span data-line="1028">        <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span>
+</span><span data-line="1029">            <span class="n">doc_id</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">FAILED</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">:</span> <span class="n">why</span><span class="p">,</span> <span class="s2">"finished"</span><span class="p">:</span> <span class="n">_now</span><span class="p">()}</span>
+</span><span data-line="1030">        <span class="p">)</span>
+</span><span data-line="1031">        <span class="k">return</span> <span class="p">{</span><span class="s2">"doc"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">FAILED</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">:</span> <span class="n">why</span><span class="p">}</span>
+</span><span data-line="1032">
+</span><span data-line="1033">    <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="1034">        <span class="n">state</span> <span class="o">==</span> <span class="n">RUNNING</span>
+</span><span data-line="1035">    <span class="p">):</span>  <span class="c1"># this worker holds the lock, so whoever was running it is gone</span>
+</span><span data-line="1036">        <span class="k">return</span> <span class="n">fail</span><span class="p">(</span><span class="s2">"the worker stopped before finishing"</span><span class="p">)</span>
+</span><span data-line="1037">    <span class="k">if</span> <span class="n">why</span> <span class="o">:=</span> <span class="n">_lost</span><span class="p">(</span><span class="n">record</span><span class="p">):</span>
+</span><span data-line="1038">        <span class="k">return</span> <span class="n">fail</span><span class="p">(</span><span class="n">why</span><span class="p">)</span>
+</span><span data-line="1039">    <span class="n">minutes</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"minutes"</span><span class="p">)</span>
+</span><span data-line="1040">    <span class="k">if</span> <span class="ow">not</span> <span class="n">valid_minutes</span><span class="p">(</span><span class="n">minutes</span><span class="p">):</span>
+</span><span data-line="1041">        <span class="k">return</span> <span class="n">fail</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a length on offer: </span><span class="si">{</span><span class="n">minutes</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1042">    <span class="n">down</span> <span class="o">=</span> <span class="n">maker_down</span><span class="p">(</span><span class="n">requests</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span data-line="1043">
+</span><span data-line="1044">    <span class="k">def</span><span class="w"> </span><span class="nf">wait</span><span class="p">(</span><span class="n">why</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>  <span class="c1"># made later, never dropped: nobody has to ask again</span>
+</span><span data-line="1045">        <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span>
+</span><span data-line="1046">            <span class="n">doc_id</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">WAITING</span><span class="p">,</span> <span class="o">**</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="n">why</span><span class="p">}</span> <span class="k">if</span> <span class="n">why</span> <span class="k">else</span> <span class="p">{})}</span>
+</span><span data-line="1047">        <span class="p">)</span>
+</span><span data-line="1048">        <span class="k">return</span> <span class="p">{</span><span class="s2">"doc"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">WAITING</span><span class="p">,</span> <span class="o">**</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="n">why</span><span class="p">}</span> <span class="k">if</span> <span class="n">why</span> <span class="k">else</span> <span class="p">{})}</span>
+</span><span data-line="1049">
+</span><span data-line="1050">    <span class="k">if</span> <span class="n">down</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_probe_due</span><span class="p">(</span>
+</span><span data-line="1051">        <span class="n">requests</span>
+</span><span data-line="1052">    <span class="p">):</span>  <span class="c1"># it would only fail again, and use up the limit</span>
+</span><span data-line="1053">        <span class="k">return</span> <span class="n">wait</span><span class="p">()</span>
+</span><span data-line="1054">    <span class="k">if</span> <span class="n">requests</span><span class="o">.</span><span class="n">started_today</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
+</span><span data-line="1055">        <span class="n">why</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the limit of </span><span class="si">{</span><span class="n">limit</span><span class="si">}</span><span class="s2"> overviews a day was reached"</span>
+</span><span data-line="1056">        <span class="k">return</span> <span class="n">wait</span><span class="p">(</span><span class="n">why</span><span class="p">)</span> <span class="k">if</span> <span class="n">down</span> <span class="ow">or</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"waited"</span><span class="p">)</span> <span class="k">else</span> <span class="n">fail</span><span class="p">(</span><span class="n">why</span><span class="p">)</span>
+</span><span data-line="1057">    <span class="n">target</span> <span class="o">=</span> <span class="n">doc_id</span>
+</span><span data-line="1058">    <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="n">COMBINE_KIND</span><span class="p">:</span>
+</span><span data-line="1059">        <span class="c1"># the document is made now, before anything is counted against the daily limit</span>
+</span><span data-line="1060">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1061">            <span class="n">target</span> <span class="o">=</span> <span class="n">_make_combined</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">record</span><span class="p">)</span>
+</span><span data-line="1062">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># e.g. nothing left to speak: the request fails, free</span>
+</span><span data-line="1063">            <span class="k">return</span> <span class="n">fail</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+</span><span data-line="1064">        <span class="k">if</span> <span class="p">(</span><span class="n">other</span> <span class="o">:=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">target</span><span class="p">))</span> <span class="ow">and</span> <span class="n">other</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"state"</span><span class="p">)</span> <span class="ow">in</span> <span class="n">ACTIVE</span> <span class="o">|</span> <span class="p">{</span><span class="n">DONE</span><span class="p">}:</span>
+</span><span data-line="1065">            <span class="n">requests</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span>
+</span><span data-line="1066">                <span class="n">doc_id</span>
+</span><span data-line="1067">            <span class="p">)</span>  <span class="c1"># its document has the request already: nothing to spend</span>
+</span><span data-line="1068">            <span class="k">return</span> <span class="p">{</span><span class="s2">"doc"</span><span class="p">:</span> <span class="n">target</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">other</span><span class="p">[</span><span class="s2">"state"</span><span class="p">]}</span>
+</span><span data-line="1069">        <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="1070">            <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
+</span><span data-line="1071">        <span class="p">):</span>  <span class="c1"># taken back (asked for again) while its document was made</span>
+</span><span data-line="1072">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="1073">    <span class="k">if</span> <span class="n">down</span><span class="p">:</span>
+</span><span data-line="1074">        <span class="n">requests</span><span class="o">.</span><span class="n">put_mark</span><span class="p">({</span><span class="o">**</span><span class="n">requests</span><span class="o">.</span><span class="n">mark</span><span class="p">(),</span> <span class="s2">"tried"</span><span class="p">:</span> <span class="n">_now</span><span class="p">()})</span>  <span class="c1"># this one is the probe</span>
+</span><span data-line="1075">    <span class="n">requests</span><span class="o">.</span><span class="n">note_start</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="1076">    <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">doc_id</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">RUNNING</span><span class="p">,</span> <span class="s2">"started"</span><span class="p">:</span> <span class="n">_now</span><span class="p">()})</span>
+</span><span data-line="1077">    <span class="n">began</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+</span><span data-line="1078">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1079">        <span class="n">made</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="n">_fulfil</span><span class="p">(</span>
+</span><span data-line="1080">            <span class="n">store</span><span class="p">,</span>
+</span><span data-line="1081">            <span class="n">target</span><span class="p">,</span>
+</span><span data-line="1082">            <span class="n">minutes</span><span class="o">=</span><span class="n">minutes</span><span class="p">,</span>
+</span><span data-line="1083">            <span class="n">command</span><span class="o">=</span><span class="n">argv</span><span class="p">,</span>
+</span><span data-line="1084">            <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
+</span><span data-line="1085">            <span class="n">doc_url</span><span class="o">=</span><span class="n">doc_url</span><span class="p">,</span>
+</span><span data-line="1086">            <span class="n">force</span><span class="o">=</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"force"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="1087">        <span class="p">)</span>
+</span><span data-line="1088">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># recorded for the page; the next request must still run</span>
+</span><span data-line="1089">        <span class="n">why</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="n">MAX_ERROR_CHARS</span><span class="p">]</span>
+</span><span data-line="1090">        <span class="n">quick</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">began</span> <span class="o">&lt;=</span> <span class="n">FAST_FAILURE_S</span>
+</span><span data-line="1091">        <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="1092">            <span class="nb">isinstance</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">MakerFailed</span><span class="p">)</span>
+</span><span data-line="1093">            <span class="ow">and</span> <span class="n">quick</span>
+</span><span data-line="1094">            <span class="ow">and</span> <span class="n">_note_failure</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span> <span class="n">why</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="1095">        <span class="p">):</span>
+</span><span data-line="1096">            <span class="k">return</span> <span class="n">wait</span><span class="p">(</span><span class="n">why</span><span class="p">)</span>
+</span><span data-line="1097">        <span class="k">return</span> <span class="n">wait</span><span class="p">(</span><span class="n">why</span><span class="p">)</span> <span class="k">if</span> <span class="n">down</span> <span class="k">else</span> <span class="n">fail</span><span class="p">(</span><span class="n">why</span><span class="p">)</span>  <span class="c1"># a failed probe keeps its place</span>
+</span><span data-line="1098">    <span class="n">done</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1099">        <span class="o">**</span><span class="n">record</span><span class="p">,</span>
+</span><span data-line="1100">        <span class="s2">"state"</span><span class="p">:</span> <span class="n">DONE</span><span class="p">,</span>
+</span><span data-line="1101">        <span class="s2">"overview"</span><span class="p">:</span> <span class="n">made</span><span class="p">,</span>
+</span><span data-line="1102">        <span class="s2">"version"</span><span class="p">:</span> <span class="n">version</span><span class="p">,</span>
+</span><span data-line="1103">        <span class="s2">"finished"</span><span class="p">:</span> <span class="n">_now</span><span class="p">(),</span>
+</span><span data-line="1104">    <span class="p">}</span>
+</span><span data-line="1105">    <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="n">doc_id</span><span class="p">:</span>
+</span><span data-line="1106">        <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">doc_id</span><span class="p">,</span> <span class="n">done</span><span class="p">)</span>
+</span><span data-line="1107">    <span class="k">else</span><span class="p">:</span>  <span class="c1"># a combination: its document now holds the request, as any other document does</span>
+</span><span data-line="1108">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1109">            <span class="n">held</span> <span class="o">=</span> <span class="n">state_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">requests</span><span class="p">,</span> <span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">target</span><span class="p">))[</span><span class="s2">"state"</span><span class="p">]</span>
+</span><span data-line="1110">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">):</span>
+</span><span data-line="1111">            <span class="n">held</span> <span class="o">=</span> <span class="n">NONE</span>
+</span><span data-line="1112">        <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="1113">            <span class="n">held</span> <span class="o">!=</span> <span class="n">RUNNING</span>
+</span><span data-line="1114">        <span class="p">):</span>  <span class="c1"># RUNNING: another worker's job; anything else yields to this result</span>
+</span><span data-line="1115">            <span class="n">requests</span><span class="o">.</span><span class="n">put</span><span class="p">(</span>
+</span><span data-line="1116">                <span class="n">target</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">done</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"combine"</span><span class="p">)}</span>
+</span><span data-line="1117">            <span class="p">)</span>
+</span><span data-line="1118">        <span class="n">requests</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="1119">    <span class="n">mark_up</span><span class="p">(</span><span class="n">requests</span><span class="p">)</span>  <span class="c1"># it works: whatever waited for it is queued again</span>
+</span><span data-line="1120">    <span class="k">return</span> <span class="p">{</span><span class="s2">"doc"</span><span class="p">:</span> <span class="n">target</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">DONE</span><span class="p">,</span> <span class="s2">"overview"</span><span class="p">:</span> <span class="n">made</span><span class="p">}</span>
+</span><span data-line="1121">
+</span><span data-line="1122">
 <div class="viewcode-block" id="work">
 <a class="viewcode-back" href="../../_autosummary/annals.overview.html#annals.overview.work">[docs]</a>
-</span><span data-line="1153"><span class="k">def</span><span class="w"> </span><span class="nf">work</span><span class="p">(</span>
-</span><span data-line="1154">    <span class="n">store</span><span class="p">,</span>
-</span><span data-line="1155">    <span class="n">requests</span><span class="p">:</span> <span class="n">Requests</span><span class="p">,</span>
-</span><span data-line="1156">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1157">    <span class="n">command</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1158">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_TIMEOUT_S</span><span class="p">,</span>
-</span><span data-line="1159">    <span class="n">daily_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1160">    <span class="n">doc_url</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1161"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span data-line="1162"><span class="w">    </span><span class="sd">"""Fulfil every queued request, one at a time, until none is left; return what happened.</span>
-</span><span data-line="1163">
-</span><span data-line="1164"><span class="sd">    A failure is recorded on its request, for the page to show, and the next one still runs.</span>
-</span><span data-line="1165"><span class="sd">    A request made while this runs is picked up before it exits. ``doc_url`` turns a document</span>
-</span><span data-line="1166"><span class="sd">    id into its page, for ``{url}``. While the maker is down, requests wait, and one of them</span>
-</span><span data-line="1167"><span class="sd">    is tried every :data:`PROBE_EVERY_S`; once one works, those waiting run too.</span>
-</span><span data-line="1168"><span class="sd">    """</span>
-</span><span data-line="1169">    <span class="n">argv</span> <span class="o">=</span> <span class="n">_command</span><span class="p">(</span><span class="n">command</span><span class="p">)</span>
-</span><span data-line="1170">    <span class="n">limit</span> <span class="o">=</span> <span class="n">_daily_limit</span><span class="p">(</span><span class="n">daily_limit</span><span class="p">)</span>
-</span><span data-line="1171">    <span class="n">results</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="1172">    <span class="n">seen</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-</span><span data-line="1173">    <span class="k">with</span> <span class="n">_only_one_worker</span><span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">folder</span><span class="p">)</span> <span class="k">as</span> <span class="n">mine</span><span class="p">:</span>
-</span><span data-line="1174">        <span class="k">if</span> <span class="ow">not</span> <span class="n">mine</span><span class="p">:</span>
-</span><span data-line="1175">            <span class="k">return</span> <span class="n">results</span>
-</span><span data-line="1176">        <span class="k">if</span> <span class="ow">not</span> <span class="n">maker_down</span><span class="p">(</span><span class="n">requests</span><span class="p">):</span>
-</span><span data-line="1177">            <span class="n">_wake</span><span class="p">(</span>
-</span><span data-line="1178">                <span class="n">requests</span>
-</span><span data-line="1179">            <span class="p">)</span>  <span class="c1"># left waiting by a page that asked just as the maker came back</span>
-</span><span data-line="1180">        <span class="k">elif</span> <span class="n">_probe_due</span><span class="p">(</span><span class="n">requests</span><span class="p">):</span>
-</span><span data-line="1181">            <span class="n">_wake</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span> <span class="n">first_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="1182">        <span class="k">while</span> <span class="n">fresh</span> <span class="o">:=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">requests</span><span class="o">.</span><span class="n">ids</span><span class="p">()</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">]:</span>
-</span><span data-line="1183">            <span class="k">for</span> <span class="n">doc_id</span> <span class="ow">in</span> <span class="n">fresh</span><span class="p">:</span>
-</span><span data-line="1184">                <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="1185">                <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1186">                    <span class="n">happened</span> <span class="o">=</span> <span class="n">_step</span><span class="p">(</span>
-</span><span data-line="1187">                        <span class="n">store</span><span class="p">,</span>
-</span><span data-line="1188">                        <span class="n">requests</span><span class="p">,</span>
-</span><span data-line="1189">                        <span class="n">doc_id</span><span class="p">,</span>
-</span><span data-line="1190">                        <span class="n">argv</span><span class="o">=</span><span class="n">argv</span><span class="p">,</span>
-</span><span data-line="1191">                        <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
-</span><span data-line="1192">                        <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">,</span>
-</span><span data-line="1193">                        <span class="n">doc_url</span><span class="o">=</span><span class="n">doc_url</span><span class="p">,</span>
-</span><span data-line="1194">                    <span class="p">)</span>
-</span><span data-line="1195">                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># one damaged request must not stop the others</span>
-</span><span data-line="1196">                    <span class="n">happened</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="1197">                        <span class="s2">"doc"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span>
-</span><span data-line="1198">                        <span class="s2">"state"</span><span class="p">:</span> <span class="n">FAILED</span><span class="p">,</span>
-</span><span data-line="1199">                        <span class="s2">"error"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="n">MAX_ERROR_CHARS</span><span class="p">],</span>
-</span><span data-line="1200">                    <span class="p">}</span>
-</span><span data-line="1201">                <span class="k">if</span> <span class="n">happened</span><span class="p">:</span>
-</span><span data-line="1202">                    <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">happened</span><span class="p">)</span>
-</span><span data-line="1203">                <span class="k">if</span> <span class="n">happened</span> <span class="ow">and</span> <span class="n">happened</span><span class="p">[</span><span class="s2">"state"</span><span class="p">]</span> <span class="o">==</span> <span class="n">DONE</span><span class="p">:</span>  <span class="c1"># those it woke run now</span>
-</span><span data-line="1204">                    <span class="n">seen</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="1205">                        <span class="n">i</span>
-</span><span data-line="1206">                        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">seen</span>
-</span><span data-line="1207">                        <span class="k">if</span> <span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"state"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">QUEUED</span>
-</span><span data-line="1208">                    <span class="p">}</span>
-</span><span data-line="1209">    <span class="k">return</span> <span class="n">results</span></div>
+</span><span data-line="1123"><span class="k">def</span><span class="w"> </span><span class="nf">work</span><span class="p">(</span>
+</span><span data-line="1124">    <span class="n">store</span><span class="p">,</span>
+</span><span data-line="1125">    <span class="n">requests</span><span class="p">:</span> <span class="n">Requests</span><span class="p">,</span>
+</span><span data-line="1126">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1127">    <span class="n">command</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1128">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_TIMEOUT_S</span><span class="p">,</span>
+</span><span data-line="1129">    <span class="n">daily_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1130">    <span class="n">doc_url</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1131"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span data-line="1132"><span class="w">    </span><span class="sd">"""Fulfil every queued request, one at a time, until none is left; return what happened.</span>
+</span><span data-line="1133">
+</span><span data-line="1134"><span class="sd">    A failure is recorded on its request, for the page to show, and the next one still runs.</span>
+</span><span data-line="1135"><span class="sd">    A request made while this runs is picked up before it exits. ``doc_url`` turns a document</span>
+</span><span data-line="1136"><span class="sd">    id into its page, for ``{url}``. While the maker is down, requests wait, and one of them</span>
+</span><span data-line="1137"><span class="sd">    is tried every :data:`PROBE_EVERY_S`; once one works, those waiting run too.</span>
+</span><span data-line="1138"><span class="sd">    """</span>
+</span><span data-line="1139">    <span class="n">argv</span> <span class="o">=</span> <span class="n">_command</span><span class="p">(</span><span class="n">command</span><span class="p">)</span>
+</span><span data-line="1140">    <span class="n">limit</span> <span class="o">=</span> <span class="n">_daily_limit</span><span class="p">(</span><span class="n">daily_limit</span><span class="p">)</span>
+</span><span data-line="1141">    <span class="n">results</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="1142">    <span class="n">seen</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span data-line="1143">    <span class="k">with</span> <span class="n">_only_one_worker</span><span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">folder</span><span class="p">)</span> <span class="k">as</span> <span class="n">mine</span><span class="p">:</span>
+</span><span data-line="1144">        <span class="k">if</span> <span class="ow">not</span> <span class="n">mine</span><span class="p">:</span>
+</span><span data-line="1145">            <span class="k">return</span> <span class="n">results</span>
+</span><span data-line="1146">        <span class="k">if</span> <span class="ow">not</span> <span class="n">maker_down</span><span class="p">(</span><span class="n">requests</span><span class="p">):</span>
+</span><span data-line="1147">            <span class="n">_wake</span><span class="p">(</span>
+</span><span data-line="1148">                <span class="n">requests</span>
+</span><span data-line="1149">            <span class="p">)</span>  <span class="c1"># left waiting by a page that asked just as the maker came back</span>
+</span><span data-line="1150">        <span class="k">elif</span> <span class="n">_probe_due</span><span class="p">(</span><span class="n">requests</span><span class="p">):</span>
+</span><span data-line="1151">            <span class="n">_wake</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span> <span class="n">first_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="1152">        <span class="k">while</span> <span class="n">fresh</span> <span class="o">:=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">requests</span><span class="o">.</span><span class="n">ids</span><span class="p">()</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">]:</span>
+</span><span data-line="1153">            <span class="k">for</span> <span class="n">doc_id</span> <span class="ow">in</span> <span class="n">fresh</span><span class="p">:</span>
+</span><span data-line="1154">                <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="1155">                <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1156">                    <span class="n">happened</span> <span class="o">=</span> <span class="n">_step</span><span class="p">(</span>
+</span><span data-line="1157">                        <span class="n">store</span><span class="p">,</span>
+</span><span data-line="1158">                        <span class="n">requests</span><span class="p">,</span>
+</span><span data-line="1159">                        <span class="n">doc_id</span><span class="p">,</span>
+</span><span data-line="1160">                        <span class="n">argv</span><span class="o">=</span><span class="n">argv</span><span class="p">,</span>
+</span><span data-line="1161">                        <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
+</span><span data-line="1162">                        <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">,</span>
+</span><span data-line="1163">                        <span class="n">doc_url</span><span class="o">=</span><span class="n">doc_url</span><span class="p">,</span>
+</span><span data-line="1164">                    <span class="p">)</span>
+</span><span data-line="1165">                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># one damaged request must not stop the others</span>
+</span><span data-line="1166">                    <span class="n">happened</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1167">                        <span class="s2">"doc"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span>
+</span><span data-line="1168">                        <span class="s2">"state"</span><span class="p">:</span> <span class="n">FAILED</span><span class="p">,</span>
+</span><span data-line="1169">                        <span class="s2">"error"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="n">MAX_ERROR_CHARS</span><span class="p">],</span>
+</span><span data-line="1170">                    <span class="p">}</span>
+</span><span data-line="1171">                <span class="k">if</span> <span class="n">happened</span><span class="p">:</span>
+</span><span data-line="1172">                    <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">happened</span><span class="p">)</span>
+</span><span data-line="1173">                <span class="k">if</span> <span class="n">happened</span> <span class="ow">and</span> <span class="n">happened</span><span class="p">[</span><span class="s2">"state"</span><span class="p">]</span> <span class="o">==</span> <span class="n">DONE</span><span class="p">:</span>  <span class="c1"># those it woke run now</span>
+</span><span data-line="1174">                    <span class="n">seen</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1175">                        <span class="n">i</span>
+</span><span data-line="1176">                        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">seen</span>
+</span><span data-line="1177">                        <span class="k">if</span> <span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"state"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">QUEUED</span>
+</span><span data-line="1178">                    <span class="p">}</span>
+</span><span data-line="1179">    <span class="k">return</span> <span class="n">results</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -1462,7 +1432,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=97e62c01"></script>
+      <script src="../../_static/documentation_options.js?v=7ffc8fc3"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
