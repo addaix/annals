@@ -169,18 +169,32 @@ def check_in_sandbox(html: str, *, settle_s: float = DFLT_SETTLE_S) -> list[str]
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     problems: list[str] = []
+    crashed: list[BaseException] = []
+
+    def browse() -> None:
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(args=["--mute-audio"])
+                page = browser.new_page()
+                page.on("pageerror", lambda e: problems.append(f"error: {e}"))
+                page.on(
+                    "console",
+                    lambda m: m.type == "error" and problems.append(f"console: {m.text}"),
+                )
+                page.goto(f"http://127.0.0.1:{server.server_port}/page.html")
+                page.wait_for_timeout(int(settle_s * 1000))
+                browser.close()
+        except BaseException as e:  # re-raised below, in the caller's thread
+            crashed.append(e)
+
+    # Playwright's sync API refuses to run in a thread that has an asyncio loop (a notebook,
+    # an async host, a test runner that left one): a thread of its own has none.
+    worker = threading.Thread(target=browse)
     try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch(args=["--mute-audio"])
-            page = browser.new_page()
-            page.on("pageerror", lambda e: problems.append(f"error: {e}"))
-            page.on(
-                "console",
-                lambda m: m.type == "error" and problems.append(f"console: {m.text}"),
-            )
-            page.goto(f"http://127.0.0.1:{server.server_port}/page.html")
-            page.wait_for_timeout(int(settle_s * 1000))
-            browser.close()
+        worker.start()
+        worker.join()
     finally:
         server.shutdown()
+    if crashed:
+        raise crashed[0]
     return problems

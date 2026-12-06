@@ -85,3 +85,14 @@ def test_the_sandbox_check_passes_a_working_page_and_reports_a_broken_one(built)
     (built / "assets/app.js").write_text("throw new Error('boom');")
     problems = check_in_sandbox(bundle_html(built).html, settle_s=0.3)
     assert any("boom" in p for p in problems)
+
+
+def test_the_sandbox_check_works_inside_a_running_event_loop(built):
+    """Playwright's sync API refuses a thread with a loop (CI's runner leaves one); it runs in its own."""
+    pytest.importorskip("playwright")
+    import asyncio
+
+    async def inside():
+        return check_in_sandbox(bundle_html(built).html, settle_s=0.2)
+
+    assert asyncio.run(inside()) == []
