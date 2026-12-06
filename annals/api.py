@@ -71,6 +71,7 @@ from annals.config import (
     MAX_INLINE_TEXT_BYTES,
     default_data_dir,
     page_links,
+    safe_page_links,
 )
 from annals.catalog import (
     Catalog,
@@ -365,7 +366,7 @@ def mk_api(
         return _mk_room(
             store, thumbnailer=thumbnailer, tags=tags, search=search, title=title
         )
-    page_link_rows = list(page_links() if links is None else links)
+    page_link_rows = safe_page_links(page_links() if links is None else links)
     offered = overview.readers_offered(overviews)
     local = isinstance(store.target, LocalTarget)
     if offered and not local:

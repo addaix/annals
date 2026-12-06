@@ -101,3 +101,31 @@ def test_with_no_links_the_page_is_as_before(chromium, sites):
     page.wait_for_selector(".list")
     assert page.locator(".otherpages").count() == 0
     ctx.close()
+
+
+@pytest.mark.parametrize(
+    "href",
+    [
+        "https://localhost:99999/",
+        "https://[",
+        "http://a_b%zz/",
+        "/\\evil.example",
+        "https://good.example\\@evil.example/",
+        "//evil.example",
+        "javascript:alert(1)",
+    ],
+)
+def test_an_address_a_browser_would_reject_or_send_off_site_is_not_a_link(href, tmp_path):
+    from annals.config import is_safe_href
+
+    assert not is_safe_href(href)
+    cfg = tmp_path / "c.toml"
+    cfg.write_text(f'[links]\nGood = "/ok/"\nBad = {href!r}\n'.replace("\\", "\\\\"))
+    assert page_links(config_path=cfg) == [{"label": "Good", "href": "/ok/"}]
+
+
+def test_links_given_to_mk_api_get_the_same_check_as_the_config_file(tmp_path):
+    store = DocStore(tmp_path / "data")
+    rows = [{"label": "Ok", "href": "/ok/"}, {"label": "Bad", "href": "javascript:alert(1)"}, {"label": "Off", "href": "/\\evil.example"}]
+    got = TestClient(mk_api(store=store, links=rows, listening=False)).get("/sources").json()
+    assert got["links"] == [{"label": "Ok", "href": "/ok/"}]
