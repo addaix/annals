@@ -56,6 +56,8 @@ _CLOSER = re.compile(r"</(script|style)", re.I)
 
 def _escaped(code: str) -> str:
     return _CLOSER.sub(r"<\\/\1", code)
+
+
 _CSS_URL = re.compile(r"url\(\s*['\"]?(?!data:|#|https?:|//)([^)'\"]+)")
 
 
