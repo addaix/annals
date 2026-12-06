@@ -38,15 +38,24 @@ DFLT_ENTRY = "index.html"
 DFLT_SETTLE_S = 1.5
 
 _TAG = re.compile(
-    r"<(?P<name>script)\b(?P<attrs>[^>]*)>.*?</script\s*>"
+    r"<!--.*?-->"  # a comment: left exactly as it is, whatever tags it holds
+    r"|<(?P<name>script)\b(?P<attrs>[^>]*)>.*?</script\s*>"
     r"|<(?P<name2>link|meta)\b(?P<attrs2>[^>]*)>",
     re.I | re.S,
 )
 _ATTR = re.compile(r"""([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?""")
 #: a top-level ES module statement: the script cannot run as a classic one
 _ES_MODULE = re.compile(
-    r"(?m)^\s*(?:import\s*[\w{*'\"]|export\s+(?:default|const|let|var|function|class|\{|\*))"
+    r"\bimport\.meta\b"
+    r"|(?:^|[;}])[ \t]*(?:import\s*[\w{*'\"]|export\s*(?:default\b|const\b|let\b|var\b|function\b|class\b|async\b|\{|\*))",
+    re.M,
 )
+#: the end of a script or style element, in any case: it must not appear inside inlined code
+_CLOSER = re.compile(r"</(script|style)", re.I)
+
+
+def _escaped(code: str) -> str:
+    return _CLOSER.sub(r"<\\/\1", code)
 _CSS_URL = re.compile(r"url\(\s*['\"]?(?!data:|#|https?:|//)([^)'\"]+)")
 
 
@@ -88,9 +97,10 @@ def _is_remote(ref: str) -> bool:
 def bundle_html(folder: Path | str, *, entry: str = DFLT_ENTRY) -> Bundle:
     """The built ``folder``'s ``entry`` page as ONE html file.
 
-    Local stylesheets become ``<style>``; local scripts become classic inline scripts placed
-    at the end of ``<body>`` (after the root element, as a deferred module would have run),
-    with ``</script`` escaped; icon links and any ``Content-Security-Policy`` meta (it would
+    Local stylesheets become ``<style>``; a local classic script becomes an inline one where it
+    stood (the order of the scripts is kept), a ``type=module`` or ``defer`` one an inline
+    classic script at the end of ``<body>`` (after the root element, as it would have run),
+    with ``</script`` escaped in any case; comments are left alone; icon links and any ``Content-Security-Policy`` meta (it would
     refuse the inline script) are dropped. A script or stylesheet at an ``http(s)`` address
     stays as it is. A script that is an ES module with imports or exports is refused: build
     it as an IIFE (``format: 'iife'``). ``warnings`` list what the page may still miss (a
@@ -102,6 +112,8 @@ def bundle_html(folder: Path | str, *, entry: str = DFLT_ENTRY) -> Bundle:
     scripts: list[str] = []
 
     def one(m: re.Match) -> str:
+        if m["name"] is None and m["name2"] is None:
+            return m[0]  # a comment
         name = (m["name"] or m["name2"]).lower()
         attrs = _attrs(m["attrs"] if m["name"] else m["attrs2"])
         if name == "meta":
@@ -118,20 +130,23 @@ def bundle_html(folder: Path | str, *, entry: str = DFLT_ENTRY) -> Bundle:
                 f"{href}: points at {u.strip()!r}, a file the page will not have"
                 for u in _CSS_URL.findall(css)
             )
-            return "<style>" + css.replace("</style", "<\\/style") + "</style>"
+            return "<style>" + _escaped(css) + "</style>"
         src = attrs.get("src", "")
         if not src or _is_remote(src):
             return m[
                 0
             ]  # an inline script, or one at an http(s) address, stays as it is
         code = _read(folder, src, what="the script")
-        if attrs.get("type", "").lower() == "module" and _ES_MODULE.search(code):
+        deferred = attrs.get("type", "").lower() == "module" or "defer" in attrs
+        if deferred and _ES_MODULE.search(code):
             raise BundleError(
                 f"the script {src!r} is an ES module with imports or exports, which the sandbox "
                 "will not load as one file. Build it as an IIFE (Vite: "
                 "rollupOptions.output.format = 'iife'; esbuild: --format=iife)."
             )
-        scripts.append(code.replace("</script", "<\\/script"))
+        if not deferred:
+            return f"<script>{_escaped(code)}</script>"  # a classic script runs where it stood
+        scripts.append(_escaped(code))
         return ""
 
     out = _TAG.sub(one, page)

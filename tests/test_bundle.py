@@ -87,3 +87,59 @@ def test_the_sandbox_check_passes_a_working_page_and_reports_a_broken_one(built)
     problems = check_in_sandbox(bundle_html(built).html, settle_s=0.3)
     assert any("boom" in p for p in problems)
 
+
+
+@pytest.fixture
+def tricky(tmp_path):
+    """The folder of #150: ordering, a commented-out script, module forms, an upper-case closer."""
+    files = {
+        "config.js": "window.CFG={ok:1};",
+        "chunk.js": "const a=1;export{a as b};",
+        "meta.js": 'console.log(new URL("x", import.meta.url));',
+        "upper.js": 'var s="</SCRIPT><img src=x onerror=alert(1)>";',
+        "old.js": 'document.body.dataset.old="ran";',
+    }
+    for name, body in files.items():
+        (tmp_path / name).write_text(body)
+    return tmp_path
+
+
+def _page(tmp_path, head="", body=""):
+    (tmp_path / "index.html").write_text(
+        f'<html><head>{head}</head><body><div id="root"></div>{body}</body></html>'
+    )
+
+
+def test_classic_scripts_keep_their_order_with_inline_ones(tricky):
+    _page(
+        tricky,
+        head='<script src="config.js"></script><script>document.title = window.CFG ? "ok" : "BROKEN";</script>',
+    )
+    out = bundle_html(tricky).html
+    assert out.index("window.CFG={ok:1}") < out.index('document.title = window.CFG')
+
+
+def test_a_module_script_still_runs_after_the_root(tricky):
+    (tricky / "m.js").write_text("document.title='m';")
+    _page(tricky, head='<script type="module" src="m.js"></script>')
+    out = bundle_html(tricky).html
+    assert out.index('id="root"') < out.index("document.title='m'")
+
+
+def test_a_commented_out_script_is_left_alone(tricky):
+    _page(tricky, head='<!-- <script src="gone.js"></script> --><!-- <script src="old.js"></script> -->')
+    out = bundle_html(tricky).html
+    assert '<script src="gone.js">' in out and "dataset.old" not in out
+
+
+@pytest.mark.parametrize("script", ["chunk.js", "meta.js"])
+def test_module_syntax_in_any_form_is_refused_with_the_fix(tricky, script):
+    _page(tricky, body=f'<script type="module" src="{script}"></script>')
+    with pytest.raises(BundleError, match="IIFE"):
+        bundle_html(tricky)
+
+
+def test_the_closing_tag_is_escaped_in_any_case(tricky):
+    _page(tricky, body='<script src="upper.js"></script>')
+    out = bundle_html(tricky).html
+    assert "<\\/SCRIPT>" in out and out.count("</script>") == 1
