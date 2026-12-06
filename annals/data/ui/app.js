@@ -440,13 +440,15 @@
     if (SHARE || READER || !LINKS.length) return null;
     var here = location.origin + location.pathname.replace(/\/$/, "");
     function one(x) {
-      var url = new URL(x.href, location.href), a = h("a", { href: x.href, target: "_top" }, [x.label]);
+      var a = h("a", { href: x.href, target: "_top" }, [x.label]), url;
+      try { url = new URL(x.href, location.href); } catch (e) { return null; }   /* one bad address must not blank the page */
       if (url.origin + url.pathname.replace(/\/$/, "") === here) a.setAttribute("aria-current", "page");
       return a;
     }
+    function all() { return LINKS.map(one).filter(Boolean); }
     return h("div", { class: "otherpages" }, [
-      h("nav", { class: "pages-row", "aria-label": "Other pages" }, LINKS.map(one)),
-      h("details", { class: "pages-menu" }, [h("summary", { class: "btn" }, ["Pages"]), h("nav", { "aria-label": "Other pages" }, LINKS.map(one))])
+      h("nav", { class: "pages-row", "aria-label": "Other pages" }, all()),
+      h("details", { class: "pages-menu" }, [h("summary", { class: "btn" }, ["Pages"]), h("nav", { "aria-label": "Other pages" }, all())])
     ]);
   }
   /* One link per source, then everything at once, then the bin; the current one marked. */

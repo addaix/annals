@@ -53,6 +53,7 @@ import re
 import tomllib
 from dataclasses import dataclass, asdict
 from pathlib import Path
+from urllib.parse import urlsplit
 
 APP_NAME = "annals"
 ENV_TARGET = "ANNALS_TARGET"
@@ -137,6 +138,39 @@ def _read_config_file(path: Path) -> dict:
     return {k: v for k, v in section.items() if isinstance(v, (str, bool))}
 
 
+def is_safe_href(href: str) -> bool:
+    """Whether a page link's address may be shown: an ``http(s)`` URL a browser can parse, or a
+    path on this host. Refused: any other scheme (``javascript:``), ``//host``, a backslash
+    anywhere (browsers read ``\\`` as ``/``, so ``/\\host`` leaves the site), a port out of
+    range, an unclosed ``[``, an escape in the host.
+
+    >>> [is_safe_href(x) for x in ("/a/", "https://x.org/p", "/\\evil.org", "//evil.org", "javascript:alert(1)", "https://localhost:99999/", "https://[")]
+    [True, True, False, False, False, False, False]
+    """
+    href = href.strip()
+    if not _SAFE_HREF.match(href) or "\\" in href:
+        return False
+    if href.startswith("/"):
+        return True
+    try:
+        parts = urlsplit(href)
+        parts.port  # noqa: B018 (raises ValueError when out of range)
+    except ValueError:
+        return False
+    return bool(parts.hostname) and "%" not in parts.netloc
+
+
+def safe_page_links(links) -> list[dict[str, str]]:
+    """The ``{"label", "href"}`` rows of ``links`` whose address :func:`is_safe_href`, with
+    the text trimmed: the one filter every way of giving the page its links goes through."""
+    out = []
+    for row in links or ():
+        label, href = str(row.get("label", "")).strip(), row.get("href")
+        if label and isinstance(href, str) and is_safe_href(href):
+            out.append({"label": label, "href": href.strip()})
+    return out
+
+
 def page_links(*, config_path: Path | None = None) -> list[dict[str, str]]:
     """The links the page shows to the owner's other pages: the config file's ``[links]``
     table of ``label = address`` pairs, in file order, as ``{"label", "href"}``.
@@ -153,15 +187,12 @@ def page_links(*, config_path: Path | None = None) -> list[dict[str, str]]:
     """
     data = _read_toml(config_path or default_config_path())
     table = data.get("links") or (data.get(APP_NAME) or {}).get("links") or {}
-    out = []
-    for label, href in table.items() if isinstance(table, dict) else ():
-        if (
-            isinstance(href, str)
-            and _SAFE_HREF.match(href.strip())
-            and str(label).strip()
-        ):
-            out.append({"label": str(label).strip(), "href": href.strip()})
-    return out
+    rows = (
+        [{"label": k, "href": v} for k, v in table.items()]
+        if isinstance(table, dict)
+        else []
+    )
+    return safe_page_links(rows)
 
 
 def named_targets(*, config_path: Path | None = None) -> dict[str, dict[str, str]]:
