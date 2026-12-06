@@ -132,6 +132,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.search.SNIPPET_ROWS"><code class="docutils literal notranslate"><span class="pre">SNIPPET_ROWS</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.SNIPPET_TOKENS"><code class="docutils literal notranslate"><span class="pre">SNIPPET_TOKENS</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.SQL_VARS"><code class="docutils literal notranslate"><span class="pre">SQL_VARS</span></code></a></li>
+<li><a class="reference internal" href="#annals.search.SUBSTRINGS_MIN_SQLITE"><code class="docutils literal notranslate"><span class="pre">SUBSTRINGS_MIN_SQLITE</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.SYNC_BATCH"><code class="docutils literal notranslate"><span class="pre">SYNC_BATCH</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.SearchStrategy"><code class="docutils literal notranslate"><span class="pre">SearchStrategy</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.TRIGRAM_MIN"><code class="docutils literal notranslate"><span class="pre">TRIGRAM_MIN</span></code></a></li>
@@ -238,7 +239,10 @@ newest first, as listed.</p></li>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.search.TRIGRAM_MIN" title="annals.search.TRIGRAM_MIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TRIGRAM_MIN</span></code></a></p></td>
 <td><p>the shortest word the trigram index can look up; a shorter one is a <code class="docutils literal notranslate"><span class="pre">LIKE</span></code> over it</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.search.SQL_VARS" title="annals.search.SQL_VARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SQL_VARS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.search.SUBSTRINGS_MIN_SQLITE" title="annals.search.SUBSTRINGS_MIN_SQLITE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SUBSTRINGS_MIN_SQLITE</span></code></a></p></td>
+<td><p>the oldest SQLite whose FTS5 has <code class="docutils literal notranslate"><span class="pre">contentless_delete</span></code> (what the trigram table needs)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.search.SQL_VARS" title="annals.search.SQL_VARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SQL_VARS</span></code></a></p></td>
 <td><p>bound variables per statement (SQLite's default limit is far above; this stays safe)</p></td>
 </tr>
 </tbody>
@@ -376,6 +380,12 @@ One page of the list (the page’s <code class="docutils literal notranslate"><s
 <dt class="sig sig-object py" id="annals.search.SQL_VARS">
 <span class="sig-prename descclassname"><span class="pre">annals.search.</span></span><span class="sig-name descname"><span class="pre">SQL_VARS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">500</span></span><a class="headerlink" href="#annals.search.SQL_VARS" title="Link to this definition">#</a></dt>
 <dd><p>bound variables per statement (SQLite’s default limit is far above; this stays safe)</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.search.SUBSTRINGS_MIN_SQLITE">
+<span class="sig-prename descclassname"><span class="pre">annals.search.</span></span><span class="sig-name descname"><span class="pre">SUBSTRINGS_MIN_SQLITE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(3,</span> <span class="pre">43,</span> <span class="pre">0)</span></span><a class="headerlink" href="#annals.search.SUBSTRINGS_MIN_SQLITE" title="Link to this definition">#</a></dt>
+<dd><p>the oldest SQLite whose FTS5 has <code class="docutils literal notranslate"><span class="pre">contentless_delete</span></code> (what the trigram table needs)</p>
 </dd></dl>
 
 <dl class="py data">
@@ -521,7 +531,7 @@ empty phrase matches nothing), so a query of only punctuation is no query.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=db840bda"></script>
+      <script src="../_static/documentation_options.js?v=38a06c88"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

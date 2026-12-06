@@ -265,9 +265,10 @@ a page that would render blank is caught before the link is sent.</p>
 <dt class="sig sig-object py" id="annals.bundle.bundle_html">
 <span class="sig-prename descclassname"><span class="pre">annals.bundle.</span></span><span class="sig-name descname"><span class="pre">bundle_html</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">entry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'index.html'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/bundle.html#bundle_html"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.bundle.bundle_html" title="Link to this definition">#</a></dt>
 <dd><p>The built <code class="docutils literal notranslate"><span class="pre">folder</span></code>’s <code class="docutils literal notranslate"><span class="pre">entry</span></code> page as ONE html file.</p>
-<p>Local stylesheets become <code class="docutils literal notranslate"><span class="pre">&lt;style&gt;</span></code>; local scripts become classic inline scripts placed
-at the end of <code class="docutils literal notranslate"><span class="pre">&lt;body&gt;</span></code> (after the root element, as a deferred module would have run),
-with <code class="docutils literal notranslate"><span class="pre">&lt;/script</span></code> escaped; icon links and any <code class="docutils literal notranslate"><span class="pre">Content-Security-Policy</span></code> meta (it would
+<p>Local stylesheets become <code class="docutils literal notranslate"><span class="pre">&lt;style&gt;</span></code>; a local classic script becomes an inline one where it
+stood (the order of the scripts is kept), a <code class="docutils literal notranslate"><span class="pre">type=module</span></code> or <code class="docutils literal notranslate"><span class="pre">defer</span></code> one an inline
+classic script at the end of <code class="docutils literal notranslate"><span class="pre">&lt;body&gt;</span></code> (after the root element, as it would have run),
+with <code class="docutils literal notranslate"><span class="pre">&lt;/script</span></code> escaped in any case; comments are left alone; icon links and any <code class="docutils literal notranslate"><span class="pre">Content-Security-Policy</span></code> meta (it would
 refuse the inline script) are dropped. A script or stylesheet at an <code class="docutils literal notranslate"><span class="pre">http(s)</span></code> address
 stays as it is. A script that is an ES module with imports or exports is refused: build
 it as an IIFE (<code class="docutils literal notranslate"><span class="pre">format:</span> <span class="pre">'iife'</span></code>). <code class="docutils literal notranslate"><span class="pre">warnings</span></code> list what the page may still miss (a
@@ -335,7 +336,7 @@ console errors and uncaught exceptions; an empty list means it ran clean.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=db840bda"></script>
+      <script src="../_static/documentation_options.js?v=38a06c88"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

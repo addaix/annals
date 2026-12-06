@@ -36,7 +36,9 @@ kinds whose text is read straight from the document
 
 The text of a document, or `""` when it has none (or cannot be read).
 
-`max_bytes` skips a document stored larger than that (`None`: no limit);
+`max_bytes` skips a document whose text is larger than that: the size of the file read for a page or a
+text document, of its markdown files for a folder (a photo beside them does not count)
+(`None`: no limit);
 `max_chars` cuts the text.
 
 * **Return type:**

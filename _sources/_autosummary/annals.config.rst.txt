@@ -17,10 +17,12 @@ annals.config
    
       default_config_path
       default_data_dir
+      is_safe_href
       link_target
       load_settings
       named_targets
       page_links
+      safe_page_links
       write_config
    
    .. rubric:: Classes

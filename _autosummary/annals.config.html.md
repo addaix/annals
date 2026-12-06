@@ -54,14 +54,16 @@ read in place (`ledgers=~/.local/share/crowsnest/ledger`; several, comma-separat
 
 ### Functions
 
-| [`default_config_path`](#annals.config.default_config_path)()                          | `$ANNALS_CONFIG`, else `$XDG_CONFIG_HOME/annals/config.toml`.                                                                                             |
-|-------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`default_data_dir`](#annals.config.default_data_dir)()                             | The local data root: `$ANNALS_DATA_DIR` or `~/.local/share/annals`.                                                                                       |
-| [`link_target`](#annals.config.link_target)(ref, \*[, config_path])            | The configured place a document's or group's link lives in: `None` (the default) or a target's name.                                                      |
-| [`load_settings`](#annals.config.load_settings)(\*[, target, base_url, to, ...]) | Resolve settings: arguments, then `to`, env, the config file, then local defaults.                                                                        |
-| [`named_targets`](#annals.config.named_targets)(\*[, config_path])               | The `[targets.NAME]` tables of the config file: name -> {target, base_url}.                                                                               |
-| [`page_links`](#annals.config.page_links)(\*[, config_path])                  | The links the page shows to the owner's other pages: the config file's `[links]` table of `label = address` pairs, in file order, as `{"label", "href"}`. |
-| [`write_config`](#annals.config.write_config)(settings, \*[, to, config_path])  | Write the config file (string keys only; no TOML writer dependency needed).                                                                               |
+| [`default_config_path`](#annals.config.default_config_path)()                          | `$ANNALS_CONFIG`, else `$XDG_CONFIG_HOME/annals/config.toml`.                                                                                                                                                     |
+|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`default_data_dir`](#annals.config.default_data_dir)()                             | The local data root: `$ANNALS_DATA_DIR` or `~/.local/share/annals`.                                                                                                                                               |
+| [`is_safe_href`](#annals.config.is_safe_href)(href)                             | Whether a page link's address may be shown: an `http(s)` URL a browser can parse, or a path on this host.                                                                                                         |
+| [`link_target`](#annals.config.link_target)(ref, \*[, config_path])            | The configured place a document's or group's link lives in: `None` (the default) or a target's name.                                                                                                              |
+| [`load_settings`](#annals.config.load_settings)(\*[, target, base_url, to, ...]) | Resolve settings: arguments, then `to`, env, the config file, then local defaults.                                                                                                                                |
+| [`named_targets`](#annals.config.named_targets)(\*[, config_path])               | The `[targets.NAME]` tables of the config file: name -> {target, base_url}.                                                                                                                                       |
+| [`page_links`](#annals.config.page_links)(\*[, config_path])                  | The links the page shows to the owner's other pages: the config file's `[links]` table of `label = address` pairs, in file order, as `{"label", "href"}`.                                                         |
+| [`safe_page_links`](#annals.config.safe_page_links)(links)                         | The `{"label", "href"}` rows of `links` whose address [`is_safe_href()`](#annals.config.is_safe_href), with the text trimmed: the one filter every way of giving the page its links goes through. |
+| [`write_config`](#annals.config.write_config)(settings, \*[, to, config_path])  | Write the config file (string keys only; no TOML writer dependency needed).                                                                                                                                       |
 
 ### Classes
 
@@ -129,6 +131,21 @@ The local data root: `$ANNALS_DATA_DIR` or `~/.local/share/annals`.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
+### annals.config.is_safe_href(href)
+
+Whether a page link’s address may be shown: an `http(s)` URL a browser can parse, or a
+path on this host. Refused: any other scheme (`javascript:`), `//host`, a backslash
+anywhere (browsers read `\` as `/`, so `/\host` leaves the site), a port out of
+range, an unclosed `[`, an escape in the host.
+
+```pycon
+>>> [is_safe_href(x) for x in ("/a/", "https://x.org/p", "/\evil.org", "//evil.org", "javascript:alert(1)", "https://localhost:99999/", "https://[")]
+[True, True, False, False, False, False, False]
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 ### annals.config.link_target(ref, , config_path=None)
 
 The configured place a document’s or group’s link lives in: `None` (the default) or a target’s name.
@@ -194,6 +211,14 @@ runs code. No table, no links.
 >>> page_links(config_path=p)
 [{'label': 'Tasks', 'href': '/tasks/'}]
 ```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.config.safe_page_links(links)
+
+The `{"label", "href"}` rows of `links` whose address [`is_safe_href()`](#annals.config.is_safe_href), with
+the text trimmed: the one filter every way of giving the page its links goes through.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]

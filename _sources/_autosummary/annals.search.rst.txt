@@ -18,6 +18,7 @@ annals.search
       WINDOW_CHARS
       SYNC_BATCH
       TRIGRAM_MIN
+      SUBSTRINGS_MIN_SQLITE
       SQL_VARS
    
    .. rubric:: Functions

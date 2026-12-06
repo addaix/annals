@@ -71,9 +71,10 @@ seconds the page gets to run before the console is read
 
 The built `folder`’s `entry` page as ONE html file.
 
-Local stylesheets become `<style>`; local scripts become classic inline scripts placed
-at the end of `<body>` (after the root element, as a deferred module would have run),
-with `</script` escaped; icon links and any `Content-Security-Policy` meta (it would
+Local stylesheets become `<style>`; a local classic script becomes an inline one where it
+stood (the order of the scripts is kept), a `type=module` or `defer` one an inline
+classic script at the end of `<body>` (after the root element, as it would have run),
+with `</script` escaped in any case; comments are left alone; icon links and any `Content-Security-Policy` meta (it would
 refuse the inline script) are dropped. A script or stylesheet at an `http(s)` address
 stays as it is. A script that is an ES module with imports or exports is refused: build
 it as an IIFE (`format: 'iife'`). `warnings` list what the page may still miss (a
