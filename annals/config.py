@@ -155,7 +155,11 @@ def page_links(*, config_path: Path | None = None) -> list[dict[str, str]]:
     table = data.get("links") or (data.get(APP_NAME) or {}).get("links") or {}
     out = []
     for label, href in table.items() if isinstance(table, dict) else ():
-        if isinstance(href, str) and _SAFE_HREF.match(href.strip()) and str(label).strip():
+        if (
+            isinstance(href, str)
+            and _SAFE_HREF.match(href.strip())
+            and str(label).strip()
+        ):
             out.append({"label": str(label).strip(), "href": href.strip()})
     return out
 
