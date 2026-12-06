@@ -29,6 +29,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import functools
 import sqlite3
 import threading
 from collections.abc import Callable, Iterable, Sequence
@@ -58,6 +59,8 @@ WINDOW_CHARS = 90
 SYNC_BATCH = 200
 #: the shortest word the trigram index can look up; a shorter one is a ``LIKE`` over it
 TRIGRAM_MIN = 3
+#: the oldest SQLite whose FTS5 has ``contentless_delete`` (what the trigram table needs)
+SUBSTRINGS_MIN_SQLITE = (3, 43, 0)
 #: bound variables per statement (SQLite's default limit is far above; this stays safe)
 SQL_VARS = 500
 
@@ -164,6 +167,16 @@ def _indexed(row: dict) -> tuple[str, str, str, str]:
     )
 
 
+@functools.lru_cache(maxsize=1)
+def _warn_no_substrings() -> None:
+    """Say once that this SQLite is too old for the substring index (the word index still works)."""
+    log.warning(
+        "search: SQLite %s is older than %s: substring matching is off, words still work",
+        sqlite3.sqlite_version,
+        ".".join(map(str, SUBSTRINGS_MIN_SQLITE)),
+    )
+
+
 def _stamp(row: dict) -> str:
     """What changes when what is indexed does: every listed field the index holds (so two
     views of one item that show different fields never share an entry), and the source's
@@ -221,6 +234,9 @@ class IndexedSearch:
         self.max_results = max_results
         self.snippet_tokens = snippet_tokens
         self.snippet_rows = snippet_rows
+        if substrings and sqlite3.sqlite_version_info < SUBSTRINGS_MIN_SQLITE:
+            _warn_no_substrings()
+            substrings = False
         self.substrings = substrings
         self._lock = threading.Lock()  # the connection
         self._syncing = threading.Lock()  # one sync at a time
@@ -253,11 +269,25 @@ class IndexedSearch:
                 version = db.execute("SELECT v FROM info WHERE k='schema'").fetchone()
             except sqlite3.OperationalError:
                 pass
-            if not version or version[0] != SCHEMA_VERSION:
+            kept = None
+            try:  # whether the substring table was made, written with the schema
+                kept = db.execute("SELECT v FROM info WHERE k='substrings'").fetchone()
+            except sqlite3.OperationalError:
+                pass
+            if (
+                not version
+                or version[0] != SCHEMA_VERSION
+                or not kept
+                or kept[0] != str(int(self.substrings))
+            ):  # another setting made it: its tables are not these
                 for table in ("fts", "fts_sub", "stamps", "info"):
                     db.execute(f"DROP TABLE IF EXISTS {table}")
                 db.execute("CREATE TABLE info (k TEXT PRIMARY KEY, v TEXT)")
                 db.execute("INSERT INTO info VALUES ('schema', ?)", (SCHEMA_VERSION,))
+                db.execute(
+                    "INSERT INTO info VALUES ('substrings', ?)",
+                    (str(int(self.substrings)),),
+                )
                 # an item's id in ``stamps`` is its rowid in ``fts``
                 db.execute(
                     "CREATE TABLE stamps "
