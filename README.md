@@ -37,6 +37,7 @@ Handed an annals link to read? It is private, so fetching it gets a login page. 
 
 ```bash
 annals aggregate <link>   # the text of a document, or of every document in a group, as one markdown on stdout
+annals bundle-html dist/ -o page.html --check   # a built web app as ONE html file that renders in the sandbox, checked, then: annals publish page.html
 annals show <link>        # its metadata, the groups it is in, and the annals links in its text
 ```
 

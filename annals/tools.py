@@ -1459,6 +1459,49 @@ def serve(
     )
 
 
+def bundle_html(
+    folder: str,
+    *,
+    output: str | None = None,
+    entry: str = "index.html",
+    check: bool = False,
+) -> str:
+    """A built web app (a folder with ``index.html``, its js and css) as ONE html file that renders here.
+
+    A published page runs in a sandbox that refuses module scripts and sibling files, so a
+    stock Vite build loads blank. This inlines the styles, inlines the script as a classic
+    script after the root element, drops icon links and any Content-Security-Policy meta, and
+    refuses a script that is an ES module with imports (build it as an IIFE). The page is
+    printed, or written to ``output``; then ``annals publish page.html``. ``check`` also loads
+    it under the sandbox policy and says what the console reported (needs Playwright and a
+    browser: the ``pdf`` extra, then ``playwright install chromium``).
+    """
+    import sys
+
+    from annals.bundle import BundleError, check_in_sandbox
+    from annals.bundle import bundle_html as make
+
+    try:
+        result = make(folder, entry=entry)
+    except BundleError as e:
+        raise ValueError(str(e)) from e
+    for warning in result.warnings:
+        print(f"warning: {warning}", file=sys.stderr)
+    if check:
+        problems = check_in_sandbox(result.html)
+        for line in problems:
+            print(f"sandbox: {line}", file=sys.stderr)
+        if problems:
+            raise ValueError(
+                f"the page reported {len(problems)} error(s) under the sandbox policy; "
+                "it would render wrong where it is published"
+            )
+    if output:
+        Path(output).write_text(result.html, encoding="utf-8")
+        return f"wrote {output} ({len(result.html.encode('utf-8'))} bytes)"
+    return result.html
+
+
 def page_shell(
     *, api: str = "/api/annals", base: str = "/annals", title: str = "annals"
 ) -> str:
@@ -1841,6 +1884,7 @@ _dispatch_funcs[:] = [
     group,
     groups,
     aggregate,
+    bundle_html,
     export,
     references,
     shareable,
@@ -1883,6 +1927,7 @@ EFFECTS = {
     "group": "write",
     "groups": "read",
     "aggregate": "file",
+    "bundle_html": "file",
     "references": "read",
     "export": "file",
     "shareable": "read",
