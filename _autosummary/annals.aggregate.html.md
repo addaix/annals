@@ -100,7 +100,7 @@ Setext headings (a line underlined with `===` or `---`) become `#` headings.
 
 `files` are the files of that document the caller may read, and `read(doc_id,
 rel)` reads one (the share server passes its filtered reader). A document whose one
-markdown file is its page is named by that file; a folder, or a document with several
+markdown file is its page is named by its title; a folder, or a document with several
 markdown files, by its title then the file (`Report/01-intro.md`). A file `read`
 cannot read (one of `skip`) is left out; past `max_bytes` in all, [`TooLarge`](#annals.aggregate.TooLarge).
 

@@ -562,7 +562,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="386">
 </span><span data-line="387"><span class="sd">    ``files`` are the files of that document the caller may read, and ``read(doc_id,</span>
 </span><span data-line="388"><span class="sd">    rel)`` reads one (the share server passes its filtered reader). A document whose one</span>
-</span><span data-line="389"><span class="sd">    markdown file is its page is named by that file; a folder, or a document with several</span>
+</span><span data-line="389"><span class="sd">    markdown file is its page is named by its title; a folder, or a document with several</span>
 </span><span data-line="390"><span class="sd">    markdown files, by its title then the file (``Report/01-intro.md``). A file ``read``</span>
 </span><span data-line="391"><span class="sd">    cannot read (one of ``skip``) is left out; past ``max_bytes`` in all, :class:`TooLarge`.</span>
 </span><span data-line="392"><span class="sd">    """</span>
@@ -582,7 +582,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="406">            <span class="n">total</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
 </span><span data-line="407">            <span class="k">if</span> <span class="n">max_bytes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">total</span> <span class="o">&gt;</span> <span class="n">max_bytes</span><span class="p">:</span>
 </span><span data-line="408">                <span class="k">raise</span> <span class="n">TooLarge</span><span class="p">(</span><span class="sa">f</span><span class="s2">"more than </span><span class="si">{</span><span class="n">max_bytes</span><span class="si">}</span><span class="s2"> bytes of markdown to combine"</span><span class="p">)</span>
-</span><span data-line="409">            <span class="k">yield</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">rel</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">nested</span> <span class="k">else</span> <span class="n">rel</span><span class="p">),</span> <span class="n">text</span></div>
+</span><span data-line="409">            <span class="k">yield</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">rel</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">nested</span> <span class="k">else</span> <span class="n">label</span><span class="p">),</span> <span class="n">text</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -611,7 +611,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=339ea818"></script>
+      <script src="../../_static/documentation_options.js?v=97e62c01"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

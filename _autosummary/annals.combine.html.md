@@ -73,6 +73,7 @@ work starts. Nothing is stored: the document is made per call.
 | [`items_of`](#annals.combine.items_of)(sources, fmt)                             | The files to try for a `fmt` output, in the documents' order.                          |
 | [`kinds_for`](#annals.combine.kinds_for)(fmt)                                     | The kinds of file that can be put in a `fmt` output, in a stable order.                |
 | [`register`](#annals.combine.register)(kind, fmt, \*[, requires])                | Decorator: the function turns a file of `kind` into a part of the `fmt` output.        |
+| [`section_name`](#annals.combine.section_name)(title)                                | A document's title as a section label: no `/` (it would read as a folder), trimmed.    |
 | [`skipped_header`](#annals.combine.skipped_header)(skipped)                            | The skipped files as compact JSON for a response header: few, short, ascii.            |
 | [`supported`](#annals.combine.supported)()                                        | What can be made: `{format: {"label", "ext", "kinds"}}`, for a page or a message.      |
 
@@ -142,6 +143,14 @@ headings of an embedded markdown or html file go this far down, under the sectio
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One file to put in the output: a section, or a run of pages.
+
+#### *property* file_label *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+`label` when that names the file already (a
+folder’s), else the file beside the title it is a section of.
+
+* **Type:**
+  Its file, for a message about it
 
 ### *class* annals.combine.Job(title, demote, embedder, toc=True, unwrap=True)
 
@@ -217,9 +226,9 @@ how bytes are read when not straight from `open_path` (a share filters svg text)
 
 Every usable file of `sources` as one `fmt` (“md”, “html” or “pdf”) file.
 
-`sources` are the documents ([`Source`](#annals.combine.Source)), in their order; files are arranged by
-`order` ([`annals.aggregate.numbered_first()`](annals.aggregate.html.md#annals.aggregate.numbered_first): numbered names first, numerically;
-`None` keeps the documents’ order). `demote` is how far an embedded markdown file’s
+`sources` are the documents ([`Source`](#annals.combine.Source)), in their order, which is kept; the files
+of each are arranged by `order` ([`annals.aggregate.numbered_first()`](annals.aggregate.html.md#annals.aggregate.numbered_first): numbered
+names first, numerically; `None` keeps the files’ order). `demote` is how far an embedded markdown file’s
 headings go down in a markdown output, which also takes `toc` (a table of contents)
 and `unwrap` (join hard-wrapped lines). `max_text_bytes` caps all the text read
 ([`annals.aggregate.TooLarge`](annals.aggregate.html.md#annals.aggregate.TooLarge)), `max_input_bytes` all the files together.
@@ -268,8 +277,9 @@ The files to try for a `fmt` output, in the documents’ order.
 
 A document with pages (markdown, html, PDF) contributes those; its images and text
 files are its own parts. A document with none contributes whatever it holds, so what
-cannot be used (a video) is reported and not silently missing. A folder, or a document
-with several such files, names each by its title then the file (`Report/01-intro.md`).
+cannot be used (a video) is reported and not silently missing. A document with one such
+file is named by its title (`Quarterly report`); a folder, or a document with several,
+names each file by its title then the file (`Report/01-intro.md`).
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Item`](#annals.combine.Item)]
@@ -289,6 +299,18 @@ Decorator: the function turns a file of `kind` into a part of the `fmt` output.
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Item`](#annals.combine.Item), [`Context`](#annals.combine.Context)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)]], [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Item`](#annals.combine.Item), [`Context`](#annals.combine.Context)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)]]
+
+### annals.combine.section_name(title)
+
+A document’s title as a section label: no `/` (it would read as a folder), trimmed.
+
+```pycon
+>>> section_name(" A/B report ")
+'A-B report'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.combine.skipped_header(skipped)
 

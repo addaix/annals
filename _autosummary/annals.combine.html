@@ -128,7 +128,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#annals.combine.HTML_CSP"><code class="docutils literal notranslate"><span class="pre">HTML_CSP</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.HTML_DEMOTE"><code class="docutils literal notranslate"><span class="pre">HTML_DEMOTE</span></code></a></li>
-<li><a class="reference internal" href="#annals.combine.Item"><code class="docutils literal notranslate"><span class="pre">Item</span></code></a></li>
+<li><a class="reference internal" href="#annals.combine.Item"><code class="docutils literal notranslate"><span class="pre">Item</span></code></a><ul>
+<li><a class="reference internal" href="#annals.combine.Item.file_label"><code class="docutils literal notranslate"><span class="pre">Item.file_label</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#annals.combine.Job"><code class="docutils literal notranslate"><span class="pre">Job</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.MAX_HTML_DEPTH"><code class="docutils literal notranslate"><span class="pre">MAX_HTML_DEPTH</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.MAX_RENDERED_FILES"><code class="docutils literal notranslate"><span class="pre">MAX_RENDERED_FILES</span></code></a></li>
@@ -151,6 +154,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.combine.items_of"><code class="docutils literal notranslate"><span class="pre">items_of()</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.kinds_for"><code class="docutils literal notranslate"><span class="pre">kinds_for()</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.register"><code class="docutils literal notranslate"><span class="pre">register()</span></code></a></li>
+<li><a class="reference internal" href="#annals.combine.section_name"><code class="docutils literal notranslate"><span class="pre">section_name()</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.skipped_header"><code class="docutils literal notranslate"><span class="pre">skipped_header()</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.supported"><code class="docutils literal notranslate"><span class="pre">supported()</span></code></a></li>
 </ul>
@@ -294,10 +298,13 @@ work starts. Nothing is stored: the document is made per call.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.combine.register" title="annals.combine.register"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register</span></code></a>(kind, fmt, *[, requires])</p></td>
 <td><p>Decorator: the function turns a file of <code class="docutils literal notranslate"><span class="pre">kind</span></code> into a part of the <code class="docutils literal notranslate"><span class="pre">fmt</span></code> output.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.combine.skipped_header" title="annals.combine.skipped_header"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skipped_header</span></code></a>(skipped)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.combine.section_name" title="annals.combine.section_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">section_name</span></code></a>(title)</p></td>
+<td><p>A document's title as a section label: no <code class="docutils literal notranslate"><span class="pre">/</span></code> (it would read as a folder), trimmed.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.combine.skipped_header" title="annals.combine.skipped_header"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skipped_header</span></code></a>(skipped)</p></td>
 <td><p>The skipped files as compact JSON for a response header: few, short, ascii.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.combine.supported" title="annals.combine.supported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">supported</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.combine.supported" title="annals.combine.supported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">supported</span></code></a>()</p></td>
 <td><p>What can be made: <code class="docutils literal notranslate"><span class="pre">{format:</span> <span class="pre">{&quot;label&quot;,</span> <span class="pre">&quot;ext&quot;,</span> <span class="pre">&quot;kinds&quot;}}</span></code>, for a page or a message.</p></td>
 </tr>
 </tbody>
@@ -417,6 +424,18 @@ work starts. Nothing is stored: the document is made per call.</p>
 <p>One file to put in the output: a section, or a run of pages.</p>
 <dl class="field-list simple">
 </dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="annals.combine.Item.file_label">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">file_label</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#annals.combine.Item.file_label" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">label</span></code> when that names the file already (a
+folder’s), else the file beside the title it is a section of.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Its file, for a message about it</p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -523,9 +542,9 @@ work starts. Nothing is stored: the document is made per call.</p>
 <dt class="sig sig-object py" id="annals.combine.combine">
 <span class="sig-prename descclassname"><span class="pre">annals.combine.</span></span><span class="sig-name descname"><span class="pre">combine</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fmt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'md'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">demote</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">toc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unwrap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">numbered_first&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_text_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8000000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_input_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">120000000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">registry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/combine.html#combine"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.combine.combine" title="Link to this definition">#</a></dt>
 <dd><p>Every usable file of <code class="docutils literal notranslate"><span class="pre">sources</span></code> as one <code class="docutils literal notranslate"><span class="pre">fmt</span></code> (“md”, “html” or “pdf”) file.</p>
-<p><code class="docutils literal notranslate"><span class="pre">sources</span></code> are the documents (<a class="reference internal" href="#annals.combine.Source" title="annals.combine.Source"><code class="xref py py-class docutils literal notranslate"><span class="pre">Source</span></code></a>), in their order; files are arranged by
-<code class="docutils literal notranslate"><span class="pre">order</span></code> (<a class="reference internal" href="annals.aggregate.html#annals.aggregate.numbered_first" title="annals.aggregate.numbered_first"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.aggregate.numbered_first()</span></code></a>: numbered names first, numerically;
-<code class="docutils literal notranslate"><span class="pre">None</span></code> keeps the documents’ order). <code class="docutils literal notranslate"><span class="pre">demote</span></code> is how far an embedded markdown file’s
+<p><code class="docutils literal notranslate"><span class="pre">sources</span></code> are the documents (<a class="reference internal" href="#annals.combine.Source" title="annals.combine.Source"><code class="xref py py-class docutils literal notranslate"><span class="pre">Source</span></code></a>), in their order, which is kept; the files
+of each are arranged by <code class="docutils literal notranslate"><span class="pre">order</span></code> (<a class="reference internal" href="annals.aggregate.html#annals.aggregate.numbered_first" title="annals.aggregate.numbered_first"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.aggregate.numbered_first()</span></code></a>: numbered
+names first, numerically; <code class="docutils literal notranslate"><span class="pre">None</span></code> keeps the files’ order). <code class="docutils literal notranslate"><span class="pre">demote</span></code> is how far an embedded markdown file’s
 headings go down in a markdown output, which also takes <code class="docutils literal notranslate"><span class="pre">toc</span></code> (a table of contents)
 and <code class="docutils literal notranslate"><span class="pre">unwrap</span></code> (join hard-wrapped lines). <code class="docutils literal notranslate"><span class="pre">max_text_bytes</span></code> caps all the text read
 (<a class="reference internal" href="annals.aggregate.html#annals.aggregate.TooLarge" title="annals.aggregate.TooLarge"><code class="xref py py-class docutils literal notranslate"><span class="pre">annals.aggregate.TooLarge</span></code></a>), <code class="docutils literal notranslate"><span class="pre">max_input_bytes</span></code> all the files together.</p>
@@ -581,8 +600,9 @@ so it is left out too.</p>
 <dd><p>The files to try for a <code class="docutils literal notranslate"><span class="pre">fmt</span></code> output, in the documents’ order.</p>
 <p>A document with pages (markdown, html, PDF) contributes those; its images and text
 files are its own parts. A document with none contributes whatever it holds, so what
-cannot be used (a video) is reported and not silently missing. A folder, or a document
-with several such files, names each by its title then the file (<code class="docutils literal notranslate"><span class="pre">Report/01-intro.md</span></code>).</p>
+cannot be used (a video) is reported and not silently missing. A document with one such
+file is named by its title (<code class="docutils literal notranslate"><span class="pre">Quarterly</span> <span class="pre">report</span></code>); a folder, or a document with several,
+names each file by its title then the file (<code class="docutils literal notranslate"><span class="pre">Report/01-intro.md</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="#annals.combine.Item" title="annals.combine.Item"><code class="xref py py-class docutils literal notranslate"><span class="pre">Item</span></code></a>]</span></p>
@@ -609,6 +629,21 @@ with several such files, names each by its title then the file (<code class="doc
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference internal" href="#annals.combine.Item" title="annals.combine.Item"><code class="xref py py-class docutils literal notranslate"><span class="pre">Item</span></code></a>, <a class="reference internal" href="#annals.combine.Context" title="annals.combine.Context"><code class="xref py py-class docutils literal notranslate"><span class="pre">Context</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>]], <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference internal" href="#annals.combine.Item" title="annals.combine.Item"><code class="xref py py-class docutils literal notranslate"><span class="pre">Item</span></code></a>, <a class="reference internal" href="#annals.combine.Context" title="annals.combine.Context"><code class="xref py py-class docutils literal notranslate"><span class="pre">Context</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.combine.section_name">
+<span class="sig-prename descclassname"><span class="pre">annals.combine.</span></span><span class="sig-name descname"><span class="pre">section_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/combine.html#section_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.combine.section_name" title="Link to this definition">#</a></dt>
+<dd><p>A document’s title as a section label: no <code class="docutils literal notranslate"><span class="pre">/</span></code> (it would read as a folder), trimmed.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">section_name</span><span class="p">(</span><span class="s2">" A/B report "</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'A-B report'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -679,7 +714,7 @@ names and reasons are cut, so the header stays far under what a proxy accepts.</
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=339ea818"></script>
+      <script src="../_static/documentation_options.js?v=97e62c01"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

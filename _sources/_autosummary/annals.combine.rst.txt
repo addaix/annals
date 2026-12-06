@@ -30,6 +30,7 @@ annals.combine
       items_of
       kinds_for
       register
+      section_name
       skipped_header
       supported
    

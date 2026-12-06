@@ -1,4 +1,4 @@
-> built 2026-12-06 11:33 UTC from 016bc93 (main) · annals 0.0.86. Details: build_info.json
+> built 2026-12-06 11:51 UTC from c43e430 (main) · annals 0.0.87. Details: build_info.json
 
 # index.html.md
 
@@ -478,7 +478,7 @@ Setext headings (a line underlined with `===` or `---`) become `#` headings.
 
 `files` are the files of that document the caller may read, and `read(doc_id,
 rel)` reads one (the share server passes its filtered reader). A document whose one
-markdown file is its page is named by that file; a folder, or a document with several
+markdown file is its page is named by its title; a folder, or a document with several
 markdown files, by its title then the file (`Report/01-intro.md`). A file `read`
 cannot read (one of `skip`) is left out; past `max_bytes` in all, [`TooLarge`](_autosummary/annals.aggregate.html.md#annals.aggregate.TooLarge).
 
@@ -978,6 +978,7 @@ work starts. Nothing is stored: the document is made per call.
 | [`items_of`](_autosummary/annals.combine.html.md#annals.combine.items_of)(sources, fmt)                             | The files to try for a `fmt` output, in the documents' order.                          |
 | [`kinds_for`](_autosummary/annals.combine.html.md#annals.combine.kinds_for)(fmt)                                     | The kinds of file that can be put in a `fmt` output, in a stable order.                |
 | [`register`](_autosummary/annals.combine.html.md#annals.combine.register)(kind, fmt, \*[, requires])                | Decorator: the function turns a file of `kind` into a part of the `fmt` output.        |
+| [`section_name`](_autosummary/annals.combine.html.md#annals.combine.section_name)(title)                                | A document's title as a section label: no `/` (it would read as a folder), trimmed.    |
 | [`skipped_header`](_autosummary/annals.combine.html.md#annals.combine.skipped_header)(skipped)                            | The skipped files as compact JSON for a response header: few, short, ascii.            |
 | [`supported`](_autosummary/annals.combine.html.md#annals.combine.supported)()                                        | What can be made: `{format: {"label", "ext", "kinds"}}`, for a page or a message.      |
 
@@ -1047,6 +1048,14 @@ headings of an embedded markdown or html file go this far down, under the sectio
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One file to put in the output: a section, or a run of pages.
+
+#### *property* file_label *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+`label` when that names the file already (a
+folder’s), else the file beside the title it is a section of.
+
+* **Type:**
+  Its file, for a message about it
 
 ### *class* annals.combine.Job(title, demote, embedder, toc=True, unwrap=True)
 
@@ -1122,9 +1131,9 @@ how bytes are read when not straight from `open_path` (a share filters svg text)
 
 Every usable file of `sources` as one `fmt` (“md”, “html” or “pdf”) file.
 
-`sources` are the documents ([`Source`](_autosummary/annals.combine.html.md#annals.combine.Source)), in their order; files are arranged by
-`order` ([`annals.aggregate.numbered_first()`](_autosummary/annals.aggregate.html.md#annals.aggregate.numbered_first): numbered names first, numerically;
-`None` keeps the documents’ order). `demote` is how far an embedded markdown file’s
+`sources` are the documents ([`Source`](_autosummary/annals.combine.html.md#annals.combine.Source)), in their order, which is kept; the files
+of each are arranged by `order` ([`annals.aggregate.numbered_first()`](_autosummary/annals.aggregate.html.md#annals.aggregate.numbered_first): numbered
+names first, numerically; `None` keeps the files’ order). `demote` is how far an embedded markdown file’s
 headings go down in a markdown output, which also takes `toc` (a table of contents)
 and `unwrap` (join hard-wrapped lines). `max_text_bytes` caps all the text read
 ([`annals.aggregate.TooLarge`](_autosummary/annals.aggregate.html.md#annals.aggregate.TooLarge)), `max_input_bytes` all the files together.
@@ -1173,8 +1182,9 @@ The files to try for a `fmt` output, in the documents’ order.
 
 A document with pages (markdown, html, PDF) contributes those; its images and text
 files are its own parts. A document with none contributes whatever it holds, so what
-cannot be used (a video) is reported and not silently missing. A folder, or a document
-with several such files, names each by its title then the file (`Report/01-intro.md`).
+cannot be used (a video) is reported and not silently missing. A document with one such
+file is named by its title (`Quarterly report`); a folder, or a document with several,
+names each file by its title then the file (`Report/01-intro.md`).
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Item`](_autosummary/annals.combine.html.md#annals.combine.Item)]
@@ -1194,6 +1204,18 @@ Decorator: the function turns a file of `kind` into a part of the `fmt` output.
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Item`](_autosummary/annals.combine.html.md#annals.combine.Item), [`Context`](_autosummary/annals.combine.html.md#annals.combine.Context)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)]], [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Item`](_autosummary/annals.combine.html.md#annals.combine.Item), [`Context`](_autosummary/annals.combine.html.md#annals.combine.Context)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)]]
+
+### annals.combine.section_name(title)
+
+A document’s title as a section label: no `/` (it would read as a folder), trimmed.
+
+```pycon
+>>> section_name(" A/B report ")
+'A-B report'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.combine.skipped_header(skipped)
 
@@ -7065,18 +7087,18 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-06 11:33 UTC** from commit <a href="https://github.com/addaix/annals/commit/016bc9315891604e442b8254f7b92776558becab"><code>016bc93</code></a> on branch <code>main</code>, for **annals 0.0.86** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 11:51 UTC** from commit <a href="https://github.com/addaix/annals/commit/c43e4309c7d938efce529d266c14bd6e919ec1b7"><code>c43e430</code></a> on branch <code>main</code>, for **annals 0.0.87** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.86) is behind the latest release on PyPI (0.0.87): `pip install annals` gives newer code than these docs describe.
+- The documented version (0.0.87) is behind the latest release on PyPI (0.0.88): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/016bc9315891604e442b8254f7b92776558becab"><code>016bc9315891604e442b8254f7b92776558becab</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/c43e4309c7d938efce529d266c14bd6e919ec1b7"><code>c43e4309c7d938efce529d266c14bd6e919ec1b7</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7087,9 +7109,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47643824827">47643824827</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47645315174">47645315174</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>016bc9315891604e442b8254f7b92776558becab</code> (in the history of the built commit) |
+| Event commit | <code>c43e4309c7d938efce529d266c14bd6e919ec1b7</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7114,13 +7136,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.87/">0.0.87</a>, newer than the documented version (0.0.86).
+Latest release: <a href="https://pypi.org/project/annals/0.0.88/">0.0.88</a>, newer than the documented version (0.0.87).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 016bc9315891604e442b8254f7b92776558becab
+git checkout c43e4309c7d938efce529d266c14bd6e919ec1b7
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
