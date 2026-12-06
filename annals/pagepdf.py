@@ -46,7 +46,6 @@ PdfRenderer = Callable[[Path], bytes]
 DFLT_PRINT_TIMEOUT_S = 60
 
 _OPEN, _CLOSE = "<!--annals-pdf-->", "<!--/annals-pdf-->"
-_INJECTED_RE = re.compile(re.escape(_OPEN) + r".*?" + re.escape(_CLOSE), re.S)
 #: what holds text that only looks like markup: a tag found there is not a tag
 _OPAQUE_RE = re.compile(
     r"<(script|style|textarea|template)\b.*?</\1\s*>|<!--.*?-->", re.I | re.S
@@ -115,7 +114,15 @@ def strip_button(page: str) -> str:
     >>> strip_button(add_button("<body><p>x</p></body>", "x.pdf"))
     '<body><p>x</p></body>'
     """
-    return _INJECTED_RE.sub("", page)
+    out, pos = [], 0
+    while (i := page.find(_OPEN, pos)) != -1:
+        j = page.find(_CLOSE, i + len(_OPEN))
+        if j == -1:  # no closing marker after this one: none after a later one either
+            break
+        out.append(page[pos:i])
+        pos = j + len(_CLOSE)
+    out.append(page[pos:])
+    return "".join(out)
 
 
 def button_href(page: str) -> str | None:
