@@ -17,6 +17,7 @@ annals.search
       SCHEMA_VERSION
       WINDOW_CHARS
       SYNC_BATCH
+      TRIGRAM_MIN
       SQL_VARS
    
    .. rubric:: Functions

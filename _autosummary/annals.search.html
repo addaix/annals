@@ -132,6 +132,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.search.SQL_VARS"><code class="docutils literal notranslate"><span class="pre">SQL_VARS</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.SYNC_BATCH"><code class="docutils literal notranslate"><span class="pre">SYNC_BATCH</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.SearchStrategy"><code class="docutils literal notranslate"><span class="pre">SearchStrategy</span></code></a></li>
+<li><a class="reference internal" href="#annals.search.TRIGRAM_MIN"><code class="docutils literal notranslate"><span class="pre">TRIGRAM_MIN</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.WINDOW_CHARS"><code class="docutils literal notranslate"><span class="pre">WINDOW_CHARS</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.default_search"><code class="docutils literal notranslate"><span class="pre">default_search()</span></code></a></li>
 <li><a class="reference internal" href="#annals.search.fts_query"><code class="docutils literal notranslate"><span class="pre">fts_query()</span></code></a></li>
@@ -194,7 +195,9 @@ fields, and the <code class="docutils literal notranslate"><span class="pre">sta
 so the first query after a restart costs one pass over the texts and every later one a
 few milliseconds. Matching is by word prefix with English stemming (<code class="docutils literal notranslate"><span class="pre">rate</span></code> finds
 “rates” and “rated”, not “separate”), every word required, ranked by BM25 with the
-title weighted most.</p></li>
+title weighted most. When the words find nothing, a second index (the <code class="docutils literal notranslate"><span class="pre">trigram</span></code>
+tokenizer) is asked for them as substrings: part of a word, a fragment of a dotted
+number (<code class="docutils literal notranslate"><span class="pre">1.2.3</span></code> in <code class="docutils literal notranslate"><span class="pre">v1.2.3</span></code>), CJK text inside a longer run.</p></li>
 <li><p><a class="reference internal" href="#annals.search.scan_search" title="annals.search.scan_search"><code class="xref py py-func docutils literal notranslate"><span class="pre">scan_search()</span></code></a>, the index-free fallback (a remote data root, tests): every word
 must appear as a substring of the title, tags, session, excerpt, id or full text;
 newest first, as listed.</p></li>
@@ -230,7 +233,10 @@ newest first, as listed.</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.search.SYNC_BATCH" title="annals.search.SYNC_BATCH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SYNC_BATCH</span></code></a></p></td>
 <td><p>rows indexed per write transaction, so a first build never holds the lock for long</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.search.SQL_VARS" title="annals.search.SQL_VARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SQL_VARS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.search.TRIGRAM_MIN" title="annals.search.TRIGRAM_MIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TRIGRAM_MIN</span></code></a></p></td>
+<td><p>the shortest word the trigram index can look up; a shorter one is a <code class="docutils literal notranslate"><span class="pre">LIKE</span></code> over it</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.search.SQL_VARS" title="annals.search.SQL_VARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SQL_VARS</span></code></a></p></td>
 <td><p>bound variables per statement (SQLite's default limit is far above; this stays safe)</p></td>
 </tr>
 </tbody>
@@ -285,7 +291,7 @@ newest first, as listed.</p></li>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="annals.search.IndexedSearch">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.search.</span></span><span class="sig-name descname"><span class="pre">IndexedSearch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">':memory:'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(10.0,</span> <span class="pre">5.0,</span> <span class="pre">2.0,</span> <span class="pre">1.0,</span> <span class="pre">1.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_results</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">500</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">snippet_tokens</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">24</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">snippet_rows</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">60</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/search.html#IndexedSearch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.search.IndexedSearch" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.search.</span></span><span class="sig-name descname"><span class="pre">IndexedSearch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">':memory:'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(10.0,</span> <span class="pre">5.0,</span> <span class="pre">2.0,</span> <span class="pre">1.0,</span> <span class="pre">1.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_results</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">500</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">snippet_tokens</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">24</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">snippet_rows</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">60</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">substrings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/search.html#IndexedSearch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.search.IndexedSearch" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>A SQLite FTS5 index of every row’s fields and text, synced per query by stamp.</p>
 <p><code class="docutils literal notranslate"><span class="pre">path</span></code> is the index file (made on first use; <code class="docutils literal notranslate"><span class="pre">&quot;:memory:&quot;</span></code> keeps it in memory).
@@ -295,7 +301,10 @@ snippet, the rest a cheaper window of text around the query’s longest word. Sa
 across threads (one sync at a time: queries that arrive during a sync wait for it
 rather than redo it) and across processes sharing the file (two web workers): every
 write is one short <code class="docutils literal notranslate"><span class="pre">BEGIN</span> <span class="pre">IMMEDIATE</span></code> transaction. If the index fails (a locked or
-damaged file), a query falls back to <a class="reference internal" href="#annals.search.scan_search" title="annals.search.scan_search"><code class="xref py py-func docutils literal notranslate"><span class="pre">scan_search()</span></code></a> rather than fail.</p>
+damaged file), a query falls back to <a class="reference internal" href="#annals.search.scan_search" title="annals.search.scan_search"><code class="xref py py-func docutils literal notranslate"><span class="pre">scan_search()</span></code></a> rather than fail.
+<code class="docutils literal notranslate"><span class="pre">substrings</span></code> keeps a second, trigram index (text kept once, not twice: it is
+contentless) that finds a word’s middle, <code class="docutils literal notranslate"><span class="pre">1.2.3</span></code> in <code class="docutils literal notranslate"><span class="pre">v1.2.3</span></code>, CJK in a longer run,
+when no word matches; <code class="docutils literal notranslate"><span class="pre">False</span></code> skips it (a smaller, faster-to-build index).</p>
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
@@ -333,7 +342,7 @@ not come back. <a class="reference internal" href="#annals.search.IndexedSearch.
 
 <dl class="py data">
 <dt class="sig sig-object py" id="annals.search.SCHEMA_VERSION">
-<span class="sig-prename descclassname"><span class="pre">annals.search.</span></span><span class="sig-name descname"><span class="pre">SCHEMA_VERSION</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'3'</span></span><a class="headerlink" href="#annals.search.SCHEMA_VERSION" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.search.</span></span><span class="sig-name descname"><span class="pre">SCHEMA_VERSION</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'4'</span></span><a class="headerlink" href="#annals.search.SCHEMA_VERSION" title="Link to this definition">#</a></dt>
 <dd><p>an old index is rebuilt</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
@@ -381,6 +390,12 @@ One page of the list (the page’s <code class="docutils literal notranslate"><s
 <p><code class="docutils literal notranslate"><span class="pre">rows</span></code> are what the reader may see (a strategy never answers with anything else);
 <code class="docutils literal notranslate"><span class="pre">text_of(row)</span></code> reads an item’s full text. A strategy that keeps state about items
 may also have <code class="docutils literal notranslate"><span class="pre">forget(key)</span></code>, which the catalog calls when an item is gone for good.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.search.TRIGRAM_MIN">
+<span class="sig-prename descclassname"><span class="pre">annals.search.</span></span><span class="sig-name descname"><span class="pre">TRIGRAM_MIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#annals.search.TRIGRAM_MIN" title="Link to this definition">#</a></dt>
+<dd><p>the shortest word the trigram index can look up; a shorter one is a <code class="docutils literal notranslate"><span class="pre">LIKE</span></code> over it</p>
 </dd></dl>
 
 <dl class="py data">
@@ -504,7 +519,7 @@ empty phrase matches nothing), so a query of only punctuation is no query.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=cfefb2bf"></script>
+      <script src="../_static/documentation_options.js?v=6b9736a6"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

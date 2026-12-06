@@ -1,4 +1,4 @@
-> built 2026-12-05 20:24 UTC from 670e0d6 (main) · annals 0.0.82. Details: build_info.json
+> built 2026-12-06 10:53 UTC from 5fa7f96 (main) · annals 0.0.83. Details: build_info.json
 
 # index.html.md
 
@@ -4341,7 +4341,9 @@ Two ship here:
   so the first query after a restart costs one pass over the texts and every later one a
   few milliseconds. Matching is by word prefix with English stemming (`rate` finds
   “rates” and “rated”, not “separate”), every word required, ranked by BM25 with the
-  title weighted most.
+  title weighted most. When the words find nothing, a second index (the `trigram`
+  tokenizer) is asked for them as substrings: part of a word, a fragment of a dotted
+  number (`1.2.3` in `v1.2.3`), CJK text inside a longer run.
 * [`scan_search()`](_autosummary/annals.search.html.md#annals.search.scan_search), the index-free fallback (a remote data root, tests): every word
   must appear as a substring of the title, tags, session, excerpt, id or full text;
   newest first, as listed.
@@ -4358,6 +4360,7 @@ Two ship here:
 | [`SCHEMA_VERSION`](_autosummary/annals.search.html.md#annals.search.SCHEMA_VERSION)  | an old index is rebuilt                                                              |
 | [`WINDOW_CHARS`](_autosummary/annals.search.html.md#annals.search.WINDOW_CHARS)    | characters of the body kept around the match for rows past `snippet_rows`            |
 | [`SYNC_BATCH`](_autosummary/annals.search.html.md#annals.search.SYNC_BATCH)      | rows indexed per write transaction, so a first build never holds the lock for long   |
+| [`TRIGRAM_MIN`](_autosummary/annals.search.html.md#annals.search.TRIGRAM_MIN)     | the shortest word the trigram index can look up; a shorter one is a `LIKE` over it   |
 | [`SQL_VARS`](_autosummary/annals.search.html.md#annals.search.SQL_VARS)        | bound variables per statement (SQLite's default limit is far above; this stays safe) |
 
 ### Functions
@@ -4383,7 +4386,7 @@ column weights for BM25, in the order of `_COLUMNS` (the title matters most)
 
 where index files live, under the data root (`<name>.sqlite`)
 
-### *class* annals.search.IndexedSearch(path=':memory:', , weights=(10.0, 5.0, 2.0, 1.0, 1.0), max_results=500, snippet_tokens=24, snippet_rows=60)
+### *class* annals.search.IndexedSearch(path=':memory:', , weights=(10.0, 5.0, 2.0, 1.0, 1.0), max_results=500, snippet_tokens=24, snippet_rows=60, substrings=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -4397,6 +4400,9 @@ across threads (one sync at a time: queries that arrive during a sync wait for i
 rather than redo it) and across processes sharing the file (two web workers): every
 write is one short `BEGIN IMMEDIATE` transaction. If the index fails (a locked or
 damaged file), a query falls back to [`scan_search()`](_autosummary/annals.search.html.md#annals.search.scan_search) rather than fail.
+`substrings` keeps a second, trigram index (text kept once, not twice: it is
+contentless) that finds a word’s middle, `1.2.3` in `v1.2.3`, CJK in a longer run,
+when no word matches; `False` skips it (a smaller, faster-to-build index).
 
 #### forget(key)
 
@@ -4420,7 +4426,7 @@ not come back. [`forget()`](_autosummary/annals.search.html.md#annals.search.Ind
 
 the most rows a ranked query returns; the page shows a few dozen at a time
 
-### annals.search.SCHEMA_VERSION *= '3'*
+### annals.search.SCHEMA_VERSION *= '4'*
 
 an old index is rebuilt
 
@@ -4457,6 +4463,10 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 `rows` are what the reader may see (a strategy never answers with anything else);
 `text_of(row)` reads an item’s full text. A strategy that keeps state about items
 may also have `forget(key)`, which the catalog calls when an item is gone for good.
+
+### annals.search.TRIGRAM_MIN *= 3*
+
+the shortest word the trigram index can look up; a shorter one is a `LIKE` over it
 
 ### annals.search.WINDOW_CHARS *= 90*
 
@@ -6986,18 +6996,16 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-05 20:24 UTC** from commit <a href="https://github.com/addaix/annals/commit/670e0d6de63eb0ec47d635601be970d663683871"><code>670e0d6</code></a> on branch <code>main</code>, for **annals 0.0.82** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 10:53 UTC** from commit <a href="https://github.com/addaix/annals/commit/5fa7f9663daea4792a8cb49dad90fdcb64050aba"><code>5fa7f96</code></a> on branch <code>main</code>, for **annals 0.0.83** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.82) is behind the latest release on PyPI (0.0.83): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/670e0d6de63eb0ec47d635601be970d663683871"><code>670e0d6de63eb0ec47d635601be970d663683871</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/5fa7f9663daea4792a8cb49dad90fdcb64050aba"><code>5fa7f9663daea4792a8cb49dad90fdcb64050aba</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7008,9 +7016,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47564405756">47564405756</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47640135140">47640135140</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>670e0d6de63eb0ec47d635601be970d663683871</code> (in the history of the built commit) |
+| Event commit | <code>5fa7f9663daea4792a8cb49dad90fdcb64050aba</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7035,13 +7043,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.83/">0.0.83</a>, newer than the documented version (0.0.82).
+Latest release: <a href="https://pypi.org/project/annals/0.0.83/">0.0.83</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 670e0d6de63eb0ec47d635601be970d663683871
+git checkout 5fa7f9663daea4792a8cb49dad90fdcb64050aba
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

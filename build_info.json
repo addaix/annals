@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-05T20:24:20Z",
+  "built_at": "2026-12-06T10:53:00Z",
   "package": {
     "name": "annals",
-    "version": "0.0.82",
+    "version": "0.0.83",
     "display_name": "annals",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "670e0d6de63eb0ec47d635601be970d663683871",
-    "short_commit": "670e0d6",
+    "commit": "5fa7f9663daea4792a8cb49dad90fdcb64050aba",
+    "short_commit": "5fa7f96",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/670e0d6de63eb0ec47d635601be970d663683871",
+    "commit_url": "https://github.com/addaix/annals/commit/5fa7f9663daea4792a8cb49dad90fdcb64050aba",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "670e0d6de63eb0ec47d635601be970d663683871",
+    "sha": "5fa7f9663daea4792a8cb49dad90fdcb64050aba",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47564405756",
-    "run_url": "https://github.com/addaix/annals/actions/runs/47564405756",
+    "run_id": "47640135140",
+    "run_url": "https://github.com/addaix/annals/actions/runs/47640135140",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,20 +56,18 @@
   },
   "site": {
     "modules_documented": 35,
-    "objects_documented": 562
+    "objects_documented": 563
   },
   "pypi": {
     "checked": true,
     "latest": "0.0.83",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 670e0d6de63eb0ec47d635601be970d663683871\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 5fa7f9663daea4792a8cb49dad90fdcb64050aba\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.82) is behind the latest release on PyPI (0.0.83): `pip install annals` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }
