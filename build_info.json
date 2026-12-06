@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-06T17:12:12Z",
+  "built_at": "2026-12-06T17:12:15Z",
   "package": {
     "name": "annals",
     "version": "0.0.90",
@@ -21,12 +21,12 @@
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "e329d06484be728ca738d5690463aa4bcde08b01",
+    "sha": "8368eb11bf0bd4755d4782fa5730dd9955900a91",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47676851151",
-    "run_url": "https://github.com/addaix/annals/actions/runs/47676851151",
+    "run_id": "47676864412",
+    "run_url": "https://github.com/addaix/annals/actions/runs/47676864412",
     "server_url": "https://github.com"
   },
   "tools": {

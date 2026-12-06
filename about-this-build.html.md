@@ -24,9 +24,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47676851151">47676851151</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47676864412">47676864412</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>e329d06484be728ca738d5690463aa4bcde08b01</code> (in the history of the built commit) |
+| Event commit | <code>8368eb11bf0bd4755d4782fa5730dd9955900a91</code> (in the history of the built commit) |
 
 ## Tools
 
