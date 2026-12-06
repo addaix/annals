@@ -236,7 +236,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="85"><span class="c1">#: and their file at most this big: every list, search and page view reads it whole</span>
 </span><span data-line="86"><span class="n">MAX_STORE_BYTES</span> <span class="o">=</span> <span class="mi">20_000_000</span>
 </span><span data-line="87"><span class="n">_NAME_SUFFIX</span> <span class="o">=</span> <span class="s2">"-highlight-"</span>
-</span><span data-line="88"><span class="n">_ID_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[A-Za-z0-9_-]{1,</span><span class="si">%d</span><span class="s2">}$"</span> <span class="o">%</span> <span class="n">MAX_ID_LEN</span><span class="p">)</span>
+</span><span data-line="88"><span class="n">_ID_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Za-z0-9_-]{1,</span><span class="si">%d</span><span class="s2">}"</span> <span class="o">%</span> <span class="n">MAX_ID_LEN</span><span class="p">)</span>  <span class="c1"># fullmatch: ``$`` lets a final newline in</span>
 </span><span data-line="89"><span class="n">_PART_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[A-Za-z0-9_-]{1,</span><span class="si">%d</span><span class="s2">}$"</span> <span class="o">%</span> <span class="n">MAX_PART_LEN</span><span class="p">)</span>
 </span><span data-line="90"><span class="c1">#: ids the API's own routes use (``/highlights/settings``)</span>
 </span><span data-line="91"><span class="n">RESERVED_IDS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"settings"</span><span class="p">})</span>
@@ -499,7 +499,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="331">    <span class="n">hid</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span>
 </span><span data-line="332">    <span class="k">if</span> <span class="n">hid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
 </span><span data-line="333">        <span class="n">hid</span> <span class="o">=</span> <span class="n">new_id</span><span class="p">()</span>
-</span><span data-line="334">    <span class="k">elif</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hid</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_ID_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">hid</span><span class="p">)</span> <span class="ow">or</span> <span class="n">hid</span> <span class="ow">in</span> <span class="n">RESERVED_IDS</span><span class="p">:</span>
+</span><span data-line="334">    <span class="k">elif</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hid</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_ID_RE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">hid</span><span class="p">)</span> <span class="ow">or</span> <span class="n">hid</span> <span class="ow">in</span> <span class="n">RESERVED_IDS</span><span class="p">:</span>
 </span><span data-line="335">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
 </span><span data-line="336">            <span class="s2">"id is 1 to 64 letters, digits, - or _ (and not a reserved word)"</span>
 </span><span data-line="337">        <span class="p">)</span>
@@ -838,7 +838,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=c4d1762f"></script>
+      <script src="../../_static/documentation_options.js?v=60a9f236"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
