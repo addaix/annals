@@ -185,14 +185,14 @@ def test_every_kind_to_markdown(tmp_path):
     assert "md words" in text and "extracted words" in text
     assert "words**" in text and "x()" not in text  # html -> markdown, scripts gone
     assert "```\nplain `tick` words\n```" in text  # text -> a code block
-    assert "## a.md" in text and "## d.pdf" in text
+    assert "## A\n" in text and "## D\n" in text  # each section is named by its title
 
 
 def test_pdf_pages_with_hashes_do_not_become_headings(tmp_path):
     out = combine(
-        [source_of(tmp_path, {"p.pdf": make_pdf("# not a heading")}, name="p")], "md"
+        [source_of(tmp_path, {"p.pdf": make_pdf("# not a heading")}, name="p", title="P")], "md"
     )
-    assert "\n# not a heading" not in out.data.decode().split("## p.pdf")[1]
+    assert "\n# not a heading" not in out.data.decode().split("## P\n")[1]
 
 
 def test_image_to_markdown_is_unsupported_and_says_what_is(tmp_path):
@@ -794,3 +794,17 @@ def test_a_huge_pdf_is_not_read_for_its_text(tmp_path, monkeypatch):
         "md",
     )
     assert out.sections == 1 and "too many" in out.skipped[0].reason
+
+
+def test_text_published_documents_are_told_apart_by_title_in_the_group_order(tmp_path):
+    """#97: every text-published document is ``document.md``; the title names its section, and
+    the documents keep their order (a title starting with a number does not jump the queue)."""
+    src = [
+        source_of(tmp_path, {"document.md": "second"}, name="x", title="Plan"),
+        source_of(tmp_path, {"document.md": "first"}, name="y", title="2024 report"),
+        source_of(tmp_path, {"document.md": "third"}, name="z", title="Plan"),
+    ]
+    text = combine(src, "md", title="G").data.decode()
+    heads = [l for l in text.split("\n") if l.startswith("## ")]
+    assert heads == ["## Plan", "## 2024 report", "## Plan (2)"]
+    assert text.index("second") < text.index("first") < text.index("third")

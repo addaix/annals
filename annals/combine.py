@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import html
 import io
+import itertools
 import json
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
@@ -145,6 +146,12 @@ class Item:
     kind: str
     label: str  # its name in the output: ``rel``, or ``Title/rel`` in a folder
     title: str  # the title of a page of its own
+
+    @property
+    def file_label(self) -> str:
+        """Its file, for a message about it: ``label`` when that names the file already (a
+        folder's), else the file beside the title it is a section of."""
+        return self.label if self.label.endswith(self.rel) else self.rel
 
     @property
     def size(self) -> int:
@@ -267,8 +274,9 @@ def items_of(sources: Iterable[Source], fmt: str) -> Iterator[Item]:
 
     A document with pages (markdown, html, PDF) contributes those; its images and text
     files are its own parts. A document with none contributes whatever it holds, so what
-    cannot be used (a video) is reported and not silently missing. A folder, or a document
-    with several such files, names each by its title then the file (``Report/01-intro.md``).
+    cannot be used (a video) is reported and not silently missing. A document with one such
+    file is named by its title (``Quarterly report``); a folder, or a document with several,
+    names each file by its title then the file (``Report/01-intro.md``).
     """
     for src in sources:
         kinds = {rel: kind_of(rel) for rel in src.files}
@@ -282,10 +290,20 @@ def items_of(sources: Iterable[Source], fmt: str) -> Iterator[Item]:
             and not (k in ("html", "pdf") and _stem(rel) in md_stems)
         ]
         nested = src.meta.get("kind") == FOLDER or len(chosen) > 1
+        name = section_name(src.title) or None
         for rel in chosen:
-            label = f"{src.title}/{rel}" if nested else rel
+            label = f"{name or src.title}/{rel}" if nested else (name or rel)
             title = f"{src.title} / {rel}" if nested else src.title
             yield Item(src, rel, kinds[rel], label, title)
+
+
+def section_name(title: str) -> str:
+    """A document's title as a section label: no ``/`` (it would read as a folder), trimmed.
+
+    >>> section_name(" A/B report ")
+    'A-B report'
+    """
+    return (title or "").replace("/", "-").strip()
 
 
 def _stem(rel: str) -> str:
@@ -750,9 +768,9 @@ def combine(
 ) -> Combined:
     """Every usable file of ``sources`` as one ``fmt`` ("md", "html" or "pdf") file.
 
-    ``sources`` are the documents (:class:`Source`), in their order; files are arranged by
-    ``order`` (:func:`annals.aggregate.numbered_first`: numbered names first, numerically;
-    ``None`` keeps the documents' order). ``demote`` is how far an embedded markdown file's
+    ``sources`` are the documents (:class:`Source`), in their order, which is kept; the files
+    of each are arranged by ``order`` (:func:`annals.aggregate.numbered_first`: numbered
+    names first, numerically; ``None`` keeps the files' order). ``demote`` is how far an embedded markdown file's
     headings go down in a markdown output, which also takes ``toc`` (a table of contents)
     and ``unwrap`` (join hard-wrapped lines). ``max_text_bytes`` caps all the text read
     (:class:`annals.aggregate.TooLarge`), ``max_input_bytes`` all the files together.
@@ -768,17 +786,23 @@ def combine(
     registry = REGISTRY if registry is None else registry
     items = list(items_of(sources, fmt))
     if order and items:
-        rank = {label: i for i, label in enumerate(order([i.label for i in items]))}
-        items.sort(key=lambda it: rank.get(it.label, len(rank)))
+        # the documents keep their order (a group's or a share's is the owner's); ``order``
+        # arranges the files inside each one (numbered names first)
+        arranged: list[Item] = []
+        for _, run in itertools.groupby(items, key=lambda it: id(it.source)):
+            run = list(run)
+            rank = {l: i for i, l in enumerate(order([it.label for it in run]))}
+            arranged += sorted(run, key=lambda it: rank.get(it.label, len(rank)))
+        items = arranged
 
     skipped: list[Skipped] = []
     todo: list[tuple[Item, Pair]] = []
     for item in items:
         pair = registry.get((item.kind, fmt))
         if pair is None:
-            skipped.append(Skipped(item.label, _why_not(item, fmt)))
+            skipped.append(Skipped(item.file_label, _why_not(item, fmt)))
         elif item.kind in ("text", "html") and item.size > MAX_TEXT_FILE_BYTES:
-            skipped.append(Skipped(item.label, "it is too large to put in"))
+            skipped.append(Skipped(item.file_label, "it is too large to put in"))
         else:
             todo.append((item, pair))
     if not todo:
@@ -796,7 +820,7 @@ def combine(
         missing = requirements.missing_modules(pair.requires)
         if missing:
             first_missing = first_missing or MissingDependency(missing, what=what)
-            skipped.append(Skipped(item.label, str(first_missing).replace("\n", " ")))
+            skipped.append(Skipped(item.file_label, str(first_missing).replace("\n", " ")))
         else:
             usable.append((item, pair))
     if not usable:
@@ -820,7 +844,7 @@ def combine(
         except (
             Exception
         ) as e:  # one bad file (even RecursionError) must not sink the rest
-            skipped.append(Skipped(item.label, _reason(e)))
+            skipped.append(Skipped(item.file_label, _reason(e)))
     if not parts:
         raise NothingToCombine(
             "None of the files could be put in a "

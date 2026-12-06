@@ -386,7 +386,7 @@ def doc_markdown_files(
 
     ``files`` are the files of that document the caller may read, and ``read(doc_id,
     rel)`` reads one (the share server passes its filtered reader). A document whose one
-    markdown file is its page is named by that file; a folder, or a document with several
+    markdown file is its page is named by its title; a folder, or a document with several
     markdown files, by its title then the file (``Report/01-intro.md``). A file ``read``
     cannot read (one of ``skip``) is left out; past ``max_bytes`` in all, :class:`TooLarge`.
     """
@@ -406,4 +406,4 @@ def doc_markdown_files(
             total += len(text.encode("utf-8"))
             if max_bytes is not None and total > max_bytes:
                 raise TooLarge(f"more than {max_bytes} bytes of markdown to combine")
-            yield (f"{label}/{rel}" if nested else rel), text
+            yield (f"{label}/{rel}" if nested else label), text

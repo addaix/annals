@@ -130,7 +130,7 @@ def test_doc_markdown_files_names_skips_and_caps():
     texts = {("d1", "01-solo.md"): "s", ("d2", "x.md"): "x", ("d2", "y.md"): "y"}
     read = lambda i, rel: texts[(i, rel)]  # noqa: E731  (d3 is a KeyError: skipped)
     assert list(doc_markdown_files(docs, read=read)) == [
-        ("01-solo.md", "s"),
+        ("Solo", "s"),  # one markdown file: named by its document's title
         ("A-B report/x.md", "x"),
         ("A-B report/y.md", "y"),
     ]
@@ -185,17 +185,18 @@ def test_owner_aggregate(owner, bundle):
         'inline; filename="my-bundle.md"'
     )
     text = r.text
+    # the group's order is the owner's: documents keep it, numbering orders each one's files
     assert text.startswith(
-        "# My bundle\n\n**Contents**\n\n- [00-intro.md](#00-intromd)\n"
+        "# My bundle\n\n**Contents**\n\n- [Chapters/01-one.md](#chapters01-onemd)\n"
     )
     heads = [line for line in text.split("\n") if line.startswith("## ")]
     assert heads == [
-        "## 00-intro.md",
-        "## Intro",
         "## Chapters/01-one.md",
         "## One",
         "## Chapters/02-two.md",
         "## Two",
+        "## Intro",  # the document's title names its section
+        "## Intro",  # and its own heading follows
     ]
     assert "second chapter" in text and "Binned" not in text
 
@@ -261,7 +262,7 @@ def test_share_aggregate_is_the_scope_filtered(recipient, shares, store):
     rec = shares.create(g["id"], include=[a["id"]])
     r = recipient.get(f"/{rec['token']}/aggregate")
     assert r.status_code == 200 and r.headers["x-annals-sections"] == "1"
-    assert "## a.md" in r.text and "secret" not in r.text and "Private" not in r.text
+    assert "## A\n\n## A" in r.text and "secret" not in r.text and "Private" not in r.text
     assert private["id"] not in r.text and REMOVED_ID in r.text
     assert r.headers["referrer-policy"] == "no-referrer"
     dl = recipient.get(f"/{rec['token']}/aggregate?download=1")
@@ -317,7 +318,7 @@ def test_cli_aggregate(bundle, store, monkeypatch, tmp_path):
     text = out.getvalue()
     assert "**Contents**" not in text and "\n# One\n" in text
     assert text.index("Chapters/01-one.md") < text.index(
-        "00-intro.md"
+        "## Intro"
     )  # the group's order
     err = io.StringIO()
     assert (
