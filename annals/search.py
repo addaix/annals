@@ -363,7 +363,9 @@ class IndexedSearch:
             # only the rows asked about (not the bin's, not another store's), capped
             kept = [(i, k, rank) for i, k, rank in ranked if k in by_key]
             by_word = bool(kept)
-            if not by_word and self.substrings:  # no word matches: try them as substrings
+            if (
+                not by_word and self.substrings
+            ):  # no word matches: try them as substrings
                 kept = self._substrings(db, query, weights, by_key)
             kept = kept[: self.max_results]
             # FTS5's snippet needs a word match; a substring hit gets the plain window
@@ -431,7 +433,8 @@ class IndexedSearch:
             found = db.execute(sql + " ORDER BY 3", args).fetchall()
             return [(i, k, r) for i, k, r in found if k in by_key]
         found = db.execute(
-            "SELECT s.id, s.key FROM fts JOIN stamps s ON s.id = fts.rowid WHERE " + cond,
+            "SELECT s.id, s.key FROM fts JOIN stamps s ON s.id = fts.rowid WHERE "
+            + cond,
             like,
         ).fetchall()
         order = {k: n for n, k in enumerate(by_key)}
