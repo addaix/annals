@@ -26,7 +26,11 @@ READ_KINDS = TEXT_KINDS | {"html"}
 
 
 def document_text(
-    store: DocStore, meta: dict, *, max_bytes: int | None = None, max_chars: int | None = None
+    store: DocStore,
+    meta: dict,
+    *,
+    max_bytes: int | None = None,
+    max_chars: int | None = None,
 ) -> str:
     """The text of a document, or ``""`` when it has none (or cannot be read).
 
@@ -42,7 +46,9 @@ def document_text(
                 text = html_to_text(text)
         else:
             pairs = list(
-                doc_markdown_files([(meta, meta.get("files", []))], read=store.read_text)
+                doc_markdown_files(
+                    [(meta, meta.get("files", []))], read=store.read_text
+                )
             )
             text = (
                 aggregate_markdown(dict(pairs), title=meta["title"], toc=False)
