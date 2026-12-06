@@ -10,7 +10,7 @@ search index's reader) and ``records`` (``ir``'s fetcher) can both use it.
 >>> import tempfile, pathlib
 >>> from annals.store import DocStore
 >>> store = DocStore(pathlib.Path(tempfile.mkdtemp()))
->>> meta = store.publish(text="<html><body><p>Needle in a page</p></body></html>", title="P", kind="html")
+>>> meta = store.publish(text="<html><body><p>Needle in a page</p></body></html>", title="P", filename="p.html")
 >>> document_text(store, meta)
 'Needle in a page'
 """
