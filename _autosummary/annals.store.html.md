@@ -315,14 +315,14 @@ changes what the token reaches within that time.
 
 #### group(gid)
 
-One group, by id.
+The group `gid` itself; `KeyError` for any other group.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### list_groups()
 
-Every group, newest first.
+Only the scoped group.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -356,7 +356,7 @@ is refused as a missing one.
 
 #### group(gid)
 
-One group, by id.
+The group `gid` without its hidden documents.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -370,28 +370,21 @@ Whether `doc_id` is a document of the whole store that this one hides.
 
 #### list(, trash=False)
 
-Every document’s meta, last changed first (`updated`, else `created`).
-
-Pending replacements are applied first (when this store settles). One whose
-document is not here is listed under its own id, so it is never out of sight.
+The documents that are not hidden.
 
 * **Return type:**
   [`list`](#annals.store.HidingStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### list_groups()
 
-Every group, newest first.
+Every group, each without its hidden documents.
 
 * **Return type:**
   [`list`](#annals.store.HidingStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### meta(doc_id, , settle=True)
 
-One document’s meta; `in_trash` says which side of the bin it is on.
-
-`<id>@<n>` is version `n`: its own meta, with `version_of` naming the document.
-A pending replacement, read by its own id, says `pending`. `settle=False`
-skips applying pending replacements (for a hot path such as a raw file).
+The meta of `doc_id`; `KeyError` if it is hidden.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -462,35 +455,28 @@ replacement the publisher left, as the owner’s store does.
 
 #### group(gid)
 
-One group, by id.
+The group `gid`; `KeyError` if none of its documents is visible.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### list(, trash=False)
 
-Every document’s meta, last changed first (`updated`, else `created`).
-
-Pending replacements are applied first (when this store settles). One whose
-document is not here is listed under its own id, so it is never out of sight.
+The documents a room may see, reduced to the room’s meta fields; a room has no bin, so `trash=True` is empty.
 
 * **Return type:**
   [`list`](#annals.store.RoomStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### list_groups()
 
-Every group, newest first.
+The groups with at least one visible document.
 
 * **Return type:**
   [`list`](#annals.store.RoomStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### meta(doc_id, , settle=True)
 
-One document’s meta; `in_trash` says which side of the bin it is on.
-
-`<id>@<n>` is version `n`: its own meta, with `version_of` naming the document.
-A pending replacement, read by its own id, says `pending`. `settle=False`
-skips applying pending replacements (for a hot path such as a raw file).
+The meta of `doc_id` reduced to the room’s fields.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

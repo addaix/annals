@@ -81,7 +81,7 @@ One reader’s records: `{doc id: record}` in one JSON file.
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A listening record is a dict whose `heard` entry, if present, is a list.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -112,12 +112,26 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 One reader’s records, as the API uses them.
 
+#### get(key, default=None)
+
+The record at `key`, or `default` when there is none.
+
+* **Return type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
 #### modify(key, change)
 
 Set `key` to `change(current or None)` atomically (`None` deletes it).
 
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+#### snapshot()
+
+Every record at once, as one read.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.listening.STATUSES *= ('not_started', 'started', 'done')*
 

@@ -23,14 +23,14 @@ this module already holds (`Embedded`).
 
 ### Functions
 
-| [`html_to_pdf`](#annals.render.html_to_pdf)(doc, embedder)                         | A4 PDF of the html page `doc`; the only things it may load are `embedder`'s.        |
-|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`inline_embedded`](#annals.render.inline_embedded)(body, embedder)                    | `body` with each placeholder url replaced by a `data:` url of its bytes.            |
-| `kind_of_mime`(rel)                                                                                 |                                                                                     |
-| [`markdown_to_html`](#annals.render.markdown_to_html)(text, \*, rel, files, ...[, ...]) | The html body of the markdown `text` (the file `rel` of a document) and its images. |
-| [`markdown_to_pdf`](#annals.render.markdown_to_pdf)(text, \*, title, rel, files, ...)  | A titled A4 PDF of the markdown `text` with its images inside (see the module doc). |
-| [`page_html`](#annals.render.page_html)(title, body, \*[, created, css, ...])    | A standalone html page: the `title` as the document title, then `body`.             |
-| [`resolve_ref`](#annals.render.resolve_ref)(href, \*, rel, files)                  | The document file a relative `href` of the markdown file `rel` names, or `None`.    |
+| [`html_to_pdf`](#annals.render.html_to_pdf)(doc, embedder)                         | A4 PDF of the html page `doc`; the only things it may load are `embedder`'s.              |
+|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`inline_embedded`](#annals.render.inline_embedded)(body, embedder)                    | `body` with each placeholder url replaced by a `data:` url of its bytes.                  |
+| [`kind_of_mime`](#annals.render.kind_of_mime)(rel)                                  | The MIME type guessed from the file name `rel` (`application/octet-stream` when unknown). |
+| [`markdown_to_html`](#annals.render.markdown_to_html)(text, \*, rel, files, ...[, ...]) | The html body of the markdown `text` (the file `rel` of a document) and its images.       |
+| [`markdown_to_pdf`](#annals.render.markdown_to_pdf)(text, \*, title, rel, files, ...)  | A titled A4 PDF of the markdown `text` with its images inside (see the module doc).       |
+| [`page_html`](#annals.render.page_html)(title, body, \*[, created, css, ...])    | A standalone html page: the `title` as the document title, then `body`.                   |
+| [`resolve_ref`](#annals.render.resolve_ref)(href, \*, rel, files)                  | The document file a relative `href` of the markdown file `rel` names, or `None`.          |
 
 ### Classes
 
@@ -84,6 +84,13 @@ A4 PDF of the html page `doc`; the only things it may load are `embedder`’s.
 ### annals.render.inline_embedded(body, embedder)
 
 `body` with each placeholder url replaced by a `data:` url of its bytes.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.render.kind_of_mime(rel)
+
+The MIME type guessed from the file name `rel` (`application/octet-stream` when unknown).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

@@ -389,63 +389,72 @@ data-aria-dark="Switch to auto color mode">
 <div class="viewcode-block" id="ListeningStore.valid">
 <a class="viewcode-back" href="../../_autosummary/annals.listening.html#annals.listening.ListeningStore.valid">[docs]</a>
 </span><span data-line="215">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="216">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"heard"</span><span class="p">,</span> <span class="p">[]),</span> <span class="nb">list</span><span class="p">)</span></div>
+</span><span data-line="216"><span class="w">        </span><span class="sd">"""A listening record is a dict whose ``heard`` entry, if present, is a list."""</span>
+</span><span data-line="217">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"heard"</span><span class="p">,</span> <span class="p">[]),</span> <span class="nb">list</span><span class="p">)</span></div>
 </div>
 
-</span><span data-line="217">
 </span><span data-line="218">
+</span><span data-line="219">
 <div class="viewcode-block" id="reader_file">
 <a class="viewcode-back" href="../../_autosummary/annals.listening.html#annals.listening.reader_file">[docs]</a>
-</span><span data-line="219"><span class="k">def</span><span class="w"> </span><span class="nf">reader_file</span><span class="p">(</span><span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="220"><span class="w">    </span><span class="sd">"""The file name a reader's records are kept under: their identity, percent-encoded.</span>
-</span><span data-line="221">
-</span><span data-line="222"><span class="sd">    The encoding is one-to-one, so two readers never share a file, and never a path.</span>
-</span><span data-line="223"><span class="sd">    """</span>
-</span><span data-line="224">    <span class="n">who</span> <span class="o">=</span> <span class="n">reader</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span data-line="225">    <span class="k">if</span> <span class="ow">not</span> <span class="n">who</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">who</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_READER_LEN</span><span class="p">:</span>
-</span><span data-line="226">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a reader is 1 to </span><span class="si">{</span><span class="n">MAX_READER_LEN</span><span class="si">}</span><span class="s2"> characters"</span><span class="p">)</span>
-</span><span data-line="227">    <span class="n">name</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="n">who</span><span class="p">,</span> <span class="n">safe</span><span class="o">=</span><span class="s2">"@+"</span><span class="p">)</span>
-</span><span data-line="228">    <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"."</span><span class="p">):</span>
-</span><span data-line="229">        <span class="n">name</span> <span class="o">=</span> <span class="s2">"</span><span class="si">%2E</span><span class="s2">"</span> <span class="o">+</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
-</span><span data-line="230">    <span class="k">return</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">".json"</span></div>
+</span><span data-line="220"><span class="k">def</span><span class="w"> </span><span class="nf">reader_file</span><span class="p">(</span><span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="221"><span class="w">    </span><span class="sd">"""The file name a reader's records are kept under: their identity, percent-encoded.</span>
+</span><span data-line="222">
+</span><span data-line="223"><span class="sd">    The encoding is one-to-one, so two readers never share a file, and never a path.</span>
+</span><span data-line="224"><span class="sd">    """</span>
+</span><span data-line="225">    <span class="n">who</span> <span class="o">=</span> <span class="n">reader</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span data-line="226">    <span class="k">if</span> <span class="ow">not</span> <span class="n">who</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">who</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_READER_LEN</span><span class="p">:</span>
+</span><span data-line="227">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a reader is 1 to </span><span class="si">{</span><span class="n">MAX_READER_LEN</span><span class="si">}</span><span class="s2"> characters"</span><span class="p">)</span>
+</span><span data-line="228">    <span class="n">name</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="n">who</span><span class="p">,</span> <span class="n">safe</span><span class="o">=</span><span class="s2">"@+"</span><span class="p">)</span>
+</span><span data-line="229">    <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"."</span><span class="p">):</span>
+</span><span data-line="230">        <span class="n">name</span> <span class="o">=</span> <span class="s2">"</span><span class="si">%2E</span><span class="s2">"</span> <span class="o">+</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+</span><span data-line="231">    <span class="k">return</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">".json"</span></div>
 
-</span><span data-line="231">
 </span><span data-line="232">
+</span><span data-line="233">
 <div class="viewcode-block" id="Records">
 <a class="viewcode-back" href="../../_autosummary/annals.listening.html#annals.listening.Records">[docs]</a>
-</span><span data-line="233"><span class="k">class</span><span class="w"> </span><span class="nc">Records</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
-</span><span data-line="234"><span class="w">    </span><span class="sd">"""One reader's records, as the API uses them."""</span>
-</span><span data-line="235">
-</span><span data-line="236">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span> <span class="o">...</span>
-</span><span data-line="237">
+</span><span data-line="234"><span class="k">class</span><span class="w"> </span><span class="nc">Records</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+</span><span data-line="235"><span class="w">    </span><span class="sd">"""One reader's records, as the API uses them."""</span>
+</span><span data-line="236">
+<div class="viewcode-block" id="Records.get">
+<a class="viewcode-back" href="../../_autosummary/annals.listening.html#annals.listening.Records.get">[docs]</a>
+</span><span data-line="237">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="238"><span class="w">        </span><span class="sd">"""The record at ``key``, or ``default`` when there is none."""</span></div>
+
+</span><span data-line="239">
 <div class="viewcode-block" id="Records.modify">
 <a class="viewcode-back" href="../../_autosummary/annals.listening.html#annals.listening.Records.modify">[docs]</a>
-</span><span data-line="238">    <span class="k">def</span><span class="w"> </span><span class="nf">modify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">change</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span data-line="239"><span class="w">        </span><span class="sd">"""Set ``key`` to ``change(current or None)`` atomically (``None`` deletes it)."""</span>
-</span><span data-line="240">        <span class="o">...</span></div>
-
-</span><span data-line="241">
-</span><span data-line="242">    <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span> <span class="o">...</span></div>
+</span><span data-line="240">    <span class="k">def</span><span class="w"> </span><span class="nf">modify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">change</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="241"><span class="w">        </span><span class="sd">"""Set ``key`` to ``change(current or None)`` atomically (``None`` deletes it)."""</span>
+</span><span data-line="242">        <span class="o">...</span></div>
 
 </span><span data-line="243">
-</span><span data-line="244">
-</span><span data-line="245"><span class="n">ForReader</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Records</span><span class="p">]</span>
+<div class="viewcode-block" id="Records.snapshot">
+<a class="viewcode-back" href="../../_autosummary/annals.listening.html#annals.listening.Records.snapshot">[docs]</a>
+</span><span data-line="244">    <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="245"><span class="w">        </span><span class="sd">"""Every record at once, as one read."""</span></div>
+</div>
+
 </span><span data-line="246">
 </span><span data-line="247">
+</span><span data-line="248"><span class="n">ForReader</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Records</span><span class="p">]</span>
+</span><span data-line="249">
+</span><span data-line="250">
 <div class="viewcode-block" id="for_reader">
 <a class="viewcode-back" href="../../_autosummary/annals.listening.html#annals.listening.for_reader">[docs]</a>
-</span><span data-line="248"><span class="k">def</span><span class="w"> </span><span class="nf">for_reader</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ForReader</span><span class="p">:</span>
-</span><span data-line="249"><span class="w">    </span><span class="sd">"""The default seam: each reader's records in ``&lt;root&gt;/listening/&lt;reader&gt;.json``."""</span>
-</span><span data-line="250">    <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">FOLDER</span>
-</span><span data-line="251">    <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ListeningStore</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="252">
-</span><span data-line="253">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ListeningStore</span><span class="p">:</span>
-</span><span data-line="254">        <span class="n">name</span> <span class="o">=</span> <span class="n">reader_file</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
-</span><span data-line="255">        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
-</span><span data-line="256">            <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">ListeningStore</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span>
-</span><span data-line="257">        <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
-</span><span data-line="258">
-</span><span data-line="259">    <span class="k">return</span> <span class="n">get</span></div>
+</span><span data-line="251"><span class="k">def</span><span class="w"> </span><span class="nf">for_reader</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ForReader</span><span class="p">:</span>
+</span><span data-line="252"><span class="w">    </span><span class="sd">"""The default seam: each reader's records in ``&lt;root&gt;/listening/&lt;reader&gt;.json``."""</span>
+</span><span data-line="253">    <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">FOLDER</span>
+</span><span data-line="254">    <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ListeningStore</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="255">
+</span><span data-line="256">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ListeningStore</span><span class="p">:</span>
+</span><span data-line="257">        <span class="n">name</span> <span class="o">=</span> <span class="n">reader_file</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
+</span><span data-line="258">        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
+</span><span data-line="259">            <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">ListeningStore</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span>
+</span><span data-line="260">        <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+</span><span data-line="261">
+</span><span data-line="262">    <span class="k">return</span> <span class="n">get</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -474,7 +483,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=1b335f87"></script>
+      <script src="../../_static/documentation_options.js?v=bf4bdb9e"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

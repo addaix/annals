@@ -121,6 +121,8 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#annals.sources.FolderSource"><code class="docutils literal notranslate"><span class="pre">FolderSource</span></code></a><ul>
 <li><a class="reference internal" href="#annals.sources.FolderSource.file_path"><code class="docutils literal notranslate"><span class="pre">FolderSource.file_path()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.FolderSource.item"><code class="docutils literal notranslate"><span class="pre">FolderSource.item()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.FolderSource.rows"><code class="docutils literal notranslate"><span class="pre">FolderSource.rows()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.FolderSource.text"><code class="docutils literal notranslate"><span class="pre">FolderSource.text()</span></code></a></li>
 </ul>
 </li>
@@ -131,11 +133,16 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#annals.sources.MirrorSource"><code class="docutils literal notranslate"><span class="pre">MirrorSource</span></code></a><ul>
 <li><a class="reference internal" href="#annals.sources.MirrorSource.info"><code class="docutils literal notranslate"><span class="pre">MirrorSource.info()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.MirrorSource.item"><code class="docutils literal notranslate"><span class="pre">MirrorSource.item()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.MirrorSource.pushed_at"><code class="docutils literal notranslate"><span class="pre">MirrorSource.pushed_at()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.MirrorSource.rows"><code class="docutils literal notranslate"><span class="pre">MirrorSource.rows()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.sources.PublishedSource"><code class="docutils literal notranslate"><span class="pre">PublishedSource</span></code></a><ul>
 <li><a class="reference internal" href="#annals.sources.PublishedSource.forget"><code class="docutils literal notranslate"><span class="pre">PublishedSource.forget()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.PublishedSource.item"><code class="docutils literal notranslate"><span class="pre">PublishedSource.item()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.PublishedSource.rows"><code class="docutils literal notranslate"><span class="pre">PublishedSource.rows()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.PublishedSource.text"><code class="docutils literal notranslate"><span class="pre">PublishedSource.text()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.sources.RESERVED_SOURCE_NAMES"><code class="docutils literal notranslate"><span class="pre">RESERVED_SOURCE_NAMES</span></code></a></li>
@@ -146,11 +153,16 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.sources.Source.text"><code class="docutils literal notranslate"><span class="pre">Source.text()</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#annals.sources.SourceGroup"><code class="docutils literal notranslate"><span class="pre">SourceGroup</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.SourceGroup"><code class="docutils literal notranslate"><span class="pre">SourceGroup</span></code></a><ul>
+<li><a class="reference internal" href="#annals.sources.SourceGroup.sources"><code class="docutils literal notranslate"><span class="pre">SourceGroup.sources()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#annals.sources.as_source"><code class="docutils literal notranslate"><span class="pre">as_source()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.check_source_name"><code class="docutils literal notranslate"><span class="pre">check_source_name()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.file_stamp"><code class="docutils literal notranslate"><span class="pre">file_stamp()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.iso_utc"><code class="docutils literal notranslate"><span class="pre">iso_utc()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.list_meta"><code class="docutils literal notranslate"><span class="pre">list_meta()</span></code></a></li>
+<li><a class="reference internal" href="#annals.sources.mk_key"><code class="docutils literal notranslate"><span class="pre">mk_key()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.parse_sources_spec"><code class="docutils literal notranslate"><span class="pre">parse_sources_spec()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.split_key"><code class="docutils literal notranslate"><span class="pre">split_key()</span></code></a></li>
 <li><a class="reference internal" href="#annals.sources.top_level_name"><code class="docutils literal notranslate"><span class="pre">top_level_name()</span></code></a></li>
@@ -243,14 +255,14 @@ of folder is a new class or a new keyword argument, never a change to the API.</
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.sources.file_stamp" title="annals.sources.file_stamp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">file_stamp</span></code></a>(st)</p></td>
 <td><p>What says a file changed: its inode, mtime and ctime (nanoseconds) and size.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">iso_utc</span></code>(ts)</p></td>
-<td><p></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.sources.iso_utc" title="annals.sources.iso_utc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">iso_utc</span></code></a>(ts)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ts</span></code> (seconds since the epoch) as an ISO 8601 UTC time to the second.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.sources.list_meta" title="annals.sources.list_meta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_meta</span></code></a>(meta)</p></td>
 <td><p>A listing row: the meta without its per-file tables (a folder can hold thousands).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">mk_key</span></code>(source, item_id)</p></td>
-<td><p></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.sources.mk_key" title="annals.sources.mk_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mk_key</span></code></a>(source, item_id)</p></td>
+<td><p>The key of an item: its <code class="docutils literal notranslate"><span class="pre">source</span></code> name and <code class="docutils literal notranslate"><span class="pre">item_id</span></code> joined by the key separator (the inverse of <a class="reference internal" href="#annals.sources.split_key" title="annals.sources.split_key"><code class="xref py py-func docutils literal notranslate"><span class="pre">split_key()</span></code></a>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.sources.parse_sources_spec" title="annals.sources.parse_sources_spec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_sources_spec</span></code></a>(spec)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;ledgers=~/x,</span> <span class="pre">notes=/y&quot;</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">{&quot;ledgers&quot;:</span> <span class="pre">&quot;~/x&quot;,</span> <span class="pre">&quot;notes&quot;:</span> <span class="pre">&quot;/y&quot;}</span></code> (the env form).</p></td>
@@ -315,6 +327,28 @@ files and sub-folders (<a class="reference internal" href="#annals.sources.top_l
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.FolderSource.item">
+<span class="sig-name descname"><span class="pre">item</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#FolderSource.item"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.FolderSource.item" title="Link to this definition">#</a></dt>
+<dd><p>The row of the file <code class="docutils literal notranslate"><span class="pre">rel</span></code>, with its text when it is a small text kind.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.FolderSource.rows">
+<span class="sig-name descname"><span class="pre">rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">trash</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#FolderSource.rows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.FolderSource.rows" title="Link to this definition">#</a></dt>
+<dd><p>One row per file, newest first; the bin is always empty because annals does not own these files.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -390,6 +424,17 @@ same session name stay two items.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.MirrorSource.item">
+<span class="sig-name descname"><span class="pre">item</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#MirrorSource.item"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.MirrorSource.item" title="Link to this definition">#</a></dt>
+<dd><p>The row of the file <code class="docutils literal notranslate"><span class="pre">rel</span></code>, tagged with the machine and its last push time.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="annals.sources.MirrorSource.pushed_at">
 <span class="sig-name descname"><span class="pre">pushed_at</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#MirrorSource.pushed_at"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.MirrorSource.pushed_at" title="Link to this definition">#</a></dt>
 <dd><p>The mirror’s last push as <code class="docutils literal notranslate"><span class="pre">_mirror.json</span></code> says it (<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> when it does not, when
@@ -397,6 +442,17 @@ the file is not a small regular file, or when the time is not valid or is in the
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.MirrorSource.rows">
+<span class="sig-name descname"><span class="pre">rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">trash</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#MirrorSource.rows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.MirrorSource.rows" title="Link to this definition">#</a></dt>
+<dd><p>The rows of the mirror, each tagged with the machine and its last push time.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -418,6 +474,39 @@ the file is not a small regular file, or when the time is not valid or is in the
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.PublishedSource.item">
+<span class="sig-name descname"><span class="pre">item</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">item_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#PublishedSource.item"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.PublishedSource.item" title="Link to this definition">#</a></dt>
+<dd><p>The row of document <code class="docutils literal notranslate"><span class="pre">item_id</span></code> with its files, bin state and, for a small text kind, its text; <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> if there is none.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.PublishedSource.rows">
+<span class="sig-name descname"><span class="pre">rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">trash</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#PublishedSource.rows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.PublishedSource.rows" title="Link to this definition">#</a></dt>
+<dd><p>One row per document (those in the bin with <code class="docutils literal notranslate"><span class="pre">trash=True</span></code>); also notes which ids are live so the text cache forgets the rest.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.PublishedSource.text">
+<span class="sig-name descname"><span class="pre">text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">item_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#PublishedSource.text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.PublishedSource.text" title="Link to this definition">#</a></dt>
+<dd><p>The text of document <code class="docutils literal notranslate"><span class="pre">item_id</span></code>, cached until its <code class="docutils literal notranslate"><span class="pre">updated</span></code> stamp changes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -481,6 +570,17 @@ the file is not a small regular file, or when the time is not valid or is in the
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.sources.</span></span><span class="sig-name descname"><span class="pre">SourceGroup</span></span><a class="reference internal" href="../_modules/annals/sources.html#SourceGroup"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.SourceGroup" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>A set of sources that is looked at again each time: <code class="docutils literal notranslate"><span class="pre">sources()</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">Source}</span></code>.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.sources.SourceGroup.sources">
+<span class="sig-name descname"><span class="pre">sources</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#SourceGroup.sources"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.SourceGroup.sources" title="Link to this definition">#</a></dt>
+<dd><p>The sources of the group as <code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">Source}</span></code>, found again at each call; a subclass supplies them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference internal" href="#annals.sources.Source" title="annals.sources.Source"><code class="xref py py-class docutils literal notranslate"><span class="pre">Source</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py function">
@@ -520,12 +620,34 @@ or a sync that keeps mtimes, would look unchanged.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="annals.sources.iso_utc">
+<span class="sig-prename descclassname"><span class="pre">annals.sources.</span></span><span class="sig-name descname"><span class="pre">iso_utc</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ts</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#iso_utc"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.iso_utc" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">ts</span></code> (seconds since the epoch) as an ISO 8601 UTC time to the second.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="annals.sources.list_meta">
 <span class="sig-prename descclassname"><span class="pre">annals.sources.</span></span><span class="sig-name descname"><span class="pre">list_meta</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meta</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#list_meta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.list_meta" title="Link to this definition">#</a></dt>
 <dd><p>A listing row: the meta without its per-file tables (a folder can hold thousands).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.sources.mk_key">
+<span class="sig-prename descclassname"><span class="pre">annals.sources.</span></span><span class="sig-name descname"><span class="pre">mk_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">item_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/sources.html#mk_key"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.sources.mk_key" title="Link to this definition">#</a></dt>
+<dd><p>The key of an item: its <code class="docutils literal notranslate"><span class="pre">source</span></code> name and <code class="docutils literal notranslate"><span class="pre">item_id</span></code> joined by the key separator (the inverse of <a class="reference internal" href="#annals.sources.split_key" title="annals.sources.split_key"><code class="xref py py-func docutils literal notranslate"><span class="pre">split_key()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -618,7 +740,7 @@ their kind is recomputed from the main file so they show inline too.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=1b335f87"></script>
+      <script src="../_static/documentation_options.js?v=bf4bdb9e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

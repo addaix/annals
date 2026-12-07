@@ -199,6 +199,13 @@ Remove a request, if there is one.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### get(doc_id)
+
+The request record for `doc_id`, or `None` if there is none or it is not a record.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### ids()
 
 Documents with a request, oldest request first.
@@ -219,6 +226,13 @@ Logged before the money is spent, so a crash still counts against the limit.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### put(doc_id, record)
+
+Write the request record for `doc_id` whole, replacing any earlier one; returns what was written.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### put_mark(mark)
 

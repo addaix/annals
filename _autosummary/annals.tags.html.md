@@ -33,14 +33,14 @@ kept aside (`tags.json.damaged`) at the next write.
 
 #### clean(value)
 
-The value as stored; raise `ValueError` to refuse it.
+`value` normalised as tags.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A tag record is a list of text tags.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)

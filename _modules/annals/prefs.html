@@ -211,44 +211,45 @@ data-aria-dark="Switch to auto color mode">
 <div class="viewcode-block" id="PrefsStore.valid">
 <a class="viewcode-back" href="../../_autosummary/annals.prefs.html#annals.prefs.PrefsStore.valid">[docs]</a>
 </span><span data-line="55">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="56">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span></div>
+</span><span data-line="56"><span class="w">        </span><span class="sd">"""A preference record is a dict."""</span>
+</span><span data-line="57">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span></div>
 </div>
 
-</span><span data-line="57">
 </span><span data-line="58">
-</span><span data-line="59"><span class="n">ForReader</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Records</span><span class="p">]</span>
-</span><span data-line="60">
+</span><span data-line="59">
+</span><span data-line="60"><span class="n">ForReader</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Records</span><span class="p">]</span>
 </span><span data-line="61">
+</span><span data-line="62">
 <div class="viewcode-block" id="for_reader">
 <a class="viewcode-back" href="../../_autosummary/annals.prefs.html#annals.prefs.for_reader">[docs]</a>
-</span><span data-line="62"><span class="k">def</span><span class="w"> </span><span class="nf">for_reader</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ForReader</span><span class="p">:</span>
-</span><span data-line="63"><span class="w">    </span><span class="sd">"""The default seam: each reader's preferences in ``&lt;root&gt;/prefs/&lt;reader&gt;.json``."""</span>
-</span><span data-line="64">    <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">FOLDER</span>
-</span><span data-line="65">    <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">PrefsStore</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="66">
-</span><span data-line="67">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PrefsStore</span><span class="p">:</span>
-</span><span data-line="68">        <span class="n">name</span> <span class="o">=</span> <span class="n">reader_file</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
-</span><span data-line="69">        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
-</span><span data-line="70">            <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">PrefsStore</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span>
-</span><span data-line="71">        <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
-</span><span data-line="72">
-</span><span data-line="73">    <span class="k">return</span> <span class="n">get</span></div>
+</span><span data-line="63"><span class="k">def</span><span class="w"> </span><span class="nf">for_reader</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ForReader</span><span class="p">:</span>
+</span><span data-line="64"><span class="w">    </span><span class="sd">"""The default seam: each reader's preferences in ``&lt;root&gt;/prefs/&lt;reader&gt;.json``."""</span>
+</span><span data-line="65">    <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">FOLDER</span>
+</span><span data-line="66">    <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">PrefsStore</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="67">
+</span><span data-line="68">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PrefsStore</span><span class="p">:</span>
+</span><span data-line="69">        <span class="n">name</span> <span class="o">=</span> <span class="n">reader_file</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
+</span><span data-line="70">        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
+</span><span data-line="71">            <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">PrefsStore</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span>
+</span><span data-line="72">        <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+</span><span data-line="73">
+</span><span data-line="74">    <span class="k">return</span> <span class="n">get</span></div>
 
-</span><span data-line="74">
 </span><span data-line="75">
+</span><span data-line="76">
 <div class="viewcode-block" id="put_section">
 <a class="viewcode-back" href="../../_autosummary/annals.prefs.html#annals.prefs.put_section">[docs]</a>
-</span><span data-line="76"><span class="k">def</span><span class="w"> </span><span class="nf">put_section</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="77"><span class="w">    </span><span class="sd">"""Keep ``value`` as the reader's ``name`` section; the sections as they now stand."""</span>
-</span><span data-line="78">    <span class="n">value</span> <span class="o">=</span> <span class="n">clean_section</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-</span><span data-line="79">
-</span><span data-line="80">    <span class="k">def</span><span class="w"> </span><span class="nf">change</span><span class="p">(</span><span class="n">current</span><span class="p">):</span>
-</span><span data-line="81">        <span class="k">return</span> <span class="n">value</span>
-</span><span data-line="82">
-</span><span data-line="83">    <span class="k">if</span> <span class="n">records</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">records</span><span class="o">.</span><span class="n">snapshot</span><span class="p">())</span> <span class="o">&gt;=</span> <span class="n">MAX_SECTIONS</span><span class="p">:</span>
-</span><span data-line="84">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"at most </span><span class="si">{</span><span class="n">MAX_SECTIONS</span><span class="si">}</span><span class="s2"> sections"</span><span class="p">)</span>
-</span><span data-line="85">    <span class="n">records</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">change</span><span class="p">)</span>
-</span><span data-line="86">    <span class="k">return</span> <span class="n">records</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span></div>
+</span><span data-line="77"><span class="k">def</span><span class="w"> </span><span class="nf">put_section</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="78"><span class="w">    </span><span class="sd">"""Keep ``value`` as the reader's ``name`` section; the sections as they now stand."""</span>
+</span><span data-line="79">    <span class="n">value</span> <span class="o">=</span> <span class="n">clean_section</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+</span><span data-line="80">
+</span><span data-line="81">    <span class="k">def</span><span class="w"> </span><span class="nf">change</span><span class="p">(</span><span class="n">current</span><span class="p">):</span>
+</span><span data-line="82">        <span class="k">return</span> <span class="n">value</span>
+</span><span data-line="83">
+</span><span data-line="84">    <span class="k">if</span> <span class="n">records</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">records</span><span class="o">.</span><span class="n">snapshot</span><span class="p">())</span> <span class="o">&gt;=</span> <span class="n">MAX_SECTIONS</span><span class="p">:</span>
+</span><span data-line="85">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"at most </span><span class="si">{</span><span class="n">MAX_SECTIONS</span><span class="si">}</span><span class="s2"> sections"</span><span class="p">)</span>
+</span><span data-line="86">    <span class="n">records</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">change</span><span class="p">)</span>
+</span><span data-line="87">    <span class="k">return</span> <span class="n">records</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -277,7 +278,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=1b335f87"></script>
+      <script src="../../_static/documentation_options.js?v=bf4bdb9e"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

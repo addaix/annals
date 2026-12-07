@@ -109,6 +109,13 @@ What a page of one share may show and link to.
 the page), `shared_ids` the documents it includes, `root_id` its group (`""` for
 a document share), `private_hosts` the owner’s hosts, never linked to.
 
+#### raw_url(doc_id, rel)
+
+The address of the raw file `rel` of document `doc_id` under this share’s link, each path part percent-encoded.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 #### shared(annals_id)
 
 The share’s page for an annals id it includes, else `None`.

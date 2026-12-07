@@ -111,7 +111,7 @@ so it is bounded in bytes ([`MAX_STORE_BYTES`](#annals.highlights.MAX_STORE_BYTE
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A highlight is a dict with a dict `target`.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -156,12 +156,26 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 One reader’s highlights, as this module and the API use them: any store with these
 three calls can stand behind the seam (a table in a database as well as a file).
 
+#### get(key, default=None)
+
+The record at `key`, or `default` when there is none.
+
+* **Return type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
 #### modify(key, change)
 
 Set `key` to `change(current or None)` atomically (`None` deletes it).
 
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+#### snapshot()
+
+Every record at once, as one read.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### *class* annals.highlights.SettingsStore(path)
 
@@ -171,7 +185,7 @@ One reader’s settings: `{setting: value}` in one JSON file.
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A setting is a text or a boolean.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)

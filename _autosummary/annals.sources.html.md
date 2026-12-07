@@ -37,9 +37,9 @@ of folder is a new class or a new keyword argument, never a change to the API.
 |---------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`check_source_name`](#annals.sources.check_source_name)(name)  | `name` if it can name an extra source; `ValueError` saying why not otherwise.                                                                                                                                                                               |
 | [`file_stamp`](#annals.sources.file_stamp)(st)           | What says a file changed: its inode, mtime and ctime (nanoseconds) and size.                                                                                                                                                                                |
-| `iso_utc`(ts)                                                             |                                                                                                                                                                                                                                                             |
+| [`iso_utc`](#annals.sources.iso_utc)(ts)              | `ts` (seconds since the epoch) as an ISO 8601 UTC time to the second.                                                                                                                                                                                       |
 | [`list_meta`](#annals.sources.list_meta)(meta)          | A listing row: the meta without its per-file tables (a folder can hold thousands).                                                                                                                                                                          |
-| `mk_key`(source, item_id)                                                 |                                                                                                                                                                                                                                                             |
+| [`mk_key`](#annals.sources.mk_key)(source, item_id)  | The key of an item: its `source` name and `item_id` joined by the key separator (the inverse of [`split_key()`](#annals.sources.split_key)).                                                                                              |
 | [`parse_sources_spec`](#annals.sources.parse_sources_spec)(spec) | `"ledgers=~/x, notes=/y"` -> `{"ledgers": "~/x", "notes": "/y"}` (the env form).                                                                                                                                                                            |
 | [`split_key`](#annals.sources.split_key)(key)           | `"ledgers:a/b.md"` -> `("ledgers", "a/b.md")`; `KeyError` when malformed.                                                                                                                                                                                   |
 | [`top_level_name`](#annals.sources.top_level_name)(rel)      | Who wrote a file in a folder of per-session files: `a.md` -> `a`, `b/c.md` -> `b`.                                                                                                                                                                          |
@@ -79,6 +79,20 @@ Only the canonical spelling of a path is accepted (`a/b.md`, not `./a/b.md`,
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+#### item(rel)
+
+The row of the file `rel`, with its text when it is a small text kind.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### rows(, trash=False)
+
+One row per file, newest first; the bin is always empty because annals does not own these files.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### text(rel)
 
@@ -130,6 +144,13 @@ What the page shows about the mirror: `{machine, pushed_at}`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+#### item(rel)
+
+The row of the file `rel`, tagged with the machine and its last push time.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
 #### pushed_at()
 
 The mirror’s last push as `_mirror.json` says it (`""` when it does not, when
@@ -137,6 +158,13 @@ the file is not a small regular file, or when the time is not valid or is in the
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### rows(, trash=False)
+
+The rows of the mirror, each tagged with the machine and its last push time.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### *class* annals.sources.PublishedSource(store, , title='Published', max_cached_texts=512)
 
@@ -152,6 +180,27 @@ Drop what is cached for a document that is gone for good (purged).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### item(item_id)
+
+The row of document `item_id` with its files, bin state and, for a small text kind, its text; `KeyError` if there is none.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### rows(, trash=False)
+
+One row per document (those in the bin with `trash=True`); also notes which ids are live so the text cache forgets the rest.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### text(item_id)
+
+The text of document `item_id`, cached until its `updated` stamp changes.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.sources.RESERVED_SOURCE_NAMES *= frozenset({'all', 'published', 'trash'})*
 
@@ -194,6 +243,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A set of sources that is looked at again each time: `sources()` -> `{name: Source}`.
 
+#### sources()
+
+The sources of the group as `{name: Source}`, found again at each call; a subclass supplies them.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Source`](#annals.sources.Source)]
+
 ### annals.sources.as_source(name, spec)
 
 A source from a source, or from a folder path (read in place as a [`FolderSource`](#annals.sources.FolderSource));
@@ -219,12 +275,26 @@ or a sync that keeps mtimes, would look unchanged.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
+### annals.sources.iso_utc(ts)
+
+`ts` (seconds since the epoch) as an ISO 8601 UTC time to the second.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### annals.sources.list_meta(meta)
 
 A listing row: the meta without its per-file tables (a folder can hold thousands).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.sources.mk_key(source, item_id)
+
+The key of an item: its `source` name and `item_id` joined by the key separator (the inverse of [`split_key()`](#annals.sources.split_key)).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.sources.parse_sources_spec(spec)
 

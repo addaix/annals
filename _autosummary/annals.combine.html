@@ -130,7 +130,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.combine.HTML_CSP"><code class="docutils literal notranslate"><span class="pre">HTML_CSP</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.HTML_DEMOTE"><code class="docutils literal notranslate"><span class="pre">HTML_DEMOTE</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.Item"><code class="docutils literal notranslate"><span class="pre">Item</span></code></a><ul>
+<li><a class="reference internal" href="#annals.combine.Item.data"><code class="docutils literal notranslate"><span class="pre">Item.data()</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.Item.file_label"><code class="docutils literal notranslate"><span class="pre">Item.file_label</span></code></a></li>
+<li><a class="reference internal" href="#annals.combine.Item.size"><code class="docutils literal notranslate"><span class="pre">Item.size</span></code></a></li>
+<li><a class="reference internal" href="#annals.combine.Item.text"><code class="docutils literal notranslate"><span class="pre">Item.text()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.combine.Job"><code class="docutils literal notranslate"><span class="pre">Job</span></code></a></li>
@@ -146,7 +149,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.combine.REGISTRY"><code class="docutils literal notranslate"><span class="pre">REGISTRY</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.Skipped"><code class="docutils literal notranslate"><span class="pre">Skipped</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.Source"><code class="docutils literal notranslate"><span class="pre">Source</span></code></a><ul>
+<li><a class="reference internal" href="#annals.combine.Source.data"><code class="docutils literal notranslate"><span class="pre">Source.data()</span></code></a></li>
 <li><a class="reference internal" href="#annals.combine.Source.read_bytes"><code class="docutils literal notranslate"><span class="pre">Source.read_bytes</span></code></a></li>
+<li><a class="reference internal" href="#annals.combine.Source.size"><code class="docutils literal notranslate"><span class="pre">Source.size()</span></code></a></li>
+<li><a class="reference internal" href="#annals.combine.Source.title"><code class="docutils literal notranslate"><span class="pre">Source.title</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.combine.combine"><code class="docutils literal notranslate"><span class="pre">combine()</span></code></a></li>
@@ -425,6 +431,17 @@ work starts. Nothing is stored: the document is made per call.</p>
 <p>One file to put in the output: a section, or a run of pages.</p>
 <dl class="field-list simple">
 </dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.combine.Item.data">
+<span class="sig-name descname"><span class="pre">data</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/combine.html#Item.data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.combine.Item.data" title="Link to this definition">#</a></dt>
+<dd><p>The bytes of this item’s file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py property">
 <dt class="sig sig-object py" id="annals.combine.Item.file_label">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">file_label</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#annals.combine.Item.file_label" title="Link to this definition">#</a></dt>
@@ -433,6 +450,23 @@ folder’s), else the file beside the title it is a section of.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Its file, for a message about it</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="annals.combine.Item.size">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#annals.combine.Item.size" title="Link to this definition">#</a></dt>
+<dd><p>The size in bytes of this item’s file.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.combine.Item.text">
+<span class="sig-name descname"><span class="pre">text</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/combine.html#Item.text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.combine.Item.text" title="Link to this definition">#</a></dt>
+<dd><p>The text of this item’s file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -531,10 +565,38 @@ folder’s), else the file beside the title it is a section of.</p>
 <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> for a file that is gone, which leaves that file out.</p>
 <dl class="field-list simple">
 </dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.combine.Source.data">
+<span class="sig-name descname"><span class="pre">data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/combine.html#Source.data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.combine.Source.data" title="Link to this definition">#</a></dt>
+<dd><p>The bytes of the file <code class="docutils literal notranslate"><span class="pre">rel</span></code>: from <code class="docutils literal notranslate"><span class="pre">read_bytes</span></code> when one is given, else straight from disk.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="annals.combine.Source.read_bytes">
 <span class="sig-name descname"><span class="pre">read_bytes</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#annals.combine.Source.read_bytes" title="Link to this definition">#</a></dt>
 <dd><p>how bytes are read when not straight from <code class="docutils literal notranslate"><span class="pre">open_path</span></code> (a share filters svg text)</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.combine.Source.size">
+<span class="sig-name descname"><span class="pre">size</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/combine.html#Source.size"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.combine.Source.size" title="Link to this definition">#</a></dt>
+<dd><p>The recorded size of the file <code class="docutils literal notranslate"><span class="pre">rel</span></code> in bytes (0 when the meta lists none).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="annals.combine.Source.title">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">title</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#annals.combine.Source.title" title="Link to this definition">#</a></dt>
+<dd><p>The document’s title with <code class="docutils literal notranslate"><span class="pre">/</span></code> replaced by <code class="docutils literal notranslate"><span class="pre">-</span></code>, falling back to its id.</p>
 </dd></dl>
 
 </dd></dl>
@@ -715,7 +777,7 @@ names and reasons are cut, so the header stays far under what a proxy accepts.</
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=1b335f87"></script>
+      <script src="../_static/documentation_options.js?v=bf4bdb9e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

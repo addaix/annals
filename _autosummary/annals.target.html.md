@@ -47,10 +47,52 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A directory on this machine.
 
-`read_metas()` keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
+[`read_metas()`](#annals.target.LocalTarget.read_metas) keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
 and size (every write replaces the file, so a new inode), and resolves the root once
 per listing, not twice per file: listing a thousand documents costs a `stat` per
 document, not a parse. It hands back copies, so a caller may change what it gets.
+
+#### describe()
+
+The root folder, as text.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### exists(rel)
+
+Whether anything exists at `rel`.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### file_sizes(rel, files)
+
+The byte size of each of `files` under `rel` that is a regular file (symlinks are left out).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### get_tree(rel, dst_dir)
+
+Copy the folder at `rel` into `dst_dir`; a symlinked document is refused.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### list_dirs(rel)
+
+The names of the folders directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### list_files(rel)
+
+The names of the files directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### local_path(rel)
 
@@ -58,6 +100,55 @@ document, not a parse. It hands back copies, so a caller may change what it gets
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### make_lock(rel, note)
+
+Create the folder `rel` holding the lock note in one rename; `OSError` if it already exists (only one taker wins).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### move(rel_src, rel_dst)
+
+Rename `rel_src` to `rel_dst`; `FileExistsError` if the destination exists.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### put_tree(src_dir, rel)
+
+Copy `src_dir` to `rel` under the root, replacing what was there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_metas(rel, , pattern='\*/meta.json')
+
+Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### read_text(rel)
+
+The text of the file at `rel`; a symlink pointing out of the root is refused.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### remove_tree(rel)
+
+Delete the folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_text(rel, text)
+
+Replace the file at `rel` with `text` via a uniquely named temporary file, so two writers never share one.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.target.META_GLOB *= '\*/meta.json'*
 
@@ -84,11 +175,123 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 `host:path` on another machine, via the system ssh and rsync in batch mode.
 
+#### describe()
+
+`host:root`, for messages.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### exists(rel)
+
+Whether anything exists at `rel` on the host.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### file_sizes(rel, files)
+
+The byte size of each of `files` under `rel` that is a regular file, in one remote call.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### get_tree(rel, dst_dir)
+
+Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### list_dirs(rel)
+
+The names directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### list_files(rel)
+
+The names of the files directly under `rel` on the host, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### local_path(rel)
+
+`None`: nothing remote can be streamed from this machine’s disk.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### make_lock(rel, note)
+
+Create the remote folder `rel` holding the lock note; `FileExistsError` if it is already held.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### move(rel_src, rel_dst)
+
+Rename `rel_src` to `rel_dst` on the host; fails if the destination exists.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### put_tree(src_dir, rel)
+
+Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder ends up identical).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_metas(rel, , pattern='\*/meta.json')
+
+Every JSON file under `rel` matching `pattern`, read in one remote call and parsed.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### read_text(rel)
+
+The text of the remote file at `rel`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### remove_tree(rel)
+
+Delete the remote folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_text(rel, text)
+
+Replace the remote file at `rel` with `text` through a temporary file and a rename.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *class* annals.target.Target(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
 
 What the store needs from wherever the documents live.
+
+#### describe()
+
+A short name for where the documents live, for messages (a path, or `host:path`).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### exists(rel)
+
+Whether anything exists at `rel`.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### file_sizes(rel, files)
 
@@ -96,6 +299,27 @@ The byte size of each of `files` under `rel` that is a regular file.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### get_tree(rel, dst_dir)
+
+Copy the folder at `rel` into `dst_dir`.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### list_dirs(rel)
+
+The names of the folders directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### list_files(rel)
+
+The names of the files directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### local_path(rel)
 
@@ -119,12 +343,40 @@ Rename; fails when the source is gone or the destination already exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_tree(src_dir, rel)
+
+Copy the folder `src_dir` to `rel`, replacing what was there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### read_metas(rel, , pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, read in one go (hidden ones skipped).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### read_text(rel)
+
+The text of the file at `rel`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### remove_tree(rel)
+
+Delete the folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_text(rel, text)
+
+Replace the file at `rel` with `text` in one step, so a reader never sees half of it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.target.check_glob(pattern)
 

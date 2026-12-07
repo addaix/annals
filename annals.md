@@ -1,4 +1,4 @@
-> built 2026-12-06 22:57 UTC from 9ae7fff (main) · annals 0.0.98. Details: build_info.json
+> built 2026-12-07 00:29 UTC from 9eadf5f (main) · annals 0.0.99. Details: build_info.json
 
 # index.html.md
 
@@ -627,6 +627,10 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 The two things an authorizer reads from a request.
 
+#### *property* headers *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+The request’s headers, looked up case-insensitively.
+
 ### *class* annals.auth.TrustedHeader(header, , allowed_users=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -1152,6 +1156,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One file to put in the output: a section, or a run of pages.
 
+#### data()
+
+The bytes of this item’s file.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### *property* file_label *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 `label` when that names the file already (a
@@ -1159,6 +1170,17 @@ folder’s), else the file beside the title it is a section of.
 
 * **Type:**
   Its file, for a message about it
+
+#### *property* size *: [int](https://docs.python.org/3/builtins/functions.html#int)*
+
+The size in bytes of this item’s file.
+
+#### text()
+
+The text of this item’s file.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### *class* annals.combine.Job(title, demote, embedder, toc=True, unwrap=True)
 
@@ -1226,9 +1248,27 @@ One document, as a caller lets it be read: its files and how to get at them.
 `open_path(rel)` its path on disk, for bytes. Either may raise `OSError` or
 `KeyError` for a file that is gone, which leaves that file out.
 
+#### data(rel)
+
+The bytes of the file `rel`: from `read_bytes` when one is given, else straight from disk.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_bytes *: [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [bytes](https://docs.python.org/3/builtins/stdtypes.html#bytes)] | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 how bytes are read when not straight from `open_path` (a share filters svg text)
+
+#### size(rel)
+
+The recorded size of the file `rel` in bytes (0 when the meta lists none).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### *property* title *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The document’s title with `/` replaced by `-`, falling back to its id.
 
 ### annals.combine.combine(sources, fmt='md', \*, title='', demote=1, toc=True, unwrap=True, order=<function numbered_first>, max_text_bytes=8000000, max_input_bytes=120000000, registry=None)
 
@@ -1816,7 +1856,7 @@ so it is bounded in bytes ([`MAX_STORE_BYTES`](_autosummary/annals.highlights.ht
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A highlight is a dict with a dict `target`.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -1861,12 +1901,26 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 One reader’s highlights, as this module and the API use them: any store with these
 three calls can stand behind the seam (a table in a database as well as a file).
 
+#### get(key, default=None)
+
+The record at `key`, or `default` when there is none.
+
+* **Return type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
 #### modify(key, change)
 
 Set `key` to `change(current or None)` atomically (`None` deletes it).
 
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+#### snapshot()
+
+Every record at once, as one read.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### *class* annals.highlights.SettingsStore(path)
 
@@ -1876,7 +1930,7 @@ One reader’s settings: `{setting: value}` in one JSON file.
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A setting is a text or a boolean.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -2266,10 +2320,52 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A directory on this machine.
 
-`read_metas()` keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
+[`read_metas()`](_autosummary/annals.html.md#annals.LocalTarget.read_metas) keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
 and size (every write replaces the file, so a new inode), and resolves the root once
 per listing, not twice per file: listing a thousand documents costs a `stat` per
 document, not a parse. It hands back copies, so a caller may change what it gets.
+
+#### describe()
+
+The root folder, as text.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### exists(rel)
+
+Whether anything exists at `rel`.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### file_sizes(rel, files)
+
+The byte size of each of `files` under `rel` that is a regular file (symlinks are left out).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### get_tree(rel, dst_dir)
+
+Copy the folder at `rel` into `dst_dir`; a symlinked document is refused.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### list_dirs(rel)
+
+The names of the folders directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### list_files(rel)
+
+The names of the files directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### local_path(rel)
 
@@ -2277,6 +2373,55 @@ document, not a parse. It hands back copies, so a caller may change what it gets
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### make_lock(rel, note)
+
+Create the folder `rel` holding the lock note in one rename; `OSError` if it already exists (only one taker wins).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### move(rel_src, rel_dst)
+
+Rename `rel_src` to `rel_dst`; `FileExistsError` if the destination exists.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### put_tree(src_dir, rel)
+
+Copy `src_dir` to `rel` under the root, replacing what was there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_metas(rel, , pattern='\*/meta.json')
+
+Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### read_text(rel)
+
+The text of the file at `rel`; a symlink pointing out of the root is refused.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### remove_tree(rel)
+
+Delete the folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_text(rel, text)
+
+Replace the file at `rel` with `text` via a uniquely named temporary file, so two writers never share one.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### *class* annals.Settings(target, base_url, configured=True, outbox=False, share_base_url='', room=False)
 
@@ -2319,6 +2464,104 @@ where share links point (`<this>/<token>/`); `<base_url>/shared` by default
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 `host:path` on another machine, via the system ssh and rsync in batch mode.
+
+#### describe()
+
+`host:root`, for messages.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### exists(rel)
+
+Whether anything exists at `rel` on the host.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### file_sizes(rel, files)
+
+The byte size of each of `files` under `rel` that is a regular file, in one remote call.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### get_tree(rel, dst_dir)
+
+Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### list_dirs(rel)
+
+The names directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### list_files(rel)
+
+The names of the files directly under `rel` on the host, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### local_path(rel)
+
+`None`: nothing remote can be streamed from this machine’s disk.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### make_lock(rel, note)
+
+Create the remote folder `rel` holding the lock note; `FileExistsError` if it is already held.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### move(rel_src, rel_dst)
+
+Rename `rel_src` to `rel_dst` on the host; fails if the destination exists.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### put_tree(src_dir, rel)
+
+Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder ends up identical).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_metas(rel, , pattern='\*/meta.json')
+
+Every JSON file under `rel` matching `pattern`, read in one remote call and parsed.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### read_text(rel)
+
+The text of the remote file at `rel`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### remove_tree(rel)
+
+Delete the remote folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_text(rel, text)
+
+Replace the remote file at `rel` with `text` through a temporary file and a rename.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False)
 
@@ -2819,7 +3062,7 @@ One reader’s records: `{doc id: record}` in one JSON file.
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A listening record is a dict whose `heard` entry, if present, is a list.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -2850,12 +3093,26 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 One reader’s records, as the API uses them.
 
+#### get(key, default=None)
+
+The record at `key`, or `default` when there is none.
+
+* **Return type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
 #### modify(key, change)
 
 Set `key` to `change(current or None)` atomically (`None` deletes it).
 
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+#### snapshot()
+
+Every record at once, as one read.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.listening.STATUSES *= ('not_started', 'started', 'done')*
 
@@ -3539,6 +3796,13 @@ Remove a request, if there is one.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### get(doc_id)
+
+The request record for `doc_id`, or `None` if there is none or it is not a record.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### ids()
 
 Documents with a request, oldest request first.
@@ -3559,6 +3823,13 @@ Logged before the money is spent, so a crash still counts against the limit.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### put(doc_id, record)
+
+Write the request record for `doc_id` whole, replacing any earlier one; returns what was written.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### put_mark(mark)
 
@@ -4026,7 +4297,7 @@ One reader’s preferences: `{section: object}` in one JSON file.
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A preference record is a dict.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -4305,14 +4576,14 @@ this module already holds (`Embedded`).
 
 ### Functions
 
-| [`html_to_pdf`](_autosummary/annals.render.html.md#annals.render.html_to_pdf)(doc, embedder)                         | A4 PDF of the html page `doc`; the only things it may load are `embedder`'s.        |
-|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`inline_embedded`](_autosummary/annals.render.html.md#annals.render.inline_embedded)(body, embedder)                    | `body` with each placeholder url replaced by a `data:` url of its bytes.            |
-| `kind_of_mime`(rel)                                                                                 |                                                                                     |
-| [`markdown_to_html`](_autosummary/annals.render.html.md#annals.render.markdown_to_html)(text, \*, rel, files, ...[, ...]) | The html body of the markdown `text` (the file `rel` of a document) and its images. |
-| [`markdown_to_pdf`](_autosummary/annals.render.html.md#annals.render.markdown_to_pdf)(text, \*, title, rel, files, ...)  | A titled A4 PDF of the markdown `text` with its images inside (see the module doc). |
-| [`page_html`](_autosummary/annals.render.html.md#annals.render.page_html)(title, body, \*[, created, css, ...])    | A standalone html page: the `title` as the document title, then `body`.             |
-| [`resolve_ref`](_autosummary/annals.render.html.md#annals.render.resolve_ref)(href, \*, rel, files)                  | The document file a relative `href` of the markdown file `rel` names, or `None`.    |
+| [`html_to_pdf`](_autosummary/annals.render.html.md#annals.render.html_to_pdf)(doc, embedder)                         | A4 PDF of the html page `doc`; the only things it may load are `embedder`'s.              |
+|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`inline_embedded`](_autosummary/annals.render.html.md#annals.render.inline_embedded)(body, embedder)                    | `body` with each placeholder url replaced by a `data:` url of its bytes.                  |
+| [`kind_of_mime`](_autosummary/annals.render.html.md#annals.render.kind_of_mime)(rel)                                  | The MIME type guessed from the file name `rel` (`application/octet-stream` when unknown). |
+| [`markdown_to_html`](_autosummary/annals.render.html.md#annals.render.markdown_to_html)(text, \*, rel, files, ...[, ...]) | The html body of the markdown `text` (the file `rel` of a document) and its images.       |
+| [`markdown_to_pdf`](_autosummary/annals.render.html.md#annals.render.markdown_to_pdf)(text, \*, title, rel, files, ...)  | A titled A4 PDF of the markdown `text` with its images inside (see the module doc).       |
+| [`page_html`](_autosummary/annals.render.html.md#annals.render.page_html)(title, body, \*[, created, css, ...])    | A standalone html page: the `title` as the document title, then `body`.                   |
+| [`resolve_ref`](_autosummary/annals.render.html.md#annals.render.resolve_ref)(href, \*, rel, files)                  | The document file a relative `href` of the markdown file `rel` names, or `None`.          |
 
 ### Classes
 
@@ -4366,6 +4637,13 @@ A4 PDF of the html page `doc`; the only things it may load are `embedder`’s.
 ### annals.render.inline_embedded(body, embedder)
 
 `body` with each placeholder url replaced by a `data:` url of its bytes.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.render.kind_of_mime(rel)
+
+The MIME type guessed from the file name `rel` (`application/octet-stream` when unknown).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -5201,6 +5479,13 @@ What a page of one share may show and link to.
 the page), `shared_ids` the documents it includes, `root_id` its group (`""` for
 a document share), `private_hosts` the owner’s hosts, never linked to.
 
+#### raw_url(doc_id, rel)
+
+The address of the raw file `rel` of document `doc_id` under this share’s link, each path part percent-encoded.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 #### shared(annals_id)
 
 The share’s page for an annals id it includes, else `None`.
@@ -5311,9 +5596,9 @@ of folder is a new class or a new keyword argument, never a change to the API.
 |---------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`check_source_name`](_autosummary/annals.sources.html.md#annals.sources.check_source_name)(name)  | `name` if it can name an extra source; `ValueError` saying why not otherwise.                                                                                                                                                                               |
 | [`file_stamp`](_autosummary/annals.sources.html.md#annals.sources.file_stamp)(st)           | What says a file changed: its inode, mtime and ctime (nanoseconds) and size.                                                                                                                                                                                |
-| `iso_utc`(ts)                                                             |                                                                                                                                                                                                                                                             |
+| [`iso_utc`](_autosummary/annals.sources.html.md#annals.sources.iso_utc)(ts)              | `ts` (seconds since the epoch) as an ISO 8601 UTC time to the second.                                                                                                                                                                                       |
 | [`list_meta`](_autosummary/annals.sources.html.md#annals.sources.list_meta)(meta)          | A listing row: the meta without its per-file tables (a folder can hold thousands).                                                                                                                                                                          |
-| `mk_key`(source, item_id)                                                 |                                                                                                                                                                                                                                                             |
+| [`mk_key`](_autosummary/annals.sources.html.md#annals.sources.mk_key)(source, item_id)  | The key of an item: its `source` name and `item_id` joined by the key separator (the inverse of [`split_key()`](_autosummary/annals.sources.html.md#annals.sources.split_key)).                                                                                              |
 | [`parse_sources_spec`](_autosummary/annals.sources.html.md#annals.sources.parse_sources_spec)(spec) | `"ledgers=~/x, notes=/y"` -> `{"ledgers": "~/x", "notes": "/y"}` (the env form).                                                                                                                                                                            |
 | [`split_key`](_autosummary/annals.sources.html.md#annals.sources.split_key)(key)           | `"ledgers:a/b.md"` -> `("ledgers", "a/b.md")`; `KeyError` when malformed.                                                                                                                                                                                   |
 | [`top_level_name`](_autosummary/annals.sources.html.md#annals.sources.top_level_name)(rel)      | Who wrote a file in a folder of per-session files: `a.md` -> `a`, `b/c.md` -> `b`.                                                                                                                                                                          |
@@ -5353,6 +5638,20 @@ Only the canonical spelling of a path is accepted (`a/b.md`, not `./a/b.md`,
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+#### item(rel)
+
+The row of the file `rel`, with its text when it is a small text kind.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### rows(, trash=False)
+
+One row per file, newest first; the bin is always empty because annals does not own these files.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### text(rel)
 
@@ -5404,6 +5703,13 @@ What the page shows about the mirror: `{machine, pushed_at}`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+#### item(rel)
+
+The row of the file `rel`, tagged with the machine and its last push time.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
 #### pushed_at()
 
 The mirror’s last push as `_mirror.json` says it (`""` when it does not, when
@@ -5411,6 +5717,13 @@ the file is not a small regular file, or when the time is not valid or is in the
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### rows(, trash=False)
+
+The rows of the mirror, each tagged with the machine and its last push time.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### *class* annals.sources.PublishedSource(store, , title='Published', max_cached_texts=512)
 
@@ -5426,6 +5739,27 @@ Drop what is cached for a document that is gone for good (purged).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### item(item_id)
+
+The row of document `item_id` with its files, bin state and, for a small text kind, its text; `KeyError` if there is none.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### rows(, trash=False)
+
+One row per document (those in the bin with `trash=True`); also notes which ids are live so the text cache forgets the rest.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### text(item_id)
+
+The text of document `item_id`, cached until its `updated` stamp changes.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.sources.RESERVED_SOURCE_NAMES *= frozenset({'all', 'published', 'trash'})*
 
@@ -5468,6 +5802,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A set of sources that is looked at again each time: `sources()` -> `{name: Source}`.
 
+#### sources()
+
+The sources of the group as `{name: Source}`, found again at each call; a subclass supplies them.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Source`](_autosummary/annals.sources.html.md#annals.sources.Source)]
+
 ### annals.sources.as_source(name, spec)
 
 A source from a source, or from a folder path (read in place as a [`FolderSource`](_autosummary/annals.sources.html.md#annals.sources.FolderSource));
@@ -5493,12 +5834,26 @@ or a sync that keeps mtimes, would look unchanged.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
+### annals.sources.iso_utc(ts)
+
+`ts` (seconds since the epoch) as an ISO 8601 UTC time to the second.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### annals.sources.list_meta(meta)
 
 A listing row: the meta without its per-file tables (a folder can hold thousands).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.sources.mk_key(source, item_id)
+
+The key of an item: its `source` name and `item_id` joined by the key separator (the inverse of [`split_key()`](_autosummary/annals.sources.html.md#annals.sources.split_key)).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.sources.parse_sources_spec(spec)
 
@@ -5851,14 +6206,14 @@ changes what the token reaches within that time.
 
 #### group(gid)
 
-One group, by id.
+The group `gid` itself; `KeyError` for any other group.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### list_groups()
 
-Every group, newest first.
+Only the scoped group.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -5892,7 +6247,7 @@ is refused as a missing one.
 
 #### group(gid)
 
-One group, by id.
+The group `gid` without its hidden documents.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -5906,28 +6261,21 @@ Whether `doc_id` is a document of the whole store that this one hides.
 
 #### list(, trash=False)
 
-Every document’s meta, last changed first (`updated`, else `created`).
-
-Pending replacements are applied first (when this store settles). One whose
-document is not here is listed under its own id, so it is never out of sight.
+The documents that are not hidden.
 
 * **Return type:**
   [`list`](_autosummary/annals.store.html.md#annals.store.HidingStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### list_groups()
 
-Every group, newest first.
+Every group, each without its hidden documents.
 
 * **Return type:**
   [`list`](_autosummary/annals.store.html.md#annals.store.HidingStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### meta(doc_id, , settle=True)
 
-One document’s meta; `in_trash` says which side of the bin it is on.
-
-`<id>@<n>` is version `n`: its own meta, with `version_of` naming the document.
-A pending replacement, read by its own id, says `pending`. `settle=False`
-skips applying pending replacements (for a hot path such as a raw file).
+The meta of `doc_id`; `KeyError` if it is hidden.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -5998,35 +6346,28 @@ replacement the publisher left, as the owner’s store does.
 
 #### group(gid)
 
-One group, by id.
+The group `gid`; `KeyError` if none of its documents is visible.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 #### list(, trash=False)
 
-Every document’s meta, last changed first (`updated`, else `created`).
-
-Pending replacements are applied first (when this store settles). One whose
-document is not here is listed under its own id, so it is never out of sight.
+The documents a room may see, reduced to the room’s meta fields; a room has no bin, so `trash=True` is empty.
 
 * **Return type:**
   [`list`](_autosummary/annals.store.html.md#annals.store.RoomStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### list_groups()
 
-Every group, newest first.
+The groups with at least one visible document.
 
 * **Return type:**
   [`list`](_autosummary/annals.store.html.md#annals.store.RoomStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### meta(doc_id, , settle=True)
 
-One document’s meta; `in_trash` says which side of the bin it is on.
-
-`<id>@<n>` is version `n`: its own meta, with `version_of` naming the document.
-A pending replacement, read by its own id, says `pending`. `settle=False`
-skips applying pending replacements (for a hot path such as a raw file).
+The meta of `doc_id` reduced to the room’s fields.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -6253,14 +6594,14 @@ kept aside (`tags.json.damaged`) at the next write.
 
 #### clean(value)
 
-The value as stored; raise `ValueError` to refuse it.
+`value` normalised as tags.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A tag record is a list of text tags.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -6327,10 +6668,52 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A directory on this machine.
 
-`read_metas()` keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
+[`read_metas()`](_autosummary/annals.target.html.md#annals.target.LocalTarget.read_metas) keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
 and size (every write replaces the file, so a new inode), and resolves the root once
 per listing, not twice per file: listing a thousand documents costs a `stat` per
 document, not a parse. It hands back copies, so a caller may change what it gets.
+
+#### describe()
+
+The root folder, as text.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### exists(rel)
+
+Whether anything exists at `rel`.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### file_sizes(rel, files)
+
+The byte size of each of `files` under `rel` that is a regular file (symlinks are left out).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### get_tree(rel, dst_dir)
+
+Copy the folder at `rel` into `dst_dir`; a symlinked document is refused.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### list_dirs(rel)
+
+The names of the folders directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### list_files(rel)
+
+The names of the files directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### local_path(rel)
 
@@ -6338,6 +6721,55 @@ document, not a parse. It hands back copies, so a caller may change what it gets
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### make_lock(rel, note)
+
+Create the folder `rel` holding the lock note in one rename; `OSError` if it already exists (only one taker wins).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### move(rel_src, rel_dst)
+
+Rename `rel_src` to `rel_dst`; `FileExistsError` if the destination exists.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### put_tree(src_dir, rel)
+
+Copy `src_dir` to `rel` under the root, replacing what was there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_metas(rel, , pattern='\*/meta.json')
+
+Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### read_text(rel)
+
+The text of the file at `rel`; a symlink pointing out of the root is refused.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### remove_tree(rel)
+
+Delete the folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_text(rel, text)
+
+Replace the file at `rel` with `text` via a uniquely named temporary file, so two writers never share one.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.target.META_GLOB *= '\*/meta.json'*
 
@@ -6364,11 +6796,123 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 `host:path` on another machine, via the system ssh and rsync in batch mode.
 
+#### describe()
+
+`host:root`, for messages.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### exists(rel)
+
+Whether anything exists at `rel` on the host.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### file_sizes(rel, files)
+
+The byte size of each of `files` under `rel` that is a regular file, in one remote call.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### get_tree(rel, dst_dir)
+
+Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### list_dirs(rel)
+
+The names directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### list_files(rel)
+
+The names of the files directly under `rel` on the host, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### local_path(rel)
+
+`None`: nothing remote can be streamed from this machine’s disk.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### make_lock(rel, note)
+
+Create the remote folder `rel` holding the lock note; `FileExistsError` if it is already held.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### move(rel_src, rel_dst)
+
+Rename `rel_src` to `rel_dst` on the host; fails if the destination exists.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### put_tree(src_dir, rel)
+
+Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder ends up identical).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_metas(rel, , pattern='\*/meta.json')
+
+Every JSON file under `rel` matching `pattern`, read in one remote call and parsed.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### read_text(rel)
+
+The text of the remote file at `rel`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### remove_tree(rel)
+
+Delete the remote folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_text(rel, text)
+
+Replace the remote file at `rel` with `text` through a temporary file and a rename.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *class* annals.target.Target(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
 
 What the store needs from wherever the documents live.
+
+#### describe()
+
+A short name for where the documents live, for messages (a path, or `host:path`).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### exists(rel)
+
+Whether anything exists at `rel`.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### file_sizes(rel, files)
 
@@ -6376,6 +6920,27 @@ The byte size of each of `files` under `rel` that is a regular file.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### get_tree(rel, dst_dir)
+
+Copy the folder at `rel` into `dst_dir`.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### list_dirs(rel)
+
+The names of the folders directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### list_files(rel)
+
+The names of the files directly under `rel`, sorted; empty if `rel` is not a folder.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### local_path(rel)
 
@@ -6399,12 +6964,40 @@ Rename; fails when the source is gone or the destination already exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_tree(src_dir, rel)
+
+Copy the folder `src_dir` to `rel`, replacing what was there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### read_metas(rel, , pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, read in one go (hidden ones skipped).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### read_text(rel)
+
+The text of the file at `rel`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### remove_tree(rel)
+
+Delete the folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_text(rel, text)
+
+Replace the file at `rel` with `text` in one step, so a reader never sees half of it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.target.check_glob(pattern)
 
@@ -7242,16 +7835,18 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-06 22:57 UTC** from commit <a href="https://github.com/addaix/annals/commit/9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf"><code>9ae7fff</code></a> on branch <code>main</code>, for **annals 0.0.98** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 00:29 UTC** from commit <a href="https://github.com/addaix/annals/commit/9eadf5ff4f5dedabbf32c2e12cc7a10df24721ab"><code>9eadf5f</code></a> on branch <code>main</code>, for **annals 0.0.99** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.99) is behind the latest release on PyPI (0.0.100): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf"><code>9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/9eadf5ff4f5dedabbf32c2e12cc7a10df24721ab"><code>9eadf5ff4f5dedabbf32c2e12cc7a10df24721ab</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7262,9 +7857,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47712420110">47712420110</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47721933492">47721933492</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf</code> (in the history of the built commit) |
+| Event commit | <code>eb20ee60f4b9cdf323f6f67f3d825031132d30da</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7289,13 +7884,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.98/">0.0.98</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.100/">0.0.100</a>, newer than the documented version (0.0.99).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 9ae7fff9bf2ab707ed29d0bcbe87cb583e6c28bf
+git checkout 9eadf5ff4f5dedabbf32c2e12cc7a10df24721ab
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

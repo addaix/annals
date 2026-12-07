@@ -144,6 +144,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One file to put in the output: a section, or a run of pages.
 
+#### data()
+
+The bytes of this item’s file.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### *property* file_label *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 `label` when that names the file already (a
@@ -151,6 +158,17 @@ folder’s), else the file beside the title it is a section of.
 
 * **Type:**
   Its file, for a message about it
+
+#### *property* size *: [int](https://docs.python.org/3/builtins/functions.html#int)*
+
+The size in bytes of this item’s file.
+
+#### text()
+
+The text of this item’s file.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### *class* annals.combine.Job(title, demote, embedder, toc=True, unwrap=True)
 
@@ -218,9 +236,27 @@ One document, as a caller lets it be read: its files and how to get at them.
 `open_path(rel)` its path on disk, for bytes. Either may raise `OSError` or
 `KeyError` for a file that is gone, which leaves that file out.
 
+#### data(rel)
+
+The bytes of the file `rel`: from `read_bytes` when one is given, else straight from disk.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_bytes *: [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [bytes](https://docs.python.org/3/builtins/stdtypes.html#bytes)] | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 how bytes are read when not straight from `open_path` (a share filters svg text)
+
+#### size(rel)
+
+The recorded size of the file `rel` in bytes (0 when the meta lists none).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### *property* title *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The document’s title with `/` replaced by `-`, falling back to its id.
 
 ### annals.combine.combine(sources, fmt='md', \*, title='', demote=1, toc=True, unwrap=True, order=<function numbered_first>, max_text_bytes=8000000, max_input_bytes=120000000, registry=None)
 

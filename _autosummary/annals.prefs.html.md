@@ -43,7 +43,7 @@ One reader’s preferences: `{section: object}` in one JSON file.
 
 #### valid(value)
 
-Whether a value read from the file is kept (an invalid one is logged and skipped).
+A preference record is a dict.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)

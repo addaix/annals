@@ -651,169 +651,179 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="462"><span class="w">    </span><span class="sd">"""One reader's highlights, as this module and the API use them: any store with these</span>
 </span><span data-line="463"><span class="sd">    three calls can stand behind the seam (a table in a database as well as a file)."""</span>
 </span><span data-line="464">
-</span><span data-line="465">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span> <span class="o">...</span>
-</span><span data-line="466">
+<div class="viewcode-block" id="Records.get">
+<a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.Records.get">[docs]</a>
+</span><span data-line="465">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="466"><span class="w">        </span><span class="sd">"""The record at ``key``, or ``default`` when there is none."""</span></div>
+
+</span><span data-line="467">
 <div class="viewcode-block" id="Records.modify">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.Records.modify">[docs]</a>
-</span><span data-line="467">    <span class="k">def</span><span class="w"> </span><span class="nf">modify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">change</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span data-line="468"><span class="w">        </span><span class="sd">"""Set ``key`` to ``change(current or None)`` atomically (``None`` deletes it)."""</span>
-</span><span data-line="469">        <span class="o">...</span></div>
+</span><span data-line="468">    <span class="k">def</span><span class="w"> </span><span class="nf">modify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">change</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="469"><span class="w">        </span><span class="sd">"""Set ``key`` to ``change(current or None)`` atomically (``None`` deletes it)."""</span>
+</span><span data-line="470">        <span class="o">...</span></div>
 
-</span><span data-line="470">
-</span><span data-line="471">    <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span> <span class="o">...</span></div>
+</span><span data-line="471">
+<div class="viewcode-block" id="Records.snapshot">
+<a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.Records.snapshot">[docs]</a>
+</span><span data-line="472">    <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="473"><span class="w">        </span><span class="sd">"""Every record at once, as one read."""</span></div>
+</div>
 
-</span><span data-line="472">
-</span><span data-line="473">
+</span><span data-line="474">
+</span><span data-line="475">
 <div class="viewcode-block" id="HighlightStore">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.HighlightStore">[docs]</a>
-</span><span data-line="474"><span class="k">class</span><span class="w"> </span><span class="nc">HighlightStore</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
-</span><span data-line="475"><span class="w">    </span><span class="sd">"""One reader's highlights: ``{id: highlight}`` in one JSON file."""</span>
-</span><span data-line="476">
-</span><span data-line="477">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"annals highlights"</span>
+</span><span data-line="476"><span class="k">class</span><span class="w"> </span><span class="nc">HighlightStore</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
+</span><span data-line="477"><span class="w">    </span><span class="sd">"""One reader's highlights: ``{id: highlight}`` in one JSON file."""</span>
 </span><span data-line="478">
+</span><span data-line="479">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"annals highlights"</span>
+</span><span data-line="480">
 <div class="viewcode-block" id="HighlightStore.valid">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.HighlightStore.valid">[docs]</a>
-</span><span data-line="479">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="480">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span></div>
+</span><span data-line="481">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="482"><span class="w">        </span><span class="sd">"""A highlight is a dict with a dict ``target``."""</span>
+</span><span data-line="483">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span></div>
 
-</span><span data-line="481">
+</span><span data-line="484">
 <div class="viewcode-block" id="HighlightStore.has_room">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.HighlightStore.has_room">[docs]</a>
-</span><span data-line="482">    <span class="k">def</span><span class="w"> </span><span class="nf">has_room</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="483"><span class="w">        </span><span class="sd">"""Whether another highlight may be added: the file is read whole on every page,</span>
-</span><span data-line="484"><span class="sd">        so it is bounded in bytes (:data:`MAX_STORE_BYTES`) as well as in number."""</span>
-</span><span data-line="485">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="486">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">&lt;=</span> <span class="n">MAX_STORE_BYTES</span>
-</span><span data-line="487">        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
-</span><span data-line="488">            <span class="k">return</span> <span class="kc">True</span></div>
+</span><span data-line="485">    <span class="k">def</span><span class="w"> </span><span class="nf">has_room</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="486"><span class="w">        </span><span class="sd">"""Whether another highlight may be added: the file is read whole on every page,</span>
+</span><span data-line="487"><span class="sd">        so it is bounded in bytes (:data:`MAX_STORE_BYTES`) as well as in number."""</span>
+</span><span data-line="488">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="489">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">&lt;=</span> <span class="n">MAX_STORE_BYTES</span>
+</span><span data-line="490">        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+</span><span data-line="491">            <span class="k">return</span> <span class="kc">True</span></div>
 </div>
 
-</span><span data-line="489">
-</span><span data-line="490">
+</span><span data-line="492">
+</span><span data-line="493">
 <div class="viewcode-block" id="SettingsStore">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.SettingsStore">[docs]</a>
-</span><span data-line="491"><span class="k">class</span><span class="w"> </span><span class="nc">SettingsStore</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
-</span><span data-line="492"><span class="w">    </span><span class="sd">"""One reader's settings: ``{setting: value}`` in one JSON file."""</span>
-</span><span data-line="493">
-</span><span data-line="494">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"annals highlight settings"</span>
-</span><span data-line="495">
+</span><span data-line="494"><span class="k">class</span><span class="w"> </span><span class="nc">SettingsStore</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
+</span><span data-line="495"><span class="w">    </span><span class="sd">"""One reader's settings: ``{setting: value}`` in one JSON file."""</span>
+</span><span data-line="496">
+</span><span data-line="497">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"annals highlight settings"</span>
+</span><span data-line="498">
 <div class="viewcode-block" id="SettingsStore.valid">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.SettingsStore.valid">[docs]</a>
-</span><span data-line="496">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="497">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">))</span></div>
+</span><span data-line="499">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="500"><span class="w">        </span><span class="sd">"""A setting is a text or a boolean."""</span>
+</span><span data-line="501">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">))</span></div>
 </div>
 
-</span><span data-line="498">
-</span><span data-line="499">
+</span><span data-line="502">
+</span><span data-line="503">
 <div class="viewcode-block" id="ReaderHighlights">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.ReaderHighlights">[docs]</a>
-</span><span data-line="500"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="501"><span class="k">class</span><span class="w"> </span><span class="nc">ReaderHighlights</span><span class="p">:</span>
-</span><span data-line="502"><span class="w">    </span><span class="sd">"""What the API keeps for one reader: the highlights (:class:`Records`), and the</span>
-</span><span data-line="503"><span class="sd">    settings beside them (a mapping of setting name to value, with ``snapshot()``)."""</span>
-</span><span data-line="504">
-</span><span data-line="505">    <span class="n">records</span><span class="p">:</span> <span class="n">Records</span>
-</span><span data-line="506">    <span class="n">settings</span><span class="p">:</span> <span class="n">Any</span></div>
-
-</span><span data-line="507">
+</span><span data-line="504"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="505"><span class="k">class</span><span class="w"> </span><span class="nc">ReaderHighlights</span><span class="p">:</span>
+</span><span data-line="506"><span class="w">    </span><span class="sd">"""What the API keeps for one reader: the highlights (:class:`Records`), and the</span>
+</span><span data-line="507"><span class="sd">    settings beside them (a mapping of setting name to value, with ``snapshot()``)."""</span>
 </span><span data-line="508">
-</span><span data-line="509"><span class="n">ForReader</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">ReaderHighlights</span><span class="p">]</span>
-</span><span data-line="510">
+</span><span data-line="509">    <span class="n">records</span><span class="p">:</span> <span class="n">Records</span>
+</span><span data-line="510">    <span class="n">settings</span><span class="p">:</span> <span class="n">Any</span></div>
+
 </span><span data-line="511">
+</span><span data-line="512">
+</span><span data-line="513"><span class="n">ForReader</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">ReaderHighlights</span><span class="p">]</span>
+</span><span data-line="514">
+</span><span data-line="515">
 <div class="viewcode-block" id="for_reader">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.for_reader">[docs]</a>
-</span><span data-line="512"><span class="k">def</span><span class="w"> </span><span class="nf">for_reader</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ForReader</span><span class="p">:</span>
-</span><span data-line="513"><span class="w">    </span><span class="sd">"""The default seam: ``&lt;root&gt;/highlights/&lt;reader&gt;.json`` and ``highlight-settings/``."""</span>
-</span><span data-line="514">    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-</span><span data-line="515">    <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ReaderHighlights</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="516">
-</span><span data-line="517">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReaderHighlights</span><span class="p">:</span>
-</span><span data-line="518">        <span class="n">name</span> <span class="o">=</span> <span class="n">reader_file</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
-</span><span data-line="519">        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
-</span><span data-line="520">            <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">ReaderHighlights</span><span class="p">(</span>
-</span><span data-line="521">                <span class="n">HighlightStore</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">FOLDER</span> <span class="o">/</span> <span class="n">name</span><span class="p">),</span>
-</span><span data-line="522">                <span class="n">SettingsStore</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">SETTINGS_FOLDER</span> <span class="o">/</span> <span class="n">name</span><span class="p">),</span>
-</span><span data-line="523">            <span class="p">)</span>
-</span><span data-line="524">        <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
-</span><span data-line="525">
-</span><span data-line="526">    <span class="k">return</span> <span class="n">get</span></div>
+</span><span data-line="516"><span class="k">def</span><span class="w"> </span><span class="nf">for_reader</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ForReader</span><span class="p">:</span>
+</span><span data-line="517"><span class="w">    </span><span class="sd">"""The default seam: ``&lt;root&gt;/highlights/&lt;reader&gt;.json`` and ``highlight-settings/``."""</span>
+</span><span data-line="518">    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+</span><span data-line="519">    <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ReaderHighlights</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="520">
+</span><span data-line="521">    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">reader</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReaderHighlights</span><span class="p">:</span>
+</span><span data-line="522">        <span class="n">name</span> <span class="o">=</span> <span class="n">reader_file</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
+</span><span data-line="523">        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
+</span><span data-line="524">            <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">ReaderHighlights</span><span class="p">(</span>
+</span><span data-line="525">                <span class="n">HighlightStore</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">FOLDER</span> <span class="o">/</span> <span class="n">name</span><span class="p">),</span>
+</span><span data-line="526">                <span class="n">SettingsStore</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">SETTINGS_FOLDER</span> <span class="o">/</span> <span class="n">name</span><span class="p">),</span>
+</span><span data-line="527">            <span class="p">)</span>
+</span><span data-line="528">        <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+</span><span data-line="529">
+</span><span data-line="530">    <span class="k">return</span> <span class="n">get</span></div>
 
-</span><span data-line="527">
-</span><span data-line="528">
+</span><span data-line="531">
+</span><span data-line="532">
 <div class="viewcode-block" id="settings_of">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.settings_of">[docs]</a>
-</span><span data-line="529"><span class="k">def</span><span class="w"> </span><span class="nf">settings_of</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="530"><span class="w">    </span><span class="sd">"""A reader's settings over the defaults (a stored value of the wrong kind is ignored)."""</span>
-</span><span data-line="531">    <span class="n">out</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_SETTINGS</span><span class="p">)</span>
-</span><span data-line="532">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="533">        <span class="n">out</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-</span><span data-line="534">            <span class="n">clean_settings</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">store</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">DEFAULT_SETTINGS</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">store</span><span class="p">})</span>
-</span><span data-line="535">        <span class="p">)</span>
-</span><span data-line="536">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="537">        <span class="k">pass</span>
-</span><span data-line="538">    <span class="k">return</span> <span class="n">out</span></div>
+</span><span data-line="533"><span class="k">def</span><span class="w"> </span><span class="nf">settings_of</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="534"><span class="w">    </span><span class="sd">"""A reader's settings over the defaults (a stored value of the wrong kind is ignored)."""</span>
+</span><span data-line="535">    <span class="n">out</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_SETTINGS</span><span class="p">)</span>
+</span><span data-line="536">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="537">        <span class="n">out</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+</span><span data-line="538">            <span class="n">clean_settings</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">store</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">DEFAULT_SETTINGS</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">store</span><span class="p">})</span>
+</span><span data-line="539">        <span class="p">)</span>
+</span><span data-line="540">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="541">        <span class="k">pass</span>
+</span><span data-line="542">    <span class="k">return</span> <span class="n">out</span></div>
 
-</span><span data-line="539">
-</span><span data-line="540">
+</span><span data-line="543">
+</span><span data-line="544">
 <div class="viewcode-block" id="add">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.add">[docs]</a>
-</span><span data-line="541"><span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="542"><span class="w">    </span><span class="sd">"""Keep a new highlight. Raises ``ValueError`` when it is invalid, when its id is taken,</span>
-</span><span data-line="543"><span class="sd">    or when the reader already has :data:`MAX_HIGHLIGHTS`."""</span>
-</span><span data-line="544">    <span class="n">existing</span> <span class="o">=</span> <span class="n">records</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
-</span><span data-line="545">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">existing</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">MAX_HIGHLIGHTS</span><span class="p">:</span>
-</span><span data-line="546">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"at most </span><span class="si">{</span><span class="n">MAX_HIGHLIGHTS</span><span class="si">}</span><span class="s2"> highlights are kept"</span><span class="p">)</span>
-</span><span data-line="547">    <span class="n">has_room</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="s2">"has_room"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># a store that is bounded says so</span>
-</span><span data-line="548">    <span class="k">if</span> <span class="n">has_room</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_room</span><span class="p">():</span>
-</span><span data-line="549">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"these highlights take too much room: remove some first"</span><span class="p">)</span>
-</span><span data-line="550">    <span class="n">source</span> <span class="o">=</span> <span class="n">clean_target</span><span class="p">(</span>
-</span><span data-line="551">        <span class="p">(</span><span class="n">data</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="552">    <span class="p">)</span>
-</span><span data-line="553">    <span class="n">names</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="554">        <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-</span><span data-line="555">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">existing</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
-</span><span data-line="556">        <span class="k">if</span> <span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">source</span><span class="p">[</span><span class="s2">"source"</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span>
-</span><span data-line="557">    <span class="p">]</span>
-</span><span data-line="558">    <span class="n">record</span> <span class="o">=</span> <span class="n">clean</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="n">names</span><span class="p">)</span>
-</span><span data-line="559">
-</span><span data-line="560">    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="n">current</span><span class="p">):</span>
-</span><span data-line="561">        <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="562">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a highlight with id </span><span class="si">{</span><span class="n">record</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2"> already exists"</span><span class="p">)</span>
-</span><span data-line="563">        <span class="k">return</span> <span class="n">record</span>
-</span><span data-line="564">
-</span><span data-line="565">    <span class="k">return</span> <span class="n">records</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">create</span><span class="p">)</span></div>
+</span><span data-line="545"><span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="546"><span class="w">    </span><span class="sd">"""Keep a new highlight. Raises ``ValueError`` when it is invalid, when its id is taken,</span>
+</span><span data-line="547"><span class="sd">    or when the reader already has :data:`MAX_HIGHLIGHTS`."""</span>
+</span><span data-line="548">    <span class="n">existing</span> <span class="o">=</span> <span class="n">records</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
+</span><span data-line="549">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">existing</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">MAX_HIGHLIGHTS</span><span class="p">:</span>
+</span><span data-line="550">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"at most </span><span class="si">{</span><span class="n">MAX_HIGHLIGHTS</span><span class="si">}</span><span class="s2"> highlights are kept"</span><span class="p">)</span>
+</span><span data-line="551">    <span class="n">has_room</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="s2">"has_room"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># a store that is bounded says so</span>
+</span><span data-line="552">    <span class="k">if</span> <span class="n">has_room</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_room</span><span class="p">():</span>
+</span><span data-line="553">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"these highlights take too much room: remove some first"</span><span class="p">)</span>
+</span><span data-line="554">    <span class="n">source</span> <span class="o">=</span> <span class="n">clean_target</span><span class="p">(</span>
+</span><span data-line="555">        <span class="p">(</span><span class="n">data</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="556">    <span class="p">)</span>
+</span><span data-line="557">    <span class="n">names</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="558">        <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+</span><span data-line="559">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">existing</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+</span><span data-line="560">        <span class="k">if</span> <span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">source</span><span class="p">[</span><span class="s2">"source"</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span>
+</span><span data-line="561">    <span class="p">]</span>
+</span><span data-line="562">    <span class="n">record</span> <span class="o">=</span> <span class="n">clean</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="n">names</span><span class="p">)</span>
+</span><span data-line="563">
+</span><span data-line="564">    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="n">current</span><span class="p">):</span>
+</span><span data-line="565">        <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="566">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a highlight with id </span><span class="si">{</span><span class="n">record</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2"> already exists"</span><span class="p">)</span>
+</span><span data-line="567">        <span class="k">return</span> <span class="n">record</span>
+</span><span data-line="568">
+</span><span data-line="569">    <span class="k">return</span> <span class="n">records</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">create</span><span class="p">)</span></div>
 
-</span><span data-line="566">
-</span><span data-line="567">
+</span><span data-line="570">
+</span><span data-line="571">
 <div class="viewcode-block" id="edit">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.edit">[docs]</a>
-</span><span data-line="568"><span class="k">def</span><span class="w"> </span><span class="nf">edit</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">hid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">patch</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="569"><span class="w">    </span><span class="sd">"""Change a highlight's name, note, tags or colour. ``KeyError`` when there is none."""</span>
-</span><span data-line="570">    <span class="n">cleaned</span> <span class="o">=</span> <span class="n">clean_patch</span><span class="p">(</span><span class="n">patch</span><span class="p">)</span>
-</span><span data-line="571">
-</span><span data-line="572">    <span class="k">def</span><span class="w"> </span><span class="nf">change</span><span class="p">(</span><span class="n">current</span><span class="p">):</span>
-</span><span data-line="573">        <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="574">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">hid</span><span class="p">)</span>
-</span><span data-line="575">        <span class="k">return</span> <span class="n">apply_patch</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">cleaned</span><span class="p">)</span>
-</span><span data-line="576">
-</span><span data-line="577">    <span class="k">return</span> <span class="n">records</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">hid</span><span class="p">,</span> <span class="n">change</span><span class="p">)</span></div>
+</span><span data-line="572"><span class="k">def</span><span class="w"> </span><span class="nf">edit</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">hid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">patch</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="573"><span class="w">    </span><span class="sd">"""Change a highlight's name, note, tags or colour. ``KeyError`` when there is none."""</span>
+</span><span data-line="574">    <span class="n">cleaned</span> <span class="o">=</span> <span class="n">clean_patch</span><span class="p">(</span><span class="n">patch</span><span class="p">)</span>
+</span><span data-line="575">
+</span><span data-line="576">    <span class="k">def</span><span class="w"> </span><span class="nf">change</span><span class="p">(</span><span class="n">current</span><span class="p">):</span>
+</span><span data-line="577">        <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="578">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">hid</span><span class="p">)</span>
+</span><span data-line="579">        <span class="k">return</span> <span class="n">apply_patch</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">cleaned</span><span class="p">)</span>
+</span><span data-line="580">
+</span><span data-line="581">    <span class="k">return</span> <span class="n">records</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">hid</span><span class="p">,</span> <span class="n">change</span><span class="p">)</span></div>
 
-</span><span data-line="578">
-</span><span data-line="579">
+</span><span data-line="582">
+</span><span data-line="583">
 <div class="viewcode-block" id="remove">
 <a class="viewcode-back" href="../../_autosummary/annals.highlights.html#annals.highlights.remove">[docs]</a>
-</span><span data-line="580"><span class="k">def</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">hid</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="581"><span class="w">    </span><span class="sd">"""Delete a highlight and return it. ``KeyError`` when there is none."""</span>
-</span><span data-line="582">    <span class="n">gone</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="583">
-</span><span data-line="584">    <span class="k">def</span><span class="w"> </span><span class="nf">drop</span><span class="p">(</span><span class="n">current</span><span class="p">):</span>
-</span><span data-line="585">        <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="586">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">hid</span><span class="p">)</span>
-</span><span data-line="587">        <span class="n">gone</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
-</span><span data-line="588">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="589">
-</span><span data-line="590">    <span class="n">records</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">hid</span><span class="p">,</span> <span class="n">drop</span><span class="p">)</span>
-</span><span data-line="591">    <span class="k">return</span> <span class="n">gone</span></div>
+</span><span data-line="584"><span class="k">def</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">hid</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="585"><span class="w">    </span><span class="sd">"""Delete a highlight and return it. ``KeyError`` when there is none."""</span>
+</span><span data-line="586">    <span class="n">gone</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="587">
+</span><span data-line="588">    <span class="k">def</span><span class="w"> </span><span class="nf">drop</span><span class="p">(</span><span class="n">current</span><span class="p">):</span>
+</span><span data-line="589">        <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="590">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">hid</span><span class="p">)</span>
+</span><span data-line="591">        <span class="n">gone</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
+</span><span data-line="592">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="593">
+</span><span data-line="594">    <span class="n">records</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">hid</span><span class="p">,</span> <span class="n">drop</span><span class="p">)</span>
+</span><span data-line="595">    <span class="k">return</span> <span class="n">gone</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -842,7 +852,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=1b335f87"></script>
+      <script src="../../_static/documentation_options.js?v=bf4bdb9e"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

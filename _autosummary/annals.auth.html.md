@@ -58,6 +58,10 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 The two things an authorizer reads from a request.
 
+#### *property* headers *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+The request’s headers, looked up case-insensitively.
+
 ### *class* annals.auth.TrustedHeader(header, , allowed_users=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)

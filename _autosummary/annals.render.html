@@ -130,6 +130,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.render.PDF_MAX_TEXT_BYTES"><code class="docutils literal notranslate"><span class="pre">PDF_MAX_TEXT_BYTES</span></code></a></li>
 <li><a class="reference internal" href="#annals.render.html_to_pdf"><code class="docutils literal notranslate"><span class="pre">html_to_pdf()</span></code></a></li>
 <li><a class="reference internal" href="#annals.render.inline_embedded"><code class="docutils literal notranslate"><span class="pre">inline_embedded()</span></code></a></li>
+<li><a class="reference internal" href="#annals.render.kind_of_mime"><code class="docutils literal notranslate"><span class="pre">kind_of_mime()</span></code></a></li>
 <li><a class="reference internal" href="#annals.render.markdown_to_html"><code class="docutils literal notranslate"><span class="pre">markdown_to_html()</span></code></a></li>
 <li><a class="reference internal" href="#annals.render.markdown_to_pdf"><code class="docutils literal notranslate"><span class="pre">markdown_to_pdf()</span></code></a></li>
 <li><a class="reference internal" href="#annals.render.page_html"><code class="docutils literal notranslate"><span class="pre">page_html()</span></code></a></li>
@@ -215,8 +216,8 @@ this module already holds (<code class="xref py py-class docutils literal notran
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.render.inline_embedded" title="annals.render.inline_embedded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inline_embedded</span></code></a>(body, embedder)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">body</span></code> with each placeholder url replaced by a <code class="docutils literal notranslate"><span class="pre">data:</span></code> url of its bytes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">kind_of_mime</span></code>(rel)</p></td>
-<td><p></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.render.kind_of_mime" title="annals.render.kind_of_mime"><code class="xref py py-obj docutils literal notranslate"><span class="pre">kind_of_mime</span></code></a>(rel)</p></td>
+<td><p>The MIME type guessed from the file name <code class="docutils literal notranslate"><span class="pre">rel</span></code> (<code class="docutils literal notranslate"><span class="pre">application/octet-stream</span></code> when unknown).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.render.markdown_to_html" title="annals.render.markdown_to_html"><code class="xref py py-obj docutils literal notranslate"><span class="pre">markdown_to_html</span></code></a>(text, *, rel, files, ...[, ...])</p></td>
 <td><p>The html body of the markdown <code class="docutils literal notranslate"><span class="pre">text</span></code> (the file <code class="docutils literal notranslate"><span class="pre">rel</span></code> of a document) and its images.</p></td>
@@ -311,6 +312,17 @@ or the disk on its own.</p>
 <dt class="sig sig-object py" id="annals.render.inline_embedded">
 <span class="sig-prename descclassname"><span class="pre">annals.render.</span></span><span class="sig-name descname"><span class="pre">inline_embedded</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">embedder</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/render.html#inline_embedded"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.render.inline_embedded" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">body</span></code> with each placeholder url replaced by a <code class="docutils literal notranslate"><span class="pre">data:</span></code> url of its bytes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.render.kind_of_mime">
+<span class="sig-prename descclassname"><span class="pre">annals.render.</span></span><span class="sig-name descname"><span class="pre">kind_of_mime</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/render.html#kind_of_mime"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.render.kind_of_mime" title="Link to this definition">#</a></dt>
+<dd><p>The MIME type guessed from the file name <code class="docutils literal notranslate"><span class="pre">rel</span></code> (<code class="docutils literal notranslate"><span class="pre">application/octet-stream</span></code> when unknown).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -414,7 +426,7 @@ of the body (the text starts with its own).</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=1b335f87"></script>
+      <script src="../_static/documentation_options.js?v=bf4bdb9e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
