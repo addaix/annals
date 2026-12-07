@@ -84,10 +84,13 @@ One item, with what the page shows; `KeyError` if there is none.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### rows(q='', , source=None, trash=False)
+#### rows(q='', , source=None, trash=False, superseded=None)
 
 Items from one source or all: newest first, or, with a query `q`, the ones
 the search strategy matched, best first.
+
+`superseded()` is asked once the listing is made, before the search runs: when it
+answers true (the asker has gone, typing on), the search is skipped and `[]` comes back.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
