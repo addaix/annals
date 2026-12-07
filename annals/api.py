@@ -1254,7 +1254,11 @@ def _mk_api(
 
         try:
             rows = await run_in_threadpool(
-                catalog.rows, q, source=source or None, trash=trash, superseded=superseded
+                catalog.rows,
+                q,
+                source=source or None,
+                trash=trash,
+                superseded=superseded,
             )
         except KeyError as e:
             raise HTTPException(404, str(e.args[0]) if e.args else "no such source")
