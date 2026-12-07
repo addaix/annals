@@ -98,17 +98,21 @@ def _q(path: str) -> str:
 class Target(Protocol):
     """What the store needs from wherever the documents live."""
 
-    def describe(self) -> str: ...
+    def describe(self) -> str:
+        """A short name for where the documents live, for messages (a path, or ``host:path``)."""
 
-    def put_tree(self, src_dir: Path, rel: str) -> None: ...
+    def put_tree(self, src_dir: Path, rel: str) -> None:
+        """Copy the folder ``src_dir`` to ``rel``, replacing what was there."""
 
-    def get_tree(self, rel: str, dst_dir: Path) -> None: ...
+    def get_tree(self, rel: str, dst_dir: Path) -> None:
+        """Copy the folder at ``rel`` into ``dst_dir``."""
 
     def move(self, rel_src: str, rel_dst: str) -> None:
         """Rename; fails when the source is gone or the destination already exists."""
         ...
 
-    def remove_tree(self, rel: str) -> None: ...
+    def remove_tree(self, rel: str) -> None:
+        """Delete the folder at ``rel`` and everything in it."""
 
     def make_lock(self, rel: str, note: str) -> None:
         """Create directory ``rel`` holding ``lock.json`` (``note``) as one step; fail if
@@ -119,19 +123,24 @@ class Target(Protocol):
         """The byte size of each of ``files`` under ``rel`` that is a regular file."""
         ...
 
-    def exists(self, rel: str) -> bool: ...
+    def exists(self, rel: str) -> bool:
+        """Whether anything exists at ``rel``."""
 
-    def read_text(self, rel: str) -> str: ...
+    def read_text(self, rel: str) -> str:
+        """The text of the file at ``rel``."""
 
-    def write_text(self, rel: str, text: str) -> None: ...
+    def write_text(self, rel: str, text: str) -> None:
+        """Replace the file at ``rel`` with ``text`` in one step, so a reader never sees half of it."""
 
-    def list_dirs(self, rel: str) -> list[str]: ...
+    def list_dirs(self, rel: str) -> list[str]:
+        """The names of the folders directly under ``rel``, sorted; empty if ``rel`` is not a folder."""
 
     def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict[str, Any]]:
         """Every JSON file under ``rel`` matching ``pattern``, read in one go (hidden ones skipped)."""
         ...
 
-    def list_files(self, rel: str) -> list[str]: ...
+    def list_files(self, rel: str) -> list[str]:
+        """The names of the files directly under ``rel``, sorted; empty if ``rel`` is not a folder."""
 
     def local_path(self, rel: str) -> Path | None:
         """The file on this machine's disk, when the documents are local (to stream it)."""
@@ -156,6 +165,7 @@ class LocalTarget:
     """
 
     def __init__(self, root: Path | str):
+        """Use the folder ``root`` (``~`` expanded) as the base of every ``rel`` path."""
         self.root = Path(root).expanduser()
         self._metas: dict[str, tuple[tuple[int, ...], dict[str, Any]]] = {}
         self._metas_lock = threading.Lock()
@@ -168,12 +178,14 @@ class LocalTarget:
         return real if real == root or real.startswith(prefix) else None
 
     def describe(self) -> str:
+        """The root folder, as text."""
         return str(self.root)
 
     def _abs(self, rel: str) -> Path:
         return self.root / check_rel(rel)
 
     def put_tree(self, src_dir: Path, rel: str) -> None:
+        """Copy ``src_dir`` to ``rel`` under the root, replacing what was there."""
         dst = self._abs(rel)
         dst.parent.mkdir(parents=True, exist_ok=True)
         if dst.exists():
@@ -181,12 +193,14 @@ class LocalTarget:
         shutil.copytree(src_dir, dst)
 
     def get_tree(self, rel: str, dst_dir: Path) -> None:
+        """Copy the folder at ``rel`` into ``dst_dir``; a symlinked document is refused."""
         src = self._abs(rel)
         if src.is_symlink():
             raise ValueError(f"refusing to read a symlinked document: {rel}")
         shutil.copytree(src, dst_dir, symlinks=True, dirs_exist_ok=True)
 
     def move(self, rel_src: str, rel_dst: str) -> None:
+        """Rename ``rel_src`` to ``rel_dst``; ``FileExistsError`` if the destination exists."""
         src, dst = self._abs(rel_src), self._abs(rel_dst)
         if dst.exists():
             raise FileExistsError(rel_dst)
@@ -194,9 +208,11 @@ class LocalTarget:
         os.rename(src, dst)
 
     def remove_tree(self, rel: str) -> None:
+        """Delete the folder at ``rel`` and everything in it."""
         shutil.rmtree(self._abs(rel))
 
     def make_lock(self, rel: str, note: str) -> None:
+        """Create the folder ``rel`` holding the lock note in one rename; ``OSError`` if it already exists (only one taker wins)."""
         path = self._abs(rel)
         path.parent.mkdir(parents=True, exist_ok=True)
         prep = Path(tempfile.mkdtemp(prefix=".lockprep-", dir=path.parent))
@@ -208,6 +224,7 @@ class LocalTarget:
             raise
 
     def file_sizes(self, rel: str, files: list[str]) -> dict[str, int]:
+        """The byte size of each of ``files`` under ``rel`` that is a regular file (symlinks are left out)."""
         base = self._abs(rel)
         out = {}
         for f in files:
@@ -217,15 +234,18 @@ class LocalTarget:
         return out
 
     def exists(self, rel: str) -> bool:
+        """Whether anything exists at ``rel``."""
         return self._abs(rel).exists()
 
     def read_text(self, rel: str) -> str:
+        """The text of the file at ``rel``; a symlink pointing out of the root is refused."""
         path = self.local_path(rel)
         if path is None:  # a symlink pointing out of the root
             raise ValueError(f"refusing to read outside the root: {rel}")
         return path.read_text(encoding="utf-8")
 
     def write_text(self, rel: str, text: str) -> None:
+        """Replace the file at ``rel`` with ``text`` via a uniquely named temporary file, so two writers never share one."""
         path = self._abs(rel)
         path.parent.mkdir(parents=True, exist_ok=True)
         # a temp name of its own, so two writers of one file never share (and lose) it
@@ -241,12 +261,14 @@ class LocalTarget:
             raise
 
     def list_dirs(self, rel: str) -> list[str]:
+        """The names of the folders directly under ``rel``, sorted; empty if ``rel`` is not a folder."""
         base = self._abs(rel)
         if not base.is_dir():
             return []
         return sorted(p.name for p in base.iterdir() if p.is_dir())
 
     def list_files(self, rel: str) -> list[str]:
+        """The names of the files directly under ``rel``, sorted; empty if ``rel`` is not a folder."""
         base = self._abs(rel)
         return (
             sorted(p.name for p in base.iterdir() if p.is_file())
@@ -260,6 +282,7 @@ class LocalTarget:
         return Path(real) if real is not None else None
 
     def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict[str, Any]]:
+        """Every JSON file under ``rel`` matching ``pattern``, parsed, skipping hidden and half-written ones and symlinks out of the root."""
         base, pattern = self._abs(rel), check_glob(pattern)
         if not base.is_dir():
             return []
@@ -301,10 +324,12 @@ class SshTarget:
     """``host:path`` on another machine, via the system ssh and rsync in batch mode."""
 
     def __init__(self, host: str, root: str):
+        """Use ``root`` on the machine ``host`` (anything ``ssh`` accepts) as the base of every ``rel`` path."""
         self.host = host
         self.root = root.rstrip("/") or "/"
 
     def describe(self) -> str:
+        """``host:root``, for messages."""
         return f"{self.host}:{self.root}"
 
     def _abs(self, rel: str) -> str:
@@ -320,6 +345,7 @@ class SshTarget:
         return proc.stdout
 
     def put_tree(self, src_dir: Path, rel: str) -> None:
+        """Mirror ``src_dir`` to ``rel`` on the host with rsync (``--delete``: the remote folder ends up identical)."""
         dst = self._abs(rel)
         self._ssh(f"mkdir -p {_q(dst)}")
         cmd = [
@@ -338,6 +364,7 @@ class SshTarget:
             )
 
     def get_tree(self, rel: str, dst_dir: Path) -> None:
+        """Copy the remote folder at ``rel`` into ``dst_dir`` with rsync, leaving symlinks out."""
         dst_dir.mkdir(parents=True, exist_ok=True)
         cmd = [
             "rsync",
@@ -355,6 +382,7 @@ class SshTarget:
             )
 
     def move(self, rel_src: str, rel_dst: str) -> None:
+        """Rename ``rel_src`` to ``rel_dst`` on the host; fails if the destination exists."""
         src, dst = self._abs(rel_src), self._abs(rel_dst)
         parent = str(PurePosixPath(dst).parent)
         self._ssh(
@@ -362,9 +390,11 @@ class SshTarget:
         )
 
     def remove_tree(self, rel: str) -> None:
+        """Delete the remote folder at ``rel`` and everything in it."""
         self._ssh(f"rm -rf {_q(self._abs(rel))}")
 
     def make_lock(self, rel: str, note: str) -> None:
+        """Create the remote folder ``rel`` holding the lock note; ``FileExistsError`` if it is already held."""
         path = self._abs(rel)
         parent = _q(str(PurePosixPath(path).parent))
         try:
@@ -378,6 +408,7 @@ class SshTarget:
             raise
 
     def file_sizes(self, rel: str, files: list[str]) -> dict[str, int]:
+        """The byte size of each of ``files`` under ``rel`` that is a regular file, in one remote call."""
         if not files:
             return {}
         base = self._abs(rel)
@@ -390,13 +421,16 @@ class SshTarget:
         return {f: n for f, n in zip(files, sizes) if n >= 0}
 
     def exists(self, rel: str) -> bool:
+        """Whether anything exists at ``rel`` on the host."""
         out = self._ssh(f"test -e {_q(self._abs(rel))} && echo yes || echo no")
         return out.strip() == "yes"
 
     def read_text(self, rel: str) -> str:
+        """The text of the remote file at ``rel``."""
         return self._ssh(f"cat {_q(self._abs(rel))}")
 
     def write_text(self, rel: str, text: str) -> None:
+        """Replace the remote file at ``rel`` with ``text`` through a temporary file and a rename."""
         path = self._abs(rel)
         parent = str(PurePosixPath(path).parent)
         q = _q(path)
@@ -406,6 +440,7 @@ class SshTarget:
         )
 
     def list_dirs(self, rel: str) -> list[str]:
+        """The names directly under ``rel`` on the host (hidden ones too), sorted; empty if ``rel`` is not a folder."""
         base = _q(self._abs(rel))
         out = self._ssh(
             f"[ -d {base} ] && ls -1A {base} || true"
@@ -413,6 +448,7 @@ class SshTarget:
         return sorted(name for name in out.splitlines() if name)
 
     def list_files(self, rel: str) -> list[str]:
+        """The names of the files directly under ``rel`` on the host, sorted; empty if ``rel`` is not a folder."""
         base = _q(self._abs(rel))
         out = self._ssh(
             f"[ -d {base} ] && ls -1p {base} | grep -v / || true"
@@ -420,9 +456,11 @@ class SshTarget:
         return sorted(name for name in out.splitlines() if name)
 
     def local_path(self, rel: str) -> Path | None:
+        """``None``: nothing remote can be streamed from this machine's disk."""
         return None  # remote: nothing to stream from this machine's disk
 
     def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict[str, Any]]:
+        """Every JSON file under ``rel`` matching ``pattern``, read in one remote call and parsed."""
         base = _q(self._abs(rel))
         script = (
             f"[ -d {base} ] || exit 0; for f in {base}/{check_glob(pattern)}; do "

@@ -54,6 +54,7 @@ class JsonFileStore(MutableMapping[str, Any]):
     label = "annals store"
 
     def __init__(self, path: Path | str):
+        """Keep the entries in the JSON file ``path`` (``~`` expanded); it is read on first use."""
         self.path: Path = Path(path).expanduser()
         self._data: dict[str, Any] = {}
         self._stamp: tuple[Any, ...] | None = None
@@ -196,10 +197,12 @@ class JsonFileStore(MutableMapping[str, Any]):
         return out
 
     def __getitem__(self, key: str) -> Any:
+        """A copy of the entry at ``key``; ``KeyError`` if there is none."""
         with self._lock:
             return _copy(self._load()[key])
 
     def __setitem__(self, key: str, value: Any) -> None:
+        """Clean ``value`` and write the entry under an exclusive lock, replacing the file atomically."""
         value = self.clean(value)
         with self._writing():
             data = dict(self._load(force=True))
@@ -207,16 +210,19 @@ class JsonFileStore(MutableMapping[str, Any]):
             self._save(data)
 
     def __delitem__(self, key: str) -> None:
+        """Remove the entry at ``key`` under the exclusive lock; ``KeyError`` if there is none."""
         with self._writing():
             data = dict(self._load(force=True))
             del data[key]
             self._save(data)
 
     def __iter__(self) -> Iterator[str]:
+        """The keys, as a snapshot."""
         with self._lock:
             return iter(list(self._load()))
 
     def __len__(self) -> int:
+        """The number of entries."""
         with self._lock:
             return len(self._load())
 
