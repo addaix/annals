@@ -23,6 +23,8 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, MutableMapping
 
 import os
+import threading
+from concurrent.futures import Future
 from pathlib import Path
 
 from annals.config import ENV_SOURCES
@@ -48,6 +50,14 @@ from annals.tags import (
 )
 
 
+def _own(row: dict[str, Any]) -> dict[str, Any]:
+    """A copy of ``row`` a caller may change (its tag list included)."""
+    out = dict(row)
+    if isinstance(out.get("tags"), list):
+        out["tags"] = list(out["tags"])
+    return out
+
+
 class Catalog:
     """Named sources plus the owner's tags, listed, searched and tagged as one collection."""
 
@@ -66,6 +76,8 @@ class Catalog:
         self._groups = [x for x in sources.values() if isinstance(x, SourceGroup)]
         self.tags = tags
         self.search = search
+        self._flights: dict[tuple[str, bool], Future] = {}
+        self._flights_lock = threading.Lock()
 
     @property
     def sources(self) -> dict[str, Source]:
@@ -111,16 +123,42 @@ class Catalog:
         names = [source] if source else list(now)
         tags = self._tag_snapshot()
         rows = [
-            self._overlay(row, tags)
+            self._overlay(_own(row), tags)  # a copy: the listing may be shared
             for name in names
-            for row in (now[name] if name in now else self._source(name)).rows(
-                trash=trash
+            for row in self._listing(
+                name, now[name] if name in now else self._source(name), trash
             )
         ]
         rows.sort(key=lambda r: r.get("time", ""), reverse=True)
         if not query_words(q):
             return rows
         return self.search(q, rows, lambda row: now[row["source"]].text(row["id"]))
+
+    def _listing(self, name: str, source: Source, trash: bool) -> list[dict[str, Any]]:
+        """``source.rows(trash=...)``, shared by the requests that overlap.
+
+        While someone types, each word asks for the whole listing again beside the last.
+        A request that arrives while a listing of the same source is being made waits for
+        that one instead of starting its own (single flight: nothing is kept afterwards, so
+        a later request always sees the source as it is then).
+        """
+        key = (name, trash)
+        with self._flights_lock:
+            flight = self._flights.get(key)
+            leader = flight is None
+            if leader:
+                flight = self._flights[key] = Future()
+        if not leader:
+            return flight.result()
+        try:
+            flight.set_result(list(source.rows(trash=trash)))
+        except BaseException as e:
+            flight.set_exception(e)
+            raise
+        finally:
+            with self._flights_lock:
+                self._flights.pop(key, None)
+        return flight.result()
 
     def item(self, key: str) -> dict[str, Any]:
         """One item, with what the page shows; ``KeyError`` if there is none."""
