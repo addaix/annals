@@ -53,6 +53,7 @@ class PrefsStore(JsonFileStore):
     label = "annals prefs"
 
     def valid(self, value: Any) -> bool:
+        """A preference record is a dict."""
         return isinstance(value, dict)
 
 

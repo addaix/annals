@@ -1152,6 +1152,7 @@ class HidingStore(DocStore):
     """
 
     def __init__(self, store: DocStore, *, hide: Callable[[dict[str, Any]], bool]):
+        """View ``store`` without the documents for which ``hide(meta)`` is true; writes still reach the same target."""
         super().__init__(store.target, settle=store.auto_settle)
         self.whole, self.hide = store, hide
 
@@ -1176,9 +1177,11 @@ class HidingStore(DocStore):
         return self._hidden(meta)
 
     def list(self, *, trash: bool = False) -> list[dict[str, Any]]:
+        """The documents that are not hidden."""
         return [m for m in self.whole.list(trash=trash) if not self._hidden(m)]
 
     def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
+        """The meta of ``doc_id``; ``KeyError`` if it is hidden."""
         meta = self.whole.meta(doc_id, settle=settle)
         if self._hidden(meta):
             raise KeyError(doc_id)
@@ -1196,9 +1199,11 @@ class HidingStore(DocStore):
         return [{**g, "docs": [i for i in g["docs"] if not hidden(i)]} for g in groups]
 
     def group(self, gid: str) -> dict[str, Any]:
+        """The group ``gid`` without its hidden documents."""
         return self._without_hidden([self.whole.group(gid)])[0]
 
     def list_groups(self) -> list[dict[str, Any]]:
+        """Every group, each without its hidden documents."""
         return self._without_hidden(self.whole.list_groups())
 
     def add_to_group(self, gid: str, doc_ids: Iterable[str]) -> dict[str, Any]:
@@ -1283,24 +1288,29 @@ class RoomStore(HidingStore):
     """
 
     def __init__(self, store: DocStore, *, keys: Iterable[str] = ROOM_META_KEYS):
+        """View ``store`` as a room sees it: nothing in the bin, and only the meta fields in ``keys``."""
         super().__init__(store, hide=lambda meta: bool(meta.get("in_trash")))
         self.keys = frozenset(keys)
 
     def list(self, *, trash: bool = False) -> list[dict[str, Any]]:
+        """The documents a room may see, reduced to the room's meta fields; a room has no bin, so ``trash=True`` is empty."""
         if trash:  # a room has no bin
             return []
         return [room_meta(m, keys=self.keys) for m in super().list()]
 
     def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
+        """The meta of ``doc_id`` reduced to the room's fields."""
         return room_meta(super().meta(doc_id, settle=settle), keys=self.keys)
 
     def group(self, gid: str) -> dict[str, Any]:
+        """The group ``gid``; ``KeyError`` if none of its documents is visible."""
         g = super().group(gid)
         if not g["docs"]:
             raise KeyError(gid)
         return g
 
     def list_groups(self) -> list[dict[str, Any]]:
+        """The groups with at least one visible document."""
         return [g for g in super().list_groups() if g["docs"]]
 
 
@@ -1324,6 +1334,7 @@ class GroupScopedStore(RoomStore):
         ttl_s: float = 2.0,
         clock: Callable[[], float] = None,
     ):
+        """Scope the room view to the members of group ``gid``, less those for which ``withheld(meta)`` is true; membership is re-read at most every ``ttl_s`` seconds (``clock`` gives the time, for tests)."""
         import time
 
         self.gid, self._ttl, self._clock = gid, ttl_s, clock or time.monotonic
@@ -1371,9 +1382,11 @@ class GroupScopedStore(RoomStore):
         return self._members_at[1]
 
     def group(self, gid: str) -> dict[str, Any]:
+        """The group ``gid`` itself; ``KeyError`` for any other group."""
         if gid != self.gid:
             raise KeyError(gid)
         return super().group(gid)
 
     def list_groups(self) -> list[dict[str, Any]]:
+        """Only the scoped group."""
         return [g for g in super().list_groups() if g["id"] == self.gid]

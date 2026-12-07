@@ -103,6 +103,7 @@ def _shrunk(data: bytes, rel: str) -> tuple[bytes, str]:
 
 
 def kind_of_mime(rel: str) -> str:
+    """The MIME type guessed from the file name ``rel`` (``application/octet-stream`` when unknown)."""
     import mimetypes
 
     return mimetypes.guess_type(rel)[0] or "application/octet-stream"
@@ -117,6 +118,7 @@ class Embedder:
     """
 
     def __init__(self, *, max_total: int = PDF_IMAGES_TOTAL_BYTES):
+        """Allow at most ``max_total`` bytes of embedded images in all."""
         self.items: dict[
             str, tuple[bytes, str]
         ] = {}  # placeholder url -> (bytes, mime)

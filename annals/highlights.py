@@ -462,13 +462,15 @@ class Records(Protocol):
     """One reader's highlights, as this module and the API use them: any store with these
     three calls can stand behind the seam (a table in a database as well as a file)."""
 
-    def get(self, key: str, default: Any = None) -> Any: ...
+    def get(self, key: str, default: Any = None) -> Any:
+        """The record at ``key``, or ``default`` when there is none."""
 
     def modify(self, key: str, change: Callable[[Any], Any]) -> Any:
         """Set ``key`` to ``change(current or None)`` atomically (``None`` deletes it)."""
         ...
 
-    def snapshot(self) -> dict[str, Any]: ...
+    def snapshot(self) -> dict[str, Any]:
+        """Every record at once, as one read."""
 
 
 class HighlightStore(JsonFileStore):
@@ -477,6 +479,7 @@ class HighlightStore(JsonFileStore):
     label = "annals highlights"
 
     def valid(self, value: Any) -> bool:
+        """A highlight is a dict with a dict ``target``."""
         return isinstance(value, dict) and isinstance(value.get("target"), dict)
 
     def has_room(self) -> bool:
@@ -494,6 +497,7 @@ class SettingsStore(JsonFileStore):
     label = "annals highlight settings"
 
     def valid(self, value: Any) -> bool:
+        """A setting is a text or a boolean."""
         return isinstance(value, (str, bool))
 
 

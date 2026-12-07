@@ -147,11 +147,13 @@ class RenderSlots:
     over either limit is refused at once rather than queued."""
 
     def __init__(self, total: int, *, per_key: int):
+        """Allow ``total`` uses at once, and ``per_key`` for any one key."""
         self.total, self.per_key = total, per_key
         self._lock = threading.Lock()
         self._busy: dict[str, int] = {}
 
     def acquire(self, key: str) -> bool:
+        """Take one slot for ``key``; ``False`` (nothing taken) if the total or the key's own limit is reached."""
         with self._lock:
             if (
                 sum(self._busy.values()) >= self.total
@@ -162,6 +164,7 @@ class RenderSlots:
             return True
 
     def release(self, key: str) -> None:
+        """Give back one slot held by ``key``."""
         with self._lock:
             n = self._busy.get(key, 0) - 1
             if n > 0:

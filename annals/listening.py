@@ -213,6 +213,7 @@ class ListeningStore(JsonFileStore):
     label = "annals listening"
 
     def valid(self, value: Any) -> bool:
+        """A listening record is a dict whose ``heard`` entry, if present, is a list."""
         return isinstance(value, dict) and isinstance(value.get("heard", []), list)
 
 
@@ -233,13 +234,15 @@ def reader_file(reader: str) -> str:
 class Records(Protocol):
     """One reader's records, as the API uses them."""
 
-    def get(self, key: str, default: Any = None) -> Any: ...
+    def get(self, key: str, default: Any = None) -> Any:
+        """The record at ``key``, or ``default`` when there is none."""
 
     def modify(self, key: str, change: Callable[[Any], Any]) -> Any:
         """Set ``key`` to ``change(current or None)`` atomically (``None`` deletes it)."""
         ...
 
-    def snapshot(self) -> dict[str, Any]: ...
+    def snapshot(self) -> dict[str, Any]:
+        """Every record at once, as one read."""
 
 
 ForReader = Callable[[str], Records]
