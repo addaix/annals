@@ -379,3 +379,36 @@ def test_published_rows_keep_the_host(store, ledgers):
     c = TestClient(mk_api(store=store, sources={"ledgers": ledgers}))
     row = next(r for r in c.get("/items").json()["data"] if r["title"] == "H")
     assert row["session"] == "s" and row["host"] == "box"
+
+
+def test_overlapping_listings_share_one_walk_of_the_source():
+    """While someone types, requests overlap: they wait for the listing under way
+    instead of each walking the source again; a later request lists afresh (#125)."""
+    import threading
+    from annals.catalog import Catalog
+
+    started, release, calls = threading.Event(), threading.Event(), []
+
+    class Slow:
+        title = "slow"
+
+        def rows(self, *, trash=False):
+            calls.append(trash)
+            started.set()
+            release.wait(5)
+            return [{"key": "slow:a", "id": "a", "source": "slow", "time": "1", "tags": []}]
+
+    cat = Catalog({"slow": Slow()}, tags={})
+    out = []
+    first = threading.Thread(target=lambda: out.append(cat.rows()))
+    first.start()
+    assert started.wait(5)
+    second = threading.Thread(target=lambda: out.append(cat.rows()))
+    second.start()
+    release.set()
+    first.join(5), second.join(5)
+    assert len(calls) == 1 and len(out) == 2
+    out[0][0]["tags"].append("x")  # each caller owns its rows
+    assert out[1][0]["tags"] == []
+    cat.rows()
+    assert len(calls) == 2  # nothing is kept: a later request lists afresh
