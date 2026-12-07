@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-07T00:34:40Z",
+  "built_at": "2026-12-07T01:11:32Z",
   "package": {
     "name": "annals",
-    "version": "0.0.100",
+    "version": "0.0.101",
     "display_name": "annals",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "25de0dc20f1fd3ea1ca8c2e46d78cdd22c7bc30a",
-    "short_commit": "25de0dc",
+    "commit": "733182c580f6bb94a613c056f0e3420d89a0d1be",
+    "short_commit": "733182c",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/25de0dc20f1fd3ea1ca8c2e46d78cdd22c7bc30a",
+    "commit_url": "https://github.com/addaix/annals/commit/733182c580f6bb94a613c056f0e3420d89a0d1be",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "9eadf5ff4f5dedabbf32c2e12cc7a10df24721ab",
+    "sha": "733182c580f6bb94a613c056f0e3420d89a0d1be",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47722351277",
-    "run_url": "https://github.com/addaix/annals/actions/runs/47722351277",
+    "run_id": "47726512860",
+    "run_url": "https://github.com/addaix/annals/actions/runs/47726512860",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.100",
-    "relation": "same",
+    "latest": "0.0.102",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 25de0dc20f1fd3ea1ca8c2e46d78cdd22c7bc30a\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 733182c580f6bb94a613c056f0e3420d89a0d1be\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.101) is behind the latest release on PyPI (0.0.102): `pip install annals` gives newer code than these docs describe."
+    ]
   }
 }

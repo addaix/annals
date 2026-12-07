@@ -1,4 +1,4 @@
-> built 2026-12-07 00:34 UTC from 25de0dc (main) · annals 0.0.100. Details: build_info.json
+> built 2026-12-07 01:11 UTC from 733182c (main) · annals 0.0.101. Details: build_info.json
 
 # index.html.md
 
@@ -7835,16 +7835,18 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-07 00:34 UTC** from commit <a href="https://github.com/addaix/annals/commit/25de0dc20f1fd3ea1ca8c2e46d78cdd22c7bc30a"><code>25de0dc</code></a> on branch <code>main</code>, for **annals 0.0.100** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 01:11 UTC** from commit <a href="https://github.com/addaix/annals/commit/733182c580f6bb94a613c056f0e3420d89a0d1be"><code>733182c</code></a> on branch <code>main</code>, for **annals 0.0.101** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.101) is behind the latest release on PyPI (0.0.102): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/25de0dc20f1fd3ea1ca8c2e46d78cdd22c7bc30a"><code>25de0dc20f1fd3ea1ca8c2e46d78cdd22c7bc30a</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/733182c580f6bb94a613c056f0e3420d89a0d1be"><code>733182c580f6bb94a613c056f0e3420d89a0d1be</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7855,9 +7857,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47722351277">47722351277</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/47726512860">47726512860</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>9eadf5ff4f5dedabbf32c2e12cc7a10df24721ab</code> (in the history of the built commit) |
+| Event commit | <code>733182c580f6bb94a613c056f0e3420d89a0d1be</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7882,13 +7884,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.100/">0.0.100</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.102/">0.0.102</a>, newer than the documented version (0.0.101).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 25de0dc20f1fd3ea1ca8c2e46d78cdd22c7bc30a
+git checkout 733182c580f6bb94a613c056f0e3420d89a0d1be
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
