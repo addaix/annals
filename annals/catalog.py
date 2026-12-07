@@ -50,6 +50,14 @@ from annals.tags import (
 )
 
 
+def _own(row: dict[str, Any]) -> dict[str, Any]:
+    """A copy of ``row`` a caller may change (its tag list included)."""
+    out = dict(row)
+    if isinstance(out.get("tags"), list):
+        out["tags"] = list(out["tags"])
+    return out
+
+
 class Catalog:
     """Named sources plus the owner's tags, listed, searched and tagged as one collection."""
 
@@ -115,7 +123,7 @@ class Catalog:
         names = [source] if source else list(now)
         tags = self._tag_snapshot()
         rows = [
-            self._overlay(dict(row), tags)  # a copy: the listing may be shared
+            self._overlay(_own(row), tags)  # a copy: the listing may be shared
             for name in names
             for row in self._listing(
                 name, now[name] if name in now else self._source(name), trash
