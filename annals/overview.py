@@ -244,12 +244,14 @@ class Requests:
     """The request files: one per document, each replaced whole so a reader never sees half."""
 
     def __init__(self, data_dir: Path | str):
+        """Keep the request files in the requests folder under ``data_dir``."""
         self.folder = Path(data_dir) / FOLDER
 
     def _path(self, doc_id: str) -> Path:
         return self.folder / f"{doc_id}.json"
 
     def get(self, doc_id: str) -> dict[str, Any] | None:
+        """The request record for ``doc_id``, or ``None`` if there is none or it is not a record."""
         try:
             record = json.loads(self._path(doc_id).read_text(encoding="utf-8"))
         except (FileNotFoundError, ValueError):
@@ -257,6 +259,7 @@ class Requests:
         return record if isinstance(record, dict) else None
 
     def put(self, doc_id: str, record: dict[str, Any]) -> dict[str, Any]:
+        """Write the request record for ``doc_id`` whole, replacing any earlier one; returns what was written."""
         return self._write(self._path(doc_id), record)
 
     def _write(self, path: Path, record: dict[str, Any]) -> dict[str, Any]:

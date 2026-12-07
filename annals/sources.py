@@ -89,6 +89,7 @@ class Source(Protocol):
 
 
 def mk_key(source: str, item_id: str) -> str:
+    """The key of an item: its ``source`` name and ``item_id`` joined by the key separator (the inverse of :func:`split_key`)."""
     return f"{source}{KEY_SEP}{item_id}"
 
 
@@ -101,6 +102,7 @@ def split_key(key: str) -> tuple[str, str]:
 
 
 def iso_utc(ts: float) -> str:
+    """``ts`` (seconds since the epoch) as an ISO 8601 UTC time to the second."""
     return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds")
 
 
@@ -145,6 +147,7 @@ class PublishedSource:
         title: str = "Published",
         max_cached_texts: int = DFLT_MAX_CACHED_TEXTS,
     ):
+        """View ``store``'s documents under the title ``title``; at most ``max_cached_texts`` texts are kept in memory."""
         self.store = store
         self.name = PUBLISHED
         self.title = title
@@ -168,6 +171,7 @@ class PublishedSource:
         return row
 
     def rows(self, *, trash: bool = False) -> list[dict[str, Any]]:
+        """One row per document (those in the bin with ``trash=True``); also notes which ids are live so the text cache forgets the rest."""
         metas = self.store.list(trash=trash)
         with self._lock:
             if (
@@ -181,6 +185,7 @@ class PublishedSource:
         return [self._row(m) for m in metas]
 
     def item(self, item_id: str) -> dict[str, Any]:
+        """The row of document ``item_id`` with its files, bin state and, for a small text kind, its text; ``KeyError`` if there is none."""
         try:
             meta = self.store.meta(item_id)
         except ValueError:
@@ -193,6 +198,7 @@ class PublishedSource:
         return row
 
     def text(self, item_id: str) -> str:
+        """The text of document ``item_id``, cached until its ``updated`` stamp changes."""
         with self._lock:
             cached = self._texts.get(item_id)
             if cached and cached[0] == self._stamps.get(item_id, ""):
@@ -259,6 +265,7 @@ class FolderSource(Mapping[str, Any]):
         exclude: Iterable[str] = DFLT_EXCLUDE,
         session_of: Callable[[str], str] = top_level_name,
     ):
+        """Expose the files under ``root`` as source ``name`` (titled ``title``), leaving out names in ``exclude``; ``session_of`` maps a path to the session it belongs to."""
         check_source_name(name)
         self.root = Path(root).expanduser()
         self.name = name
@@ -309,12 +316,15 @@ class FolderSource(Mapping[str, Any]):
         return not any(self._skip(part) for part in path.relative_to(root).parts)
 
     def __iter__(self) -> Iterator[str]:
+        """The relative paths of the files, in walk order."""
         return (rel for rel, _ in self._walk())
 
     def __len__(self) -> int:
+        """The number of files."""
         return sum(1 for _ in self._walk())
 
     def __getitem__(self, rel: str) -> dict[str, Any]:
+        """The row of the file ``rel``; ``KeyError`` if it is absent, hidden or outside the root."""
         path = self.file_path(rel)
         return self._row(rel, str(path), path.stat())
 
@@ -349,6 +359,7 @@ class FolderSource(Mapping[str, Any]):
         return row
 
     def __contains__(self, rel: object) -> bool:
+        """Whether ``rel`` names a file under the root."""
         try:
             self.file_path(str(rel))
             return True
@@ -382,6 +393,7 @@ class FolderSource(Mapping[str, Any]):
         return path
 
     def rows(self, *, trash: bool = False) -> list[dict[str, Any]]:
+        """One row per file, newest first; the bin is always empty because annals does not own these files."""
         if trash:
             return []  # nothing here is ever binned: annals does not own these files
         out = []
@@ -393,6 +405,7 @@ class FolderSource(Mapping[str, Any]):
         return sorted(out, key=lambda r: r["time"], reverse=True)
 
     def item(self, rel: str) -> dict[str, Any]:
+        """The row of the file ``rel``, with its text when it is a small text kind."""
         row = dict(self[rel])
         if row["kind"] in TEXT_KINDS and row["size"] <= MAX_INLINE_TEXT_BYTES:
             row["text"] = self.text(rel)
@@ -473,6 +486,7 @@ class SourceGroup:
     """A set of sources that is looked at again each time: ``sources()`` -> ``{name: Source}``."""
 
     def sources(self) -> dict[str, "Source"]:
+        """The sources of the group as ``{name: Source}``, found again at each call; a subclass supplies them."""
         raise NotImplementedError
 
 
@@ -489,6 +503,7 @@ class MirrorSource(FolderSource):
     def __init__(
         self, root: Path | str, *, name: str, machine: str, base_title: str, **kw
     ):
+        """Mirror of ``machine``'s copy of a folder: source ``name`` titled ``<base_title>: <machine>``, the mirror info file left out of the rows."""
         kw.setdefault("exclude", (*DFLT_EXCLUDE, MIRROR_INFO))
         super().__init__(root, name=name, title=f"{base_title}: {machine}", **kw)
         self.machine = machine
@@ -510,10 +525,12 @@ class MirrorSource(FolderSource):
         return {**row, "machine": self.machine, "pushed_at": pushed}
 
     def rows(self, *, trash: bool = False) -> list[dict[str, Any]]:
+        """The rows of the mirror, each tagged with the machine and its last push time."""
         pushed = self.pushed_at()
         return [self._tag(r, pushed) for r in super().rows(trash=trash)]
 
     def item(self, rel: str) -> dict[str, Any]:
+        """The row of the file ``rel``, tagged with the machine and its last push time."""
         return self._tag(super().item(rel), self.pushed_at())
 
     def info(self) -> dict[str, Any]:
@@ -530,6 +547,7 @@ class HostMirrors(SourceGroup):
     """
 
     def __init__(self, root: Path | str, *, name: str, title: str | None = None):
+        """Look for mirrors under ``root``; each becomes a source named from ``name`` (titled ``title``, default: ``name`` in words)."""
         check_source_name(name)
         self.root = Path(root).expanduser()
         self.name = name

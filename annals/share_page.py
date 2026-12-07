@@ -95,6 +95,7 @@ class ShareScope:
         return f"{link}/" if self.root_id and annals_id == self.root_id else None
 
     def raw_url(self, doc_id: str, rel: str) -> str:
+        """The address of the raw file ``rel`` of document ``doc_id`` under this share's link, each path part percent-encoded."""
         rel_q = "/".join(quote(p, safe="") for p in rel.split("/"))
         return f"{self.link.rstrip('/')}/raw/{quote(doc_id, safe='')}/{rel_q}"
 

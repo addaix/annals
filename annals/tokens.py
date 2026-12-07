@@ -81,6 +81,7 @@ class ReadTokens:
         clock: Callable[[], datetime] = now_utc,
         max_days: int = MAX_DAYS,
     ):
+        """Keep read tokens for ``store``'s groups; ``clock`` gives the time and ``max_days`` caps how long a token may live."""
         self.store: DocStore = store
         self.clock: Callable[[], datetime] = clock
         self.max_days: int = max_days

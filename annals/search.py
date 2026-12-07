@@ -79,7 +79,8 @@ class SearchStrategy(Protocol):
 
     def __call__(
         self, query: str, rows: Sequence[dict[str, Any]], text_of: TextOf
-    ) -> list[dict[str, Any]]: ...
+    ) -> list[dict[str, Any]]:
+        """The rows that match ``query``, best first; ``text_of(row)`` reads a row's full text."""
 
 
 def query_words(q: str) -> list[str]:
@@ -229,6 +230,7 @@ class IndexedSearch:
         snippet_rows: int = SNIPPET_ROWS,
         substrings: bool = True,
     ):
+        """Index in the SQLite file ``path`` (default: in memory); ``weights`` rank the fields, ``max_results`` caps the answer, ``snippet_tokens`` and ``snippet_rows`` size the snippets, and ``substrings`` also matches inside words."""
         if len(weights) != len(_COLUMNS):
             raise ValueError(f"weights: one per column {_COLUMNS}, got {len(weights)}")
         self.path: str = str(path)
@@ -373,6 +375,7 @@ class IndexedSearch:
     def __call__(
         self, query: str, rows: Sequence[dict[str, Any]], text_of: TextOf
     ) -> list[dict[str, Any]]:
+        """The rows matching ``query`` according to the index, which is first brought up to date with ``rows``."""
         match = fts_query(query)
         if not match:
             return list(rows)

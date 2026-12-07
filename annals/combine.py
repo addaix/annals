@@ -127,12 +127,15 @@ class Source:
 
     @property
     def title(self) -> str:
+        """The document's title with ``/`` replaced by ``-``, falling back to its id."""
         return (self.meta.get("title") or self.meta["id"]).replace("/", "-").strip()
 
     def size(self, rel: str) -> int:
+        """The recorded size of the file ``rel`` in bytes (0 when the meta lists none)."""
         return int((self.meta.get("sizes") or {}).get(rel, 0))
 
     def data(self, rel: str) -> bytes:
+        """The bytes of the file ``rel``: from ``read_bytes`` when one is given, else straight from disk."""
         if self.read_bytes is not None:
             return self.read_bytes(rel)
         return self.open_path(rel).read_bytes()
@@ -156,12 +159,15 @@ class Item:
 
     @property
     def size(self) -> int:
+        """The size in bytes of this item's file."""
         return self.source.size(self.rel)
 
     def text(self) -> str:
+        """The text of this item's file."""
         return self.source.read_text(self.rel)
 
     def data(self) -> bytes:
+        """The bytes of this item's file."""
         return self.source.data(self.rel)
 
 

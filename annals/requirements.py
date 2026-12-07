@@ -44,6 +44,7 @@ class MissingDependency(RuntimeError):
     """A library an operation needs is not installed (the message says how to install it)."""
 
     def __init__(self, modules: Iterable[str], *, what: str, extra: str = DFLT_EXTRA):
+        """Name the ``modules`` that are missing and the operation (``what``) that needs them; the message says how to install them (``extra`` is the package extra)."""
         self.modules: tuple[str, ...] = tuple(modules)
         self.what = what
         pips = [PACKAGES.get(m, (m, ""))[0] for m in self.modules]

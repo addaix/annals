@@ -58,7 +58,9 @@ class JsonTagStore(JsonFileStore):
     label = "annals tags"
 
     def valid(self, value: Any) -> bool:
+        """A tag record is a list of text tags."""
         return isinstance(value, list) and all(isinstance(t, str) for t in value)
 
     def clean(self, value: Iterable[str]) -> list[str]:
+        """``value`` normalised as tags."""
         return normalize_tags(value)

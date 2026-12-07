@@ -119,6 +119,7 @@ class Settings:
     room: bool = False
 
     def __post_init__(self) -> None:
+        """Fill the share base URL from ``base_url`` (``<base_url>/shared``) when none was given."""
         if not self.share_base_url:
             object.__setattr__(self, "share_base_url", f"{self.base_url}/shared")
 

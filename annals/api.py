@@ -1425,6 +1425,7 @@ class ThumbServer:
     """
 
     def __init__(self, store: DocStore, thumbnailer: Thumbnailer | None):
+        """Serve thumbnails of ``store``'s documents made by ``thumbnailer`` (``None``: no thumbnails are made), at most ``THUMB_CONCURRENCY`` at a time."""
         self.store = store
         self.thumbnailer = thumbnailer
         self.limiter = anyio.CapacityLimiter(THUMB_CONCURRENCY)

@@ -58,6 +58,7 @@ class Catalog:
         tags: MutableMapping[str, list[str]],
         search: SearchStrategy = scan_search,
     ):
+        """Combine the named ``sources`` with the owner's ``tags`` store; ``search`` is the strategy that answers queries (default: a plain scan)."""
         # a group (HostMirrors) is a set of sources found again at every look
         self._fixed = {
             n: x for n, x in sources.items() if not isinstance(x, SourceGroup)

@@ -663,6 +663,7 @@ class Shares:
         hasher: PasswordHasher | None = None,
         clock: Callable[[], datetime] = now_utc,
     ):
+        """Keep shares of ``store``'s documents; ``hasher`` checks share passwords and ``clock`` gives the current time (replaced in tests)."""
         self.store = store
         self.clock = clock
         self.links = CapabilityLinks(
