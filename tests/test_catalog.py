@@ -412,3 +412,28 @@ def test_overlapping_listings_share_one_walk_of_the_source():
     assert out[1][0]["tags"] == []
     cat.rows()
     assert len(calls) == 2  # nothing is kept: a later request lists afresh
+
+
+def test_a_superseded_query_skips_the_search():
+    """Once the listing is made, a query whose asker has gone is not searched (#125)."""
+    from annals.catalog import Catalog
+
+    searched = []
+
+    class One:
+        title = "one"
+
+        def rows(self, *, trash=False):
+            return [{"key": "one:a", "id": "a", "source": "one", "time": "1", "tags": []}]
+
+        def text(self, item_id):
+            return "alpha"
+
+    def search(q, rows, text_of):
+        searched.append(q)
+        return rows
+
+    cat = Catalog({"one": One()}, tags={}, search=search)
+    assert cat.rows("alpha", superseded=lambda: True) == [] and searched == []
+    assert len(cat.rows("alpha", superseded=lambda: False)) == 1 and searched == ["alpha"]
+    assert len(cat.rows("alpha")) == 1
