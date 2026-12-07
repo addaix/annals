@@ -20,7 +20,7 @@ from __future__ import annotations
 from typing import Any
 import shutil
 from collections import Counter
-from collections.abc import Iterable, Mapping, MutableMapping
+from collections.abc import Callable, Iterable, Mapping, MutableMapping
 
 import os
 import threading
@@ -115,10 +115,19 @@ class Catalog:
         ]
 
     def rows(
-        self, q: str = "", *, source: str | None = None, trash: bool = False
+        self,
+        q: str = "",
+        *,
+        source: str | None = None,
+        trash: bool = False,
+        superseded: Callable[[], bool] | None = None,
     ) -> list[dict[str, Any]]:
         """Items from one source or all: newest first, or, with a query ``q``, the ones
-        the search strategy matched, best first."""
+        the search strategy matched, best first.
+
+        ``superseded()`` is asked once the listing is made, before the search runs: when it
+        answers true (the asker has gone, typing on), the search is skipped and ``[]`` comes back.
+        """
         now = self.sources  # one look at the groups for the whole listing
         names = [source] if source else list(now)
         tags = self._tag_snapshot()
@@ -132,6 +141,8 @@ class Catalog:
         rows.sort(key=lambda r: r.get("time", ""), reverse=True)
         if not query_words(q):
             return rows
+        if superseded is not None and superseded():
+            return []
         return self.search(q, rows, lambda row: now[row["source"]].text(row["id"]))
 
     def _listing(self, name: str, source: Source, trash: bool) -> list[dict[str, Any]]:

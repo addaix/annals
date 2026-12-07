@@ -35,9 +35,12 @@ import re
 import tempfile
 import warnings
 from pathlib import Path
+import asyncio
 from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from html.parser import HTMLParser
 from typing import Any, Callable
+
+from starlette.concurrency import run_in_threadpool
 from urllib.parse import quote, urlsplit
 
 import anyio
@@ -1234,12 +1237,25 @@ def _mk_api(
         }
 
     @api.get("/items")
-    def list_items(
-        q: str = "", source: str = "", trash: bool = False
+    async def list_items(
+        request: Request, q: str = "", source: str = "", trash: bool = False
     ) -> dict[str, Any]:
-        """Items newest first, from every source or one, matching every word of ``q``."""
+        """Items newest first, from every source or one, matching every word of ``q``.
+
+        While someone types, each word's request is superseded by the next: one whose
+        client has gone by the time the listing is made skips the search.
+        """
+        loop = asyncio.get_running_loop()
+
+        def superseded() -> bool:  # runs in the worker thread; the loop answers
+            return asyncio.run_coroutine_threadsafe(
+                request.is_disconnected(), loop
+            ).result()
+
         try:
-            rows = catalog.rows(q, source=source or None, trash=trash)
+            rows = await run_in_threadpool(
+                catalog.rows, q, source=source or None, trash=trash, superseded=superseded
+            )
         except KeyError as e:
             raise HTTPException(404, str(e.args[0]) if e.args else "no such source")
         return {"data": rows, "total": len(rows)}
