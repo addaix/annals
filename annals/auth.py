@@ -56,7 +56,9 @@ class RequestLike(Protocol):
     """The two things an authorizer reads from a request."""
 
     @property
-    def headers(self) -> Mapping[str, str]: ...  # case-insensitive
+    def headers(self) -> Mapping[str, str]:
+        """The request's headers, looked up case-insensitively."""
+        ...
 
 
 Authorizer = Callable[[RequestLike], Optional[str]]
@@ -80,6 +82,7 @@ class CookieWhoami:
         cache_max: int = WHOAMI_CACHE_MAX,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        """Ask ``whoami_url`` who holds a request's cookies and allow those in ``allowed_users`` (case-insensitive); answers are cached for ``cache_ttl_s`` seconds, at most ``cache_max`` of them, and ``login_url`` is where an unknown visitor is sent."""
         self.whoami_url = whoami_url
         self._ttl, self._cache_max, self._clock = cache_ttl_s, cache_max, clock
         self._cache: dict[str, tuple[float, Optional[str]]] = {}
@@ -90,6 +93,7 @@ class CookieWhoami:
         self.login_url = login_url
 
     def __call__(self, request: RequestLike) -> Optional[str]:
+        """The allowed user the request's cookies belong to, or ``None`` (no cookie, an unknown user, or an unreachable endpoint)."""
         cookie = request.headers.get("cookie")
         if not cookie:
             return None
@@ -127,12 +131,14 @@ class BasicAuth:
     login_url = None  # a 401 with WWW-Authenticate is the login page
 
     def __init__(self, username: str, password: str):
+        """Accept this ``username`` and ``password``."""
         self.username = username
         self.password = password
         # bytes, encoded once: a bad env value fails at startup, not on every request
         self._username_b, self._password_b = username.encode(), password.encode()
 
     def __call__(self, request: RequestLike) -> Optional[str]:
+        """The username if the request carries matching Basic credentials, else ``None``."""
         header = request.headers.get("authorization", "")
         if not header.lower().startswith("basic "):
             return None
@@ -160,6 +166,7 @@ class TrustedHeader:
     challenge = None  # and a Basic prompt would be wrong: there is no password here
 
     def __init__(self, header: str, *, allowed_users: list[str] | None = None):
+        """Trust the user name the gateway puts in ``header``, optionally only for those in ``allowed_users``; an empty header name is refused."""
         if not header.strip():
             raise ValueError(
                 "TrustedHeader needs the name of the header the gateway sets"
@@ -169,6 +176,7 @@ class TrustedHeader:
         self.allowed: set[str] | None = allowed or None
 
     def __call__(self, request: RequestLike) -> Optional[str]:
+        """The lower-cased user the gateway named, or ``None`` if there is none or it is not allowed."""
         # lower case, as HTTP header names are and as a plain dict of them is keyed
         who = (request.headers.get(self.header.lower()) or "").strip().lower()
         if not who or (self.allowed is not None and who not in self.allowed):
