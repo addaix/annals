@@ -112,12 +112,40 @@ def test_a_token_goes_over_https_only():
         remote.reader_for(f"http://h.example/annals/g/{GID}", environ=env, get=lambda *a: (200, b"", {}))
 
 
-def test_the_api_address_defaults_to_annals_serve_and_can_be_named():
+def test_the_api_address_is_never_guessed(tmp_path, monkeypatch):
     from annals.config import Settings
 
-    assert Settings(target="x", base_url="https://h.example/annals").api_url == "https://h.example/annals/api"
-    named = Settings(target="x", base_url="https://h.example/annals", api_url="https://h.example/api/annals")
-    assert named.api_url == "https://h.example/api/annals"
+    assert Settings(target="x", base_url="https://h.example/annals").api_url == ""
+    monkeypatch.setenv("ANNALS_CONFIG", str(tmp_path / "c.toml"))
+    store = DocStore(tmp_path / "data")
+    gid = store.make_group("G", [store.publish(text="x", title="X")["id"]])["id"]
+    out = tools.token_new(gid, name="agent", target=str(tmp_path / "data"))
+    assert out["api"] is None and "--api-url" in out["use"]
+
+
+def test_a_new_named_target_never_inherits_the_defaults_api(tmp_path, monkeypatch):
+    from annals.config import load_settings
+
+    monkeypatch.setenv("ANNALS_CONFIG", str(tmp_path / "c.toml"))
+    for var in ("ANNALS_TARGET", "ANNALS_BASE_URL"):
+        monkeypatch.delenv(var, raising=False)
+    tools.configure(target=str(tmp_path / "a"), base_url="https://a.example/annals", api_url="https://a.example/api/annals_read")
+    tools.configure(to="other", target=str(tmp_path / "b"), base_url="https://b.example/annals")
+    assert load_settings().api_url == "https://a.example/api/annals_read"
+    assert load_settings(to="other").api_url == ""
+    tools.configure(to="other", api_url="https://b.example/annals/api")
+    assert load_settings(to="other").api_url == "https://b.example/annals/api"
+
+
+def test_the_old_origin_variable_is_named_in_the_refusal():
+    env = {remote.ENV_TOKEN: "t", "ANNALS_TOKEN_ORIGIN": "https://h.example"}
+    with pytest.raises(PermissionError, match="no longer read"):
+        remote.reader_for(f"https://h.example/annals/g/{GID}", environ=env)
+
+
+def test_a_default_port_is_the_same_host():
+    env = {remote.ENV_TOKEN: "t", remote.ENV_API: "https://h.example:443/api/annals"}
+    assert remote.reader_for(f"https://H.example/annals/g/{GID}", environ=env).api == "https://h.example:443/api/annals"
 
 
 def test_token_new_prints_where_the_token_goes(tmp_path, monkeypatch):
@@ -214,6 +242,28 @@ def test_a_hosts_login_is_not_taken_for_a_refused_token(mounted):
     reader = remote.reader_for(link, environ=_env(m, m["shut"]))
     with pytest.raises(PermissionError, match="login before annals"):
         remote.show(reader, link)
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        [("authorization", "Basic x"), ("authorization", "Bearer annt_x.y")],
+        [("authorization", "Bearer\tannt_x.y")],
+        [("authorization", "bearer  annt_")],
+        [("authorization", "Token annt_x.y")],
+    ],
+)
+def test_credentials_a_host_may_let_through_never_reach_the_owner(tmp_path, headers):
+    """A host lets a request past its login on a looser reading of the header than annals'."""
+    from starlette.testclient import TestClient
+
+    from annals.api import mk_api
+
+    store = DocStore(tmp_path / "data")
+    store.publish(text="x", title="X")
+    gated = TestClient(mk_api(store=store, read_tokens=True, thumbnailer=None, listening=None, highlights=None, prefs=None, links=[]))
+    r = gated.get("/docs", headers=headers)
+    assert r.status_code == 401 and r.json()["detail"] == remote.TOKEN_REFUSED
 
 
 def test_mk_api_without_read_tokens_ignores_them(tmp_path):

@@ -455,11 +455,11 @@ ROOM_ROUTES = frozenset(
 )
 
 
-#: the routes a read token answers: a room's reading routes, less what lists or searches
-#: beyond the token's group (the tag list, other sources, items, references)
 #: what annals answers (401) to a read token it does not know: a client tells it from a host's login
 TOKEN_REFUSED = "invalid or expired token"
 
+#: the routes a read token answers: a room's reading routes, less what lists or searches
+#: beyond the token's group (the tag list, other sources, items, references)
 TOKEN_ROUTES = ROOM_ROUTES - {
     "/sources",
     "/items",
@@ -1772,6 +1772,34 @@ class _RoomGate:
         return 404, "Not Found"
 
 
+def _token_of(scope) -> tuple[str | None, bool]:
+    """The read token a request carries, and whether its credentials are ambiguous.
+
+    Ambiguous: several ``Authorization`` headers, or one that names the bearer scheme or holds
+    a token-looking value without being exactly ``Bearer annt_...``. A host lets a request past
+    its login on a looser reading than this one; such a request must be refused here, never
+    passed on to what the login guards.
+
+    >>> h = lambda *v: {"headers": [(b"authorization", x.encode()) for x in v]}
+    >>> _token_of(h("Bearer annt_x.y")), _token_of(h()), _token_of(h("Basic abc"))
+    (('annt_x.y', False), (None, False), (None, False))
+    >>> _token_of(h("Basic x", "Bearer annt_x.y"))[1], _token_of(h("Bearer:annt_x.y"))[1]
+    (True, True)
+    """
+    from annals.tokens import PREFIX, bearer_of
+
+    values = [
+        v.decode("latin-1") for k, v in scope.get("headers", ()) if k.lower() == b"authorization"
+    ]
+    if not values:
+        return None, False
+    looks = [v for v in values if v.lower().lstrip().startswith("bearer") or PREFIX in v]
+    if len(values) > 1:
+        return None, bool(looks)
+    token = bearer_of(values[0])
+    return token, token is None and bool(looks)
+
+
 def _route_path(scope) -> str:
     """The request's path below where its app is mounted (``root_path``), as routing sees it.
 
@@ -1831,7 +1859,10 @@ class _BearerGate:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        token = bearer_of(Request(scope).headers.get("authorization"))
+        token, ambiguous = _token_of(scope)
+        if ambiguous:  # something that looks like a token but is not one plain token: never the owner
+            await JSONResponse({"detail": TOKEN_REFUSED}, 401)(scope, receive, send)
+            return
         if token is None:
             await self.app(scope, receive, send)
             return

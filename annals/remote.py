@@ -25,9 +25,9 @@ A 401 is read as "the token was refused" only when annals says so; a host's own 
 answering first (it does not let read tokens through to annals) is said as that.
 
 >>> parse_link("https://apps.example.com/annals/g/20261119-075018-b?x=1")
-('https://apps.example.com', '/annals', 'group', '20261119-075018-b')
+('https://apps.example.com:443', '/annals', 'group', '20261119-075018-b')
 >>> parse_link("https://h.example/x/g/evil/annals/d/20261119-075018-a-4a58")
-('https://h.example', '/x/g/evil/annals', 'doc', '20261119-075018-a-4a58')
+('https://h.example:443', '/x/g/evil/annals', 'doc', '20261119-075018-a-4a58')
 """
 
 from __future__ import annotations
@@ -103,10 +103,19 @@ def is_link(ref: str) -> bool:
     return urlsplit(ref.strip()).scheme in ("http", "https")
 
 
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
 def origin_of(url: str) -> str:
-    """``scheme://host[:port]`` of ``url``, lower-cased, as a browser compares origins."""
+    """``scheme://host:port`` of ``url`` as a browser compares origins (no userinfo, the default port named).
+
+    >>> origin_of("https://u@Apps.Example.com/annals") == origin_of("https://apps.example.com:443/x")
+    True
+    """
     parts = urlsplit(url.strip())
-    return f"{parts.scheme.lower()}://{parts.netloc.lower()}"
+    scheme = parts.scheme.lower()
+    port = parts.port or _DEFAULT_PORTS.get(scheme, 0)
+    return f"{scheme}://{(parts.hostname or '').rstrip('.')}:{port}"
 
 
 def parse_link(link: str) -> tuple[str, str, str, str]:
@@ -264,6 +273,11 @@ def reader_for(
     if token is None or not is_link(link):
         return None
     api = env.get(ENV_API, "").strip()
+    if not api and env.get("ANNALS_TOKEN_ORIGIN"):
+        raise PermissionError(
+            f"ANNALS_TOKEN_ORIGIN is no longer read: set {ENV_API} to the API address "
+            "`annals token new` prints (the token is sent only under it)"
+        )
     if not api:
         raise PermissionError(
             f"{ENV_TOKEN} is set but not where it is for: set {ENV_API} to the address "

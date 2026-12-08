@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Container
 from typing import Any
+import dataclasses
 import json
 import os
 import hashlib
@@ -1084,6 +1085,7 @@ def configure(
     outbox: bool = False,
     share_base_url: str | None = None,
     room: bool = False,
+    api_url: str | None = None,
 ) -> dict[str, Any]:
     """Write the publisher config (where to publish, what link to print) and show it.
 
@@ -1096,9 +1098,12 @@ def configure(
     the share server is not at ``<base-url>/shared`` (a platform running it as its own
     public app). ``--room`` marks a target an outside audience reads (a client's room): what
     is published or copied to it carries no provenance; kept by later changes, like
-    ``--outbox``. With no arguments, shows the resolved settings without writing.
+    ``--outbox``. ``--api-url`` is where an agent holding a read token reads the API
+    (``annals token new`` prints it as ``ANNALS_API``): ``<base-url>/api`` under ``annals
+    serve``, or a platform's tokens-only app. With no arguments, shows the resolved settings
+    without writing.
     """
-    writing = bool(target or base_url or outbox or share_base_url or room)
+    writing = bool(target or base_url or outbox or share_base_url or room or api_url)
     if to and writing:
         # Resolve a partly-given named target against what is already saved under it.
         try:
@@ -1109,6 +1114,7 @@ def configure(
                 outbox=outbox or None,
                 share_base_url=share_base_url,
                 room=room or None,
+                api_url=api_url,
             )
         except ValueError:
             if not (target and base_url):
@@ -1123,6 +1129,8 @@ def configure(
                 share_base_url=share_base_url or f"{base_url.rstrip('/')}/shared",
                 room=room,
             )
+            # its own API address or none, never the default section's
+            settings = dataclasses.replace(settings, api_url=(api_url or "").rstrip("/"))
     else:
         current = load_settings(to=to)  # what a partial change applies to
         settings = load_settings(
@@ -1132,6 +1140,7 @@ def configure(
             outbox=(outbox or current.outbox) if writing else None,
             share_base_url=share_base_url,
             room=(room or current.room) if writing else None,
+            api_url=api_url,
         )
     out = settings.as_dict()
     if writing:
@@ -1486,8 +1495,12 @@ def token_new(
         "expires": rec["expires"],
         "note": "keep this token: it is not shown again (revoke it with `annals token-revoke <id>`)",
         # the one place the agent may send it (annals.remote sends it nowhere else)
-        "api": settings.api_url,
-        "use": f"export ANNALS_TOKEN=<token> ANNALS_API={settings.api_url}",
+        "api": settings.api_url or None,
+        "use": (
+            f"export ANNALS_TOKEN=<token> ANNALS_API={settings.api_url}"
+            if settings.api_url
+            else "set where agents read this annals' API first: `annals configure --api-url URL`"
+        ),
     }
 
 
