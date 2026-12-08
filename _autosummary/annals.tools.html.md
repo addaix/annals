@@ -32,7 +32,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`highlight_edit`](#annals.tools.highlight_edit)(highlight_id, \*[, name, ...])      | Change a highlight's name, note, tags or colour; its passage never changes.                               |
 | [`highlight_remove`](#annals.tools.highlight_remove)(highlight_id, \*[, reader, ...])  | Delete a highlight.                                                                                       |
 | [`highlights`](#annals.tools.highlights)([q, doc, tag, reader, limit, ...])      | List or search the highlights a reader kept on documents' pages, newest first.                            |
-| [`listen`](#annals.tools.listen)(doc_id, \*[, minutes, force, also, ...])    | Ask for a spoken overview of a document, as its page's Listen button does.                                |
+| [`listen`](#annals.tools.listen)(doc_id, \*[, minutes, instructions, ...])   | Ask for a spoken overview of a document, as its page's Listen button does.                                |
 | [`listen_down`](#annals.tools.listen_down)([reason, link, clear, target, to])     | Say why spoken overviews cannot be made, and where that is being fixed; or clear it.                      |
 | [`listen_work`](#annals.tools.listen_work)(\*[, command, target, to])             | Fulfil the queued overview requests, one at a time (a timer runs this on the server).                     |
 | [`ls`](#annals.tools.ls)([q, trash, limit, target, base_url, to, ...])   | List documents (newest first), optionally filtered by words or showing the bin.                           |
@@ -244,9 +244,14 @@ with); it may be left out when one reader has highlights. Each row has `reader` 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.listen(doc_id, , minutes=5, force=False, also=None, target=None, to=None)
+### annals.tools.listen(doc_id, , minutes=5, instructions='', force=False, also=None, target=None, to=None)
 
 Ask for a spoken overview of a document, as its page’s Listen button does. Spends money.
+
+`minutes` is any whole number from 1 to 15. `instructions` is what you ask of it in
+your own words (what to focus on, the tone, what to skip, who it is for). Asking again
+with other options makes a new overview and keeps the old one; the same options and a
+current overview cost nothing (unless `force`).
 
 `also` (more document ids) asks for ONE overview of all of them together, as the page
 does for a pick: their text is put in one document (made when the worker starts the job),
@@ -272,7 +277,7 @@ queues every request that waited.
 
 Fulfil the queued overview requests, one at a time (a timer runs this on the server).
 
-`command` makes one overview, with {source}, {minutes}, {out} and {url} filled in; by default,
+`command` makes one overview, with {source}, {minutes}, {out}, {url} and {instructions} filled in; by default,
 `$ANNALS_OVERVIEW_COMMAND`.
 
 * **Return type:**

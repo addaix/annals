@@ -20,6 +20,10 @@ annals.overview
       FAST_FAILURE_S
       PROBE_EVERY_S
       MINUTES
+      MIN_MINUTES
+      MAX_MINUTES
+      MAX_INSTRUCTIONS_CHARS
+      TITLE_INSTRUCTIONS_CHARS
       CHARS_PER_MINUTE
       TAG
       WAITING
@@ -33,20 +37,24 @@ annals.overview
    .. autosummary::
    
       choices
+      clean_instructions
       combined_document
       combined_key
       combined_request_id
       eligible
       find_combined
       html_to_text
+      limits
       made_here
       maker_down
       mark_down
       mark_up
+      overview_title
       readers_offered
       request
       request_combined
       state_of
+      takes_instructions
       unmade
       valid_minutes
       work

@@ -9,12 +9,19 @@ document of its own. The page polls the request’s state.
 
 annals does not know how an overview is made. The command is the seam: any program that
 takes a text file and writes one HTML page, named in `ANNALS_OVERVIEW_COMMAND` or passed to
-[`work()`](#annals.overview.work), with `{source}`, `{minutes}` and `{out}` filled in, and `{url}`, the source document’s
-page, so the overview can link to what it was based on:
+[`work()`](#annals.overview.work), with `{source}`, `{minutes}` and `{out}` filled in, `{url}`, the source document’s
+page, so the overview can link to what it was based on, and `{instructions}`, what the reader
+asked of this overview in their own words (focus, tone, what to skip, who it is for; empty when
+they asked nothing):
 
 ```default
-my-overview {source} --minutes {minutes} --player-to {out} --source-url {url}
+my-overview {source} --minutes {minutes} --focus={instructions} --player-to {out} --source-url {url}
 ```
+
+A reader picks the length (any whole number of minutes from [`MIN_MINUTES`](#annals.overview.MIN_MINUTES) to
+[`MAX_MINUTES`](#annals.overview.MAX_MINUTES); [`MINUTES`](#annals.overview.MINUTES) are the ones a page offers as buttons) and may add
+instructions. annals never writes them into a prompt: they are the engine’s parameters. Asking
+again with other options makes a new overview beside the old one, which is kept.
 
 The feature is off unless the host turns it on (`mk_api(overviews=True)`), because making
 an overview spends money. A host can also offer it to some readers only
@@ -42,49 +49,59 @@ waited.
 'One & two\n\nThree'
 >>> [c["characters"] for c in choices()]
 [2700, 4500, 6300]
+>>> valid_minutes(2), valid_minutes(MAX_MINUTES + 1), valid_minutes(2.0)
+(True, False, False)
 ```
 
 ### Module Attributes
 
-| [`ENV_OVERVIEWS`](#annals.overview.ENV_OVERVIEWS)           | see [`readers_offered()`](#annals.overview.readers_offered)                                                                                            |
-|--------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`READERS_SEP`](#annals.overview.READERS_SEP)             | in `ANNALS_OVERVIEWS`, the readers are separated by this; `*` alone means every reader                                                                            |
-| [`EVERY_READER`](#annals.overview.EVERY_READER)            | in `ANNALS_OVERVIEWS`, the readers are separated by this; `*` alone means every reader                                                                            |
-| [`REQUEST_FILE_MODE`](#annals.overview.REQUEST_FILE_MODE)       | read by the server and the worker, which may be different users                                                                                                   |
-| [`DFLT_DAILY_LIMIT`](#annals.overview.DFLT_DAILY_LIMIT)        | at most this many overviews are started in any 24 hours, whoever asks                                                                                             |
-| [`QUEUED_EXPIRY_S`](#annals.overview.QUEUED_EXPIRY_S)         | nobody is waiting for it now                                                                                                                                      |
-| [`RUNNING_MARGIN_S`](#annals.overview.RUNNING_MARGIN_S)        | a request still running after this long has lost its worker                                                                                                       |
-| [`DOWN_FILE`](#annals.overview.DOWN_FILE)               | the file marking the maker down; not `.json`, because every `.json` here is a request                                                                             |
-| [`DOWN_AFTER`](#annals.overview.DOWN_AFTER)              | the same fast failure from this many documents in a row means the maker is down                                                                                   |
-| [`FAST_FAILURE_S`](#annals.overview.FAST_FAILURE_S)          | the maker could not start                                                                                                                                         |
-| [`PROBE_EVERY_S`](#annals.overview.PROBE_EVERY_S)           | while the maker is down, one waiting request is tried this often, to notice it works again                                                                        |
-| [`MINUTES`](#annals.overview.MINUTES)                 | the lengths a reader can pick, in minutes; each costs voice characters, so the set is closed                                                                      |
-| [`CHARS_PER_MINUTE`](#annals.overview.CHARS_PER_MINUTE)        | spoken English at about 150 words a minute and 6 characters a word; shown as an estimate                                                                          |
-| [`TAG`](#annals.overview.TAG)                     | marks a document that is itself an overview, so nobody makes an overview of an overview                                                                           |
-| [`WAITING`](#annals.overview.WAITING)                 | made once it works again, never spent on before                                                                                                                   |
-| [`FAILED_SHOWN_S`](#annals.overview.FAILED_SHOWN_S)          | a failed request is still listed as unmade for this long, so a retry is offered where the reader looks for the overview (the Audio tab), not only on the document |
-| [`COMBINED_TAG`](#annals.overview.COMBINED_TAG)            | marks a document made by putting several documents' text in one, for one review of them all                                                                       |
-| [`COMBINED_REQUEST_PREFIX`](#annals.overview.COMBINED_REQUEST_PREFIX) | a queued combination is filed under this plus its [`combined_key()`](#annals.overview.combined_key), until it has a document                        |
-| [`COMBINE_KIND`](#annals.overview.COMBINE_KIND)            | the `kind` of a request record for a combination (the only marker; the id is a file name)                                                                         |
+| [`ENV_OVERVIEWS`](#annals.overview.ENV_OVERVIEWS)            | see [`readers_offered()`](#annals.overview.readers_offered)                                                                                            |
+|---------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`READERS_SEP`](#annals.overview.READERS_SEP)              | in `ANNALS_OVERVIEWS`, the readers are separated by this; `*` alone means every reader                                                                            |
+| [`EVERY_READER`](#annals.overview.EVERY_READER)             | in `ANNALS_OVERVIEWS`, the readers are separated by this; `*` alone means every reader                                                                            |
+| [`REQUEST_FILE_MODE`](#annals.overview.REQUEST_FILE_MODE)        | read by the server and the worker, which may be different users                                                                                                   |
+| [`DFLT_DAILY_LIMIT`](#annals.overview.DFLT_DAILY_LIMIT)         | at most this many overviews are started in any 24 hours, whoever asks                                                                                             |
+| [`QUEUED_EXPIRY_S`](#annals.overview.QUEUED_EXPIRY_S)          | nobody is waiting for it now                                                                                                                                      |
+| [`RUNNING_MARGIN_S`](#annals.overview.RUNNING_MARGIN_S)         | a request still running after this long has lost its worker                                                                                                       |
+| [`DOWN_FILE`](#annals.overview.DOWN_FILE)                | the file marking the maker down; not `.json`, because every `.json` here is a request                                                                             |
+| [`DOWN_AFTER`](#annals.overview.DOWN_AFTER)               | the same fast failure from this many documents in a row means the maker is down                                                                                   |
+| [`FAST_FAILURE_S`](#annals.overview.FAST_FAILURE_S)           | the maker could not start                                                                                                                                         |
+| [`PROBE_EVERY_S`](#annals.overview.PROBE_EVERY_S)            | while the maker is down, one waiting request is tried this often, to notice it works again                                                                        |
+| [`MINUTES`](#annals.overview.MINUTES)                  | the lengths a page offers as buttons, in minutes                                                                                                                  |
+| [`MIN_MINUTES`](#annals.overview.MIN_MINUTES)              | every minute costs voice characters, so it is bounded                                                                                                             |
+| [`MAX_MINUTES`](#annals.overview.MAX_MINUTES)              | every minute costs voice characters, so it is bounded                                                                                                             |
+| [`MAX_INSTRUCTIONS_CHARS`](#annals.overview.MAX_INSTRUCTIONS_CHARS)   | what a reader may ask of an overview in their own words, at most this long                                                                                        |
+| [`TITLE_INSTRUCTIONS_CHARS`](#annals.overview.TITLE_INSTRUCTIONS_CHARS) | how much of the instructions a new overview's title quotes                                                                                                        |
+| [`CHARS_PER_MINUTE`](#annals.overview.CHARS_PER_MINUTE)         | spoken English at about 150 words a minute and 6 characters a word; shown as an estimate                                                                          |
+| [`TAG`](#annals.overview.TAG)                      | marks a document that is itself an overview, so nobody makes an overview of an overview                                                                           |
+| [`WAITING`](#annals.overview.WAITING)                  | made once it works again, never spent on before                                                                                                                   |
+| [`FAILED_SHOWN_S`](#annals.overview.FAILED_SHOWN_S)           | a failed request is still listed as unmade for this long, so a retry is offered where the reader looks for the overview (the Audio tab), not only on the document |
+| [`COMBINED_TAG`](#annals.overview.COMBINED_TAG)             | marks a document made by putting several documents' text in one, for one review of them all                                                                       |
+| [`COMBINED_REQUEST_PREFIX`](#annals.overview.COMBINED_REQUEST_PREFIX)  | a queued combination is filed under this plus its [`combined_key()`](#annals.overview.combined_key), until it has a document                        |
+| [`COMBINE_KIND`](#annals.overview.COMBINE_KIND)             | the `kind` of a request record for a combination (the only marker; the id is a file name)                                                                         |
 
 ### Functions
 
 | [`choices`](#annals.overview.choices)()                                          | Each length on offer and what it would cost in voice characters.                                                               |
 |-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| [`clean_instructions`](#annals.overview.clean_instructions)(instructions)                   | The reader's instructions, trimmed; `""` for none.                                                                             |
 | [`combined_document`](#annals.overview.combined_document)(store, docs, \*, title[, ...])   | One document holding the text of `docs`, so a review of it covers them all.                                                    |
 | [`combined_key`](#annals.overview.combined_key)(docs)                                 | Names a set of documents at their current versions, in any order.                                                              |
 | [`combined_request_id`](#annals.overview.combined_request_id)(key)                           | The id a queued combination is filed under, before its document exists.                                                        |
 | [`eligible`](#annals.overview.eligible)(meta)                                     | Whether a document can be spoken: readable text, current, and not itself an overview.                                          |
 | [`find_combined`](#annals.overview.find_combined)(store, key)                          | The combined document made for `key` ([`combined_key()`](#annals.overview.combined_key)), if there is one.       |
 | [`html_to_text`](#annals.overview.html_to_text)(html)                                 | The readable text of a page: no markup, scripts or styles (nor its PDF button).                                                |
+| [`limits`](#annals.overview.limits)()                                           | What a page needs to offer a length of its own and instructions, and to show the cost.                                         |
 | [`made_here`](#annals.overview.made_here)(meta)                                    | Whether the overview feature made this document: a spoken overview, or the text it combined to speak several documents as one. |
 | [`maker_down`](#annals.overview.maker_down)(requests)                               | Why no overview can be made until someone acts, or `None` while the maker works.                                               |
 | [`mark_down`](#annals.overview.mark_down)(requests[, reason, link])                | Say the maker is down, why, and where it is being fixed; keep what is not given.                                               |
 | [`mark_up`](#annals.overview.mark_up)(requests)                                  | The maker works (again): clear the mark and queue what waited; return those ids.                                               |
+| [`overview_title`](#annals.overview.overview_title)(title, \*[, instructions])          | The title of an overview: what it is of, and what was asked of it, if anything.                                                |
 | [`readers_offered`](#annals.overview.readers_offered)(spec)                              | Who may ask for and hear overviews: `False` (nobody), `True` (every reader), or a test.                                        |
 | [`request`](#annals.overview.request)(store, requests, doc_id, \*[, ...])        | Ask for an overview of a document.                                                                                             |
 | [`request_combined`](#annals.overview.request_combined)(store, requests, docs, \*, title) | Ask for ONE overview of several documents: of the document combining their text.                                               |
 | [`state_of`](#annals.overview.state_of)(store, requests, meta)                    | What a page shows for a document: its request's state and what it can start.                                                   |
+| [`takes_instructions`](#annals.overview.takes_instructions)(argv)                           | Whether an engine command names `{instructions}`: one that does not cannot honour them.                                        |
 | [`unmade`](#annals.overview.unmade)(store, requests)                            | The overviews asked for and not (yet) made: being made, waiting, or failed recently.                                           |
 | [`valid_minutes`](#annals.overview.valid_minutes)(minutes)                             | Whether this is a length on offer.                                                                                             |
 | [`work`](#annals.overview.work)(store, requests, \*[, command, timeout, ...]) | Fulfil every queued request, one at a time, until none is left; return what happened.                                          |
@@ -150,9 +167,27 @@ the maker could not start
 * **Type:**
   a failure this quick never reached the work
 
+### annals.overview.MAX_INSTRUCTIONS_CHARS *= 1000*
+
+what a reader may ask of an overview in their own words, at most this long
+
+### annals.overview.MAX_MINUTES *= 15*
+
+every minute costs voice characters, so it is bounded
+
+* **Type:**
+  the range a reader may ask for (whole minutes)
+
 ### annals.overview.MINUTES *= (3, 5, 7)*
 
-the lengths a reader can pick, in minutes; each costs voice characters, so the set is closed
+the lengths a page offers as buttons, in minutes
+
+### annals.overview.MIN_MINUTES *= 1*
+
+every minute costs voice characters, so it is bounded
+
+* **Type:**
+  the range a reader may ask for (whole minutes)
 
 ### *exception* annals.overview.MakerFailed
 
@@ -252,6 +287,10 @@ How many overviews were started in the last 24 hours.
 
 marks a document that is itself an overview, so nobody makes an overview of an overview
 
+### annals.overview.TITLE_INSTRUCTIONS_CHARS *= 60*
+
+how much of the instructions a new overview’s title quotes
+
 ### annals.overview.WAITING *= 'waiting'*
 
 made once it works again, never spent on before
@@ -265,6 +304,18 @@ Each length on offer and what it would cost in voice characters.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.overview.clean_instructions(instructions)
+
+The reader’s instructions, trimmed; `""` for none. Raises `ValueError` if unusable.
+
+```pycon
+>>> clean_instructions("  focus on the costs  "), clean_instructions(None)
+('focus on the costs', '')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.overview.combined_document(store, docs, , title, group=None, max_bytes=None)
 
@@ -318,6 +369,13 @@ The readable text of a page: no markup, scripts or styles (nor its PDF button).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### annals.overview.limits()
+
+What a page needs to offer a length of its own and instructions, and to show the cost.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
 ### annals.overview.made_here(meta)
 
 Whether the overview feature made this document: a spoken overview, or the text it
@@ -357,6 +415,20 @@ The maker works (again): clear the mark and queue what waited; return those ids.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+### annals.overview.overview_title(title, , instructions='')
+
+The title of an overview: what it is of, and what was asked of it, if anything.
+
+```pycon
+>>> overview_title("Q3 report")
+'Listen: Q3 report'
+>>> overview_title("Q3 report", instructions="focus on costs")
+'Listen: Q3 report (focus on costs)'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### annals.overview.readers_offered(spec)
 
 Who may ask for and hear overviews: `False` (nobody), `True` (every reader), or a test.
@@ -380,18 +452,23 @@ never a reader so named). Names are compared without case.
 * **Return type:**
   [`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]
 
-### annals.overview.request(store, requests, doc_id, , minutes=5, force=False)
+### annals.overview.request(store, requests, doc_id, , minutes=5, instructions='', force=False)
 
 Ask for an overview of a document. Raises `ValueError` if it cannot be asked for.
 
-Asking again while one is being made changes nothing, and neither does asking for one
-that exists and is current unless `force`, so a repeat costs nothing. While the maker
-is down ([`maker_down()`](#annals.overview.maker_down)), the request waits for it rather than failing.
+`instructions` is what the reader asks of it in their own words, passed to the engine
+as `{instructions}`. Asking again while one is being made changes nothing, and neither
+does asking for one that exists and is current with the same length and instructions
+unless `force`, so a repeat costs nothing. Other options make a new overview; the one
+made before stays, as a document of its own, and the state names it as `previous`
+until the new one is made. Other options while one is being made are not taken: the
+answer says so in `ignored`. While the maker is down
+([`maker_down()`](#annals.overview.maker_down)), the request waits for it rather than failing.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.overview.request_combined(store, requests, docs, , title, group=None, minutes=5, max_bytes=None)
+### annals.overview.request_combined(store, requests, docs, , title, group=None, minutes=5, instructions='', max_bytes=None)
 
 Ask for ONE overview of several documents: of the document combining their text.
 
@@ -416,6 +493,13 @@ What a page shows for a document: its request’s state and what it can start.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.overview.takes_instructions(argv)
+
+Whether an engine command names `{instructions}`: one that does not cannot honour them.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### annals.overview.unmade(store, requests)
 

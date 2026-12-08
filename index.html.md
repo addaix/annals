@@ -171,12 +171,15 @@ app = mk_api(overviews={"me@example.com"})  # names as the login gives them
 A worker on the same machine fulfils the requests. It runs a command you choose, which takes a text file and writes one HTML page, and publishes that page as a document of its own:
 
 ```bash
-export ANNALS_OVERVIEW_COMMAND='hailing overview {source} --minutes {minutes} --no-publish --player-to {out}'
+export ANNALS_OVERVIEW_COMMAND='hailing overview {source} --minutes {minutes} --focus={instructions} --no-publish --player-to {out}'
 annals listen-work                 # fulfils what is queued, one at a time
 annals listen <doc-id> --minutes 3 # asks for one from the command line, as the button does
+annals listen <doc-id> --minutes 2 --instructions "only the costs, for a newcomer"
 ```
 
-Run `annals listen-work` from a timer, not from a watcher on the folder: finished request files stay there, so a watcher would keep waking it. A current overview is not made again unless forced, and at most 20 are started in any 24 hours (`ANNALS_OVERVIEW_DAILY_LIMIT`). `annals.overview` has the details.
+The length is any whole number of minutes from 1 to 15 (the page offers 3, 5 and 7 as buttons, and a field for any other), and instructions are optional free text: what to focus on, the tone, what to skip, who it is for. annals passes both to the command as they are (`{minutes}`, `{instructions}`, empty when none were given); it writes no prompt. A command that does not name `{instructions}` cannot honour them, so a request that has some fails before anything is spent. Asking again with another length or other instructions makes a new overview, titled with the instructions, and keeps the old one.
+
+Run `annals listen-work` from a timer, not from a watcher on the folder: finished request files stay there, so a watcher would keep waking it. A current overview is not made again with the same options unless forced, and at most 20 are started in any 24 hours (`ANNALS_OVERVIEW_DAILY_LIMIT`). `annals.overview` has the details.
 
 When the command cannot work until someone acts (an expired login, a voice account out of credit), the worker notices (the same failure, fast, from two documents in a row) and marks it down. The Audio tab and the Listen control then say why instead of offering a Try again, new requests wait, one is tried again every few hours, and the first success makes everything that waited. An agent that filed the fix can attach it, so the page links to it:
 

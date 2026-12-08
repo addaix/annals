@@ -130,7 +130,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.overview.EVERY_READER"><code class="docutils literal notranslate"><span class="pre">EVERY_READER</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.FAILED_SHOWN_S"><code class="docutils literal notranslate"><span class="pre">FAILED_SHOWN_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.FAST_FAILURE_S"><code class="docutils literal notranslate"><span class="pre">FAST_FAILURE_S</span></code></a></li>
+<li><a class="reference internal" href="#annals.overview.MAX_INSTRUCTIONS_CHARS"><code class="docutils literal notranslate"><span class="pre">MAX_INSTRUCTIONS_CHARS</span></code></a></li>
+<li><a class="reference internal" href="#annals.overview.MAX_MINUTES"><code class="docutils literal notranslate"><span class="pre">MAX_MINUTES</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.MINUTES"><code class="docutils literal notranslate"><span class="pre">MINUTES</span></code></a></li>
+<li><a class="reference internal" href="#annals.overview.MIN_MINUTES"><code class="docutils literal notranslate"><span class="pre">MIN_MINUTES</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.MakerFailed"><code class="docutils literal notranslate"><span class="pre">MakerFailed</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.PROBE_EVERY_S"><code class="docutils literal notranslate"><span class="pre">PROBE_EVERY_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.QUEUED_EXPIRY_S"><code class="docutils literal notranslate"><span class="pre">QUEUED_EXPIRY_S</span></code></a></li>
@@ -149,22 +152,27 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.overview.TAG"><code class="docutils literal notranslate"><span class="pre">TAG</span></code></a></li>
+<li><a class="reference internal" href="#annals.overview.TITLE_INSTRUCTIONS_CHARS"><code class="docutils literal notranslate"><span class="pre">TITLE_INSTRUCTIONS_CHARS</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.WAITING"><code class="docutils literal notranslate"><span class="pre">WAITING</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.choices"><code class="docutils literal notranslate"><span class="pre">choices()</span></code></a></li>
+<li><a class="reference internal" href="#annals.overview.clean_instructions"><code class="docutils literal notranslate"><span class="pre">clean_instructions()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.combined_document"><code class="docutils literal notranslate"><span class="pre">combined_document()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.combined_key"><code class="docutils literal notranslate"><span class="pre">combined_key()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.combined_request_id"><code class="docutils literal notranslate"><span class="pre">combined_request_id()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.eligible"><code class="docutils literal notranslate"><span class="pre">eligible()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.find_combined"><code class="docutils literal notranslate"><span class="pre">find_combined()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.html_to_text"><code class="docutils literal notranslate"><span class="pre">html_to_text()</span></code></a></li>
+<li><a class="reference internal" href="#annals.overview.limits"><code class="docutils literal notranslate"><span class="pre">limits()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.made_here"><code class="docutils literal notranslate"><span class="pre">made_here()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.maker_down"><code class="docutils literal notranslate"><span class="pre">maker_down()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.mark_down"><code class="docutils literal notranslate"><span class="pre">mark_down()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.mark_up"><code class="docutils literal notranslate"><span class="pre">mark_up()</span></code></a></li>
+<li><a class="reference internal" href="#annals.overview.overview_title"><code class="docutils literal notranslate"><span class="pre">overview_title()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.readers_offered"><code class="docutils literal notranslate"><span class="pre">readers_offered()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.request"><code class="docutils literal notranslate"><span class="pre">request()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.request_combined"><code class="docutils literal notranslate"><span class="pre">request_combined()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.state_of"><code class="docutils literal notranslate"><span class="pre">state_of()</span></code></a></li>
+<li><a class="reference internal" href="#annals.overview.takes_instructions"><code class="docutils literal notranslate"><span class="pre">takes_instructions()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.unmade"><code class="docutils literal notranslate"><span class="pre">unmade()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.valid_minutes"><code class="docutils literal notranslate"><span class="pre">valid_minutes()</span></code></a></li>
 <li><a class="reference internal" href="#annals.overview.work"><code class="docutils literal notranslate"><span class="pre">work()</span></code></a></li>
@@ -215,11 +223,17 @@ from the store, runs a command that makes the overview, and publishes the result
 document of its own. The page polls the request’s state.</p>
 <p>annals does not know how an overview is made. The command is the seam: any program that
 takes a text file and writes one HTML page, named in <code class="docutils literal notranslate"><span class="pre">ANNALS_OVERVIEW_COMMAND</span></code> or passed to
-<a class="reference internal" href="#annals.overview.work" title="annals.overview.work"><code class="xref py py-func docutils literal notranslate"><span class="pre">work()</span></code></a>, with <code class="docutils literal notranslate"><span class="pre">{source}</span></code>, <code class="docutils literal notranslate"><span class="pre">{minutes}</span></code> and <code class="docutils literal notranslate"><span class="pre">{out}</span></code> filled in, and <code class="docutils literal notranslate"><span class="pre">{url}</span></code>, the source document’s
-page, so the overview can link to what it was based on:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">my</span><span class="o">-</span><span class="n">overview</span> <span class="p">{</span><span class="n">source</span><span class="p">}</span> <span class="o">--</span><span class="n">minutes</span> <span class="p">{</span><span class="n">minutes</span><span class="p">}</span> <span class="o">--</span><span class="n">player</span><span class="o">-</span><span class="n">to</span> <span class="p">{</span><span class="n">out</span><span class="p">}</span> <span class="o">--</span><span class="n">source</span><span class="o">-</span><span class="n">url</span> <span class="p">{</span><span class="n">url</span><span class="p">}</span>
+<a class="reference internal" href="#annals.overview.work" title="annals.overview.work"><code class="xref py py-func docutils literal notranslate"><span class="pre">work()</span></code></a>, with <code class="docutils literal notranslate"><span class="pre">{source}</span></code>, <code class="docutils literal notranslate"><span class="pre">{minutes}</span></code> and <code class="docutils literal notranslate"><span class="pre">{out}</span></code> filled in, <code class="docutils literal notranslate"><span class="pre">{url}</span></code>, the source document’s
+page, so the overview can link to what it was based on, and <code class="docutils literal notranslate"><span class="pre">{instructions}</span></code>, what the reader
+asked of this overview in their own words (focus, tone, what to skip, who it is for; empty when
+they asked nothing):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">my</span><span class="o">-</span><span class="n">overview</span> <span class="p">{</span><span class="n">source</span><span class="p">}</span> <span class="o">--</span><span class="n">minutes</span> <span class="p">{</span><span class="n">minutes</span><span class="p">}</span> <span class="o">--</span><span class="n">focus</span><span class="o">=</span><span class="p">{</span><span class="n">instructions</span><span class="p">}</span> <span class="o">--</span><span class="n">player</span><span class="o">-</span><span class="n">to</span> <span class="p">{</span><span class="n">out</span><span class="p">}</span> <span class="o">--</span><span class="n">source</span><span class="o">-</span><span class="n">url</span> <span class="p">{</span><span class="n">url</span><span class="p">}</span>
 </span></pre></div>
 </div>
+<p>A reader picks the length (any whole number of minutes from <a class="reference internal" href="#annals.overview.MIN_MINUTES" title="annals.overview.MIN_MINUTES"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIN_MINUTES</span></code></a> to
+<a class="reference internal" href="#annals.overview.MAX_MINUTES" title="annals.overview.MAX_MINUTES"><code class="xref py py-data docutils literal notranslate"><span class="pre">MAX_MINUTES</span></code></a>; <a class="reference internal" href="#annals.overview.MINUTES" title="annals.overview.MINUTES"><code class="xref py py-data docutils literal notranslate"><span class="pre">MINUTES</span></code></a> are the ones a page offers as buttons) and may add
+instructions. annals never writes them into a prompt: they are the engine’s parameters. Asking
+again with other options makes a new overview beside the old one, which is kept.</p>
 <p>The feature is off unless the host turns it on (<code class="docutils literal notranslate"><span class="pre">mk_api(overviews=True)</span></code>), because making
 an overview spends money. A host can also offer it to some readers only
 (<code class="docutils literal notranslate"><span class="pre">mk_api(overviews={&quot;me&#64;example.com&quot;})</span></code>, or <code class="docutils literal notranslate"><span class="pre">ANNALS_OVERVIEWS</span></code> for <code class="xref py py-func docutils literal notranslate"><span class="pre">annals.api.mk_app()</span></code>;
@@ -242,6 +256,8 @@ waited.</p>
 </span><span data-line="2"><span class="go">'One &amp; two\n\nThree'</span>
 </span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">c</span><span class="p">[</span><span class="s2">"characters"</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">choices</span><span class="p">()]</span>
 </span><span data-line="4"><span class="go">[2700, 4500, 6300]</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">valid_minutes</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">valid_minutes</span><span class="p">(</span><span class="n">MAX_MINUTES</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span> <span class="n">valid_minutes</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
+</span><span data-line="6"><span class="go">(True, False, False)</span>
 </span></pre></div>
 </div>
 <p class="rubric">Module Attributes</p>
@@ -282,7 +298,19 @@ waited.</p>
 <td><p>while the maker is down, one waiting request is tried this often, to notice it works again</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.MINUTES" title="annals.overview.MINUTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MINUTES</span></code></a></p></td>
-<td><p>the lengths a reader can pick, in minutes; each costs voice characters, so the set is closed</p></td>
+<td><p>the lengths a page offers as buttons, in minutes</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.MIN_MINUTES" title="annals.overview.MIN_MINUTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_MINUTES</span></code></a></p></td>
+<td><p>every minute costs voice characters, so it is bounded</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.MAX_MINUTES" title="annals.overview.MAX_MINUTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_MINUTES</span></code></a></p></td>
+<td><p>every minute costs voice characters, so it is bounded</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.MAX_INSTRUCTIONS_CHARS" title="annals.overview.MAX_INSTRUCTIONS_CHARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_INSTRUCTIONS_CHARS</span></code></a></p></td>
+<td><p>what a reader may ask of an overview in their own words, at most this long</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.TITLE_INSTRUCTIONS_CHARS" title="annals.overview.TITLE_INSTRUCTIONS_CHARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TITLE_INSTRUCTIONS_CHARS</span></code></a></p></td>
+<td><p>how much of the instructions a new overview's title quotes</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.CHARS_PER_MINUTE" title="annals.overview.CHARS_PER_MINUTE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CHARS_PER_MINUTE</span></code></a></p></td>
 <td><p>spoken English at about 150 words a minute and 6 characters a word; shown as an estimate</p></td>
@@ -315,23 +343,29 @@ waited.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.choices" title="annals.overview.choices"><code class="xref py py-obj docutils literal notranslate"><span class="pre">choices</span></code></a>()</p></td>
 <td><p>Each length on offer and what it would cost in voice characters.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.combined_document" title="annals.overview.combined_document"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combined_document</span></code></a>(store, docs, *, title[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.clean_instructions" title="annals.overview.clean_instructions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clean_instructions</span></code></a>(instructions)</p></td>
+<td><p>The reader's instructions, trimmed; <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> for none.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.combined_document" title="annals.overview.combined_document"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combined_document</span></code></a>(store, docs, *, title[, ...])</p></td>
 <td><p>One document holding the text of <code class="docutils literal notranslate"><span class="pre">docs</span></code>, so a review of it covers them all.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.combined_key" title="annals.overview.combined_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combined_key</span></code></a>(docs)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.combined_key" title="annals.overview.combined_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combined_key</span></code></a>(docs)</p></td>
 <td><p>Names a set of documents at their current versions, in any order.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.combined_request_id" title="annals.overview.combined_request_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combined_request_id</span></code></a>(key)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.combined_request_id" title="annals.overview.combined_request_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combined_request_id</span></code></a>(key)</p></td>
 <td><p>The id a queued combination is filed under, before its document exists.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.eligible" title="annals.overview.eligible"><code class="xref py py-obj docutils literal notranslate"><span class="pre">eligible</span></code></a>(meta)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.eligible" title="annals.overview.eligible"><code class="xref py py-obj docutils literal notranslate"><span class="pre">eligible</span></code></a>(meta)</p></td>
 <td><p>Whether a document can be spoken: readable text, current, and not itself an overview.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.find_combined" title="annals.overview.find_combined"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_combined</span></code></a>(store, key)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.find_combined" title="annals.overview.find_combined"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_combined</span></code></a>(store, key)</p></td>
 <td><p>The combined document made for <code class="docutils literal notranslate"><span class="pre">key</span></code> (<a class="reference internal" href="#annals.overview.combined_key" title="annals.overview.combined_key"><code class="xref py py-func docutils literal notranslate"><span class="pre">combined_key()</span></code></a>), if there is one.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.html_to_text" title="annals.overview.html_to_text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">html_to_text</span></code></a>(html)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.html_to_text" title="annals.overview.html_to_text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">html_to_text</span></code></a>(html)</p></td>
 <td><p>The readable text of a page: no markup, scripts or styles (nor its PDF button).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.limits" title="annals.overview.limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">limits</span></code></a>()</p></td>
+<td><p>What a page needs to offer a length of its own and instructions, and to show the cost.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.made_here" title="annals.overview.made_here"><code class="xref py py-obj docutils literal notranslate"><span class="pre">made_here</span></code></a>(meta)</p></td>
 <td><p>Whether the overview feature made this document: a spoken overview, or the text it combined to speak several documents as one.</p></td>
@@ -345,17 +379,23 @@ waited.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.mark_up" title="annals.overview.mark_up"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mark_up</span></code></a>(requests)</p></td>
 <td><p>The maker works (again): clear the mark and queue what waited; return those ids.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.readers_offered" title="annals.overview.readers_offered"><code class="xref py py-obj docutils literal notranslate"><span class="pre">readers_offered</span></code></a>(spec)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.overview_title" title="annals.overview.overview_title"><code class="xref py py-obj docutils literal notranslate"><span class="pre">overview_title</span></code></a>(title, *[, instructions])</p></td>
+<td><p>The title of an overview: what it is of, and what was asked of it, if anything.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.readers_offered" title="annals.overview.readers_offered"><code class="xref py py-obj docutils literal notranslate"><span class="pre">readers_offered</span></code></a>(spec)</p></td>
 <td><p>Who may ask for and hear overviews: <code class="docutils literal notranslate"><span class="pre">False</span></code> (nobody), <code class="docutils literal notranslate"><span class="pre">True</span></code> (every reader), or a test.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.request" title="annals.overview.request"><code class="xref py py-obj docutils literal notranslate"><span class="pre">request</span></code></a>(store, requests, doc_id, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.request" title="annals.overview.request"><code class="xref py py-obj docutils literal notranslate"><span class="pre">request</span></code></a>(store, requests, doc_id, *[, ...])</p></td>
 <td><p>Ask for an overview of a document.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.request_combined" title="annals.overview.request_combined"><code class="xref py py-obj docutils literal notranslate"><span class="pre">request_combined</span></code></a>(store, requests, docs, *, title)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.request_combined" title="annals.overview.request_combined"><code class="xref py py-obj docutils literal notranslate"><span class="pre">request_combined</span></code></a>(store, requests, docs, *, title)</p></td>
 <td><p>Ask for ONE overview of several documents: of the document combining their text.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.state_of" title="annals.overview.state_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">state_of</span></code></a>(store, requests, meta)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.state_of" title="annals.overview.state_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">state_of</span></code></a>(store, requests, meta)</p></td>
 <td><p>What a page shows for a document: its request's state and what it can start.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.overview.takes_instructions" title="annals.overview.takes_instructions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">takes_instructions</span></code></a>(argv)</p></td>
+<td><p>Whether an engine command names <code class="docutils literal notranslate"><span class="pre">{instructions}</span></code>: one that does not cannot honour them.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.overview.unmade" title="annals.overview.unmade"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unmade</span></code></a>(store, requests)</p></td>
 <td><p>The overviews asked for and not (yet) made: being made, waiting, or failed recently.</p></td>
@@ -467,9 +507,37 @@ the reader looks for the overview (the Audio tab), not only on the document</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="annals.overview.MAX_INSTRUCTIONS_CHARS">
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">MAX_INSTRUCTIONS_CHARS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1000</span></span><a class="headerlink" href="#annals.overview.MAX_INSTRUCTIONS_CHARS" title="Link to this definition">#</a></dt>
+<dd><p>what a reader may ask of an overview in their own words, at most this long</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.overview.MAX_MINUTES">
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">MAX_MINUTES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">15</span></span><a class="headerlink" href="#annals.overview.MAX_MINUTES" title="Link to this definition">#</a></dt>
+<dd><p>every minute costs voice characters, so it is bounded</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the range a reader may ask for (whole minutes)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="annals.overview.MINUTES">
 <span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">MINUTES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(3,</span> <span class="pre">5,</span> <span class="pre">7)</span></span><a class="headerlink" href="#annals.overview.MINUTES" title="Link to this definition">#</a></dt>
-<dd><p>the lengths a reader can pick, in minutes; each costs voice characters, so the set is closed</p>
+<dd><p>the lengths a page offers as buttons, in minutes</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.overview.MIN_MINUTES">
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">MIN_MINUTES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></span><a class="headerlink" href="#annals.overview.MIN_MINUTES" title="Link to this definition">#</a></dt>
+<dd><p>every minute costs voice characters, so it is bounded</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the range a reader may ask for (whole minutes)</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py exception">
@@ -623,6 +691,12 @@ the reader looks for the overview (the Audio tab), not only on the document</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="annals.overview.TITLE_INSTRUCTIONS_CHARS">
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">TITLE_INSTRUCTIONS_CHARS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">60</span></span><a class="headerlink" href="#annals.overview.TITLE_INSTRUCTIONS_CHARS" title="Link to this definition">#</a></dt>
+<dd><p>how much of the instructions a new overview’s title quotes</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="annals.overview.WAITING">
 <span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">WAITING</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'waiting'</span></span><a class="headerlink" href="#annals.overview.WAITING" title="Link to this definition">#</a></dt>
 <dd><p>made once it works again, never spent on before</p>
@@ -640,6 +714,21 @@ the reader looks for the overview (the Audio tab), not only on the document</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.overview.clean_instructions">
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">clean_instructions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">instructions</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#clean_instructions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.clean_instructions" title="Link to this definition">#</a></dt>
+<dd><p>The reader’s instructions, trimmed; <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> for none. Raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> if unusable.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">clean_instructions</span><span class="p">(</span><span class="s2">"  focus on the costs  "</span><span class="p">),</span> <span class="n">clean_instructions</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('focus on the costs', '')</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -719,6 +808,17 @@ has text to speak, or past <code class="docutils literal notranslate"><span clas
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="annals.overview.limits">
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">limits</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#limits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.limits" title="Link to this definition">#</a></dt>
+<dd><p>What a page needs to offer a length of its own and instructions, and to show the cost.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="annals.overview.made_here">
 <span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">made_here</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meta</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#made_here"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.made_here" title="Link to this definition">#</a></dt>
 <dd><p>Whether the overview feature made this document: a spoken overview, or the text it
@@ -772,6 +872,23 @@ link that is not a web address.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="annals.overview.overview_title">
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">overview_title</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">instructions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#overview_title"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.overview_title" title="Link to this definition">#</a></dt>
+<dd><p>The title of an overview: what it is of, and what was asked of it, if anything.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">overview_title</span><span class="p">(</span><span class="s2">"Q3 report"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'Listen: Q3 report'</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">overview_title</span><span class="p">(</span><span class="s2">"Q3 report"</span><span class="p">,</span> <span class="n">instructions</span><span class="o">=</span><span class="s2">"focus on costs"</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">'Listen: Q3 report (focus on costs)'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="annals.overview.readers_offered">
 <span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">readers_offered</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#readers_offered"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.readers_offered" title="Link to this definition">#</a></dt>
 <dd><p>Who may ask for and hear overviews: <code class="docutils literal notranslate"><span class="pre">False</span></code> (nobody), <code class="docutils literal notranslate"><span class="pre">True</span></code> (every reader), or a test.</p>
@@ -798,11 +915,16 @@ never a reader so named). Names are compared without case.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.overview.request">
-<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">request</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">requests</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_id</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">minutes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#request"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.request" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">request</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">requests</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_id</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">minutes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">instructions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#request"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.request" title="Link to this definition">#</a></dt>
 <dd><p>Ask for an overview of a document. Raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> if it cannot be asked for.</p>
-<p>Asking again while one is being made changes nothing, and neither does asking for one
-that exists and is current unless <code class="docutils literal notranslate"><span class="pre">force</span></code>, so a repeat costs nothing. While the maker
-is down (<a class="reference internal" href="#annals.overview.maker_down" title="annals.overview.maker_down"><code class="xref py py-func docutils literal notranslate"><span class="pre">maker_down()</span></code></a>), the request waits for it rather than failing.</p>
+<p><code class="docutils literal notranslate"><span class="pre">instructions</span></code> is what the reader asks of it in their own words, passed to the engine
+as <code class="docutils literal notranslate"><span class="pre">{instructions}</span></code>. Asking again while one is being made changes nothing, and neither
+does asking for one that exists and is current with the same length and instructions
+unless <code class="docutils literal notranslate"><span class="pre">force</span></code>, so a repeat costs nothing. Other options make a new overview; the one
+made before stays, as a document of its own, and the state names it as <code class="docutils literal notranslate"><span class="pre">previous</span></code>
+until the new one is made. Other options while one is being made are not taken: the
+answer says so in <code class="docutils literal notranslate"><span class="pre">ignored</span></code>. While the maker is down
+(<a class="reference internal" href="#annals.overview.maker_down" title="annals.overview.maker_down"><code class="xref py py-func docutils literal notranslate"><span class="pre">maker_down()</span></code></a>), the request waits for it rather than failing.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
@@ -812,7 +934,7 @@ is down (<a class="reference internal" href="#annals.overview.maker_down" title=
 
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.overview.request_combined">
-<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">request_combined</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">requests</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">docs</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minutes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#request_combined"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.request_combined" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">request_combined</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">requests</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">docs</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minutes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">instructions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#request_combined"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.request_combined" title="Link to this definition">#</a></dt>
 <dd><p>Ask for ONE overview of several documents: of the document combining their text.</p>
 <p>Nothing is published here. When the documents were combined before, that document gets
 an ordinary request. Otherwise the request is queued, with the document ids, under
@@ -838,6 +960,17 @@ is a different key, so a new request: the old failed one stays listed until it e
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.overview.takes_instructions">
+<span class="sig-prename descclassname"><span class="pre">annals.overview.</span></span><span class="sig-name descname"><span class="pre">takes_instructions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">argv</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/overview.html#takes_instructions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.overview.takes_instructions" title="Link to this definition">#</a></dt>
+<dd><p>Whether an engine command names <code class="docutils literal notranslate"><span class="pre">{instructions}</span></code>: one that does not cannot honour them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -926,7 +1059,7 @@ is tried every <a class="reference internal" href="#annals.overview.PROBE_EVERY_
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=97d53703"></script>
+      <script src="../_static/documentation_options.js?v=5c5ca7ce"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
