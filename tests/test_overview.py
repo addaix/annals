@@ -230,6 +230,47 @@ def test_float_and_bool_minutes_are_refused(client, doc):
         assert client.post(f"/docs/{doc}/overview", json={"minutes": minutes}).status_code == 400
 
 
+def test_an_overview_from_before_options_is_not_passed_off_as_a_new_length(client, store, doc, requests, tmp_path):
+    """Review finding: a legacy overview (no minutes on its source) must not satisfy a 7 minute ask."""
+    from annals.overview import TAG
+
+    version = store.meta(doc).get("version")
+    old = store.publish(text="<p>old</p>", title="Listen: Hello", filename="o.html", tags=[TAG],
+                        source={"session": "annals overview", "of": doc, "of_version": version})["id"]
+    requests.put(doc, {"state": "done", "minutes": 3, "overview": old, "version": version})
+    client.post(f"/docs/{doc}/overview", json={"minutes": 7})
+    overview.work(store, requests, command=_maker_with_instructions(tmp_path))
+    made = requests.get(doc)["overview"]
+    assert made != old and store.meta(made)["source"]["minutes"] == 7
+
+
+def test_other_options_while_one_is_made_are_said_to_be_ignored(client, doc):
+    client.post(f"/docs/{doc}/overview", json={"minutes": 3})
+    again = client.post(f"/docs/{doc}/overview", json={"minutes": 12, "instructions": "x"}).json()
+    assert again["state"] == "queued" and again["minutes"] == 3
+    assert again["ignored"] == {"minutes": 12, "instructions": "x"}
+    assert "ignored" not in client.post(f"/docs/{doc}/overview", json={"minutes": 3}).json()
+
+
+def test_the_earlier_review_stays_playable_while_a_new_one_is_made_or_fails(client, store, doc, requests, tmp_path):
+    client.post(f"/docs/{doc}/overview", json={"minutes": 3})
+    overview.work(store, requests, command=_maker_with_instructions(tmp_path))
+    first = requests.get(doc)["overview"]
+    assert client.get(f"/docs/{doc}/overview").json()["previous"] is None
+    queued = client.post(f"/docs/{doc}/overview", json={"minutes": 2, "instructions": "short"}).json()
+    assert queued["state"] == "queued" and queued["previous"] == first
+    overview.work(store, requests, command=_maker(tmp_path, "import sys\nprint('the voice ran out'); sys.exit(1)"))
+    failed = client.get(f"/docs/{doc}/overview").json()
+    assert failed["state"] == "failed" and failed["previous"] == first
+    retried = client.post(f"/docs/{doc}/overview", json={"minutes": 2, "instructions": "short"}).json()
+    assert retried["previous"] == first  # a retry after a failure still knows the earlier one
+
+
+@pytest.mark.parametrize("bad", ["a\x00b", "a\x1bb"])
+def test_control_characters_are_refused_when_asked(client, doc, bad):
+    assert client.post(f"/docs/{doc}/overview", json={"instructions": bad}).status_code == 400
+
+
 @pytest.mark.parametrize("asked", ["-x skip the intro", "use {braces} and\na new line", ""])
 def test_instructions_glued_to_their_option_reach_an_argparse_engine(client, store, doc, requests, tmp_path, asked):
     """The contract's advice, ``--focus={instructions}``: a reader's text is never read as a flag."""

@@ -2695,7 +2695,9 @@
     function draw() {
       var spend = mode === "all" ? 1 : missing.length;
       var chars = spend * lenSeg.characters();
-      cost.textContent = spend ? "About " + chars.toLocaleString() + " characters of voice, plus " + (spend === 1 ? "one Claude call" : spend + " Claude calls") + ". Nothing is spent until you press Make it." : "Every one already has a current review: play them below.";
+      var kept = mode === "each" ? n - missing.length : 0;
+      cost.textContent = spend ? "About " + chars.toLocaleString() + " characters of voice, plus " + (spend === 1 ? "one Claude call" : spend + " Claude calls") + ". Nothing is spent until you press Make it." +
+        (kept ? " The " + kept + " with a review already keep " + (kept === 1 ? "it" : "theirs") + " as " + (kept === 1 ? "it is" : "they are") + "; to remake one, open it and use Listen there." : "") : "Every one already has a current review: play them below.";
       start.textContent = mode === "all" ? "Make it" : spend ? "Make " + spend + (spend === 1 ? " review" : " reviews") : "Nothing to make";
       start.hidden = !spend;
       start.disabled = !lenSeg.valid();
@@ -2710,7 +2712,7 @@
       });
     }
     function ask() {
-      if (isPending(start)) return;
+      if (isPending(start) || !lenSeg.valid()) return;
       pending(start, true);
       status.innerHTML = "";
       status.appendChild(h("p", { class: "muted", role: "status" }, ["Asking…"]));
@@ -2807,8 +2809,11 @@
       m.listen = s;  /* so reopening the panel shows this, not what the page loaded with */
       wrap.innerHTML = "";
       wrap.setAttribute("aria-busy", String(s.state === "queued" || s.state === "running"));
+      /* the review made before this request is kept: playable while the new one is not there */
+      if (s.previous) wrap.appendChild(h("p", null, [sheetLink(BASE + "/d/" + s.previous, "▶ Play the earlier review")]));
       if (s.state === "queued" || s.state === "running") {
         wrap.appendChild(h("p", { role: "status" }, ["Preparing your " + optionsSaid(s) + ". This takes about 2 minutes, and you can leave this page."]));
+        if (s.ignored) wrap.appendChild(h("p", { class: "muted" }, ["One is being made already, so the " + optionsSaid(s.ignored) + " you asked for was not taken. Ask again once this one is ready."]));
         setTimeout(function () {
           if (!wrap.isConnected) return;
           api(url).then(function (next) { misses = 0; show(next); }).catch(function (e) {
@@ -2837,13 +2842,18 @@
       if (note) wrap.appendChild(h("p", { class: "err", role: "alert" }, [note]));
       var cost = h("p", { class: "muted" });
       var start;
+      function unchanged() {  /* a current review with these very options: asking again makes nothing */
+        return s.state === "done" && !s.stale && opts.minutes() === s.minutes && opts.instructions() === (s.instructions || "");
+      }
       function drawCost() {
-        cost.textContent = opts.valid() ? "About " + opts.characters().toLocaleString() + " characters of voice, plus one Claude call. Your voice service bills by the character." + (s.state === "done" ? " The review you have stays; the new one is added beside it." : "") : "Pick a whole number of minutes" + (s.limits ? " from " + s.limits.min_minutes + " to " + s.limits.max_minutes : "") + ".";
-        if (start) start.disabled = !opts.valid();
+        cost.textContent = !opts.valid() ? "Pick a whole number of minutes" + (s.limits ? " from " + s.limits.min_minutes + " to " + s.limits.max_minutes : "") + "."
+          : unchanged() ? "This review exists already: change the length or the instructions to make another."
+          : "About " + opts.characters().toLocaleString() + " characters of voice, plus one Claude call. Your voice service bills by the character." + (s.state === "done" ? " The review you have stays; the new one is added beside it." : "");
+        if (start) start.disabled = !opts.valid() || unchanged();
       }
       var opts = reviewOptions(s.choices, s.limits, s.minutes, s.instructions, drawCost);
       start = h("button", { class: "btn" + (s.state === "done" ? "" : " primary"), type: "button", onclick: function () {
-        if (isPending(start) || !opts.valid()) return;
+        if (isPending(start) || !opts.valid() || unchanged()) return;
         pending(start, true); start.textContent = "Asking…";
         api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(opts.body()) })
           .then(function (next) { show(next); })

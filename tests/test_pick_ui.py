@@ -172,9 +172,16 @@ def test_a_current_review_offers_another_and_keeps_it(phone, site):
     sheet = phone.locator(".listen-panel")
     assert phone.get_by_role("button", name="Make a new one").count() == 0
     phone.get_by_role("button", name=re.compile("^Make another")).click()
-    phone.get_by_role("button", name="Make a new one").wait_for()
+    again = phone.get_by_role("button", name="Make a new one")
+    again.wait_for()
+    assert again.is_disabled() and "This review exists already" in sheet.inner_text()
+    phone.get_by_label(re.compile("^Length in minutes")).fill("4")
+    assert again.is_enabled()
     assert "The review you have stays" in sheet.inner_text()
     assert phone.get_by_role("link", name="▶ Play the review").count() == 1
+    again.click()
+    phone.get_by_text("Preparing your 4 minute review").wait_for()
+    assert phone.get_by_role("link", name="▶ Play the earlier review").count() == 1
 
 
 def test_pick_targets_are_thumb_sized(phone, site):

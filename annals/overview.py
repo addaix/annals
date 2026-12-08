@@ -151,6 +151,8 @@ def clean_instructions(instructions) -> str:
         raise ValueError(
             f"instructions must be at most {MAX_INSTRUCTIONS_CHARS} characters"
         )
+    if any(ord(c) < 32 and c not in "\n\r\t" for c in instructions):
+        raise ValueError("instructions must be plain text (no control characters)")
     return instructions
 
 
@@ -518,6 +520,16 @@ def _combination_state(store, requests: Requests, rid: str) -> dict[str, Any]:
     return _state_from(store, requests, record, version=record.get("version"))
 
 
+def _live(store, doc_id) -> str | None:
+    """``doc_id`` if it names a document that still exists and is not in the bin."""
+    if not isinstance(doc_id, str):
+        return None
+    try:
+        return None if store.meta(doc_id).get("in_trash") else doc_id
+    except (KeyError, ValueError, OSError):
+        return None
+
+
 def _state_from(
     store, requests: Requests, record: dict[str, Any], *, version
 ) -> dict[str, Any]:
@@ -540,6 +552,8 @@ def _state_from(
         "minutes": record.get("minutes", DFLT_MINUTES),
         "instructions": record.get("instructions") or "",
         "overview": overview,
+        # the review made before this request, kept: playable while the new one is not made
+        "previous": None if state == DONE else _live(store, record.get("previous")),
         "error": error if state in (FAILED, WAITING) else None,
         "stale": state == DONE and record.get("version") != version,
         "choices": choices(),
@@ -654,7 +668,9 @@ def request(
     as ``{instructions}``. Asking again while one is being made changes nothing, and neither
     does asking for one that exists and is current with the same length and instructions
     unless ``force``, so a repeat costs nothing. Other options make a new overview; the one
-    made before stays, as a document of its own. While the maker is down
+    made before stays, as a document of its own, and the state names it as ``previous``
+    until the new one is made. Other options while one is being made are not taken: the
+    answer says so in ``ignored``. While the maker is down
     (:func:`maker_down`), the request waits for it rather than failing.
     """
     meta = store.meta(doc_id)
@@ -662,14 +678,17 @@ def request(
         raise ValueError("this document cannot be spoken")
     instructions = _check_options(minutes, instructions)
     current = state_of(store, requests, meta)
-    if current["state"] in ACTIVE:
-        return current
     same = (current["minutes"], current["instructions"]) == (minutes, instructions)
+    if current["state"] in ACTIVE:
+        # one at a time: say so when what was asked differs from what is being made
+        ignored = {"minutes": minutes, "instructions": instructions}
+        return current if same else {**current, "ignored": ignored}
     if current["state"] == DONE and not current["stale"] and same and not force:
         return current
+    previous = current["overview"] if current["state"] == DONE else current["previous"]
     _enqueue(
         requests, doc_id, force=force, minutes=minutes, version=meta.get("version"),
-        **_instructions_field(instructions),
+        **_instructions_field(instructions), **({"previous": previous} if previous else {}),
     )  # fmt: skip
     return state_of(store, requests, meta)
 
@@ -945,14 +964,15 @@ def _already_made(
     store, doc_id: str, version, *, minutes: int, instructions: str
 ) -> str | None:
     """A published overview of this version with these options: what a worker that died
-    after publishing left. One made before options were recorded matches any length."""
+    after publishing left. One made before options were recorded matches nothing: it may be
+    of any length, and passing it off as the one asked for would make that one never get made."""
     for meta in store.list():
         src = meta.get("source") or {}
         if (
             src.get("of") == doc_id
             and src.get("of_version") == version
             and TAG in (meta.get("tags") or [])
-            and src.get("minutes", minutes) == minutes
+            and src.get("minutes") == minutes
             and (src.get("instructions") or "") == instructions
         ):
             return meta["id"]
