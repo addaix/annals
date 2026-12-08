@@ -109,6 +109,11 @@ leaves out the table of contents. Redirect to save text, or name the file:
 `annals aggregate <id> --format pdf --output bundle.pdf`. A PDF or html needs
 `pip install 'annals[pdf]'`; a missing library says so.
 
+A link on a host this machine has no annals for is read over HTTPS when a read token is
+set (`ANNALS_TOKEN`; see [`annals.remote`](annals.remote.html.md#module-annals.remote)): the server makes the file, in its own
+order and with its table of contents, so `order`, `no_toc` and `keep_wraps` are
+not offered there.
+
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 

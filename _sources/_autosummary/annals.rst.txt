@@ -58,6 +58,7 @@
    prefs
    records
    references
+   remote
    render
    requirements
    search

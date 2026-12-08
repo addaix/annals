@@ -87,6 +87,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="annals.prefs.html">annals.prefs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.records.html">annals.records</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.references.html">annals.references</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.remote.html">annals.remote</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.render.html">annals.render</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.requirements.html">annals.requirements</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.search.html">annals.search</a></li>
@@ -410,6 +411,10 @@ keeps the group’s order. <code class="docutils literal notranslate"><span clas
 leaves out the table of contents. Redirect to save text, or name the file:
 <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">aggregate</span> <span class="pre">&lt;id&gt;</span> <span class="pre">--format</span> <span class="pre">pdf</span> <span class="pre">--output</span> <span class="pre">bundle.pdf</span></code>. A PDF or html needs
 <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'annals[pdf]'</span></code>; a missing library says so.</p>
+<p>A link on a host this machine has no annals for is read over HTTPS when a read token is
+set (<code class="docutils literal notranslate"><span class="pre">ANNALS_TOKEN</span></code>; see <a class="reference internal" href="annals.remote.html#module-annals.remote" title="annals.remote"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.remote</span></code></a>): the server makes the file, in its own
+order and with its table of contents, so <code class="docutils literal notranslate"><span class="pre">order</span></code>, <code class="docutils literal notranslate"><span class="pre">no_toc</span></code> and <code class="docutils literal notranslate"><span class="pre">keep_wraps</span></code> are
+not offered there.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
@@ -1000,7 +1005,7 @@ is 14 days unless told, 90 at most: <code class="docutils literal notranslate"><
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=f82423d7"></script>
+      <script src="../_static/documentation_options.js?v=cfdca9bd"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

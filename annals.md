@@ -1,4 +1,4 @@
-> built 2026-12-08 09:57 UTC from 34939a1 (main) · annals 0.0.105. Details: build_info.json
+> built 2026-12-08 10:20 UTC from fb02285 (main) · annals 0.0.106. Details: build_info.json
 
 # index.html.md
 
@@ -242,6 +242,17 @@ annals token new <group-id-or-link> --name cloud-agent          # 14 days; --exp
 annals tokens                                                   # live tokens (--all: revoked and expired too)
 annals token-revoke <id>                                        # stops working at once
 ```
+
+The agent reads the group by its link, with the token in its environment (never on the command line):
+
+```default
+export ANNALS_TOKEN=annt_... ANNALS_TOKEN_ORIGIN=https://host   # as `annals token new` printed them
+annals show https://host/annals/g/<group-id>            # the group and its documents' links
+annals aggregate https://host/annals/g/<group-id> > group.md
+annals show https://host/annals/d/<doc-id> --file report.pdf --output report.pdf
+```
+
+The token is sent to `ANNALS_TOKEN_ORIGIN` and nowhere else (a link to another host, even one a document contains, gets no token), over https only, and a redirect is never followed. This happens only for a link on a host the machine has no annals configured for; the server makes the aggregate (`--order`, `--no-toc` and `--keep-wraps` are not offered), and the API is found at `<origin>/api<base>` or `<base>/api` (the one whose `/health` says it is annals), or wherever `ANNALS_API` says.
 
 The token is printed once and only its hash is kept. It is sent as `Authorization: Bearer <token>` and reads (`GET`) the API of that group and nothing else: no other group, no publishing, no bin, no shares, no pages. A document tagged `private` or `noindex` is never reachable, and a combined document or overview is reachable only when every document it was made from is. A document dropped from the group, retagged or binned leaves the token’s reach within about two seconds. An agent is never offered `token new` or `token-revoke` (they are `credential` operations, not served by the MCP surface unless asked).
 
@@ -2751,6 +2762,7 @@ Move documents to the recycle bin (restorable).
 | [`prefs`](_autosummary/annals.prefs.html.md#module-annals.prefs)               | Each reader's page preferences: a few named sections of JSON, kept on the server.                                                                  |
 | [`records`](_autosummary/annals.records.html.md#module-annals.records)           | The published documents as records for a retrieval index, so an agent can find one by meaning.                                                     |
 | [`references`](_autosummary/annals.references.html.md#module-annals.references)     | The references of documents, extracted and combined, in three forms.                                                                               |
+| [`remote`](_autosummary/annals.remote.html.md#module-annals.remote)             | Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.                                    |
 | [`render`](_autosummary/annals.render.html.md#module-annals.render)             | Render markdown (and other page-like files) to html and PDF, with their images inside.                                                             |
 | [`requirements`](_autosummary/annals.requirements.html.md#module-annals.requirements) | Optional dependencies, checked where they are needed and explained when they are missing.                                                          |
 | [`search`](_autosummary/annals.search.html.md#module-annals.search)             | How the catalog answers a query: the search strategies.                                                                                            |
@@ -4641,6 +4653,241 @@ The web addresses in `text`, in order of appearance, each once as written.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
+# _autosummary/annals.remote.html.md
+
+# annals.remote
+
+Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.
+
+A cloud session, a phone-only session or a chat has no ssh to the server and no annals config.
+Given a read token for one group (`annals token new <group> --name <who>`, made where the
+store is, which also prints the origin the token is for), it can still read that group by
+link:
+
+```default
+export ANNALS_TOKEN=annt_...                         # never on the command line
+export ANNALS_TOKEN_ORIGIN=https://apps.example.com  # the one host the token is sent to
+annals show https://apps.example.com/annals/g/<group-id>
+annals aggregate https://apps.example.com/annals/g/<group-id> > group.md
+```
+
+[`annals.tools.show()`](_autosummary/annals.tools.html.md#annals.tools.show) and [`annals.tools.aggregate()`](_autosummary/annals.tools.html.md#annals.tools.aggregate) come here for a link on the
+token’s origin that this machine has no annals configured for. Everything is read through
+the server’s own routes (`/docs/<id>`, `/groups/<id>`, `/aggregate`, `/raw`), so what
+a token may read is decided there, once, and nothing here can widen it.
+
+The token goes to one place only. It is sent to the origin named in `ANNALS_TOKEN_ORIGIN`
+(or that of `ANNALS_API`) and to no other: a link elsewhere, a link a document contains, is
+read the ordinary way or not at all. It is sent over `https` only (`http` to this machine,
+for tests), and a redirect is never followed, since following one would carry the token to
+wherever it points.
+
+Where the API is, relative to a page’s link, depends on the host: annals served alone has
+it at `<base>/api`, behind a platform that mounts apps under `/api/<app>` it is at
+`<origin>/api<base>`. [`api_base()`](_autosummary/annals.remote.html.md#annals.remote.api_base) tries both, taking only an answer that says it is
+annals, unless `ANNALS_API` names it.
+
+```pycon
+>>> parse_link("https://apps.example.com/annals/g/20261119-075018-b?x=1")
+('https://apps.example.com', '/annals', 'group', '20261119-075018-b')
+>>> parse_link("https://h.example/x/g/evil/annals/d/20261119-075018-a-4a58")
+('https://h.example', '/x/g/evil/annals', 'doc', '20261119-075018-a-4a58')
+>>> api_candidates("https://apps.example.com", "/annals")
+['https://apps.example.com/api/annals', 'https://apps.example.com/annals/api']
+>>> api_candidates("https://h.example", "")
+['https://h.example/api']
+```
+
+### Module Attributes
+
+| [`ENV_TOKEN`](_autosummary/annals.remote.html.md#annals.remote.ENV_TOKEN)       | the read token, from the environment only                                                                                    |
+|------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| [`ENV_ORIGIN`](_autosummary/annals.remote.html.md#annals.remote.ENV_ORIGIN)      | it is never sent anywhere else                                                                                               |
+| [`ENV_API`](_autosummary/annals.remote.html.md#annals.remote.ENV_API)         | the API's address, when it is neither of the layouts [`api_candidates()`](_autosummary/annals.remote.html.md#annals.remote.api_candidates) tries |
+| [`DFLT_TIMEOUT_S`](_autosummary/annals.remote.html.md#annals.remote.DFLT_TIMEOUT_S)  | seconds a request may take; an aggregate of a large group is made on the server                                              |
+| [`PROBE_TIMEOUT_S`](_autosummary/annals.remote.html.md#annals.remote.PROBE_TIMEOUT_S) | seconds a probe for the API may take, so a silent first guess does not hold up the second                                    |
+| [`MAX_BYTES`](_autosummary/annals.remote.html.md#annals.remote.MAX_BYTES)       | the most bytes one answer may bring (a group's PDF is the largest thing read)                                                |
+| [`SKIPPED_HEADER`](_autosummary/annals.remote.html.md#annals.remote.SKIPPED_HEADER)  | what the server lists in this header was left out of an aggregate, with why                                                  |
+| [`LOOPBACK`](_autosummary/annals.remote.html.md#annals.remote.LOOPBACK)        | this machine only                                                                                                            |
+| [`Get`](_autosummary/annals.remote.html.md#annals.remote.Get)             | `(url, headers, timeout) -> (status, body bytes, response headers)`; raises `OSError` when unreachable                       |
+
+### Functions
+
+| [`aggregate`](_autosummary/annals.remote.html.md#annals.remote.aggregate)(reader, link, \*[, format, output, ...])   | [`annals.tools.aggregate()`](_autosummary/annals.tools.html.md#annals.tools.aggregate) over HTTPS: the server makes the file, this saves or returns it.   |
+|-------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`api_base`](_autosummary/annals.remote.html.md#annals.remote.api_base)(link, token, \*[, api, environ, get])       | The API serving `link`: `api`, else `ANNALS_API`, else the layout whose `/health` says annals.                                                                      |
+| [`api_candidates`](_autosummary/annals.remote.html.md#annals.remote.api_candidates)(origin, base)                         | Where the API may be for pages at `origin + base`: behind a platform, then served alone.                                                                            |
+| [`is_link`](_autosummary/annals.remote.html.md#annals.remote.is_link)(ref)                                         | Whether `ref` is an http(s) link (not a bare id).                                                                                                                   |
+| [`origin_of`](_autosummary/annals.remote.html.md#annals.remote.origin_of)(url)                                       | `scheme://host[:port]` of `url`, lower-cased, as a browser compares origins.                                                                                        |
+| [`parse_link`](_autosummary/annals.remote.html.md#annals.remote.parse_link)(link)                                     | `(origin, base path, "doc" | "group", id)` of a document's or group's page link.                                                                                    |
+| [`reader_for`](_autosummary/annals.remote.html.md#annals.remote.reader_for)(link, \*[, environ, get])                 | A reader for `link` when a read token is set and `link` is on the token's origin; else `None`.                                                                      |
+| [`show`](_autosummary/annals.remote.html.md#annals.remote.show)(reader, link, \*[, file, output])               | [`annals.tools.show()`](_autosummary/annals.tools.html.md#annals.tools.show) over HTTPS: the document or group, or one file saved to `output`.            |
+| [`token_from_env`](_autosummary/annals.remote.html.md#annals.remote.token_from_env)([environ])                            | The read token in `ANNALS_TOKEN`, or `None`.                                                                                                                        |
+| [`token_origin`](_autosummary/annals.remote.html.md#annals.remote.token_origin)([environ])                              | The one origin the token may be sent to: `ANNALS_TOKEN_ORIGIN`, else `ANNALS_API`'s.                                                                                |
+
+### Classes
+
+| [`RemoteReader`](_autosummary/annals.remote.html.md#annals.remote.RemoteReader)(api, token, \*[, get])   | Reads one annals over HTTPS as a read token allows (`GET` only).   |
+|----------------------------------------------------------------------------------------|--------------------------------------------------------------------|
+
+### annals.remote.DFLT_TIMEOUT_S *= 120*
+
+seconds a request may take; an aggregate of a large group is made on the server
+
+### annals.remote.ENV_API *= 'ANNALS_API'*
+
+the API’s address, when it is neither of the layouts [`api_candidates()`](_autosummary/annals.remote.html.md#annals.remote.api_candidates) tries
+
+### annals.remote.ENV_ORIGIN *= 'ANNALS_TOKEN_ORIGIN'*
+
+it is never sent anywhere else
+
+* **Type:**
+  the origin (`https://host`) the token is for
+
+### annals.remote.ENV_TOKEN *= 'ANNALS_TOKEN'*
+
+the read token, from the environment only
+
+### annals.remote.Get
+
+`(url, headers, timeout) -> (status, body bytes, response headers)`; raises `OSError` when unreachable
+
+alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`float`](https://docs.python.org/3/builtins/functions.html#float)], [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes), [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
+
+### annals.remote.LOOPBACK *= frozenset({'127.0.0.1', '::1', 'localhost'})*
+
+this machine only
+
+* **Type:**
+  hosts a token may be sent to over plain http
+
+### annals.remote.MAX_BYTES *= 209715200*
+
+the most bytes one answer may bring (a group’s PDF is the largest thing read)
+
+### annals.remote.PROBE_TIMEOUT_S *= 10*
+
+seconds a probe for the API may take, so a silent first guess does not hold up the second
+
+### *class* annals.remote.RemoteReader(api, token, \*, get=<function \_urllib_get>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Reads one annals over HTTPS as a read token allows (`GET` only).
+
+#### aggregate(kind, ident, , format='md', demote=1)
+
+A group’s (or one document’s) files as one file, made by the server; and what it left out.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+#### fetch(path, params=())
+
+The body and headers of `GET <api><path>`; a refusal raises with what it means.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes), [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+#### file(ident, rel)
+
+One file of a document, as it was published.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
+#### json(path, params=())
+
+`GET <api><path>` as JSON; an answer that is not JSON says so.
+
+* **Return type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+#### show(kind, ident)
+
+A document’s meta (its groups, links) or a group with its documents, as the server gives them.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.remote.SKIPPED_HEADER *= 'X-Annals-Skipped'*
+
+what the server lists in this header was left out of an aggregate, with why
+
+### annals.remote.aggregate(reader, link, , format='md', output=None, demote=1, warn=None)
+
+[`annals.tools.aggregate()`](_autosummary/annals.tools.html.md#annals.tools.aggregate) over HTTPS: the server makes the file, this saves or returns it.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.remote.api_base(link, token, \*, api=None, environ=None, get=<function \_urllib_get>)
+
+The API serving `link`: `api`, else `ANNALS_API`, else the layout whose `/health` says annals.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.remote.api_candidates(origin, base)
+
+Where the API may be for pages at `origin + base`: behind a platform, then served alone.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### annals.remote.is_link(ref)
+
+Whether `ref` is an http(s) link (not a bare id).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.remote.origin_of(url)
+
+`scheme://host[:port]` of `url`, lower-cased, as a browser compares origins.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.remote.parse_link(link)
+
+`(origin, base path, "doc" | "group", id)` of a document’s or group’s page link.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### annals.remote.reader_for(link, \*, environ=None, get=<function \_urllib_get>)
+
+A reader for `link` when a read token is set and `link` is on the token’s origin; else `None`.
+
+With a token but no origin named, nothing is sent and the answer says how to name it.
+
+* **Return type:**
+  [`RemoteReader`](_autosummary/annals.remote.html.md#annals.remote.RemoteReader) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.remote.show(reader, link, , file=None, output=None)
+
+[`annals.tools.show()`](_autosummary/annals.tools.html.md#annals.tools.show) over HTTPS: the document or group, or one file saved to `output`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.remote.token_from_env(environ=None)
+
+The read token in `ANNALS_TOKEN`, or `None`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.remote.token_origin(environ=None)
+
+The one origin the token may be sent to: `ANNALS_TOKEN_ORIGIN`, else `ANNALS_API`’s.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
 # _autosummary/annals.render.html.md
@@ -7583,6 +7830,11 @@ leaves out the table of contents. Redirect to save text, or name the file:
 `annals aggregate <id> --format pdf --output bundle.pdf`. A PDF or html needs
 `pip install 'annals[pdf]'`; a missing library says so.
 
+A link on a host this machine has no annals for is read over HTTPS when a read token is
+set (`ANNALS_TOKEN`; see [`annals.remote`](_autosummary/annals.remote.html.md#module-annals.remote)): the server makes the file, in its own
+order and with its table of contents, so `order`, `no_toc` and `keep_wraps` are
+not offered there.
+
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
@@ -8036,7 +8288,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-08 09:57 UTC** from commit <a href="https://github.com/addaix/annals/commit/34939a1b1325e6769ad931f539a34e2613a9f05d"><code>34939a1</code></a> on branch <code>main</code>, for **annals 0.0.105** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:20 UTC** from commit <a href="https://github.com/addaix/annals/commit/fb02285042d256a028990614add826be02e143b4"><code>fb02285</code></a> on branch <code>main</code>, for **annals 0.0.106** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -8045,7 +8297,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/34939a1b1325e6769ad931f539a34e2613a9f05d"><code>34939a1b1325e6769ad931f539a34e2613a9f05d</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/fb02285042d256a028990614add826be02e143b4"><code>fb02285042d256a028990614add826be02e143b4</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8056,9 +8308,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48033353352">48033353352</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48037288459">48037288459</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>34939a1b1325e6769ad931f539a34e2613a9f05d</code> (in the history of the built commit) |
+| Event commit | <code>fb02285042d256a028990614add826be02e143b4</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8083,13 +8335,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.105/">0.0.105</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.106/">0.0.106</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 34939a1b1325e6769ad931f539a34e2613a9f05d
+git checkout fb02285042d256a028990614add826be02e143b4
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
