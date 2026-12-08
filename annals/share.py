@@ -136,7 +136,9 @@ class _StartTags(HTMLParser):
         if tag == "script":
             self.script_starts.append(self.tags[-1][1])
 
-    handle_startendtag = handle_starttag  # ``<script/>`` opens a script, as in a browser
+    handle_startendtag = (
+        handle_starttag  # ``<script/>`` opens a script, as in a browser
+    )
 
 
 def _filter_html_attrs(text: str, decide: Callable[[str], str | None]) -> str:
@@ -238,7 +240,11 @@ def _code_refs(text: str, decide: Callable[[str], str | None]) -> str:
     ``<script/>``), and for markup a script writes (``el.innerHTML = '<a href=...>'``)."""
 
     def one(m: re.Match) -> str:
-        return m.group(0) if decide(m.group(0).replace("\\/", "/")) is not None else REMOVED_LINK
+        return (
+            m.group(0)
+            if decide(m.group(0).replace("\\/", "/")) is not None
+            else REMOVED_LINK
+        )
 
     return _CODE_URL_RE.sub(one, text)
 
@@ -722,6 +728,7 @@ def filter_refs(
         text = _MD_LINK_RE.sub(md_link, text)
         text = _MD_REFDEF_RE.sub(md_refdef, text)
         text = _MD_AUTOLINK_RE.sub(md_autolink, text)
+
     def code(t: str) -> str:
         return _code_refs(t, decide)
 

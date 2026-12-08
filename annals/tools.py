@@ -544,7 +544,9 @@ def show(
     return meta
 
 
-def _save_file(store: DocStore, ref: str, rel: str, output: str | None) -> dict[str, Any]:
+def _save_file(
+    store: DocStore, ref: str, rel: str, output: str | None
+) -> dict[str, Any]:
     """Save one file of a document to ``output``; ``{"saved": path, "bytes": n}``."""
     import shutil
     import tempfile
@@ -554,7 +556,9 @@ def _save_file(store: DocStore, ref: str, rel: str, output: str | None) -> dict[
         raise ValueError("--file needs --output: the path to save the file to")
     meta = _document_meta(store, ref)
     if rel not in meta.get("files", []):
-        raise ValueError(f"{rel} is not a file of {meta['id']}; its files: {meta.get('files', [])[:20]}")
+        raise ValueError(
+            f"{rel} is not a file of {meta['id']}; its files: {meta.get('files', [])[:20]}"
+        )
     with tempfile.TemporaryDirectory(prefix="annals-show-") as scratch:
         shutil.copyfile(_file_opener(store, Path(scratch))(meta["id"], rel), dest)
     return {"saved": str(dest), "bytes": dest.stat().st_size}
