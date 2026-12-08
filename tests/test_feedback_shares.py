@@ -336,3 +336,19 @@ def test_an_annoquest_without_groups_still_links_a_private_share(tmp_path, monke
     assert link("https://s.example/t/", group="annals-x") is None, (
         "no 500 for a discussion"
     )
+
+
+def test_the_link_asks_the_viewer_for_the_pages_agent(tmp_path):
+    aq = pytest.importorskip("annoquest_server.content")
+    import inspect
+
+    if "agent" not in inspect.signature(aq.content_link).parameters:
+        pytest.skip("this annoquest predates the in-page agent")
+    from annals.feedback import annoquest_linker
+
+    (tmp_path / "aq").mkdir()
+    aq.load_secret(tmp_path / "aq")
+    out = annoquest_linker(tmp_path / "aq", viewer=VIEWER)(
+        "https://s.example/t/", group=None
+    )
+    assert "agent=1" in out

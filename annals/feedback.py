@@ -179,12 +179,15 @@ def annoquest_linker(data_dir: Path | str | None = None, *, viewer: str) -> Link
             secret = load_secret(root)
         except (OSError, ValueError, KeyError):
             return None
-        # an annoquest from before groups has no `group` argument
+        # ask the viewer to talk to the page's agent (annoquest >= 0.5); an older one
+        # has no `agent` (it then shows a script-less copy) or no `group` argument
         kwargs = {"group": group} if group else {}
-        try:
-            return content_link(secret, page_url, viewer=viewer, **kwargs)
-        except TypeError:
-            return None  # an annoquest too old for this link: no link, never a 500
+        for extra in ({"agent": True}, {}):
+            try:
+                return content_link(secret, page_url, viewer=viewer, **kwargs, **extra)
+            except TypeError:
+                continue
+        return None  # an annoquest too old for this link: no link, never a 500
 
     return link
 
