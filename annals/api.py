@@ -1855,6 +1855,34 @@ class _BearerGate:
         await self._api_for(record["group"])(inner, receive, send)
 
 
+def mk_token_api(
+    *,
+    data_dir: Path | str | None = None,
+    store: DocStore | None = None,
+    tags: MutableMapping[str, list[str]] | None = None,
+    title: str = APP_NAME,
+) -> FastAPI:
+    """An API that answers read tokens and nothing else, rooted at ``/``: safe to serve in public.
+
+    A request with a valid read token (``Authorization: Bearer annt_...``) is answered by a
+    read-only API over the token's group (:data:`TOKEN_ROUTES`, ``GET`` only); a bad token is
+    a 401 saying so; a request with no token is a 401 too, so nothing of the owner's API is
+    ever reached through it. For a host whose login a machine cannot pass: serve this as its
+    own public app beside the owner's, and point ``api_url`` (``ANNALS_API``) at it.
+    """
+    store = store or DocStore(Path(data_dir) if data_dir else default_data_dir())
+    nothing = FastAPI(title=title, docs_url=None, redoc_url=None, openapi_url=None)
+
+    @nothing.api_route("/{rest:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])
+    def _no_token(rest: str) -> JSONResponse:
+        return JSONResponse({"detail": "a read token is needed (Authorization: Bearer annt_...)"}, 401)
+
+    nothing.add_middleware(
+        _BearerGate, store=store, api_prefix="", tags=tags, title=title
+    )
+    return nothing
+
+
 class _AuthGate:
     """Pure ASGI middleware: ask the authorizer, deny like enlace_auth does.
 

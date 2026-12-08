@@ -297,3 +297,25 @@ def test_a_file_path_out_of_the_document_is_refused():
     reader = remote.RemoteReader("https://h.example/api", "t", get=lambda *a: (200, b"x", {}))
     with pytest.raises(ValueError):
         reader.file(GID, "../../groups/x/aggregate")
+
+
+def test_a_tokens_only_api_never_answers_as_the_owner(tmp_path):
+    from starlette.testclient import TestClient
+
+    from annals.api import mk_token_api
+
+    store = DocStore(tmp_path / "data")
+    a = store.publish(text="# A\n\nin the group", title="A")["id"]
+    b = store.publish(text="# B\n\nnot in it", title="B")["id"]
+    gid = store.make_group("G", [a])["id"]
+    token, _ = ReadTokens(store).create(gid, name="agent")
+    client = TestClient(mk_token_api(store=store))
+    auth = {"Authorization": f"Bearer {token}"}
+    for path in ("/docs", "/sources", f"/docs/{b}", "/health", f"/groups/{gid}"):
+        assert client.get(path).status_code == 401, path  # no token: nothing at all
+    assert client.get(f"/groups/{gid}", headers=auth).json()["title"] == "G"
+    assert client.get(f"/docs/{b}", headers=auth).status_code in (403, 404)
+    assert client.get("/sources", headers=auth).status_code == 404
+    assert client.post(f"/docs/{a}/trash", headers=auth).status_code in (403, 405)
+    bad = client.get(f"/groups/{gid}", headers={"Authorization": "Bearer annt_nope"})
+    assert bad.status_code == 401 and bad.json()["detail"] == remote.TOKEN_REFUSED
