@@ -72,9 +72,9 @@ def _tap_copy(page, btn, expect="copied"):
 
 
 def _links_per_document(page, site):
-    """A group's Links sheet, a link per document, made for both documents."""
+    """A group's Share sheet, a link per document, made for both documents."""
     page.goto(f"{site['base']}/g/{site['group']['id']}")
-    page.get_by_role("button", name="Links").click()
+    page.get_by_role("button", name="Share").click()
     page.get_by_role("button", name=re.compile("^A link per document")).click()
     page.get_by_role("button", name="Make 2 links").click()
 
@@ -119,7 +119,7 @@ def test_each_page_link_has_its_own_copy_button(phone, site):
 
 def test_a_share_link_and_its_password_each_copy(phone, site):
     phone.goto(f"{site['base']}/d/{site['cmd']['id']}")
-    phone.get_by_role("button", name="Links").click()
+    phone.get_by_role("button", name="Share").click()
     phone.get_by_role("button", name=re.compile("^One link")).click()
     phone.get_by_label("Password (optional)").fill("tide-pool-2026")
     phone.get_by_role("button", name="Make the link").click()
@@ -136,7 +136,7 @@ def test_a_share_link_and_its_password_each_copy(phone, site):
 
 def test_the_share_sheet_offers_the_link_as_markdown_and_pdf(phone, site):
     phone.goto(f"{site['base']}/d/{site['cmd']['id']}")
-    phone.get_by_role("button", name="Links").click()
+    phone.get_by_role("button", name="Share").click()
     phone.get_by_role("button", name=re.compile("^One link")).click()
     phone.get_by_role("button", name="Make the link").click()
     phone.locator(".share-result .copy-field").first.wait_for()

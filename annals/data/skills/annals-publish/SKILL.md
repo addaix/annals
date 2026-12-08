@@ -32,6 +32,7 @@ The annals is private: fetching a `.../annals/d/<id>` or `.../annals/g/<id>` lin
 ```bash
 annals aggregate <link>           # the document's text (a group: every document's), as one markdown on stdout
 annals show <link>                # its metadata: files, tags, versions, the groups it is in, and `links`
+annals show <link> --file page.pdf --output page.pdf   # one of its files (the PDF annals printed for an html page), read-only
 annals aggregate <link> --format pdf --output all.pdf
 ```
 
@@ -164,9 +165,11 @@ annals shares                                          # the live links
 annals unshare <link>                                  # turn one off
 ```
 
+`annals share` creates a new link that anyone holding it can open, live until it expires: it is never a way to look at your own document. To check a document's files (the printed PDF of an html page, an image), use `annals show <link> --file <name> --output <path>`, which reads as the owner and makes nothing. `annals share` and the page's Share button make the same link, from the same function.
+
 `annals share` prints the link on stdout and two other forms of it on stderr (`--json` gives all three as `url`, `markdown`, `pdf`). Which to hand over:
 
-- `url`, the page: to a person, and to NotebookLM or any web reader. It is the document's text with no script (a group: every document, in order; an html document as itself), so a fetcher reads the content, not just the title. `<link>?viewer` opens the gallery/download viewer.
+- `url`, the page: to a person, and to NotebookLM or any web reader. It is the document's text, with no script of annals' own (a group: every document, in order), so a fetcher reads the content, not just the title. An html document is served as itself, its scripts running as on the owner's page (a canvas viewer stays interactive); only links and annals ids the share does not reach are taken out. `<link>?viewer` opens the gallery/download viewer.
 - `markdown` (`<link>share.md`): to an agent; the whole share as one text.
 - `pdf` (`<link>share.pdf`): when the images matter in one file, or for an upload.
 

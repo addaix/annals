@@ -89,9 +89,12 @@ _HTML_ATTR_RE = re.compile(
     r"(?:\"(?P<u1>[^\"]*)\"|'(?P<u2>[^']*)'|(?P<u3>[^\s>]+))",
     re.I,
 )
-_BARE_URL_RE = re.compile(
-    rf"(?:https?://|/)[^\s<>()\"'\]]*?/(?:d|g|raw|thumb|docs|groups)/{ANNALS_ID}[^\s<>()\"'\]]*"
-)
+#: what a bare url is made of (it ends at whitespace, a bracket or a quote)
+_URL_RUN = r"[^\s<>()\"'\]]"
+#: the part of a bare url that names an annals page; the url around it is found from here
+_BARE_ANCHOR_RE = re.compile(rf"/(?:d|g|raw|thumb|docs|groups)/{ANNALS_ID}")
+_URL_RUN_RE = re.compile(rf"{_URL_RUN}*")
+_URL_START_RE = re.compile(r"https?://|/")
 _SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
 #: ``<meta http-equiv=refresh content="0;url=...">``: the one ``content`` that is a url
 _REFRESH_RE = re.compile(r"^(?P<lead>\s*\d*\s*;?\s*url\s*=\s*)(?P<url>.*)$", re.I)
@@ -114,6 +117,8 @@ class _StartTags(HTMLParser):
     def __init__(self, text: str):
         super().__init__(convert_charrefs=False)
         self.tags: list[tuple[int, int, list[Any]]] = []
+        #: where each ``<script>`` start tag ends (its text begins there)
+        self.script_starts: list[int] = []
         lines = text.split("\n")
         self._line_start = [0]
         for line in lines[:-1]:
@@ -126,7 +131,12 @@ class _StartTags(HTMLParser):
         start = self._line_start[line - 1] + col
         self.tags.append((start, start + len(self.get_starttag_text()), attrs))
 
-    handle_starttag = handle_startendtag = lambda self, tag, attrs: self._tag(attrs)
+    def handle_starttag(self, tag, attrs):
+        self._tag(attrs)
+        if tag == "script":
+            self.script_starts.append(self.tags[-1][1])
+
+    handle_startendtag = handle_starttag  # ``<script/>`` opens a script, as in a browser
 
 
 def _filter_html_attrs(text: str, decide: Callable[[str], str | None]) -> str:
@@ -147,6 +157,126 @@ def _filter_html_attrs(text: str, decide: Callable[[str], str | None]) -> str:
         pos = end
     out.append(_HTML_ATTR_RE.sub(lambda m: _regex_attr(m, decide), text[pos:]))
     return "".join(out)
+
+
+def bare_annals_urls(text: str) -> Iterator[tuple[int, int]]:
+    """``(start, end)`` of each bare url in ``text`` that names an annals page, in order.
+
+    A url is a run of url characters from its first ``http(s)://`` or ``/`` up to the end of
+    the run, holding ``/d/<id>`` (or ``/g/``, ``/raw/``, ...). Found from the anchor
+    outwards, so the time is linear in the text: a lazy regex scanning from every ``/``
+    of a long base64 run (an inline ``data:`` image) took minutes (#171, #172).
+
+    >>> t = "see https://x.org/annals/d/20261119-075018-the-map-4a58?f=a and /a/g/20261117-163049-set."
+    >>> [t[s:e] for s, e in bare_annals_urls(t)]
+    ['https://x.org/annals/d/20261119-075018-the-map-4a58?f=a', '/a/g/20261117-163049-set.']
+    """
+    pos = 0
+    while (m := _BARE_ANCHOR_RE.search(text, pos)) is not None:
+        # the run of url characters the anchor sits in: back to its start, on to its end
+        run_start = m.start() - _URL_RUN_RE.match(text[pos : m.start()][::-1]).end()
+        run_end = _URL_RUN_RE.match(text, m.end()).end()
+        last = m.start()  # a url may start anywhere before the run's last anchor
+        for a in _BARE_ANCHOR_RE.finditer(text, m.end(), run_end):
+            last = a.start()
+        if (s := _URL_START_RE.search(text, run_start, last)) is not None:
+            yield s.start(), run_end
+        pos = run_end
+
+
+def _sub_bare_urls(text: str, repl: Callable[[str], str]) -> str:
+    out, pos = [], 0
+    for start, end in bare_annals_urls(text):
+        out += [text[pos:start], repl(text[start:end])]
+        pos = end
+    out.append(text[pos:])
+    return "".join(out)
+
+
+_SCRIPT_CLOSE_RE = re.compile(r"</script(?=[\s/>])", re.I)
+
+
+def script_bodies(text: str) -> Iterator[tuple[int, int]]:
+    """``(start, end)`` of the text of each ``<script>`` element of an html page.
+
+    The start tags are those an html parser finds (so not one inside a comment or an
+    attribute value), and a script's text runs to the first ``</script``, as in a browser.
+
+    >>> t = '<p title="<script>"><!-- <script>x --><script type="module">a.data={}</script><b>'
+    >>> [t[s:e] for s, e in script_bodies(t)]
+    ['a.data={}']
+    """
+    pos = 0
+    for start in _StartTags(text).script_starts:
+        if start < pos:
+            continue  # a parser that missed a script's start read its text as markup
+        c = _SCRIPT_CLOSE_RE.search(text, start)
+        pos = c.start() if c else len(text)
+        yield start, pos
+
+
+def _outside_scripts(
+    text: str, f: Callable[[str], str], code: Callable[[str], str]
+) -> str:
+    """``text`` with ``f`` applied to its markup and ``code`` to its script elements' text."""
+    out, pos = [], 0
+    for start, end in script_bodies(text):
+        out += [f(text[pos:start]), code(text[start:end])]
+        pos = end
+    out.append(f(text[pos:]))
+    return "".join(out)
+
+
+#: an absolute url written in code: ``https://h/p``, ``//h/p``, or json's ``https:\/\/h\/p``
+_CODE_URL_RE = re.compile(r"(?:https?:)?(?:\\?/){2}(?:[^\s'\"<>)`\\]|\\/)+", re.I)
+
+
+def _code_refs(text: str, decide: Callable[[str], str | None]) -> str:
+    """Code with the absolute urls ``decide`` refuses replaced by a marker, nothing else
+    touched: a string stays a string. The script exemption's safety net, for text the html
+    parser took for a script that a browser reads as markup (``<noscript>``, svg's
+    ``<script/>``), and for markup a script writes (``el.innerHTML = '<a href=...>'``)."""
+
+    def one(m: re.Match) -> str:
+        return m.group(0) if decide(m.group(0).replace("\\/", "/")) is not None else REMOVED_LINK
+
+    return _CODE_URL_RE.sub(one, text)
+
+
+def _without_scripts(text: str) -> str:
+    """The markup of an html page, its script elements' text left out."""
+    out, pos = [], 0
+    for start, end in script_bodies(text):
+        out.append(text[pos:start])
+        pos = end
+    out.append(text[pos:])
+    return "\n".join(out)
+
+
+#: kinds of text that are markup a browser runs scripts in: a ``<script>``'s text is code
+MARKUP_KINDS = frozenset({"html", "svg"})
+#: kinds of text that are code (or data) through and through: no markup, no css in them
+CODE_KINDS = frozenset({"script"})
+_CODE_EXTS = frozenset(".js .mjs .cjs .jsx .ts .tsx .json .jsonl .map".split())
+
+
+def text_kind(rel: str) -> str:
+    """How :func:`filter_refs` reads a file: ``md``, ``html``, ``svg``, ``script`` or another
+    kind of :func:`annals.store.kind_of`.
+
+    >>> [text_kind(f) for f in ("a.md", "b.htm", "c.svg", "app.js", "d.json", "e.txt", "f.xhtml")]
+    ['md', 'html', 'svg', 'script', 'script', 'text', 'html']
+    """
+    from pathlib import PurePosixPath
+
+    ext = PurePosixPath(rel).suffix.lower()
+    if ext == ".svg":
+        return "svg"
+    if ext in (".xhtml", ".xht"):
+        return "html"
+    if ext in _CODE_EXTS:
+        return "script"
+    return kind_of(rel)
 
 
 def _same_url(a: str, b: str) -> bool:
@@ -505,11 +635,14 @@ def references(text: str, kind: str, *, from_dir: str = "") -> dict[str, Any]:
             seen(m.group("url"))
         for m in _MD_REFDEF_RE.finditer(text):
             seen(m.group("url"))
-    for m in _HTML_ATTR_RE.finditer(text):
-        for url in _srcset_urls(m):
-            seen(url)
-    for m in _BARE_URL_RE.finditer(text):
-        seen(m.group(0))
+    if kind not in CODE_KINDS:
+        # a script's text is code: no attribute is in it
+        markup = _without_scripts(text) if kind in MARKUP_KINDS else text
+        for m in _HTML_ATTR_RE.finditer(markup):
+            for url in _srcset_urls(m):
+                seen(url)
+    for start, end in bare_annals_urls(text):
+        seen(text[start:end])
     return {"files": files, "ids": ids}
 
 
@@ -547,13 +680,23 @@ def filter_refs(
     of the page itself is the owner's: only references are touched. An absolute url on
     one of ``private_hosts`` (the owner's own) goes too, whatever its path. Every kind of
     text is filtered (markdown, html, plain text, svg): only markdown syntax is markdown's.
-    Best effort by design, and the second line of defence: the share server answers 404
+
+    Code is the owner's too, and runs as written (#172): the text of an html or svg page's
+    ``<script>`` elements, and a ``script`` file (:func:`text_kind`: ``.js``, ``.json``, ...),
+    lose only their annals urls and ids and the absolute urls the share may not reach (the
+    owner's hosts), each replaced by a marker. Nothing reads them as
+    markup or css, where ``a.data={}`` looked like an attribute and broke the page.
+    ``kind`` is :func:`text_kind` of the file. Best effort by design, and the second line of defence: the share server answers 404
     for anything outside the share however the text names it.
     """
     decide = ref_decider(
         from_dir=from_dir, files=set(files), shared=shared, private_hosts=private_hosts
     )
-    if (pdf := button_href(text)) is not None and decide(pdf) is None:
+    if (
+        kind not in CODE_KINDS
+        and (pdf := button_href(text)) is not None
+        and decide(pdf) is None
+    ):
         text = strip_button(text)  # a PDF button whose PDF is not shared: no dead chip
 
     def md_link(m: re.Match) -> str:
@@ -570,14 +713,26 @@ def filter_refs(
         new = decide(m.group("url"))
         return f"<{new}>" if new else REMOVED_LINK
 
+    def markup(t: str) -> str:
+        t = _filter_html_attrs(t, decide)
+        t = _filter_css(t, decide, comments=False, functions=False)
+        return _style_elements(t, decide)
+
     if kind == "md":
         text = _MD_LINK_RE.sub(md_link, text)
         text = _MD_REFDEF_RE.sub(md_refdef, text)
         text = _MD_AUTOLINK_RE.sub(md_autolink, text)
-    text = _filter_html_attrs(text, decide)
-    text = _filter_css(text, decide, comments=False, functions=False)
-    text = _style_elements(text, decide)
-    text = _BARE_URL_RE.sub(lambda m: decide(m.group(0)) or REMOVED_LINK, text)
+    def code(t: str) -> str:
+        return _code_refs(t, decide)
+
+    if kind in MARKUP_KINDS:
+        text = _outside_scripts(text, markup, code)
+    elif kind in CODE_KINDS:
+        text = code(text)
+    else:
+        text = markup(text)
+    # everywhere, code included: an annals page or id only the owner may open
+    text = _sub_bare_urls(text, lambda url: decide(url) or REMOVED_LINK)
     return remove_unshared_ids(text, shared)
 
 
@@ -604,6 +759,53 @@ def share_links(base: str | None, token: str) -> dict[str, str]:
     if page is None:
         return {}
     return {"page": page, "markdown": f"{page}share.md", "pdf": f"{page}share.pdf"}
+
+
+#: what of each document a share reaches: every file, or only its pages and what they show
+SHARE_FILES = ("all", "sources")
+
+
+def make_share(
+    shares: "Shares",
+    ref: str,
+    *,
+    base: str | None = None,
+    include: Iterable[str] | None = None,
+    exclude: Iterable[str] = (),
+    password: str | None = None,
+    expires=DFLT_EXPIRES,
+    title: str | None = None,
+    files: str = "all",
+) -> dict[str, Any]:
+    """Make a share link: the one function behind the page's Share button and ``annals share``.
+
+    Returns the record (no password hash) with ``url``, the page a recipient opens, and
+    ``links``, its forms (:func:`share_links`), both ``None``/empty when ``base``, the share
+    server's address, is not known. ``files="sources"`` shares only each document's pages
+    and what they show (:func:`annals.notebook.source_scope`), for a notebook; the other
+    arguments are :meth:`Shares.create`'s.
+    """
+    if files not in SHARE_FILES:
+        raise ValueError(f"files must be one of {SHARE_FILES}, not {files!r}")
+    files_of = None
+    if files == "sources":
+        from annals.notebook import source_scope  # annals.notebook imports this module
+
+        files_of = source_scope(shares.store.read_text)
+    rec = shares.create(
+        ref,
+        include=None if include is None else list(include),
+        exclude=list(exclude or ()),
+        password=password or None,
+        expires=expires,
+        title=title or None,
+        files_of=files_of,
+    )
+    return {
+        **rec,
+        "url": share_url(base, rec["token"]),
+        "links": share_links(base, rec["token"]),
+    }
 
 
 class _TargetTexts(MutableMapping):

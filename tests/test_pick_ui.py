@@ -2,7 +2,7 @@
 
 The owner could not tell whether to go to Share, Notebook, Actions or Combine (2026-11-04):
 the same documents were ticked in three panels with different rules. Now a group's cards are
-ticked (none ticked means all of them), and three buttons named after what they give, Links,
+ticked (none ticked means all of them), and three buttons named after what they give, Share,
 One file and Listen, open one sheet each on what is picked; a document page has the same
 buttons, acting on it. These drive the real page in Chromium at phone size.
 """
@@ -52,8 +52,8 @@ def test_a_group_offers_the_three_results_and_none_of_the_old_buttons(phone, sit
     bar = phone.locator(".selbar")
     assert bar.locator(".sel-count").inner_text() == "All 2 documents"
     names = [b.inner_text().strip() for b in bar.locator("button.result").all()]
-    assert names == ["Links", "One file", "Listen"]
-    for old in ("Share", "Notebook", "Combine"):
+    assert names == ["Share", "One file", "Listen"]
+    for old in ("Links", "Notebook", "Combine"):
         assert phone.get_by_role("button", name=old, exact=True).count() == 0
 
 
@@ -61,7 +61,7 @@ def test_ticking_narrows_what_the_buttons_act_on(phone, site):
     _group(phone, site)
     phone.get_by_label("Pick “Bees”").check()
     assert phone.locator(".sel-count").inner_text() == "1 of 2 picked"
-    phone.get_by_role("button", name="Links").click()
+    phone.get_by_role("button", name="Share").click()
     assert _sheet_title(phone).endswith("1 of 2 documents")
     phone.get_by_role("button", name=re.compile("^A link per document")).click()
     phone.get_by_role("button", name="Make 1 link").click()
@@ -99,9 +99,9 @@ def test_a_document_has_the_same_buttons_acting_on_it(phone, site):
     bar = phone.locator(".actionbar")
     bar.wait_for()
     names = [b.inner_text().strip() for b in bar.locator("button.result").all()]
-    assert names == ["Links", "One file", "Listen"]
-    phone.get_by_role("button", name="Links").click()
-    assert _sheet_title(phone) == "Links · Bees"
+    assert names == ["Share", "One file", "Listen"]
+    phone.get_by_role("button", name="Share").click()
+    assert _sheet_title(phone) == "Share · Bees"
     # for one document, a person is the likely reader: one link, with a password field
     assert phone.get_by_label("Password (optional)").count() == 1
 
@@ -156,7 +156,7 @@ def test_a_reload_with_a_sheet_open_leaves_no_dead_back(phone, site):
     phone.goto(f"{site['base']}/")
     phone.locator(f"a.card[href$='/g/{site['group']['id']}']").click()
     phone.locator(".selbar").wait_for()
-    phone.get_by_role("button", name="Links").click()
+    phone.get_by_role("button", name="Share").click()
     phone.locator(".sheet").wait_for()
     phone.reload()
     phone.locator(".selbar").wait_for()
@@ -202,7 +202,7 @@ def test_the_links_sheet_hands_own_agents_the_private_address(chromium, site):
     try:
         _group(page, site)
         page.locator(".pick input").first.check()
-        page.locator(".selbar").get_by_role("button", name="Links").click()
+        page.locator(".selbar").get_by_role("button", name="Share").click()
         btn = page.locator(".agent-note .copy-btn")
         assert btn.inner_text().strip() == "Copy the address"  # one picked: that document's
         btn.click()
@@ -251,7 +251,7 @@ def test_select_on_the_main_list_ticks_without_opening(phone, site):
     assert phone.get_by_label("Pick “Bees”").is_checked()
     assert phone.locator(".sel-count").inner_text() == "1 picked"
     names = [b.inner_text().strip() for b in phone.locator(".selbar button.result").all()]
-    assert names == ["Links", "One file", "Listen"]
+    assert names == ["Share", "One file", "Listen"]
     toggle = phone.get_by_role("button", name="Select", exact=True)
     assert toggle.get_attribute("aria-pressed") == "true"  # the label stays, the state is pressed
     toggle.click()
@@ -400,7 +400,7 @@ def test_select_mode_and_picks_survive_back_and_forward(phone, site):
     phone.go_back()
     phone.locator(".pick-row").first.wait_for()
     assert phone.locator(".sel-count").inner_text() == "1 picked, 1 not shown"
-    phone.locator(".selbar").get_by_role("button", name="Links").click()
+    phone.locator(".selbar").get_by_role("button", name="Share").click()
     assert "a group is made" in phone.locator(".sheet").inner_text()  # not "Pick at least one"
 
 
@@ -424,11 +424,11 @@ def test_links_of_a_list_pick_says_a_group_is_made_then_shows_its_links(phone, s
     _main_list(phone, site)
     _select(phone)
     phone.get_by_label("Pick “Bees”").check()
-    phone.locator(".selbar").get_by_role("button", name="Links").click()
+    phone.locator(".selbar").get_by_role("button", name="Share").click()
     assert "a group is made" in phone.locator(".sheet").inner_text()
     phone.get_by_label("Name of the new group").fill("For links")
     phone.get_by_role("button", name="Make the group").click()
-    phone.locator(".sheet .links-body").wait_for()  # the new group's own Links, not a dead end
+    phone.locator(".sheet .links-body").wait_for()  # the new group's own Share, not a dead end
     assert [g for g in store.list_groups() if g["title"] == "For links"]
     phone.wait_for_function("!document.querySelector('.selbar') || document.querySelector('.selbar').hidden")
 
@@ -475,7 +475,7 @@ def test_links_for_a_group_that_already_has_the_pick_opens_its_links_without_a_p
     _main_list(phone, site)
     _select(phone)
     phone.get_by_label("Pick “Bees”").check()
-    phone.locator(".selbar").get_by_role("button", name="Links").click()
+    phone.locator(".selbar").get_by_role("button", name="Share").click()
     phone.locator(".add-pick", has_text="Already has Bees").click()
     phone.locator(".sheet .links-body").wait_for()
     assert posts == []
