@@ -144,6 +144,28 @@ def test_the_share_sheet_offers_the_link_as_markdown_and_pdf(phone, site):
     phone.get_by_text("Same link as Markdown or PDF").click()
     assert phone.get_by_role("textbox", name="Markdown link").input_value() == url + "share.md"
     assert phone.get_by_role("textbox", name="PDF link").input_value() == url + "share.pdf"
+
+
+def test_a_share_that_collects_feedback_hands_over_its_feedback_link(phone, site):
+    phone.goto(f"{site['base']}/d/{site['cmd']['id']}")
+    phone.get_by_role("button", name="Share").click()
+    phone.get_by_role("button", name=re.compile("^One link")).click()
+    shared = phone.get_by_role("checkbox", name="Reviewers see each other's comments")
+    assert shared.is_disabled()
+    phone.get_by_role("checkbox", name=re.compile("^Collect feedback")).check()
+    assert shared.is_enabled()
+    assert phone.get_by_label("Password (optional)").is_disabled()
+    phone.get_by_role("button", name="Make the link").click()
+    field = phone.get_by_role("textbox", name="Feedback link")
+    field.wait_for()
+    url = field.input_value()
+    assert "/shared/" in url and url.endswith("/feedback")
+    assert phone.get_by_text("Each reviewer sees only their own comments").is_visible()
+    phone.get_by_text("The page itself, as Markdown or PDF").click()
+    page = phone.get_by_role("textbox", name="Page link, with no comment panel").input_value()
+    assert page == url.removesuffix("feedback")
+
+
 def test_when_the_device_refuses_the_links_are_selected_for_its_own_copy(phone, site):
     _links_per_document(phone, site)
     phone.locator(".link-list li").first.wait_for()

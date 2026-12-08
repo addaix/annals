@@ -173,6 +173,8 @@ annals unshare <link>                                  # turn one off
 - `markdown` (`<link>share.md`): to an agent; the whole share as one text.
 - `pdf` (`<link>share.pdf`): when the images matter in one file, or for an upload.
 
+When the owner wants people's comments on it, add `--feedback` (and `--discuss` if the reviewers should see each other's comments): the link printed on stdout is then `<link>/feedback`, where readers highlight and comment without an account, and the plain page is printed on stderr. Hand over the feedback link.
+
 All three die with the link (expiry, `annals unshare`). Give the owner the link and, if you set one, the password, and say when it expires. Default to an expiry (`7d`) unless told otherwise. On a machine whose target is an outbox (another machine pulls it), `annals share` refuses: point the owner at the Share button on the document's page instead.
 
 ## The owner's highlights
