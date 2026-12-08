@@ -69,9 +69,41 @@ def test_asking_queues_once(client, doc, requests):
     assert requests.get(doc)["minutes"] == 3
 
 
-@pytest.mark.parametrize("minutes", [4, 0, 1000, "5", None])
+@pytest.mark.parametrize("minutes", [0, 16, 1000, "5", None])
 def test_only_the_offered_lengths(client, doc, minutes):
     assert client.post(f"/docs/{doc}/overview", json={"minutes": minutes}).status_code == 400
+
+
+@pytest.mark.parametrize("minutes", [1, 2, 4, 15])
+def test_any_whole_length_in_the_range(client, doc, requests, minutes):
+    """#174: a length of the reader's own, not only the buttons' 3, 5 and 7."""
+    assert client.post(f"/docs/{doc}/overview", json={"minutes": minutes}).json()["minutes"] == minutes
+    assert requests.get(doc)["minutes"] == minutes
+
+
+def test_a_page_sees_the_limits(client, doc):
+    limits = client.get(f"/docs/{doc}").json()["listen"]["limits"]
+    assert limits == {
+        "min_minutes": overview.MIN_MINUTES, "max_minutes": overview.MAX_MINUTES,
+        "characters_per_minute": overview.CHARS_PER_MINUTE,
+        "max_instructions": overview.MAX_INSTRUCTIONS_CHARS,
+    }
+
+
+def test_instructions_are_kept_trimmed(client, doc, requests):
+    r = client.post(f"/docs/{doc}/overview", json={"minutes": 2, "instructions": "  only the costs  "}).json()
+    assert r["instructions"] == "only the costs" and requests.get(doc)["instructions"] == "only the costs"
+
+
+def test_instructions_that_are_not_text_are_refused(client, doc):
+    assert client.post(f"/docs/{doc}/overview", json={"instructions": ["a"]}).status_code == 400
+    too_long = "x" * (overview.MAX_INSTRUCTIONS_CHARS + 1)
+    assert client.post(f"/docs/{doc}/overview", json={"instructions": too_long}).status_code == 400
+
+
+def test_no_instructions_leave_the_record_as_before(client, doc, requests):
+    client.post(f"/docs/{doc}/overview", json={"minutes": 3, "instructions": "   "})
+    assert "instructions" not in requests.get(doc)
 
 
 def test_another_site_cannot_spend_the_money(client, doc, requests):
@@ -205,6 +237,61 @@ def test_a_current_overview_is_not_paid_for_twice(client, store, doc, requests, 
     again = client.post(f"/docs/{doc}/overview", json={"minutes": 3}).json()
     assert again["state"] == "done" and again["overview"] == first
     assert client.post(f"/docs/{doc}/overview", json={"minutes": 3, "force": True}).json()["state"] == "queued"
+
+
+def test_other_options_make_a_new_overview_and_keep_the_old(client, store, doc, requests, tmp_path):
+    """#174: asking again with another length or instructions adds one; nothing is replaced."""
+    client.post(f"/docs/{doc}/overview", json={"minutes": 3})
+    overview.work(store, requests, command=_maker_with_instructions(tmp_path))
+    first = requests.get(doc)["overview"]
+    asked = client.post(f"/docs/{doc}/overview", json={"minutes": 2, "instructions": "only the parser"}).json()
+    assert asked["state"] == "queued"
+    overview.work(store, requests, command=_maker_with_instructions(tmp_path))
+    second = requests.get(doc)["overview"]
+    assert second != first
+    assert not store.meta(first).get("in_trash")  # the old one is kept
+    meta = store.meta(second)
+    assert meta["title"] == "Listen: Hello (only the parser)"
+    assert meta["source"]["minutes"] == 2 and meta["source"]["instructions"] == "only the parser"
+    assert "only the parser" in store.read_text(second)
+    again = client.post(f"/docs/{doc}/overview", json={"minutes": 2, "instructions": "only the parser"}).json()
+    assert again["state"] == "done" and again["overview"] == second  # the same options: free
+
+
+def test_instructions_reach_the_engine_as_a_parameter(client, store, doc, requests, tmp_path):
+    seen = tmp_path / "seen.txt"
+    body = f"open({str(seen)!r}, 'w').write(instructions + '|' + minutes)\nopen(out, 'w').write('<p>x</p>')"
+    client.post(f"/docs/{doc}/overview", json={"minutes": 2, "instructions": "for a newcomer; skip the history"})
+    overview.work(store, requests, command=_maker_with_instructions(tmp_path, body))
+    assert seen.read_text() == "for a newcomer; skip the history|2"
+
+
+def test_no_instructions_reach_the_engine_as_empty(client, store, doc, requests, tmp_path):
+    seen = tmp_path / "seen.txt"
+    body = f"open({str(seen)!r}, 'w').write(repr(instructions))\nopen(out, 'w').write('<p>x</p>')"
+    client.post(f"/docs/{doc}/overview", json={"minutes": 3})
+    overview.work(store, requests, command=_maker_with_instructions(tmp_path, body))
+    assert seen.read_text() == "''"
+    assert store.meta(requests.get(doc)["overview"])["title"] == "Listen: Hello"
+
+
+def test_an_engine_without_instructions_refuses_them_before_spending(client, store, doc, requests, tmp_path):
+    client.post(f"/docs/{doc}/overview", json={"minutes": 3, "instructions": "only the parser"})
+    overview.work(store, requests, command=_maker(tmp_path, GOOD))
+    state = client.get(f"/docs/{doc}/overview").json()
+    assert state["state"] == "failed" and "takes no instructions" in state["error"]
+    assert requests.started_today() == 0  # nothing counted against the daily limit
+
+
+def test_combined_overview_carries_instructions(client, store, requests, tmp_path):
+    a = store.publish(text="# A\n\nalpha", title="A")["id"]
+    b = store.publish(text="# B\n\nbeta", title="B")["id"]
+    out = client.post("/overviews", json={"docs": [a, b], "minutes": 2, "instructions": "compare them"}).json()
+    rid = [i for i in requests.ids() if i.startswith(overview.COMBINED_REQUEST_PREFIX)][0]
+    assert requests.get(rid)["instructions"] == "compare them" and out["listen"]["instructions"] == "compare them"
+    overview.work(store, requests, command=_maker_with_instructions(tmp_path))
+    made = [m for m in store.list() if overview.TAG in (m.get("tags") or [])]
+    assert [m["source"].get("instructions") for m in made] == ["compare them"]
 
 
 def test_a_crash_after_publishing_does_not_pay_again(store, doc, requests, tmp_path):
@@ -747,6 +834,14 @@ def _maker_with_url(tmp_path, body):
     script = tmp_path / "maker_url.py"
     script.write_text(f"import sys, os\nsource, minutes, out, url = sys.argv[1:5]\n{body}\n")
     return [sys.executable, str(script), "{source}", "{minutes}", "{out}", "{url}"]
+
+
+def _maker_with_instructions(tmp_path, body=None):
+    """A stand-in engine naming every placeholder, {instructions} included."""
+    body = body or "open(out, 'w').write('<p>' + minutes + ' ' + instructions + '</p>')"
+    script = tmp_path / "maker_instructions.py"
+    script.write_text(f"import sys, os\nsource, minutes, out, url, instructions = sys.argv[1:6]\n{body}\n")
+    return [sys.executable, str(script), "{source}", "{minutes}", "{out}", "{url}", "{instructions}"]
 
 
 def test_the_engine_contract(client, store, requests, tmp_path):

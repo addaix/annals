@@ -2679,6 +2679,7 @@
     var wrap = h("section", { class: "listen-panel" });
     var current = spoken.filter(isCurrent), missing = spoken.filter(function (m) { return !isCurrent(m) && ["queued", "running", "waiting"].indexOf(m.listen.state) < 0; });
     var n = spoken.length, choices = (sc.listen && sc.listen.choices) || spoken[0].listen.choices;
+    var limits = (sc.listen && sc.listen.limits) || spoken[0].listen.limits;
     var mode = missing.length ? "all" : "each", minutes = choices[1] ? choices[1].minutes : choices[0].minutes;
     var skipped = sc.items.length - n;
     var down = spoken.map(function (m) { return m.listen.down; }).filter(Boolean)[0];
@@ -2686,18 +2687,18 @@
     wrap.appendChild(h("p", null, [current.length ? current.length + " of " + n + (current.length === 1 ? " has" : " have") + " a current review." : "None of these " + n + " has a review yet.",
       skipped ? " " + skipped + " cannot be spoken and " + (skipped === 1 ? "is" : "are") + " left out." : ""]));
     var modeSeg = segmented([["all", "One review of all " + n, "covers them together"], ["each", "One each", missing.length ? "makes " + missing.length + ", reuses " + (n - missing.length) : "all made already"]], mode, function (v) { mode = v; draw(); }, "What kind of review");
-    var lenSeg = segmented(choices.map(function (c) { return [c.minutes, c.minutes + " min"]; }), minutes, function (v) { minutes = +v; draw(); }, "Length");
+    var lenSeg = reviewOptions(choices, limits, minutes, "", function () { minutes = lenSeg.minutes(); draw(); });
     var cost = h("p", { class: "muted" });
     var start = h("button", { class: "btn primary", type: "button", onclick: ask }, [""]);
     var status = h("div", { "aria-live": "polite" });
     var rows = h("ul", { class: "review-rows" });
-    function charsFor(m) { var c = choices.filter(function (x) { return x.minutes === minutes; })[0]; return c ? c.characters : 0; }
     function draw() {
       var spend = mode === "all" ? 1 : missing.length;
-      var chars = spend * charsFor();
+      var chars = spend * lenSeg.characters();
       cost.textContent = spend ? "About " + chars.toLocaleString() + " characters of voice, plus " + (spend === 1 ? "one Claude call" : spend + " Claude calls") + ". Nothing is spent until you press Make it." : "Every one already has a current review: play them below.";
       start.textContent = mode === "all" ? "Make it" : spend ? "Make " + spend + (spend === 1 ? " review" : " reviews") : "Nothing to make";
       start.hidden = !spend;
+      start.disabled = !lenSeg.valid();
       lenSeg.hidden = !spend;
     }
     function drawRows() {
@@ -2715,7 +2716,7 @@
       status.appendChild(h("p", { class: "muted", role: "status" }, ["Asking…"]));
       var done;
       if (mode === "all") {
-        var body = { docs: spoken.map(function (m) { return m.id; }), minutes: minutes };
+        var body = lenSeg.body({ docs: spoken.map(function (m) { return m.id; }) });
         if (sc.group) body.group = sc.group.id;
         done = api("/overviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
           .then(function (out) {
@@ -2733,7 +2734,7 @@
         done = (function next() {
           var m = queue.shift();
           if (!m) return Promise.resolve();
-          return api("/docs/" + encodeURIComponent(m.id) + "/overview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ minutes: minutes }) })
+          return api("/docs/" + encodeURIComponent(m.id) + "/overview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lenSeg.body()) })
             .then(function (s) { m.listen = s; asked += 1; drawRows(); return next(); });
         })().then(function () {
           status.innerHTML = "";
@@ -2753,6 +2754,38 @@
   }
 
   /* -------- a spoken review of one document (annals.overview) ------------------- */
+  /* The options of a review, the same in both sheets: a length (the buttons' 3, 5, 7, or any
+     whole number in the server's range) and, on demand, instructions in the reader's own words.
+     Both go to the overview maker as they are (#174). o.onChange() runs on every change;
+     .minutes() and .instructions() read them. Defaults: the given length, no instructions. */
+  function reviewOptions(choices, limits, minutes, instructions, onChange) {
+    var lim = limits || { min_minutes: choices[0].minutes, max_minutes: choices[choices.length - 1].minutes, characters_per_minute: choices[0].characters / choices[0].minutes, max_instructions: 1000 };
+    var picked = minutes, wrap = h("div", { class: "review-options" });
+    var own = h("input", { type: "number", inputmode: "numeric", min: String(lim.min_minutes), max: String(lim.max_minutes), step: "1", value: String(picked), "aria-label": "Length in minutes (" + lim.min_minutes + " to " + lim.max_minutes + ")" });
+    var seg = h("div", { class: "seg", role: "group", "aria-label": "Length" }, choices.map(function (c) {
+      return h("button", { class: "btn", type: "button", "data-value": String(c.minutes), onclick: function () { pick(c.minutes); own.value = String(c.minutes); } }, [c.minutes + " min"]);
+    }));
+    function mark() { [].forEach.call(seg.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-value") === picked)); }); }
+    function pick(v) { picked = v; mark(); onChange(); }
+    own.addEventListener("input", function () {
+      var v = Math.round(+own.value);
+      if (own.value !== "" && v >= lim.min_minutes && v <= lim.max_minutes) pick(v); else onChange();
+    });
+    var text = h("textarea", { rows: "3", maxlength: String(lim.max_instructions), placeholder: "e.g. focus on the costs; for someone new to this; skip the history", "aria-label": "Instructions for this review" }, [instructions || ""]);
+    text.addEventListener("input", onChange);
+    var box = h("label", { class: "review-instructions", hidden: !instructions }, [h("span", { class: "muted" }, ["Instructions (optional): what to focus on, the tone, what to skip, who it is for"]), text]);
+    var reveal = h("button", { class: "btn linkish", type: "button", hidden: !!instructions, onclick: function () { box.hidden = false; reveal.hidden = true; text.focus(); } }, ["+ Add instructions"]);
+    mark();
+    wrap.appendChild(h("div", { class: "review-length" }, [seg, h("span", { class: "muted" }, ["or"]), own, h("span", { class: "muted" }, ["min"])]));
+    wrap.appendChild(reveal); wrap.appendChild(box);
+    wrap.minutes = function () { return picked; };
+    wrap.instructions = function () { return text.value.trim(); };
+    wrap.valid = function () { var v = +own.value; return own.value !== "" && v === Math.round(v) && v >= lim.min_minutes && v <= lim.max_minutes; };
+    wrap.characters = function () { return picked * lim.characters_per_minute; };
+    wrap.body = function (extra) { var b = Object.assign({ minutes: picked }, extra || {}); var t = wrap.instructions(); if (t) b.instructions = t; return b; };
+    return wrap;
+  }
+  function optionsSaid(s) { return s.minutes + " minute" + (s.instructions ? " review (" + s.instructions + ")" : " review"); }
   var LISTEN_POLL_MS = 5000, LISTEN_MAX_MISSES = 5, LISTEN_WAITING_POLL_MS = 60000;
   /* When the overview maker cannot work until someone acts (overview.maker_down): what is
      wrong and what to do, in one line, so nobody presses a Try again that cannot work. */
@@ -2769,13 +2802,13 @@
   function listenPanel(m, first) {
     var wrap = h("section", { class: "listen-panel", "aria-label": "Spoken review" });
     var url = "/docs/" + encodeURIComponent(m.id) + "/overview";
-    var picked = first.minutes, misses = 0;
-    function show(s, note) {
+    var misses = 0;
+    function show(s, note, another) {
       m.listen = s;  /* so reopening the panel shows this, not what the page loaded with */
       wrap.innerHTML = "";
       wrap.setAttribute("aria-busy", String(s.state === "queued" || s.state === "running"));
       if (s.state === "queued" || s.state === "running") {
-        wrap.appendChild(h("p", { role: "status" }, ["Preparing your " + s.minutes + " minute overview. This takes about 2 minutes, and you can leave this page."]));
+        wrap.appendChild(h("p", { role: "status" }, ["Preparing your " + optionsSaid(s) + ". This takes about 2 minutes, and you can leave this page."]));
         setTimeout(function () {
           if (!wrap.isConnected) return;
           api(url).then(function (next) { misses = 0; show(next); }).catch(function (e) {
@@ -2789,37 +2822,35 @@
         if (note) wrap.appendChild(h("p", { class: "muted" }, [note]));
         return;
       }
-      if (s.state === "done") wrap.appendChild(h("p", null, [sheetLink(BASE + "/d/" + s.overview, "▶ Play the review", "btn primary"), s.stale ? " This document has changed since it was made." : ""]));
-      if (s.state === "done" && !s.stale) return;  /* current, so there is nothing to pay for */
+      if (s.state === "done") wrap.appendChild(h("p", null, [sheetLink(BASE + "/d/" + s.overview, "▶ Play the review", "btn primary"), " " + optionsSaid(s) + ".", s.stale ? " This document has changed since it was made." : ""]));
+      if (s.state === "done" && !s.stale && !note && !another) {  /* current: another one is a choice, behind one press */
+        wrap.appendChild(h("button", { class: "btn linkish", type: "button", onclick: function () { show(s, null, true); } }, ["Make another, with another length or instructions"]));
+        return;
+      }
       if (s.down) wrap.appendChild(downNote(s.down));
       if (s.state === "waiting") {  /* already asked for: nothing to press until it works */
-        wrap.appendChild(h("p", { class: "muted" }, ["Your " + s.minutes + " minute overview is waiting, and will be made " + (s.down ? "once listening works again." : "as soon as it can be.")]));
+        wrap.appendChild(h("p", { class: "muted" }, ["Your " + optionsSaid(s) + " is waiting, and will be made " + (s.down ? "once listening works again." : "as soon as it can be.")]));
         setTimeout(function () { if (wrap.isConnected) api(url).then(show).catch(function () {}); }, LISTEN_WAITING_POLL_MS);
         return;
       }
       if (s.state === "failed") wrap.appendChild(h("p", { class: "err", role: "alert" }, ["That did not work: " + (s.error || "no reason given")]));
       if (note) wrap.appendChild(h("p", { class: "err", role: "alert" }, [note]));
       var cost = h("p", { class: "muted" });
+      var start;
       function drawCost() {
-        var c = s.choices.filter(function (x) { return x.minutes === picked; })[0];
-        cost.textContent = "About " + c.characters.toLocaleString() + " characters of voice, plus one Claude call. Your voice service bills by the character.";
+        cost.textContent = opts.valid() ? "About " + opts.characters().toLocaleString() + " characters of voice, plus one Claude call. Your voice service bills by the character." + (s.state === "done" ? " The review you have stays; the new one is added beside it." : "") : "Pick a whole number of minutes" + (s.limits ? " from " + s.limits.min_minutes + " to " + s.limits.max_minutes : "") + ".";
+        if (start) start.disabled = !opts.valid();
       }
-      var seg = h("div", { class: "seg", role: "group", "aria-label": "Length" }, s.choices.map(function (c) {
-        return h("button", { class: "btn", type: "button", "aria-pressed": String(c.minutes === picked), onclick: function () {
-          picked = c.minutes;
-          [].forEach.call(seg.children, function (b, i) { b.setAttribute("aria-pressed", String(s.choices[i].minutes === picked)); });
-          drawCost();
-        } }, [c.minutes + " min"]);
-      }));
-      drawCost();
-      var start = h("button", { class: "btn" + (s.state === "done" ? "" : " primary"), type: "button", onclick: function () {
-        if (isPending(start)) return;
+      var opts = reviewOptions(s.choices, s.limits, s.minutes, s.instructions, drawCost);
+      start = h("button", { class: "btn" + (s.state === "done" ? "" : " primary"), type: "button", onclick: function () {
+        if (isPending(start) || !opts.valid()) return;
         pending(start, true); start.textContent = "Asking…";
-        api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ minutes: picked }) })
+        api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(opts.body()) })
           .then(function (next) { show(next); })
           .catch(function (e) { show(s, "Could not ask for it: " + (e.message || e)); });
       } }, [s.down ? "Make it once listening works" : s.state === "done" ? "Make a new one" : "Make it"]);
-      wrap.appendChild(seg); wrap.appendChild(cost); wrap.appendChild(start);
+      drawCost();
+      wrap.appendChild(opts); wrap.appendChild(cost); wrap.appendChild(start);
     }
     show(first);
     return wrap;

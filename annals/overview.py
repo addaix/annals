@@ -7,10 +7,17 @@ document of its own. The page polls the request's state.
 
 annals does not know how an overview is made. The command is the seam: any program that
 takes a text file and writes one HTML page, named in ``ANNALS_OVERVIEW_COMMAND`` or passed to
-:func:`work`, with ``{source}``, ``{minutes}`` and ``{out}`` filled in, and ``{url}``, the source document's
-page, so the overview can link to what it was based on::
+:func:`work`, with ``{source}``, ``{minutes}`` and ``{out}`` filled in, ``{url}``, the source document's
+page, so the overview can link to what it was based on, and ``{instructions}``, what the reader
+asked of this overview in their own words (focus, tone, what to skip, who it is for; empty when
+they asked nothing)::
 
-    my-overview {source} --minutes {minutes} --player-to {out} --source-url {url}
+    my-overview {source} --minutes {minutes} --focus {instructions} --player-to {out} --source-url {url}
+
+A reader picks the length (any whole number of minutes from :data:`MIN_MINUTES` to
+:data:`MAX_MINUTES`; :data:`MINUTES` are the ones a page offers as buttons) and may add
+instructions. annals never writes them into a prompt: they are the engine's parameters. Asking
+again with other options makes a new overview beside the old one, which is kept.
 
 The feature is off unless the host turns it on (``mk_api(overviews=True)``), because making
 an overview spends money. A host can also offer it to some readers only
@@ -37,6 +44,8 @@ waited.
 'One & two\\n\\nThree'
 >>> [c["characters"] for c in choices()]
 [2700, 4500, 6300]
+>>> valid_minutes(2), valid_minutes(MAX_MINUTES + 1), valid_minutes(2.0)
+(True, False, False)
 """
 
 from __future__ import annotations
@@ -86,9 +95,15 @@ DOWN_AFTER = 2
 FAST_FAILURE_S = 120
 #: while the maker is down, one waiting request is tried this often, to notice it works again
 PROBE_EVERY_S = 3 * 3600
-#: the lengths a reader can pick, in minutes; each costs voice characters, so the set is closed
+#: the lengths a page offers as buttons, in minutes
 MINUTES = (3, 5, 7)
 DFLT_MINUTES = 5
+#: the range a reader may ask for (whole minutes): every minute costs voice characters, so it is bounded
+MIN_MINUTES, MAX_MINUTES = 1, 15
+#: what a reader may ask of an overview in their own words, at most this long
+MAX_INSTRUCTIONS_CHARS = 1000
+#: how much of the instructions a new overview's title quotes
+TITLE_INSTRUCTIONS_CHARS = 60
 #: spoken English at about 150 words a minute and 6 characters a word; shown as an estimate
 CHARS_PER_MINUTE = 900
 DFLT_TIMEOUT_S = 1800
@@ -109,6 +124,43 @@ _BLOCK_TAGS = frozenset(
 def choices() -> list[dict[str, Any]]:
     """Each length on offer and what it would cost in voice characters."""
     return [{"minutes": m, "characters": m * CHARS_PER_MINUTE} for m in MINUTES]
+
+
+def limits() -> dict[str, int]:
+    """What a page needs to offer a length of its own and instructions, and to show the cost."""
+    return {
+        "min_minutes": MIN_MINUTES,
+        "max_minutes": MAX_MINUTES,
+        "characters_per_minute": CHARS_PER_MINUTE,
+        "max_instructions": MAX_INSTRUCTIONS_CHARS,
+    }
+
+
+def clean_instructions(instructions) -> str:
+    """The reader's instructions, trimmed; ``""`` for none. Raises ``ValueError`` if unusable.
+
+    >>> clean_instructions("  focus on the costs  "), clean_instructions(None)
+    ('focus on the costs', '')
+    """
+    if instructions is None:
+        return ""
+    if not isinstance(instructions, str):
+        raise ValueError("instructions must be text")
+    instructions = instructions.strip()
+    if len(instructions) > MAX_INSTRUCTIONS_CHARS:
+        raise ValueError(
+            f"instructions must be at most {MAX_INSTRUCTIONS_CHARS} characters"
+        )
+    return instructions
+
+
+def _check_options(minutes, instructions) -> str:
+    """Refuse a length not on offer; return the cleaned instructions."""
+    if not valid_minutes(minutes):
+        raise ValueError(
+            f"minutes must be a whole number from {MIN_MINUTES} to {MAX_MINUTES}"
+        )
+    return clean_instructions(instructions)
 
 
 class _Text(HTMLParser):
@@ -176,7 +228,7 @@ def _lost(record: dict[str, Any]) -> str | None:
 
 def valid_minutes(minutes) -> bool:
     """Whether this is a length on offer. Exactly an int: not ``True``, and not ``3.0``."""
-    return type(minutes) is int and minutes in MINUTES
+    return type(minutes) is int and MIN_MINUTES <= minutes <= MAX_MINUTES
 
 
 def eligible(meta: dict[str, Any]) -> bool:
@@ -486,10 +538,12 @@ def _state_from(
     return {
         "state": state,
         "minutes": record.get("minutes", DFLT_MINUTES),
+        "instructions": record.get("instructions") or "",
         "overview": overview,
         "error": error if state in (FAILED, WAITING) else None,
         "stale": state == DONE and record.get("version") != version,
         "choices": choices(),
+        "limits": limits(),
         "down": down,
     }
 
@@ -591,28 +645,38 @@ def request(
     doc_id: str,
     *,
     minutes: int = DFLT_MINUTES,
+    instructions: str = "",
     force: bool = False,
 ) -> dict[str, Any]:
     """Ask for an overview of a document. Raises ``ValueError`` if it cannot be asked for.
 
-    Asking again while one is being made changes nothing, and neither does asking for one
-    that exists and is current unless ``force``, so a repeat costs nothing. While the maker
-    is down (:func:`maker_down`), the request waits for it rather than failing.
+    ``instructions`` is what the reader asks of it in their own words, passed to the engine
+    as ``{instructions}``. Asking again while one is being made changes nothing, and neither
+    does asking for one that exists and is current with the same length and instructions
+    unless ``force``, so a repeat costs nothing. Other options make a new overview; the one
+    made before stays, as a document of its own. While the maker is down
+    (:func:`maker_down`), the request waits for it rather than failing.
     """
     meta = store.meta(doc_id)
     if not eligible(meta):
         raise ValueError("this document cannot be spoken")
-    if not valid_minutes(minutes):
-        raise ValueError(f"minutes must be one of {list(MINUTES)}")
+    instructions = _check_options(minutes, instructions)
     current = state_of(store, requests, meta)
     if current["state"] in ACTIVE:
         return current
-    if current["state"] == DONE and not current["stale"] and not force:
+    same = (current["minutes"], current["instructions"]) == (minutes, instructions)
+    if current["state"] == DONE and not current["stale"] and same and not force:
         return current
     _enqueue(
-        requests, doc_id, force=force, minutes=minutes, version=meta.get("version")
-    )
+        requests, doc_id, force=force, minutes=minutes, version=meta.get("version"),
+        **_instructions_field(instructions),
+    )  # fmt: skip
     return state_of(store, requests, meta)
+
+
+def _instructions_field(instructions: str) -> dict[str, str]:
+    """A record's ``instructions``, left out when there are none (as records were before)."""
+    return {"instructions": instructions} if instructions else {}
 
 
 #: marks a document made by putting several documents' text in one, for one review of them all
@@ -777,6 +841,7 @@ def request_combined(
     title: str,
     group: str | None = None,
     minutes: int = DFLT_MINUTES,
+    instructions: str = "",
     max_bytes: int | None = None,
 ) -> dict[str, Any]:
     """Ask for ONE overview of several documents: of the document combining their text.
@@ -795,8 +860,7 @@ def request_combined(
     """
     from annals.aggregate import TooLarge
 
-    if not valid_minutes(minutes):
-        raise ValueError(f"minutes must be one of {list(MINUTES)}")
+    instructions = _check_options(minutes, instructions)
     members = _members(store, docs)
     key = combined_key(members)
     rid = combined_request_id(key)
@@ -811,7 +875,9 @@ def request_combined(
         )  # made since (or by a worker that stopped after): the document leads
         return {
             "doc": meta["id"],
-            "listen": request(store, requests, meta["id"], minutes=minutes),
+            "listen": request(
+                store, requests, meta["id"], minutes=minutes, instructions=instructions
+            ),
         }
     try:  # run to the end: the limit is on all the text, not on the first document
         speakable = sum(1 for _ in _combined_pairs(store, members, max_bytes=max_bytes))
@@ -822,6 +888,7 @@ def request_combined(
     if _combination_state(store, requests, rid)["state"] not in ACTIVE:
         _enqueue(
             requests, rid, kind=COMBINE_KIND, minutes=minutes,
+            **_instructions_field(instructions),
             combine={
                 "docs": [m["id"] for m in members], "title": title,
                 "group": group, "max_bytes": max_bytes,
@@ -874,17 +941,38 @@ def _source_text(store, meta: dict[str, Any]) -> str:
     return html_to_text(text) if meta.get("kind") == "html" else text
 
 
-def _already_made(store, doc_id: str, version) -> str | None:
-    """A published overview of this version: what a worker that died after publishing left."""
+def _already_made(
+    store, doc_id: str, version, *, minutes: int, instructions: str
+) -> str | None:
+    """A published overview of this version with these options: what a worker that died
+    after publishing left. One made before options were recorded matches any length."""
     for meta in store.list():
         src = meta.get("source") or {}
         if (
             src.get("of") == doc_id
             and src.get("of_version") == version
             and TAG in (meta.get("tags") or [])
+            and src.get("minutes", minutes) == minutes
+            and (src.get("instructions") or "") == instructions
         ):
             return meta["id"]
     return None
+
+
+def overview_title(title: str, *, instructions: str = "") -> str:
+    """The title of an overview: what it is of, and what was asked of it, if anything.
+
+    >>> overview_title("Q3 report")
+    'Listen: Q3 report'
+    >>> overview_title("Q3 report", instructions="focus on costs")
+    'Listen: Q3 report (focus on costs)'
+    """
+    if not instructions:
+        return f"Listen: {title}"
+    asked = " ".join(instructions.split())
+    if len(asked) > TITLE_INSTRUCTIONS_CHARS:
+        asked = asked[: TITLE_INSTRUCTIONS_CHARS - 1].rstrip() + "…"
+    return f"Listen: {title} ({asked})"
 
 
 def _run(argv: Sequence[str], *, cwd: str, timeout: float) -> tuple[int, str]:
@@ -926,6 +1014,7 @@ def _fulfil(
     doc_id: str,
     *,
     minutes: int,
+    instructions: str = "",
     command: Sequence[str],
     timeout: float,
     doc_url: Callable[[str], str] = str,
@@ -936,7 +1025,11 @@ def _fulfil(
     if not eligible(meta):
         raise RuntimeError("this document can no longer be spoken")
     version = meta.get("version")
-    if not force and (made := _already_made(store, doc_id, version)):
+    if not force and (
+        made := _already_made(
+            store, doc_id, version, minutes=minutes, instructions=instructions
+        )
+    ):
         return made, version
     text = _source_text(store, meta).strip()
     if not text:
@@ -951,6 +1044,7 @@ def _fulfil(
             "minutes": str(minutes),
             "out": str(out),
             "url": doc_url(doc_id),
+            "instructions": instructions,
         }
         argv = [arg.format(**fill) for arg in command]
         try:
@@ -964,8 +1058,11 @@ def _fulfil(
         if not out.is_file() or not out.stat().st_size:
             raise MakerFailed("the overview command wrote no page")
         made = store.publish(
-            out, title=f"Listen: {title}", tags=[TAG],
-            source={"session": "annals overview", "of": doc_id, "of_version": version},
+            out, title=overview_title(title, instructions=instructions), tags=[TAG],
+            source={
+                "session": "annals overview", "of": doc_id, "of_version": version,
+                "minutes": minutes, **_instructions_field(instructions),
+            },
         )  # fmt: skip
     return made["id"], version
 
@@ -991,19 +1088,29 @@ def _command(command: str | Sequence[str] | None) -> list[str]:
     if not command:
         raise ValueError(f"no overview command: pass one, or set {ENV_COMMAND}")
     argv = shlex.split(command) if isinstance(command, str) else list(command)
-    probe = {
-        "source": "\0source",
-        "minutes": "\0minutes",
-        "out": "\0out",
-        "url": "\0url",
-    }
-    try:
-        filled = " ".join(arg.format(**probe) for arg in argv)
-    except (KeyError, IndexError, ValueError) as e:
-        raise ValueError(f"the overview command has a bad placeholder: {e}") from None
-    if probe["source"] not in filled or probe["out"] not in filled:
+    filled = _probe(argv)
+    if _PROBE["source"] not in filled or _PROBE["out"] not in filled:
         raise ValueError("the overview command must name {source} and {out}")
     return argv
+
+
+#: every placeholder an engine command may name, each filled with a marker to find it by
+_PROBE = {
+    name: f"\0{name}" for name in ("source", "minutes", "out", "url", "instructions")
+}
+
+
+def _probe(argv: Sequence[str]) -> str:
+    """The command with each placeholder replaced by its marker; refuses a bad placeholder."""
+    try:
+        return " ".join(arg.format(**_PROBE) for arg in argv)
+    except (KeyError, IndexError, ValueError) as e:
+        raise ValueError(f"the overview command has a bad placeholder: {e}") from None
+
+
+def takes_instructions(argv: Sequence[str]) -> bool:
+    """Whether an engine command names ``{instructions}``: one that does not cannot honour them."""
+    return _PROBE["instructions"] in _probe(argv)
 
 
 def _daily_limit(limit: int | None) -> int:
@@ -1046,6 +1153,11 @@ def _step(
     minutes = record.get("minutes")
     if not valid_minutes(minutes):
         return fail(f"not a length on offer: {minutes!r}")
+    instructions = record.get("instructions") or ""
+    if instructions and not takes_instructions(argv):  # refused before anything is spent
+        return fail(
+            "this overview maker takes no instructions: ask again without them"
+        )
     down = maker_down(requests) is not None
 
     def wait(
@@ -1089,6 +1201,7 @@ def _step(
             store,
             target,
             minutes=minutes,
+            instructions=instructions,
             command=argv,
             timeout=timeout,
             doc_url=doc_url,

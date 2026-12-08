@@ -245,6 +245,12 @@ label.facet input { width: 18px; height: 18px; margin: 0; accent-color: var(--ac
 /* share links: the owner's dialog and list, the recipient's gate */
 .share-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 14px; }
 .listen-panel .seg { margin: 8px 0; }
+/* a review's options (#174): the length buttons, a length of one's own, instructions on demand */
+.review-length { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.review-length input { width: 4.5em; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--fg); }
+.review-instructions { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.review-instructions textarea { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--fg); resize: vertical; }
+.listen-panel .linkish { display: block; background: none; border: 0; padding: 6px 0; min-height: 44px; color: var(--accent); text-align: left; }
 .share-panel h3 { margin: 0 0 4px; font-size: 1.05rem; }
 .share-panel h4 { margin: 14px 0 6px; font-size: .9rem; }
 .share-picks summary { padding: 4px 0; color: var(--accent); }

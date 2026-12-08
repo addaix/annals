@@ -600,15 +600,17 @@ def _mk_api(
     def request_overview(
         doc_id: str, body: dict[str, Any] = Body(default={})
     ) -> dict[str, Any]:
-        """Ask for a spoken overview ``{"minutes": 3|5|7, "force"?: true}``. This spends money.
+        """Ask for a spoken overview ``{"minutes"?: 1..15, "instructions"?: "...", "force"?: true}``.
 
-        A current overview is returned as it is, unless ``force``.
+        This spends money. A current overview made with the same length and instructions is
+        returned as it is, unless ``force``; other options make a new one, and the old one stays.
         """
         _spoken(doc_id)
         try:
             return overview.request(
                 store, requests, doc_id,
-                minutes=body.get("minutes", overview.DFLT_MINUTES), force=body.get("force") is True,
+                minutes=body.get("minutes", overview.DFLT_MINUTES),
+                instructions=body.get("instructions"), force=body.get("force") is True,
             )  # fmt: skip
         except ValueError as e:
             raise HTTPException(400, str(e))
@@ -895,14 +897,14 @@ def _mk_api(
             *(d["sessions"] for d in docs if not d.get("in_trash"))
         )
         if requests:
-            out["listen"] = {"choices": overview.choices()}
+            out["listen"] = {"choices": overview.choices(), "limits": overview.limits()}
         return out
 
     @api.post("/overviews", dependencies=[Depends(_require_same_origin)])
     def request_combined_overview(
         body: dict[str, Any] = Body(default={}),
     ) -> dict[str, Any]:
-        """ONE spoken overview of several documents ``{"docs": [...], "group"?, "minutes"?}``.
+        """ONE spoken overview of several documents ``{"docs": [...], "group"?, "minutes"?, "instructions"?}``.
 
         Their text is put in one document (added to ``group`` when given; the documents must
         then be in it), and that document gets an ordinary overview; the same documents at
@@ -929,7 +931,7 @@ def _mk_api(
             return overview.request_combined(
                 store, requests, docs, title=f"{title}: {len(docs)} documents together",
                 group=group or None, minutes=body.get("minutes", overview.DFLT_MINUTES),
-                max_bytes=MAX_AGGREGATE_BYTES,
+                instructions=body.get("instructions"), max_bytes=MAX_AGGREGATE_BYTES,
             )  # fmt: skip
         except ValueError as e:
             raise HTTPException(400, str(e))

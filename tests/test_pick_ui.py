@@ -122,6 +122,61 @@ def test_one_review_of_several_from_a_group(phone, site):
     assert "made when the review starts" in phone.locator(".sheet").inner_text()
 
 
+def _listen_on(page, site, doc_id):
+    page.goto(f"{site['base']}/d/{doc_id}")
+    page.locator(".actionbar").wait_for()
+    page.get_by_role("button", name="Listen").click()
+    page.locator(".listen-panel").wait_for()
+
+
+def test_a_review_of_ones_own_length_with_instructions(phone, site):
+    """#174: any whole length, and free-text instructions, sent as they are."""
+    from annals.overview import Requests
+
+    store = site["store"]
+    doc = store.publish(text="# Owls\n\nAbout owls.", title="Owls")["id"]
+    _listen_on(phone, site, doc)
+    length = phone.get_by_label(re.compile("^Length in minutes"))
+    length.fill("2")
+    assert "About 1,800 characters" in phone.locator(".listen-panel").inner_text()
+    length.fill("99")
+    assert phone.get_by_role("button", name="Make it").is_disabled()
+    length.fill("2")
+    phone.get_by_role("button", name="+ Add instructions").click()
+    phone.get_by_label("Instructions for this review").fill(
+        "only the hunting, for a child"
+    )
+    phone.get_by_role("button", name="Make it").click()
+    phone.get_by_text(
+        "Preparing your 2 minute review (only the hunting, for a child)"
+    ).wait_for()
+    record = Requests(store.target.root).get(doc)
+    assert record["minutes"] == 2
+    assert record["instructions"] == "only the hunting, for a child"
+
+
+def test_a_current_review_offers_another_and_keeps_it(phone, site):
+    """#174: making another is one press away, and the sheet says the old one stays."""
+    from annals.overview import TAG, Requests
+
+    store = site["store"]
+    doc = store.publish(text="# Moths\n\nAbout moths.", title="Moths")
+    made = store.publish(
+        text="<p>spoken</p>", title="Listen: Moths", filename="o.html", tags=[TAG]
+    )
+    Requests(store.target.root).put(
+        doc["id"],
+        {"state": "done", "minutes": 3, "overview": made["id"], "version": doc.get("version")},
+    )
+    _listen_on(phone, site, doc["id"])
+    sheet = phone.locator(".listen-panel")
+    assert phone.get_by_role("button", name="Make a new one").count() == 0
+    phone.get_by_role("button", name=re.compile("^Make another")).click()
+    phone.get_by_role("button", name="Make a new one").wait_for()
+    assert "The review you have stays" in sheet.inner_text()
+    assert phone.get_by_role("link", name="▶ Play the review").count() == 1
+
+
 def test_pick_targets_are_thumb_sized(phone, site):
     _group(phone, site)
     for el in (
