@@ -763,3 +763,30 @@ def test_upsert_is_refused_on_an_outbox(tmp_path, monkeypatch):
     err = io.StringIO()
     assert run(["publish", str(src), "--upsert", "item=X"], out=io.StringIO(), err=err) == 1
     assert "outbox" in err.getvalue()
+
+
+def test_show_saves_one_file_and_makes_no_share(tmp_path, monkeypatch):
+    """#170: reading a document's own file is read-only; it never makes a link."""
+    from annals.share import Shares
+    from annals.store import DocStore
+
+    monkeypatch.setenv("ANNALS_TARGET", str(tmp_path / "data"))
+    monkeypatch.setenv("ANNALS_BASE_URL", "https://example.com/annals")
+    monkeypatch.delenv("ANNALS_CONFIG", raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    src = tmp_path / "page"
+    src.mkdir()
+    (src / "page.html").write_text("<p>x</p>")
+    (src / "page.pdf").write_bytes(b"%PDF-1.4 fake")
+    out = io.StringIO()
+    _run(["publish", str(src)], out)
+    doc_id = out.getvalue().strip().rsplit("/", 1)[1]
+
+    dest = tmp_path / "got.pdf"
+    out = io.StringIO()
+    assert _run(["show", doc_id, "--file", "page.pdf", "--output", str(dest)], out) == 0
+    assert dest.read_bytes() == b"%PDF-1.4 fake"
+    assert json.loads(out.getvalue())["bytes"] == len(b"%PDF-1.4 fake")
+    assert Shares(DocStore(tmp_path / "data")).list(all=True) == []
+    assert _run(["show", doc_id, "--file", "nope.pdf", "--output", str(dest)], io.StringIO()) != 0
+    assert _run(["show", doc_id, "--file", "page.pdf"], io.StringIO()) != 0

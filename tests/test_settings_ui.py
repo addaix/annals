@@ -98,12 +98,12 @@ def test_the_order_is_applied_at_once_and_can_be_reset(context, site):
     page = context(PHONE)
     _settings(page, site)
     assert page.locator("text=Reset to the default order").count() == 0
-    page.locator('[data-id="links"][data-move="down"]').click()
-    assert page.locator('ol.order li.order-row').nth(1).get_attribute("data-id") == "links"
+    page.locator('[data-id="share"][data-move="down"]').click()
+    assert page.locator('ol.order li.order-row').nth(1).get_attribute("data-id") == "share"
     # focus stays with the moved item, so a keyboard can keep moving it
-    assert page.evaluate("document.activeElement.dataset.id") == "links"
+    assert page.evaluate("document.activeElement.dataset.id") == "share"
     page.locator("text=Reset to the default order").click()
-    assert page.locator('ol.order li.order-row').first.get_attribute("data-id") == "links"
+    assert page.locator('ol.order li.order-row').first.get_attribute("data-id") == "share"
 
 
 def test_more_ends_with_the_way_to_arrange_it(context, site):
@@ -162,3 +162,23 @@ def test_without_a_settings_store_settings_are_not_offered(chromium, tmp_path, s
     assert page.locator(".menu:not([hidden]) [role=menuitem]", has_text="Arrange").count() == 0
     assert page.locator("header.bar a.nav-gear").count() == 0
     ctx.close()
+
+
+def test_an_order_saved_before_links_became_share_keeps_its_place(context, site):
+    page = context(DESKTOP)
+
+    def bar_after_saving(order):
+        _doc(page, site)
+        put = page.evaluate(
+            """([b, order]) => fetch(b + '/api/prefs/bar', {method: 'PUT',
+                 headers: {'Content-Type': 'application/json'},
+                 body: JSON.stringify({order})}).then(r => r.status)""",
+            [site["base"], order],
+        )
+        assert put == 200
+        _doc(page, site)
+        page.wait_for_function("document.querySelector('.actionbar [data-action]').dataset.action === 'address'")
+        return _bar(page)
+
+    old = bar_after_saving(["address", "links"])
+    assert "share" in old and old == bar_after_saving(["address", "share"])

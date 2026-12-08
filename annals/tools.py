@@ -504,6 +504,8 @@ def ls(
 def show(
     doc_id: str,
     *,
+    file: str | None = None,
+    output: str | None = None,
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
@@ -515,10 +517,16 @@ def show(
     and its documents' links. ``links`` are the links to other annals documents and groups
     found in the document's text files, on any annals this machine can read: follow them
     with ``annals show`` or ``annals aggregate``. To read the text, use ``annals aggregate <link>``.
+
+    ``file`` (one of the listed ``files``, such as the ``<stem>.pdf`` annals printed for an
+    html page) with ``output`` (a path) saves that file, read-only, as the owner: nothing
+    is shared, no link is made.
     """
     settings = _read_settings(doc_id, target=target, to=to, base_url=base_url)
     store = _store(settings)
     kind, ref = _parse_ref(doc_id)
+    if file is not None:
+        return _save_file(store, ref, file, output)
     if kind == "group":  # a group's link: the group, with its documents' links
         g = store.group(ref)
         return {
@@ -534,6 +542,22 @@ def show(
     ]
     meta["links"] = [u for u in _annals_links(store, meta) if u != meta["url"]]
     return meta
+
+
+def _save_file(store: DocStore, ref: str, rel: str, output: str | None) -> dict[str, Any]:
+    """Save one file of a document to ``output``; ``{"saved": path, "bytes": n}``."""
+    import shutil
+    import tempfile
+
+    dest = _checked_output(output)
+    if dest is None:
+        raise ValueError("--file needs --output: the path to save the file to")
+    meta = _document_meta(store, ref)
+    if rel not in meta.get("files", []):
+        raise ValueError(f"{rel} is not a file of {meta['id']}; its files: {meta.get('files', [])[:20]}")
+    with tempfile.TemporaryDirectory(prefix="annals-show-") as scratch:
+        shutil.copyfile(_file_opener(store, Path(scratch))(meta["id"], rel), dest)
+    return {"saved": str(dest), "bytes": dest.stat().st_size}
 
 
 def _read_settings(
@@ -1283,6 +1307,7 @@ def share(
     include: str | None = None,
     exclude: str | None = None,
     title: str | None = None,
+    files: str = "all",
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
@@ -1302,20 +1327,29 @@ def share(
     (for a group: every document; ``include`` then picks documents). ``exclude`` drops
     files. ``expires`` (7 days unless told): ``12h``, ``30d``, ``2w``, a date (``2026-11-01``,
     through that day, UTC), an ISO time, or ``never``. ``password`` gates the link (stored hashed; ``-`` reads it from
-    stdin, so it stays out of the shell history).
+    stdin, so it stays out of the shell history). ``files``: ``all`` (the default) or
+    ``sources``, only each document's pages and what they show (for a notebook).
+
+    The link is made by :func:`annals.share.make_share`, as the page's Share button makes
+    it: the two give the same link for the same choices.
     """
     settings = load_settings(target=target, base_url=base_url, to=to)
     if password == "-":
         import sys
 
         password = sys.stdin.readline().rstrip("\n")
-    rec = _shares(settings).create(
+    from annals.share import make_share
+
+    rec = make_share(
+        _shares(settings),
         _parse_ref(ref)[1],
+        base=settings.share_base_url,
         include=_split(include) or None,
         exclude=_split(exclude),
         password=password,
         expires=expires,
         title=title,
+        files=files,
     )
     out = _share_out(settings, rec)
     notes = [f"expires {out['expires']}" if out["expires"] else "never expires"]

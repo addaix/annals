@@ -104,14 +104,14 @@ from annals.sources import (
     parse_sources_spec,
     with_thumb,
 )
-from annals.notebook import notebook_sources, source_scope
+from annals.notebook import notebook_sources
 from annals.references import (
     DFLT_FORM as DFLT_REFERENCE_FORM,
     FORMS as REFERENCE_FORMS,
     collect as collect_references,
 )
 from annals.sessions import checked_sessions, merged_sessions, sessions_of
-from annals.share import DFLT_EXPIRES, Shares, share_url
+from annals.share import DFLT_EXPIRES, Shares, make_share, share_url
 from annals.store import (
     DocStore,
     THUMB_CACHE,
@@ -1159,27 +1159,22 @@ def _mk_api(
         for k in ("password", "expires", "title"):
             if body.get(k) is not None and not isinstance(body[k], str):
                 raise HTTPException(422, f"{k} must be a string")
-        if body.get("files", "all") not in ("all", "sources"):
-            raise HTTPException(422, "files must be 'all' or 'sources'")
         try:
-            rec = shares.create(
+            return make_share(
+                shares,
                 body["ref"],
+                base=share_base,
                 include=body.get("include"),
                 exclude=body.get("exclude") or (),
-                password=body.get("password") or None,
+                password=body.get("password"),
                 expires=body["expires"] if "expires" in body else DFLT_EXPIRES,
-                title=body.get("title") or None,
-                files_of=(
-                    source_scope(store.read_text)
-                    if body.get("files") == "sources"
-                    else None
-                ),
+                title=body.get("title"),
+                files=body.get("files", "all"),
             )
         except KeyError:
             raise HTTPException(404, "no such document or group")
         except ValueError as e:
             raise HTTPException(422, str(e))
-        return _with_link(rec)
 
     @api.get("/shares/{token}/sources")
     def share_sources(token: str) -> dict[str, Any]:

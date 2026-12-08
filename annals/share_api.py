@@ -84,7 +84,7 @@ from annals.notebook import (
     source_files,
     source_title,
 )
-from annals.share import Shares, dir_of, filter_refs
+from annals.share import Shares, dir_of, filter_refs, text_kind
 from annals.share_page import (
     SHARE_FILE,
     STATIC_FILE_MAX_BYTES,
@@ -344,7 +344,7 @@ def mk_share_api(
     ) -> str:
         return filter_refs(
             text,
-            kind_of(rel),
+            text_kind(rel),
             files=files,
             shared=_shared_to(rec, request),
             from_dir=dir_of(rel),

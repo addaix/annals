@@ -8,7 +8,7 @@
    BASE/d/<id>?f=<p>   one file of a document, shown by its kind, with prev/next
    BASE/g/<gid>        a group: one URL for a set of documents
    BASE/trash          the recycle bin: restore, or delete forever
-   BASE/shares         the links the owner made ("Links"): copy, or revoke
+   BASE/shares         the shares the owner made ("Shares"): copy, or revoke
    BASE/highlights     every passage you kept (annals.highlights), searchable; a row opens
                        its page on the passage. BASE/d/<id>?h=<highlight> is that address
    BASE/audio          every spoken overview, searchable, by what you have heard of it
@@ -16,7 +16,7 @@
                        server (annals.listening), so it follows you to every device
    Acting on documents is one model on a group and on a document: pick documents (a group's
    ticked cards, all of them when none is ticked; a document page is a pick of one), then
-   one of three results, each in one sheet: Links (one link for a person, with expiry and
+   one of three results, each in one sheet: Share (one link for a person, with expiry and
    password, or a link per document for a notebook; annals.share,
    annals.notebook), One file (the files as one Markdown, PDF or web page; annals.combine) and Listen (a
    spoken review of one, of all together, or one each; annals.overview). Actions that need
@@ -458,7 +458,7 @@
     if (knownSources.length > 1) items.push([BASE + "/all", "All", "all"]);
     if (HIGHLIGHTS) items.push([BASE + "/highlights", "Highlights", "highlights"]);
     items.push([BASE + "/audio", "Audio", "audio"]);
-    items.push([BASE + "/shares", "Links", "shares"]);
+    items.push([BASE + "/shares", "Shares", "shares"]);
     items.push([BASE + "/trash", "Bin", "trash"]);
     var gear = link(BASE + "/settings", icon("settings"), "nav-gear");
     gear.setAttribute("aria-label", "Settings"); gear.setAttribute("title", "Settings");
@@ -714,7 +714,7 @@
       });
     }
     function afterGroup() { picked = {}; selecting = false; keepSel(); syncSelectBtn(); render(); load(); }   /* the record is shared, so Back finds the list as it is now */
-    /* onDone rides on the scope so Links can run it too */
+    /* onDone rides on the scope so Share can run it too */
     function listScope() { var p = pickedRows(); return { kind: "list", items: p, total: p.length, listen: null, onDone: afterGroup }; }
     function listState() {
       var n = pickedRows().length, inShown = pickedRows().filter(function (r) { return shownSet[r.id]; }).length;
@@ -977,7 +977,7 @@
      the pick as one argument, "each" applies per document, "one" means nothing for several,
      with `why` naming the form that serves a pick instead. */
   var BAR_ACTIONS = [
-    { id: "links", bar: "Links", icon: "link", label: "Links", applies: "Any document, group or pick", scope: "set" },
+    { id: "share", bar: "Share", icon: "share", label: "Share", applies: "Any document, group or pick", scope: "set" },
     { id: "file", bar: "One file", icon: "file", label: "One file", applies: "Documents with text or images", scope: "set" },
     { id: "listen", bar: "Listen", icon: "listen", label: "Listen", applies: "Documents that can be spoken", scope: "set" },
     { id: "tags", bar: "Tags", icon: "tag", label: "Tags", applies: "Picks of documents", scope: "each" },
@@ -985,7 +985,7 @@
     { id: "pdf", bar: "PDF", icon: "filedown", label: "Download as PDF", applies: "Markdown, and web pages with a ready-made PDF", scope: "one", why: "One file makes one PDF of a pick" },
     { id: "copy-text", bar: "Copy text", icon: "copy", label: "Copy the text or source", applies: "Markdown and text files", scope: "one", why: "One file copies the text of a pick" },
     { id: "open", bar: "Open", icon: "open", label: "Open the file on its own", applies: "Any file", scope: "one", why: "opens one file" },
-    { id: "address", bar: "Copy URL", icon: "copy", label: "Copy my private address", applies: "Every page", scope: "one", why: "Links gives the addresses of a pick" },
+    { id: "address", bar: "Copy URL", icon: "copy", label: "Copy my private address", applies: "Every page", scope: "one", why: "Share gives the addresses of a pick" },
     { id: "markdown", bar: "Markdown", icon: "filedown", label: "Download as Markdown", applies: "Markdown", scope: "one", why: "One file makes one Markdown of a pick" },
     { id: "print", bar: "Print", icon: "printer", label: "Print or save as PDF", applies: "Web pages", scope: "one", why: "One file makes one PDF of a pick" },
     { id: "original", bar: "Original", icon: "download", label: "Download the original file", applies: "Any file; a pick as one .zip, a folder for each document", scope: "set" },
@@ -993,6 +993,9 @@
     { id: "group", bar: "To group", icon: "listplus", label: "Add to group", applies: "Groups and picks", scope: "set" }
   ];
   var BAR_IDS = BAR_ACTIONS.map(function (a) { return a.id; });
+  /* ids an action had before, as saved in a reader's settings: old -> new ("links" is kept
+     free for a list of a document's own links) */
+  var BAR_RENAMED = { links: "share" };
   function barEntry(id) { return BAR_ACTIONS[BAR_IDS.indexOf(id)] || null; }
   /* How many buttons come before More, by the width of the window (fixed per class, never
      measured, so a bar does not change with a document's labels, and Settings can say where
@@ -1014,7 +1017,9 @@
     bar: {
       dflt: function () { return { order: BAR_IDS.slice() }; },
       clean: function (v) {
-        var seen = {}, order = (v && Array.isArray(v.order) ? v.order : []).filter(function (id) {
+        var seen = {}, order = (v && Array.isArray(v.order) ? v.order : []).map(function (id) {
+          return BAR_RENAMED[id] || id;   /* an order saved before a rename keeps its place */
+        }).filter(function (id) {
           var ok = typeof id === "string" && BAR_IDS.indexOf(id) >= 0 && !seen[id];
           seen[id] = true;
           return ok;
@@ -1245,7 +1250,7 @@
     return el;
   }
   /* This page's own address: it needs the owner's login, so it is for the owner's use, never
-     for sending (Links makes those). */
+     for sending (Share makes those). */
   var COPY_ADDRESS = function () {
     /* a document's or group's address is what the owner's agents read with `annals aggregate` */
     var readable = /\/(d|g)\/[^/]+$/.test(location.pathname);
@@ -1685,7 +1690,7 @@
      other devices. The list moves an item with buttons (up, down, to the top), which work on
      a phone, a keyboard and a screen reader alike; a line marks where, on this screen, the
      buttons end and More begins. The preview is the bar of a markdown document here. */
-  var PREVIEW_IDS = ["links", "file", "listen", "highlights", "pdf", "copy-text", "open", "address", "markdown", "web-page"];
+  var PREVIEW_IDS = ["share", "file", "listen", "highlights", "pdf", "copy-text", "open", "address", "markdown", "web-page"];
   function settingsView() {
     var box = h("div", { class: "settings" });
     page("Settings", mainNav("settings"), [backLink(BASE + "/", sourceTitle("published")), box]);
@@ -1848,12 +1853,12 @@
   /* -------- pick, then choose what you want back ------------------------------------ */
   /* One way to act on documents, the same on a group and on a document: the documents
      picked (a group's ticked cards, or all of them when none is ticked; a document page is
-     a pick of one), then one of three results, each in one sheet: Links, One file, Listen.
+     a pick of one), then one of three results, each in one sheet: Share, One file, Listen.
      Actions that need no choosing stay in the ⋯ More menu. A scope is
      {kind: "doc" | "group" | "shared", doc?, group?, items: [meta], total, listen?}. */
   var RESULTS = [
-    { id: "links", label: "Links", icon: "link", title: "Links", body: linksBody,
-      hint: function (sc) { return "Links to open in a browser, or to give a person or a notebook"; },
+    { id: "share", label: "Share", icon: "share", title: "Share", body: shareBody,
+      hint: function (sc) { return "A link to give a person, or a link per document for a notebook"; },
       when: function (sc) { return sc.kind !== "shared"; } },
     { id: "file", label: "One file", icon: "file", title: "One file", body: fileBody,
       hint: function (sc) { return sc.items.length > 1 ? "All their files as one Markdown, PDF or web page file, to copy or save" : "Its files as one Markdown, PDF or web page file, to copy or save"; },
@@ -1902,7 +1907,7 @@
           if (!r.when(full)) return toast(r.id === "file" ? "None of these has files that can be put in one file" : "None of these can be spoken");
           taskSheet({ title: r.title, scope: scopeLabel(full), hint: r.hint(full), body: r.body(full), returnTo: from });
         }
-        if (!resolve || r.id === "links") return open(sc);
+        if (!resolve || r.id === "share") return open(sc);
         if (from) from.setAttribute("aria-busy", "true");
         resolve(sc).then(open).catch(failToast)
           .then(function () { if (from) from.removeAttribute("aria-busy"); });
@@ -1913,7 +1918,7 @@
   /* -------- the bar under a pick: one for a group and for the main list -------------------- */
   /* Its nodes last as long as the page, and update() changes them in place, so a screen reader
      hears the count change and a focused button keeps focus. o: scope() the pick, resolve(sc)
-     (see resultActions), results (false: no Links, One file, Listen, as in the bin), pinned
+     (see resultActions), results (false: no Share, One file, Listen, as in the bin), pinned
      (always on the bar, first: the bin's Restore, its most used and undoable), actions
      (the reader's order decides bar or More), onAll(on), onClear(), allLabel, and state() -> {n, checked, indeterminate, text}. */
   function pickBar(o) {
@@ -1947,7 +1952,7 @@
   /* -------- Add to group…: make a group of the picked documents, or add them to one --- */
   /* The only way groups are made by hand (POST /groups, POST /groups/{gid}/docs). `sc` is the
      pick. o.intro: why the sheet is open when it was not asked for by name; o.links: the sheet
-     was opened by Links, so once the group exists it becomes that group's Links; o.from: the
+     was opened by Share, so once the group exists it becomes that group's Share; o.from: the
      group the pick is in, left out of the choices; o.onDone(group) runs when it is done. */
   var TITLE_MORE = " and ";
   function dfltGroupTitle(items) {
@@ -1978,12 +1983,12 @@
         list.innerHTML = "";
         gs.slice(0, shown).forEach(function (g) {
           var has = ids.every(function (id) { return g.docs.indexOf(id) >= 0; });
-          /* a group that has them all needs no POST: for Links it is the way to its links */
+          /* a group that has them all needs no POST: for Share it is the way to its links */
           var live = !has || !!openLinks;
           var b = h("button", { class: "btn add-pick", type: "button", "aria-disabled": live ? null : "true", onclick: function () {
             if (!live) return;
             if (has) openLinks(g); else add(g.id, b);
-          } }, [h("span", { class: "lbl" }, [g.title || g.id]), h("span", { class: "muted" }, [has ? (openLinks ? " · has these: open its links" : " · already has these") : " · " + g.docs.length])]);
+          } }, [h("span", { class: "lbl" }, [g.title || g.id]), h("span", { class: "muted" }, [has ? (openLinks ? " · has these: share it" : " · already has these") : " · " + g.docs.length])]);
           list.appendChild(b);
         });
         if (gs.length > shown) list.appendChild(h("button", { class: "btn more", type: "button", onclick: function () { shown += LIST_PAGE; draw(); } }, ["Show " + Math.min(LIST_PAGE, gs.length - shown) + " more of " + (gs.length - shown)]));
@@ -2014,7 +2019,7 @@
       note.innerHTML = "";
       if (o.links) {
         note.appendChild(h("p", null, [verb + " “" + (g.title || g.id) + "” (" + n + "); its links are below."]));
-        wrap.appendChild(linksBody({ kind: "group", group: g, ref: g.id, items: sc.items, total: g.docs.length, listen: null }));
+        wrap.appendChild(shareBody({ kind: "group", group: g, ref: g.id, items: sc.items, total: g.docs.length, listen: null }));
       } else {
         note.appendChild(h("p", null, [verb + " “" + (g.title || g.id) + "” (" + n + "). "]));
         note.appendChild(sheetLink(BASE + "/g/" + g.id, "Open the group", "btn primary add-open"));
@@ -2434,7 +2439,7 @@
     }).catch(function (e) { page("Not found", mainNav(""), [h("div", { class: "empty" }, [String(e.message || e)])]); });
   }
 
-  /* -------- Links: one link for a person, or a link per document ------------------- */
+  /* -------- Share: one link for a person, or a link per document ------------------- */
   /* Both are one share (POST /shares) of what is picked; "a link per document" is a share
      of each document's pages only, listed one link each (annals.notebook), with no
      password since a notebook cannot type one. Nothing is revoked behind the owner's back:
@@ -2469,7 +2474,7 @@
       copyButton(function () { return addresses.join("\n"); }, { label: label, name: label })
     ]);
   }
-  function linksBody(sc) {
+  function shareBody(sc) {
     /* a share has one root, a document or a group: a pick from the whole list has neither, so
        it is offered its group first, and the link is made from the group's own page */
     if (sc.kind === "list") return addToGroupBody(sc, { links: true, onDone: sc.onDone, intro: "A link is made for one document or one group, so a group is made of these documents first. Name it, or add them to a group you have; then its links are made here." });
@@ -2479,7 +2484,7 @@
     var wrap = h("div", { class: "links-body" });
     var opts = h("div", { class: "share-opts" });
     var result = h("div", { class: "share-result", "aria-live": "polite" });
-    var made = h("details", { class: "made-links" }, [h("summary", null, ["Links you made for " + (sc.kind === "doc" ? "this" : "this group")])]);
+    var made = h("details", { class: "made-links" }, [h("summary", null, ["Shares you made for " + (sc.kind === "doc" ? "this" : "this group")])]);
     var madeList = h("div");
     made.appendChild(madeList);
     var redraw = existingShares(ref, madeList, made);
@@ -2490,10 +2495,10 @@
     function drawOpts() {
       opts.innerHTML = ""; result.innerHTML = ""; picks = [];
       var choices = LINK_EXPIRY[mode];
-      expSel = h("select", { "aria-label": "Links work for" }, choices.map(function (c) { var o = h("option", { value: c[0] }, [c[1]]); if (c[0] === LINK_DFLT_EXPIRY[mode]) o.selected = true; return o; }));
+      expSel = h("select", { "aria-label": "Expires" }, choices.map(function (c) { var o = h("option", { value: c[0] }, [c[1]]); if (c[0] === LINK_DFLT_EXPIRY[mode]) o.selected = true; return o; }));
       expDate = h("input", { type: "date", "aria-label": "Until", hidden: "" });
       expSel.addEventListener("change", function () { expDate.hidden = expSel.value !== "date"; });
-      opts.appendChild(h("label", null, [mode === "one" ? "Works for " : "Links work for ", expSel, " ", expDate]));
+      opts.appendChild(h("label", null, ["Expires ", expSel, " ", expDate]));
       if (mode === "one") {
         /* a password the owner hands on, not one of theirs: plain text, kept out of managers */
         pw = h("input", { type: "text", placeholder: "No password", autocomplete: "off", spellcheck: "false", "data-1p-ignore": "", "data-lpignore": "true", "aria-label": "Password (optional)" });
@@ -2957,11 +2962,11 @@
   }
   function sharesView() {
     var all = new URLSearchParams(location.search).get("all") === "1";
-    page("Links", mainNav("shares"), [h("p", { class: "muted" }, ["Loading…"])]);
+    page("Shares", mainNav("shares"), [h("p", { class: "muted" }, ["Loading…"])]);
     api("/shares" + (all ? "?all=1" : "")).then(function (b) {
       var list = b.shares || [];
-      page("Links", mainNav("shares"), [
-        h("div", { class: "doc-head" }, [h("h2", null, ["Links you made"]), h("p", { class: "muted" }, ["Public links to a document or to some of a group's documents. To make another, open it and press Links."])]),
+      page("Shares", mainNav("shares"), [
+        h("div", { class: "doc-head" }, [h("h2", null, ["Shares you made"]), h("p", { class: "muted" }, ["Public links to a document or to some of a group's documents. To make another, open it and press Share."])]),
         b.linkable ? null : h("div", { class: "notice" }, ["This server has no public share address (ANNALS_SHARE_BASE_URL): these links cannot be opened yet."]),
         h("div", { class: "toolbar" }, [link(BASE + "/shares" + (all ? "" : "?all=1"), all ? "Only live links" : "Show revoked and expired too", "btn")]),
         list.length ? h("ul", { class: "share-list" }, list.map(function (s) {
@@ -2969,9 +2974,9 @@
           var href = BASE + (s.root.kind === "group" ? "/g/" : "/d/") + s.root.id;
           row.firstChild.firstChild.replaceWith(h("div", null, [link(href, s.title || s.root.id)]));
           return row;
-        })) : h("div", { class: "empty" }, [all ? "No links yet." : "No live links. Press Links on a document or a group to make one."])
+        })) : h("div", { class: "empty" }, [all ? "No shares yet." : "No live shares. Press Share on a document or a group to make one."])
       ]);
-    }).catch(function (e) { page("Links", mainNav("shares"), [h("div", { class: "empty" }, [String(e.message || e)])]); });
+    }).catch(function (e) { page("Shares", mainNav("shares"), [h("div", { class: "empty" }, [String(e.message || e)])]); });
   }
 
   /* The recipient: one line saying what this is, and the share's documents. */
