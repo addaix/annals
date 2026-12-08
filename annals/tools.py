@@ -1485,7 +1485,21 @@ def token_new(
         "group": rec["group"],
         "expires": rec["expires"],
         "note": "keep this token: it is not shown again (revoke it with `annals token-revoke <id>`)",
+        # the one host the agent may send it to (annals.remote refuses any other)
+        **(
+            {"origin": origin, "use": f"export ANNALS_TOKEN=<token> ANNALS_TOKEN_ORIGIN={origin}"}
+            if (origin := _token_origin(settings))
+            else {}
+        ),
     }
+
+
+def _token_origin(settings: Settings) -> str | None:
+    """The origin of this annals' pages (from its ``base_url``), when it is a web address."""
+    from annals import remote
+
+    base = settings.base_url or ""
+    return remote.origin_of(base) if remote.is_link(base) else None
 
 
 def tokens(

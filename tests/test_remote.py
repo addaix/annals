@@ -26,6 +26,7 @@ def cloud(monkeypatch, tmp_path, world):
     for var in ("ANNALS_TARGET", "ANNALS_BASE_URL", remote.ENV_API):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv(remote.ENV_TOKEN, world["token"])
+    monkeypatch.setenv(remote.ENV_ORIGIN, remote.origin_of(world["base"]))
     return world
 
 
@@ -76,22 +77,110 @@ def test_an_explicit_place_or_a_bare_id_is_never_remote(cloud):
     assert tools._remote_reader(f"{cloud['base']}/g/{cloud['gid']}", to="team") is None
 
 
-def test_ANNALS_API_names_the_api_when_no_layout_is_known(cloud, monkeypatch):
+
+
+GID = "20261119-075018-group-ab12"
+
+
+def test_ANNALS_API_names_the_api_and_the_origin(cloud, monkeypatch):
+    monkeypatch.delenv(remote.ENV_ORIGIN)
     monkeypatch.setenv(remote.ENV_API, cloud["base"] + "/api")
-    assert tools._remote_reader(f"https://elsewhere.example/x/g/{cloud['gid']}").api == cloud["base"] + "/api"
+    reader = tools._remote_reader(f"{cloud['base']}/g/{cloud['gid']}")
+    assert reader.api == cloud["base"] + "/api"
+
+
+def test_the_token_is_never_sent_to_another_host(cloud):
+    """A link a document contains, on a host that is not the token's, gets no token."""
+    assert tools._remote_reader(f"https://evil.example/annals/g/{GID}") is None
+
+
+def test_a_token_without_its_origin_sends_nothing_and_says_how(cloud, monkeypatch):
+    monkeypatch.delenv(remote.ENV_ORIGIN)
+    with pytest.raises(PermissionError, match=remote.ENV_ORIGIN):
+        tools._remote_reader(f"{cloud['base']}/g/{cloud['gid']}")
+
+
+def test_a_token_goes_over_https_only():
+    env = {remote.ENV_TOKEN: "t", remote.ENV_ORIGIN: "http://h.example"}
+    with pytest.raises(PermissionError, match="https only"):
+        remote.reader_for(f"http://h.example/annals/g/{GID}", environ=env, get=lambda *a: (200, b"", {}))
+
+
+def test_a_redirect_is_not_followed():
+    """urllib would carry the Authorization header to wherever a redirect points."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    heard = []
+
+    class Other(BaseHTTPRequestHandler):
+        def do_GET(self):
+            heard.append(self.headers.get("Authorization"))
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    other = HTTPServer(("127.0.0.1", 0), Other)
+
+    class Redirect(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{other.server_port}/stolen")
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    first = HTTPServer(("127.0.0.1", 0), Redirect)
+    for s in (other, first):
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+    try:
+        status, _, _ = remote._urllib_get(
+            f"http://127.0.0.1:{first.server_port}/x", {"Authorization": "Bearer annt_secret"}
+        )
+        assert status == 302 and heard == []  # the other server never heard of it
+    finally:
+        for s in (other, first):
+            s.shutdown()
 
 
 def test_the_api_is_found_behind_a_platform_too():
     seen = []
 
-    def get(url, headers):
+    def get(url, headers, timeout):
         seen.append(url)
-        return (200, b'{"ok": true}', {}) if url == "https://h.example/api/annals/health" else (404, b"", {})
+        if url == "https://h.example/api/annals/health":
+            return 200, b'{"ok": true, "app": "annals", "room": true}', {}
+        return 404, b"", {}
 
-    assert remote.api_base("https://h.example/annals/g/x", "t", environ={}, get=get) == "https://h.example/api/annals"
+    assert remote.api_base(f"https://h.example/annals/g/{GID}", "t", environ={}, get=get) == "https://h.example/api/annals"
     assert seen == ["https://h.example/api/annals/health"]
 
 
-def test_no_api_found_says_what_was_tried():
+def test_another_apps_health_is_not_taken_for_annals():
+    def get(url, headers, timeout):
+        return 200, b'{"ok": true}', {}
+
     with pytest.raises(LookupError, match=remote.ENV_API):
-        remote.api_base("https://h.example/annals/g/x", "t", environ={}, get=lambda u, h: (404, b"", {}))
+        remote.api_base(f"https://h.example/annals/g/{GID}", "t", environ={}, get=get)
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "https://h.example/annals/g/..",
+        "https://h.example/annals/d/a%2Fb",
+        "https://h.example/annals/d/20261119-075018-a-4a58/extra",
+    ],
+)
+def test_a_link_that_names_no_document_is_refused(link):
+    with pytest.raises(ValueError):
+        remote.parse_link(link)
+
+
+def test_a_file_path_out_of_the_document_is_refused():
+    reader = remote.RemoteReader("https://h.example/api", "t", get=lambda *a: (200, b"x", {}))
+    with pytest.raises(ValueError):
+        reader.file(GID, "../../groups/x/aggregate")

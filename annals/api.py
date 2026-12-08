@@ -520,10 +520,14 @@ def _mk_api(
 
     @api.get("/health")
     def health() -> dict[str, Any]:
-        """Cheap liveness probe (also says which data dir is served, except in a room)."""
+        """Cheap liveness probe (also says which data dir is served, except in a room).
+
+        ``app`` says this is annals, so a client looking for the API (:mod:`annals.remote`)
+        never takes another app's health route on the same host for it.
+        """
         if room:
-            return {"ok": True, "room": True}
-        return {"ok": True, "target": store.target.describe()}
+            return {"ok": True, "app": "annals", "room": True}
+        return {"ok": True, "app": "annals", "target": store.target.describe()}
 
     @api.get("/docs")
     def list_docs(
