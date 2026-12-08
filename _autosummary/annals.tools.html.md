@@ -47,7 +47,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`share`](#annals.tools.share)(ref, \*[, password, expires, include, ...])  | Make a public link to ONE document (or group) and print it; nothing else is reachable.                    |
 | [`shareable`](#annals.tools.shareable)(doc_id, \*[, target, to])                | What the Share dialog offers for a document: its files, and the other annals documents its text links to. |
 | [`shares`](#annals.tools.shares)(\*[, all, target, base_url, to])            | List share links, newest first (`all`: revoked and expired ones too).                                     |
-| [`show`](#annals.tools.show)(doc_id, \*[, target, base_url, to])           | A document's metadata, link, the groups it is in, and the annals links in its text.                       |
+| [`show`](#annals.tools.show)(doc_id, \*[, file, output, target, ...])      | A document's metadata, link, the groups it is in, and the annals links in its text.                       |
 | [`tag`](#annals.tools.tag)(doc_id, tags, \*[, target, to])                | Set a document's tags (comma separated; "" clears them), as the page's tag editor does.                   |
 | [`token_new`](#annals.tools.token_new)(group, \*, name[, expires, target, to])  | Make a read token for ONE group: for an agent that cannot reach the store.                                |
 | [`token_revoke`](#annals.tools.token_revoke)(ids, \*[, target, to])                | Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.              |
@@ -426,7 +426,7 @@ only on this machine.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.tools.share(ref, , password=None, expires='7d', include=None, exclude=None, title=None, target=None, base_url=None, to=None)
+### annals.tools.share(ref, , password=None, expires='7d', include=None, exclude=None, title=None, files='all', target=None, base_url=None, to=None)
 
 Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
@@ -443,7 +443,11 @@ is), or ids of other annals pages it links to; by default every file of the docu
 (for a group: every document; `include` then picks documents). `exclude` drops
 files. `expires` (7 days unless told): `12h`, `30d`, `2w`, a date (`2026-11-01`,
 through that day, UTC), an ISO time, or `never`. `password` gates the link (stored hashed; `-` reads it from
-stdin, so it stays out of the shell history).
+stdin, so it stays out of the shell history). `files`: `all` (the default) or
+`sources`, only each document’s pages and what they show (for a notebook).
+
+The link is made by [`annals.share.make_share()`](annals.share.html.md#annals.share.make_share), as the page’s Share button makes
+it: the two give the same link for the same choices.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -465,7 +469,7 @@ List share links, newest first (`all`: revoked and expired ones too).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.show(doc_id, , target=None, base_url=None, to=None)
+### annals.tools.show(doc_id, , file=None, output=None, target=None, base_url=None, to=None)
 
 A document’s metadata, link, the groups it is in, and the annals links in its text.
 
@@ -474,6 +478,10 @@ link finds its own place (`to` names one explicitly). A group’s link gives the
 and its documents’ links. `links` are the links to other annals documents and groups
 found in the document’s text files, on any annals this machine can read: follow them
 with `annals show` or `annals aggregate`. To read the text, use `annals aggregate <link>`.
+
+`file` (one of the listed `files`, such as the `<stem>.pdf` annals printed for an
+html page) with `output` (a path) saves that file, read-only, as the owner: nothing
+is shared, no link is made.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

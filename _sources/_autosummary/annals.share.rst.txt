@@ -9,20 +9,27 @@ annals.share
    .. autosummary::
    
       ANNALS_ID
+      MARKUP_KINDS
+      CODE_KINDS
+      SHARE_FILES
    
    .. rubric:: Functions
 
    .. autosummary::
    
       annals_urls
+      bare_annals_urls
       dir_of
       filter_refs
+      make_share
       ref_decider
       references
       remove_unshared_ids
       resolve_rel
+      script_bodies
       share_links
       share_url
+      text_kind
    
    .. rubric:: Classes
 

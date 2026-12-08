@@ -1,4 +1,4 @@
-> built 2026-12-07 01:22 UTC from 6e03c12 (main) · annals 0.0.102. Details: build_info.json
+> built 2026-12-08 08:42 UTC from 9985685 (main) · annals 0.0.103. Details: build_info.json
 
 # index.html.md
 
@@ -148,7 +148,7 @@ The page is at `http://127.0.0.1:8765/annals/`, its API under `/annals/api/`. Au
 
 On a group’s page, tick the documents you want (with none ticked, all of them count); a bar at the bottom says what is picked and offers three buttons named after what they give, each opening one sheet (Back closes it):
 
-- **Links**: **One link** for a person (expiry, optional password, and on a document “What’s included”) or **A link per document** for a notebook (one plain page each, no password). Your own agents need neither: the sheet’s first line copies the private address, which they read with `annals aggregate <link>`. Every link has its own copy button, plus **Copy all**.
+- **Share**: **One link** for a person (expiry, optional password, and on a document “What’s included”) or **A link per document** for a notebook (one plain page each, no password). Your own agents need neither: the sheet’s first line copies the private address, which they read with `annals aggregate <link>`. Every link has its own copy button, plus **Copy all**.
 - **One file**: the picked documents’ files (Markdown, html, text, PDFs, images) as one Markdown, PDF or web page file, to copy, download or open.
 - **Listen**: a spoken review (when the host offers them, see below). For several documents, **One review of all** (their text is put in one document, tagged `combined` and added to the group, and that document gets an ordinary review; the same documents at the same versions reuse it) or **One each** (makes only the missing or out-of-date ones).
 
@@ -244,7 +244,7 @@ The token is printed once and only its hash is kept. It is sent as `Authorizatio
 
 ## Sharing one page
 
-The annals is private; a **share link** lets someone without an account read ONE document (or one group) and nothing else. From the page, **Links › One link** on a document lists its files and the annals pages it links to under “What’s included”, so you choose what goes; from a shell:
+The annals is private; a **share link** lets someone without an account read ONE document (or one group) and nothing else. From the page, **Share › One link** on a document lists its files and the annals pages it links to under “What’s included”, so you choose what goes; from a shell:
 
 ```bash
 annals share <id-or-link> --password -                       # 7 days by default; password from stdin
@@ -256,7 +256,7 @@ annals unshare <link-or-token>                               # off at once
 
 The link is `<share_base_url>/<token>/`: 128 random bits, `noindex`, `no-referrer`. Every request is checked against the share’s record (`shares/<token>.json` under the data root), so a file you did not choose is a 404 even beside the shared page, a revoke or an expiry takes effect on the next request, and references to anything outside the share (an image you left out, a link to another annals page or to anything else on your annals’ host, an annals id in the text) are removed from every text file before it is sent (markdown, html, plain text, svg). A linked page you tick goes with the files it shows, not every file beside it. The password is a gate on the link, not an account: at least 8 characters, stored hashed (stdlib scrypt), with attempts limited per client and per link, and a correct one earns a cookie scoped to that link. Links are read-only and last 7 days unless you say otherwise.
 
-**One link, readable by people and agents.** The page a link opens is the shared text itself, rendered on the server, with no script: markdown rendered, a group’s documents one after another, audio and video with the browser’s players. A document that is an html page is served as itself, sandboxed. So a person, NotebookLM, a link preview or `curl` all read the document, not only its title. The script viewer (galleries, downloads) is a link away (`<link>/?viewer`). The same link also answers as one file, under the same token, expiry, password and revocation:
+**One link, readable by people and agents.** The page a link opens is the shared text itself, rendered on the server, with no script: markdown rendered, a group’s documents one after another, audio and video with the browser’s players. A document that is an html page is served as itself, sandboxed, with its own scripts running as on your page (a canvas viewer stays interactive): only the references outside the share are taken out of its markup, never out of its script or a long inline image. So a person, NotebookLM, a link preview or `curl` all read the document, not only its title. The script viewer (galleries, downloads) is a link away (`<link>/?viewer`). The same link also answers as one file, under the same token, expiry, password and revocation:
 
 | form     | address                                                                    | give it to                                                                     |
 |----------|----------------------------------------------------------------------------|--------------------------------------------------------------------------------|
@@ -327,9 +327,9 @@ aggregate_markdown({"notes.md": "# Notes", "01-intro.md": "Hello"}, title="Bundl
 
 ## A group’s documents as separate notebook sources
 
-To take a group into a notebook (NotebookLM, now Gemini Notebook) with each document as its own source, open the group, tick the documents (none ticked means all), tap **Links**, choose **A link per document** and how long the links work (1 day by default), and tap **Make N links**. You get one link per page, each with its own copy button; tap **Copy all N links**, then in the notebook choose Add source → Website and paste: the notebook makes one source of each link, named after the document.
+To take a group into a notebook (NotebookLM, now Gemini Notebook) with each document as its own source, open the group, tick the documents (none ticked means all), tap **Share**, choose **A link per document** and when the links expire (in 1 day by default), and tap **Make N links**. You get one link per page, each with its own copy button; tap **Copy all N links**, then in the notebook choose Add source → Website and paste: the notebook makes one source of each link, named after the document.
 
-The links are an ordinary share of just those documents (no password, since the notebook cannot type one): unguessable, filtered like every shared text, and revocable with **Turn these links off** or under the **Links** tab. The notebook keeps its own copy once a link is added, so turning the links off afterwards does not remove the sources. Each link is a plain web page with no script (`<share link>/source/<doc id>/<file>`); markdown is rendered on the server, images, audio and PDFs get no link (a notebook takes those only as uploads). Why links and not a zip or a download: `misc/docs/notebook-sources.md`.
+The links are an ordinary share of just those documents (no password, since the notebook cannot type one): unguessable, filtered like every shared text, and revocable with **Turn these links off** or under the **Shares** tab. The notebook keeps its own copy once a link is added, so turning the links off afterwards does not remove the sources. Each link is a plain web page with no script (`<share link>/source/<doc id>/<file>`); markdown is rendered on the server, images, audio and PDFs get no link (a notebook takes those only as uploads). Why links and not a zip or a download: `misc/docs/notebook-sources.md`.
 
 The API: `GET /shares/<token>/sources` (the owner’s) or `GET <share link>/sources` (the recipient’s) lists `{title, url}` per page; `GET /groups/<gid>/aggregate?doc=<id>&doc=<id>` combines only those documents.
 
@@ -2108,7 +2108,7 @@ directory as a private page with search, sort, groups and a recycle bin.
 | [`parse_target`](_autosummary/annals.html.md#annals.parse_target)(spec)                                   | `host:/path` becomes an [`SshTarget`](_autosummary/annals.html.md#annals.SshTarget); anything else a [`LocalTarget`](_autosummary/annals.html.md#annals.LocalTarget). |
 | [`publish`](_autosummary/annals.html.md#annals.publish)(paths, \*[, title, tags, group, ...])        | Publish one document and print its link; several paths become several documents.                                                                                  |
 | [`restore`](_autosummary/annals.html.md#annals.restore)(doc_ids, \*[, target, to])                   | Bring documents back from the recycle bin.                                                                                                                        |
-| [`show`](_autosummary/annals.html.md#annals.show)(doc_id, \*[, target, base_url, to])             | A document's metadata, link, the groups it is in, and the annals links in its text.                                                                               |
+| [`show`](_autosummary/annals.html.md#annals.show)(doc_id, \*[, file, output, target, ...])        | A document's metadata, link, the groups it is in, and the annals links in its text.                                                                               |
 | [`trash`](_autosummary/annals.html.md#annals.trash)(doc_ids, \*[, target, to])                     | Move documents to the recycle bin (restorable).                                                                                                                   |
 
 ### Classes
@@ -2700,7 +2700,7 @@ Bring documents back from the recycle bin.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.show(doc_id, , target=None, base_url=None, to=None)
+### annals.show(doc_id, , file=None, output=None, target=None, base_url=None, to=None)
 
 A document’s metadata, link, the groups it is in, and the annals links in its text.
 
@@ -2709,6 +2709,10 @@ link finds its own place (`to` names one explicitly). A group’s link gives the
 and its documents’ links. `links` are the links to other annals documents and groups
 found in the document’s text files, on any annals this machine can read: follow them
 with `annals show` or `annals aggregate`. To read the text, use `annals aggregate <link>`.
+
+`file` (one of the listed `files`, such as the `<stem>.pdf` annals printed for an
+html page) with `output` (a path) saves that file, read-only, as the owner: nothing
+is shared, no link is made.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -5145,21 +5149,28 @@ password or revoking the link ends every open session.
 
 ### Module Attributes
 
-| [`ANNALS_ID`](_autosummary/annals.share.html.md#annals.share.ANNALS_ID)   | an annals id (doc or group) as [`annals.store.mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id) makes them   |
-|--------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| [`ANNALS_ID`](_autosummary/annals.share.html.md#annals.share.ANNALS_ID)    | an annals id (doc or group) as [`annals.store.mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id) makes them   |
+|---------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| [`MARKUP_KINDS`](_autosummary/annals.share.html.md#annals.share.MARKUP_KINDS) | a `<script>`'s text is code                                                                                                          |
+| [`CODE_KINDS`](_autosummary/annals.share.html.md#annals.share.CODE_KINDS)   | no markup, no css in them                                                                                                            |
+| [`SHARE_FILES`](_autosummary/annals.share.html.md#annals.share.SHARE_FILES)  | every file, or only its pages and what they show                                                                                     |
 
 ### Functions
 
-| [`annals_urls`](_autosummary/annals.share.html.md#annals.share.annals_urls)(text)                                 | The absolute links to annals document and group pages in `text`, once each, in order.                                                                                                                                  |
-|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`dir_of`](_autosummary/annals.share.html.md#annals.share.dir_of)(rel)                                       | The directory part of a relative path, with its trailing slash (`""` at the top).                                                                                                                                      |
-| [`filter_refs`](_autosummary/annals.share.html.md#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                  |
-| [`ref_decider`](_autosummary/annals.share.html.md#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                               |
-| [`references`](_autosummary/annals.share.html.md#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                |
-| [`remove_unshared_ids`](_autosummary/annals.share.html.md#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                           |
-| [`resolve_rel`](_autosummary/annals.share.html.md#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                         |
-| [`share_links`](_autosummary/annals.share.html.md#annals.share.share_links)(base, token)                          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload); empty when no share server is configured. |
-| [`share_url`](_autosummary/annals.share.html.md#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                              |
+| [`annals_urls`](_autosummary/annals.share.html.md#annals.share.annals_urls)(text)                                 | The absolute links to annals document and group pages in `text`, once each, in order.                                                                                                                                           |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`bare_annals_urls`](_autosummary/annals.share.html.md#annals.share.bare_annals_urls)(text)                            | `(start, end)` of each bare url in `text` that names an annals page, in order.                                                                                                                                                  |
+| [`dir_of`](_autosummary/annals.share.html.md#annals.share.dir_of)(rel)                                       | The directory part of a relative path, with its trailing slash (`""` at the top).                                                                                                                                               |
+| [`filter_refs`](_autosummary/annals.share.html.md#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                           |
+| [`make_share`](_autosummary/annals.share.html.md#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                          |
+| [`ref_decider`](_autosummary/annals.share.html.md#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                        |
+| [`references`](_autosummary/annals.share.html.md#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                         |
+| [`remove_unshared_ids`](_autosummary/annals.share.html.md#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                    |
+| [`resolve_rel`](_autosummary/annals.share.html.md#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                  |
+| [`script_bodies`](_autosummary/annals.share.html.md#annals.share.script_bodies)(text)                               | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                          |
+| [`share_links`](_autosummary/annals.share.html.md#annals.share.share_links)(base, token)                          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload); empty when no share server is configured.          |
+| [`share_url`](_autosummary/annals.share.html.md#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                       |
+| [`text_kind`](_autosummary/annals.share.html.md#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](_autosummary/annals.share.html.md#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](_autosummary/annals.store.html.md#annals.store.kind_of). |
 
 ### Classes
 
@@ -5169,6 +5180,27 @@ password or revoking the link ends every open session.
 ### annals.share.ANNALS_ID *= '\\\\d{8}-\\\\d{6}-[a-z0-9]+(?:-[a-z0-9]+)\*'*
 
 an annals id (doc or group) as [`annals.store.mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id) makes them
+
+### annals.share.CODE_KINDS *= frozenset({'script'})*
+
+no markup, no css in them
+
+* **Type:**
+  kinds of text that are code (or data) through and through
+
+### annals.share.MARKUP_KINDS *= frozenset({'html', 'svg'})*
+
+a `<script>`’s text is code
+
+* **Type:**
+  kinds of text that are markup a browser runs scripts in
+
+### annals.share.SHARE_FILES *= ('all', 'sources')*
+
+every file, or only its pages and what they show
+
+* **Type:**
+  what of each document a share reaches
 
 ### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>)
 
@@ -5287,6 +5319,24 @@ a document’s own links to its annals are absolute, as `annals publish` prints 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+### annals.share.bare_annals_urls(text)
+
+`(start, end)` of each bare url in `text` that names an annals page, in order.
+
+A url is a run of url characters from its first `http(s)://` or `/` up to the end of
+the run, holding `/d/<id>` (or `/g/`, `/raw/`, …). Found from the anchor
+outwards, so the time is linear in the text: a lazy regex scanning from every `/`
+of a long base64 run (an inline `data:` image) took minutes (#171, #172).
+
+```pycon
+>>> t = "see https://x.org/annals/d/20261119-075018-the-map-4a58?f=a and /a/g/20261117-163049-set."
+>>> [t[s:e] for s, e in bare_annals_urls(t)]
+['https://x.org/annals/d/20261119-075018-the-map-4a58?f=a', '/a/g/20261117-163049-set.']
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
+
 ### annals.share.dir_of(rel)
 
 The directory part of a relative path, with its trailing slash (`""` at the top).
@@ -5305,11 +5355,30 @@ annals url becomes “(link not shared)” and a bare annals id “(not shared)�
 of the page itself is the owner’s: only references are touched. An absolute url on
 one of `private_hosts` (the owner’s own) goes too, whatever its path. Every kind of
 text is filtered (markdown, html, plain text, svg): only markdown syntax is markdown’s.
-Best effort by design, and the second line of defence: the share server answers 404
+
+Code is the owner’s too, and runs as written (#172): the text of an html or svg page’s
+`<script>` elements, and a `script` file ([`text_kind()`](_autosummary/annals.share.html.md#annals.share.text_kind): `.js`, `.json`, …),
+lose only their annals urls and ids and the absolute urls the share may not reach (the
+owner’s hosts), each replaced by a marker. Nothing reads them as
+markup or css, where `a.data={}` looked like an attribute and broke the page.
+`kind` is [`text_kind()`](_autosummary/annals.share.html.md#annals.share.text_kind) of the file. Best effort by design, and the second line of defence: the share server answers 404
 for anything outside the share however the text names it.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.share.make_share(shares, ref, , base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all')
+
+Make a share link: the one function behind the page’s Share button and `annals share`.
+
+Returns the record (no password hash) with `url`, the page a recipient opens, and
+`links`, its forms ([`share_links()`](_autosummary/annals.share.html.md#annals.share.share_links)), both `None`/empty when `base`, the share
+server’s address, is not known. `files="sources"` shares only each document’s pages
+and what they show ([`annals.notebook.source_scope()`](_autosummary/annals.notebook.html.md#annals.notebook.source_scope)), for a notebook; the other
+arguments are [`Shares.create()`](_autosummary/annals.share.html.md#annals.share.Shares.create)’s.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.share.ref_decider(, from_dir, files, shared, private_hosts=())
 
@@ -5352,6 +5421,22 @@ A relative url as a file path inside the document, or `None` if it is not one.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+### annals.share.script_bodies(text)
+
+`(start, end)` of the text of each `<script>` element of an html page.
+
+The start tags are those an html parser finds (so not one inside a comment or an
+attribute value), and a script’s text runs to the first `</script`, as in a browser.
+
+```pycon
+>>> t = '<p title="<script>"><!-- <script>x --><script type="module">a.data={}</script><b>'
+>>> [t[s:e] for s, e in script_bodies(t)]
+['a.data={}']
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
+
 ### annals.share.share_links(base, token)
 
 The forms of one share link: `page` (people, and fetchers that run no script),
@@ -5367,6 +5452,19 @@ The link a recipient opens, or `None` when no share server is configured.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.share.text_kind(rel)
+
+How [`filter_refs()`](_autosummary/annals.share.html.md#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another
+kind of [`annals.store.kind_of()`](_autosummary/annals.store.html.md#annals.store.kind_of).
+
+```pycon
+>>> [text_kind(f) for f in ("a.md", "b.htm", "c.svg", "app.js", "d.json", "e.txt", "f.xhtml")]
+['md', 'html', 'svg', 'script', 'script', 'text', 'html']
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
 # _autosummary/annals.share_page.html.md
@@ -7336,7 +7434,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`share`](_autosummary/annals.tools.html.md#annals.tools.share)(ref, \*[, password, expires, include, ...])  | Make a public link to ONE document (or group) and print it; nothing else is reachable.                    |
 | [`shareable`](_autosummary/annals.tools.html.md#annals.tools.shareable)(doc_id, \*[, target, to])                | What the Share dialog offers for a document: its files, and the other annals documents its text links to. |
 | [`shares`](_autosummary/annals.tools.html.md#annals.tools.shares)(\*[, all, target, base_url, to])            | List share links, newest first (`all`: revoked and expired ones too).                                     |
-| [`show`](_autosummary/annals.tools.html.md#annals.tools.show)(doc_id, \*[, target, base_url, to])           | A document's metadata, link, the groups it is in, and the annals links in its text.                       |
+| [`show`](_autosummary/annals.tools.html.md#annals.tools.show)(doc_id, \*[, file, output, target, ...])      | A document's metadata, link, the groups it is in, and the annals links in its text.                       |
 | [`tag`](_autosummary/annals.tools.html.md#annals.tools.tag)(doc_id, tags, \*[, target, to])                | Set a document's tags (comma separated; "" clears them), as the page's tag editor does.                   |
 | [`token_new`](_autosummary/annals.tools.html.md#annals.tools.token_new)(group, \*, name[, expires, target, to])  | Make a read token for ONE group: for an agent that cannot reach the store.                                |
 | [`token_revoke`](_autosummary/annals.tools.html.md#annals.tools.token_revoke)(ids, \*[, target, to])                | Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.              |
@@ -7715,7 +7813,7 @@ only on this machine.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.tools.share(ref, , password=None, expires='7d', include=None, exclude=None, title=None, target=None, base_url=None, to=None)
+### annals.tools.share(ref, , password=None, expires='7d', include=None, exclude=None, title=None, files='all', target=None, base_url=None, to=None)
 
 Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
@@ -7732,7 +7830,11 @@ is), or ids of other annals pages it links to; by default every file of the docu
 (for a group: every document; `include` then picks documents). `exclude` drops
 files. `expires` (7 days unless told): `12h`, `30d`, `2w`, a date (`2026-11-01`,
 through that day, UTC), an ISO time, or `never`. `password` gates the link (stored hashed; `-` reads it from
-stdin, so it stays out of the shell history).
+stdin, so it stays out of the shell history). `files`: `all` (the default) or
+`sources`, only each document’s pages and what they show (for a notebook).
+
+The link is made by [`annals.share.make_share()`](_autosummary/annals.share.html.md#annals.share.make_share), as the page’s Share button makes
+it: the two give the same link for the same choices.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -7754,7 +7856,7 @@ List share links, newest first (`all`: revoked and expired ones too).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.show(doc_id, , target=None, base_url=None, to=None)
+### annals.tools.show(doc_id, , file=None, output=None, target=None, base_url=None, to=None)
 
 A document’s metadata, link, the groups it is in, and the annals links in its text.
 
@@ -7763,6 +7865,10 @@ link finds its own place (`to` names one explicitly). A group’s link gives the
 and its documents’ links. `links` are the links to other annals documents and groups
 found in the document’s text files, on any annals this machine can read: follow them
 with `annals show` or `annals aggregate`. To read the text, use `annals aggregate <link>`.
+
+`file` (one of the listed `files`, such as the `<stem>.pdf` annals printed for an
+html page) with `output` (a path) saves that file, read-only, as the owner: nothing
+is shared, no link is made.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -7838,7 +7944,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-07 01:22 UTC** from commit <a href="https://github.com/addaix/annals/commit/6e03c129d9f3ba3fc61e8b57367d1f827fc60491"><code>6e03c12</code></a> on branch <code>main</code>, for **annals 0.0.102** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 08:42 UTC** from commit <a href="https://github.com/addaix/annals/commit/99856851561a38a1bdc689a6178ab3b2a757b49e"><code>9985685</code></a> on branch <code>main</code>, for **annals 0.0.103** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -7847,7 +7953,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/6e03c129d9f3ba3fc61e8b57367d1f827fc60491"><code>6e03c129d9f3ba3fc61e8b57367d1f827fc60491</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/99856851561a38a1bdc689a6178ab3b2a757b49e"><code>99856851561a38a1bdc689a6178ab3b2a757b49e</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -7858,9 +7964,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/47727683332">47727683332</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48020892245">48020892245</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>6e03c129d9f3ba3fc61e8b57367d1f827fc60491</code> (in the history of the built commit) |
+| Event commit | <code>99856851561a38a1bdc689a6178ab3b2a757b49e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -7885,13 +7991,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.102/">0.0.102</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.103/">0.0.103</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 6e03c129d9f3ba3fc61e8b57367d1f827fc60491
+git checkout 99856851561a38a1bdc689a6178ab3b2a757b49e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
