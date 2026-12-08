@@ -311,6 +311,30 @@ def test_a_search_lists_the_best_match_first_and_clearing_it_restores_newest(pho
     assert phone.locator("select[aria-label=Sort]").input_value() == "newest"
 
 
+def test_a_search_typed_past_is_cancelled_not_left_to_finish(phone, site):
+    """#125: the listing for a word still being typed is aborted once a newer one is asked for."""
+    import re
+
+    held, failed = [], []
+    phone.goto(site["base"] + "/")
+    phone.locator(".list .card").first.wait_for()
+    phone.route(re.compile(r".*/items\?q=bu(&|$)"), lambda route: held.append(route))  # never answered
+    phone.on("requestfailed", lambda r: failed.append(r.url))
+    phone.locator("input[type=search]").fill("bu")
+    for _ in range(50):
+        if held:
+            break
+        phone.wait_for_timeout(100)
+    assert held, "the first search never went out"
+    phone.locator("input[type=search]").fill("bus times")
+    phone.wait_for_function("document.querySelector('.list .card .title')?.textContent === 'Bus times for the harbour'")
+    for _ in range(20):
+        if any(re.search(r"q=bu(&|$)", u) for u in failed):
+            break
+        phone.wait_for_timeout(100)
+    assert any(re.search(r"q=bu(&|$)", u) for u in failed)
+
+
 # -- substrings, when no word matches (#125) ----------------------------------------------
 
 SUB_ROWS = [

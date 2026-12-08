@@ -330,6 +330,9 @@
         baseUrl: API + "/items",
         idField: "key",
         init: { credentials: "same-origin" },
+        /* opts.signal lets a caller drop a request nobody waits for any more (a search typed
+           past): the provider takes no signal itself, but it takes the fetch it calls */
+        fetch: opts.signal ? function (url, init) { return window.fetch(url, Object.assign({}, init, { signal: opts.signal })); } : undefined,
         capabilities: { serverSearch: true },
         toQuery: function (p) {
           var q = new URLSearchParams();
@@ -837,14 +840,18 @@
         h("button", { class: "btn danger", onclick: function (e) { confirmPurge([r], e.currentTarget, function () { lastList = null; if (listEl.isConnected) load(); }, 0); } }, ["Delete forever"])
       ]);
     }
-    var seq = 0;
+    var seq = 0, inFlight = null;
     function load() {
       var sig = scope + "|" + state.q, my = ++seq;
+      /* the listing asked for before this one is answered by nobody now: stop it, so the
+         server stops too (#125) instead of finishing a search for a word still being typed */
+      if (inFlight) inFlight.abort();
+      inFlight = typeof AbortController === "function" ? new AbortController() : null;
       if (lastList && lastList.sig === sig && Date.now() - lastList.at < LIST_REUSE_MS) {
         rows = lastList.rows; groups = lastList.groups; hls = lastList.hls || []; loading = false; render(); return;
       }
       loading = true; failed = null; render();
-      var reqs = [itemsProvider({ source: source, trash: trash }).then(function (p) { return viaStore(p.getList({ search: state.q || undefined })); })];
+      var reqs = [itemsProvider({ source: source, trash: trash, signal: inFlight && inFlight.signal }).then(function (p) { return viaStore(p.getList({ search: state.q || undefined })); })];
       if (scope === "published") reqs.push(api("/groups"));
       /* the passages the reader kept that match, shown above the documents: they are per reader,
          so they are not a source, and a failure here never fails the search */
