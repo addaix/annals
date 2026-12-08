@@ -522,6 +522,11 @@ def show(
     html page) with ``output`` (a path) saves that file, read-only, as the owner: nothing
     is shared, no link is made.
     """
+    if (reader := _remote_reader(doc_id, target=target, to=to)) is not None:
+        from annals import remote
+
+        dest = _checked_output(output)
+        return remote.show(reader, doc_id, file=file, output=dest and str(dest))
     settings = _read_settings(doc_id, target=target, to=to, base_url=base_url)
     store = _store(settings)
     kind, ref = _parse_ref(doc_id)
@@ -562,6 +567,25 @@ def _save_file(
     with tempfile.TemporaryDirectory(prefix="annals-show-") as scratch:
         shutil.copyfile(_file_opener(store, Path(scratch))(meta["id"], rel), dest)
     return {"saved": str(dest), "bytes": dest.stat().st_size}
+
+
+def _remote_reader(ref: str, *, target: str | None = None, to: str | None = None):
+    """A reader over HTTPS (:mod:`annals.remote`) for a link on a host this machine has no
+    annals configured for, when a read token is set (``ANNALS_TOKEN``); else ``None``.
+
+    A link to an annals this machine is configured for is read as the owner, as before, and
+    an explicit ``target`` or ``to`` always wins.
+    """
+    from annals import remote
+
+    if target or to or not remote.is_link(ref) or remote.token_from_env() is None:
+        return None
+    try:
+        link_target(ref)
+        return None  # an annals this machine can read: read it as the owner
+    except ValueError:
+        pass
+    return remote.reader_for(ref)
 
 
 def _read_settings(
@@ -874,6 +898,11 @@ def aggregate(
     leaves out the table of contents. Redirect to save text, or name the file:
     ``annals aggregate <id> --format pdf --output bundle.pdf``. A PDF or html needs
     ``pip install 'annals[pdf]'``; a missing library says so.
+
+    A link on a host this machine has no annals for is read over HTTPS when a read token is
+    set (``ANNALS_TOKEN``; see :mod:`annals.remote`): the server makes the file, in its own
+    order and with its table of contents, so ``order``, ``no_toc`` and ``keep_wraps`` are
+    not offered there.
     """
     import functools
     import sys
@@ -889,6 +918,18 @@ def aggregate(
         raise ValueError(f"format must be one of {', '.join(FORMATS)}, not {format!r}")
     if format == "pdf" and not output:
         raise ValueError("a PDF is a binary file: name it with --output FILE")
+    dest = _checked_output(output)
+    if (reader := _remote_reader(group_id, target=target, to=to)) is not None:
+        from annals import remote
+
+        if order != "numbered" or no_toc or keep_wraps:
+            raise ValueError(
+                "over a read token the server makes the file: --order, --no-toc and --keep-wraps are not offered"
+            )
+        return remote.aggregate(
+            reader, group_id, format=format, output=dest and str(dest), demote=demote,
+            warn=lambda line: print(f"annals: {line}", file=sys.stderr),
+        )  # fmt: skip
     store = _store(_read_settings(group_id, target=target, to=to))
     title, metas = _resolve_selection(store, group_id)
     with tempfile.TemporaryDirectory(prefix="annals-aggregate-") as scratch:
@@ -1444,7 +1485,21 @@ def token_new(
         "group": rec["group"],
         "expires": rec["expires"],
         "note": "keep this token: it is not shown again (revoke it with `annals token-revoke <id>`)",
+        # the one host the agent may send it to (annals.remote refuses any other)
+        **(
+            {"origin": origin, "use": f"export ANNALS_TOKEN=<token> ANNALS_TOKEN_ORIGIN={origin}"}
+            if (origin := _token_origin(settings))
+            else {}
+        ),
     }
+
+
+def _token_origin(settings: Settings) -> str | None:
+    """The origin of this annals' pages (from its ``base_url``), when it is a web address."""
+    from annals import remote
+
+    base = settings.base_url or ""
+    return remote.origin_of(base) if remote.is_link(base) else None
 
 
 def tokens(
