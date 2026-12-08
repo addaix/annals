@@ -1174,10 +1174,10 @@ def _step(
     if not valid_minutes(minutes):
         return fail(f"not a length on offer: {minutes!r}")
     instructions = record.get("instructions") or ""
-    if instructions and not takes_instructions(argv):  # refused before anything is spent
-        return fail(
-            "this overview maker takes no instructions: ask again without them"
-        )
+    if instructions and not takes_instructions(
+        argv
+    ):  # refused before anything is spent
+        return fail("this overview maker takes no instructions: ask again without them")
     down = maker_down(requests) is not None
 
     def wait(

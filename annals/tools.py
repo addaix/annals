@@ -1602,7 +1602,12 @@ def listen(
     store, requests = _overviews_here(target=target, to=to)
     if not also:
         return overview.request(
-            store, requests, doc_id, minutes=minutes, instructions=instructions, force=force
+            store,
+            requests,
+            doc_id,
+            minutes=minutes,
+            instructions=instructions,
+            force=force,
         )
     if force:
         raise ValueError(
