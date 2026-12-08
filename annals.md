@@ -1,4 +1,4 @@
-> built 2026-12-08 09:05 UTC from 6a3fbd7 (main) · annals 0.0.104. Details: build_info.json
+> built 2026-12-08 09:57 UTC from 34939a1 (main) · annals 0.0.105. Details: build_info.json
 
 # index.html.md
 
@@ -8036,7 +8036,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-08 09:05 UTC** from commit <a href="https://github.com/addaix/annals/commit/6a3fbd7eead30870740afdf7e93172207ffafa32"><code>6a3fbd7</code></a> on branch <code>main</code>, for **annals 0.0.104** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 09:57 UTC** from commit <a href="https://github.com/addaix/annals/commit/34939a1b1325e6769ad931f539a34e2613a9f05d"><code>34939a1</code></a> on branch <code>main</code>, for **annals 0.0.105** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -8045,7 +8045,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/6a3fbd7eead30870740afdf7e93172207ffafa32"><code>6a3fbd7eead30870740afdf7e93172207ffafa32</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/34939a1b1325e6769ad931f539a34e2613a9f05d"><code>34939a1b1325e6769ad931f539a34e2613a9f05d</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8056,9 +8056,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48024468393">48024468393</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48033353352">48033353352</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>6a3fbd7eead30870740afdf7e93172207ffafa32</code> (in the history of the built commit) |
+| Event commit | <code>34939a1b1325e6769ad931f539a34e2613a9f05d</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8083,13 +8083,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.104/">0.0.104</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.105/">0.0.105</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 6a3fbd7eead30870740afdf7e93172207ffafa32
+git checkout 34939a1b1325e6769ad931f539a34e2613a9f05d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
