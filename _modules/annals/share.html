@@ -71,6 +71,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.combine.html">annals.combine</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.config.html">annals.config</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.docfilter.html">annals.docfilter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.feedback.html">annals.feedback</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.highlights.html">annals.highlights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.jsonstore.html">annals.jsonstore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.linkcheck.html">annals.linkcheck</a></li>
@@ -940,419 +941,454 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="759">
 </span><span data-line="760">
+</span><span data-line="761"><span class="c1">#: the path, under a share's link, of its feedback form (:mod:`annals.feedback`)</span>
+</span><span data-line="762"><span class="n">FEEDBACK_PATH</span> <span class="o">=</span> <span class="s2">"feedback"</span>
+</span><span data-line="763">
+</span><span data-line="764">
 <div class="viewcode-block" id="share_links">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.share_links">[docs]</a>
-</span><span data-line="761"><span class="k">def</span><span class="w"> </span><span class="nf">share_links</span><span class="p">(</span><span class="n">base</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="762"><span class="w">    </span><span class="sd">"""The forms of one share link: ``page`` (people, and fetchers that run no script),</span>
-</span><span data-line="763"><span class="sd">    ``markdown`` (agents: the whole share as one text) and ``pdf`` (images inside, or for an</span>
-</span><span data-line="764"><span class="sd">    upload); empty when no share server is configured. :mod:`annals.share_page`."""</span>
-</span><span data-line="765">    <span class="n">page</span> <span class="o">=</span> <span class="n">share_url</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
-</span><span data-line="766">    <span class="k">if</span> <span class="n">page</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="767">        <span class="k">return</span> <span class="p">{}</span>
-</span><span data-line="768">    <span class="k">return</span> <span class="p">{</span><span class="s2">"page"</span><span class="p">:</span> <span class="n">page</span><span class="p">,</span> <span class="s2">"markdown"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">page</span><span class="si">}</span><span class="s2">share.md"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">page</span><span class="si">}</span><span class="s2">share.pdf"</span><span class="p">}</span></div>
+</span><span data-line="765"><span class="k">def</span><span class="w"> </span><span class="nf">share_links</span><span class="p">(</span>
+</span><span data-line="766">    <span class="n">base</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">feedback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="767"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="768"><span class="w">    </span><span class="sd">"""The forms of one share link: ``page`` (people, and fetchers that run no script),</span>
+</span><span data-line="769"><span class="sd">    ``markdown`` (agents: the whole share as one text) and ``pdf`` (images inside, or for an</span>
+</span><span data-line="770"><span class="sd">    upload), and with ``feedback`` the link where readers highlight and comment; empty when</span>
+</span><span data-line="771"><span class="sd">    no share server is configured. :mod:`annals.share_page`, :mod:`annals.feedback`."""</span>
+</span><span data-line="772">    <span class="n">page</span> <span class="o">=</span> <span class="n">share_url</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
+</span><span data-line="773">    <span class="k">if</span> <span class="n">page</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="774">        <span class="k">return</span> <span class="p">{}</span>
+</span><span data-line="775">    <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"page"</span><span class="p">:</span> <span class="n">page</span><span class="p">,</span> <span class="s2">"markdown"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">page</span><span class="si">}</span><span class="s2">share.md"</span><span class="p">,</span> <span class="s2">"pdf"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">page</span><span class="si">}</span><span class="s2">share.pdf"</span><span class="p">}</span>
+</span><span data-line="776">    <span class="k">if</span> <span class="n">feedback</span><span class="p">:</span>
+</span><span data-line="777">        <span class="n">out</span><span class="p">[</span><span class="s2">"feedback"</span><span class="p">]</span> <span class="o">=</span> <span class="n">page</span> <span class="o">+</span> <span class="n">FEEDBACK_PATH</span>
+</span><span data-line="778">    <span class="k">return</span> <span class="n">out</span></div>
 
-</span><span data-line="769">
-</span><span data-line="770">
-</span><span data-line="771"><span class="c1">#: what of each document a share reaches: every file, or only its pages and what they show</span>
-</span><span data-line="772"><span class="n">SHARE_FILES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"all"</span><span class="p">,</span> <span class="s2">"sources"</span><span class="p">)</span>
-</span><span data-line="773">
-</span><span data-line="774">
+</span><span data-line="779">
+</span><span data-line="780">
+<div class="viewcode-block" id="feedback_of">
+<a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.feedback_of">[docs]</a>
+</span><span data-line="781"><span class="k">def</span><span class="w"> </span><span class="nf">feedback_of</span><span class="p">(</span><span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="782"><span class="w">    </span><span class="sd">"""A share's feedback options (``{"discuss": bool}``), or ``None`` for a plain share."""</span>
+</span><span data-line="783">    <span class="n">fb</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"feedback"</span><span class="p">)</span>
+</span><span data-line="784">    <span class="k">return</span> <span class="n">fb</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fb</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+</span><span data-line="785">
+</span><span data-line="786">
+</span><span data-line="787"><span class="c1">#: what of each document a share reaches: every file, or only its pages and what they show</span>
+</span><span data-line="788"><span class="n">SHARE_FILES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"all"</span><span class="p">,</span> <span class="s2">"sources"</span><span class="p">)</span>
+</span><span data-line="789">
+</span><span data-line="790">
 <div class="viewcode-block" id="make_share">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.make_share">[docs]</a>
-</span><span data-line="775"><span class="k">def</span><span class="w"> </span><span class="nf">make_share</span><span class="p">(</span>
-</span><span data-line="776">    <span class="n">shares</span><span class="p">:</span> <span class="s2">"Shares"</span><span class="p">,</span>
-</span><span data-line="777">    <span class="n">ref</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="778">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="779">    <span class="n">base</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="780">    <span class="n">include</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="781">    <span class="n">exclude</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span data-line="782">    <span class="n">password</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="783">    <span class="n">expires</span><span class="o">=</span><span class="n">DFLT_EXPIRES</span><span class="p">,</span>
-</span><span data-line="784">    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="785">    <span class="n">files</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"all"</span><span class="p">,</span>
-</span><span data-line="786"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="787"><span class="w">    </span><span class="sd">"""Make a share link: the one function behind the page's Share button and ``annals share``.</span>
-</span><span data-line="788">
-</span><span data-line="789"><span class="sd">    Returns the record (no password hash) with ``url``, the page a recipient opens, and</span>
-</span><span data-line="790"><span class="sd">    ``links``, its forms (:func:`share_links`), both ``None``/empty when ``base``, the share</span>
-</span><span data-line="791"><span class="sd">    server's address, is not known. ``files="sources"`` shares only each document's pages</span>
-</span><span data-line="792"><span class="sd">    and what they show (:func:`annals.notebook.source_scope`), for a notebook; the other</span>
-</span><span data-line="793"><span class="sd">    arguments are :meth:`Shares.create`'s.</span>
-</span><span data-line="794"><span class="sd">    """</span>
-</span><span data-line="795">    <span class="k">if</span> <span class="n">files</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SHARE_FILES</span><span class="p">:</span>
-</span><span data-line="796">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"files must be one of </span><span class="si">{</span><span class="n">SHARE_FILES</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">files</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="797">    <span class="n">files_of</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="798">    <span class="k">if</span> <span class="n">files</span> <span class="o">==</span> <span class="s2">"sources"</span><span class="p">:</span>
-</span><span data-line="799">        <span class="kn">from</span><span class="w"> </span><span class="nn">annals.notebook</span><span class="w"> </span><span class="kn">import</span> <span class="n">source_scope</span>  <span class="c1"># annals.notebook imports this module</span>
-</span><span data-line="800">
-</span><span data-line="801">        <span class="n">files_of</span> <span class="o">=</span> <span class="n">source_scope</span><span class="p">(</span><span class="n">shares</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">)</span>
-</span><span data-line="802">    <span class="n">rec</span> <span class="o">=</span> <span class="n">shares</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
-</span><span data-line="803">        <span class="n">ref</span><span class="p">,</span>
-</span><span data-line="804">        <span class="n">include</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">include</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">include</span><span class="p">),</span>
-</span><span data-line="805">        <span class="n">exclude</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">exclude</span> <span class="ow">or</span> <span class="p">()),</span>
-</span><span data-line="806">        <span class="n">password</span><span class="o">=</span><span class="n">password</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="807">        <span class="n">expires</span><span class="o">=</span><span class="n">expires</span><span class="p">,</span>
-</span><span data-line="808">        <span class="n">title</span><span class="o">=</span><span class="n">title</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="809">        <span class="n">files_of</span><span class="o">=</span><span class="n">files_of</span><span class="p">,</span>
-</span><span data-line="810">    <span class="p">)</span>
-</span><span data-line="811">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="812">        <span class="o">**</span><span class="n">rec</span><span class="p">,</span>
-</span><span data-line="813">        <span class="s2">"url"</span><span class="p">:</span> <span class="n">share_url</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">rec</span><span class="p">[</span><span class="s2">"token"</span><span class="p">]),</span>
-</span><span data-line="814">        <span class="s2">"links"</span><span class="p">:</span> <span class="n">share_links</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">rec</span><span class="p">[</span><span class="s2">"token"</span><span class="p">]),</span>
-</span><span data-line="815">    <span class="p">}</span></div>
+</span><span data-line="791"><span class="k">def</span><span class="w"> </span><span class="nf">make_share</span><span class="p">(</span>
+</span><span data-line="792">    <span class="n">shares</span><span class="p">:</span> <span class="s2">"Shares"</span><span class="p">,</span>
+</span><span data-line="793">    <span class="n">ref</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="794">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="795">    <span class="n">base</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="796">    <span class="n">include</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="797">    <span class="n">exclude</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span data-line="798">    <span class="n">password</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="799">    <span class="n">expires</span><span class="o">=</span><span class="n">DFLT_EXPIRES</span><span class="p">,</span>
+</span><span data-line="800">    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="801">    <span class="n">files</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"all"</span><span class="p">,</span>
+</span><span data-line="802">    <span class="n">feedback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="803">    <span class="n">discuss</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="804"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="805"><span class="w">    </span><span class="sd">"""Make a share link: the one function behind the page's Share button and ``annals share``.</span>
+</span><span data-line="806">
+</span><span data-line="807"><span class="sd">    Returns the record (no password hash) with ``url``, the page a recipient opens, and</span>
+</span><span data-line="808"><span class="sd">    ``links``, its forms (:func:`share_links`), both ``None``/empty when ``base``, the share</span>
+</span><span data-line="809"><span class="sd">    server's address, is not known. ``files="sources"`` shares only each document's pages</span>
+</span><span data-line="810"><span class="sd">    and what they show (:func:`annals.notebook.source_scope`), for a notebook. ``feedback``</span>
+</span><span data-line="811"><span class="sd">    lets the link's readers highlight and comment (:mod:`annals.feedback`; ``links`` then has</span>
+</span><span data-line="812"><span class="sd">    ``feedback``, the link to hand over); with ``discuss`` they also see and answer each</span>
+</span><span data-line="813"><span class="sd">    other's comments. The other arguments are :meth:`Shares.create`'s.</span>
+</span><span data-line="814"><span class="sd">    """</span>
+</span><span data-line="815">    <span class="k">if</span> <span class="n">discuss</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">feedback</span><span class="p">:</span>
+</span><span data-line="816">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"discuss is a kind of feedback share: pass feedback too"</span><span class="p">)</span>
+</span><span data-line="817">    <span class="k">if</span> <span class="n">feedback</span> <span class="ow">and</span> <span class="n">password</span><span class="p">:</span>
+</span><span data-line="818">        <span class="c1"># the viewer frames the page from its own site, and a sandboxed page's own</span>
+</span><span data-line="819">        <span class="c1"># requests do not carry the unlock cookie: a locked page would never open there</span>
+</span><span data-line="820">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a link that collects feedback cannot have a password"</span><span class="p">)</span>
+</span><span data-line="821">    <span class="k">if</span> <span class="n">files</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SHARE_FILES</span><span class="p">:</span>
+</span><span data-line="822">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"files must be one of </span><span class="si">{</span><span class="n">SHARE_FILES</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">files</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="823">    <span class="n">files_of</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="824">    <span class="k">if</span> <span class="n">files</span> <span class="o">==</span> <span class="s2">"sources"</span><span class="p">:</span>
+</span><span data-line="825">        <span class="kn">from</span><span class="w"> </span><span class="nn">annals.notebook</span><span class="w"> </span><span class="kn">import</span> <span class="n">source_scope</span>  <span class="c1"># annals.notebook imports this module</span>
+</span><span data-line="826">
+</span><span data-line="827">        <span class="n">files_of</span> <span class="o">=</span> <span class="n">source_scope</span><span class="p">(</span><span class="n">shares</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">)</span>
+</span><span data-line="828">    <span class="n">rec</span> <span class="o">=</span> <span class="n">shares</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+</span><span data-line="829">        <span class="n">ref</span><span class="p">,</span>
+</span><span data-line="830">        <span class="n">include</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">include</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">include</span><span class="p">),</span>
+</span><span data-line="831">        <span class="n">exclude</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">exclude</span> <span class="ow">or</span> <span class="p">()),</span>
+</span><span data-line="832">        <span class="n">password</span><span class="o">=</span><span class="n">password</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="833">        <span class="n">expires</span><span class="o">=</span><span class="n">expires</span><span class="p">,</span>
+</span><span data-line="834">        <span class="n">title</span><span class="o">=</span><span class="n">title</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="835">        <span class="n">files_of</span><span class="o">=</span><span class="n">files_of</span><span class="p">,</span>
+</span><span data-line="836">        <span class="n">feedback</span><span class="o">=</span><span class="p">{</span><span class="s2">"discuss"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">discuss</span><span class="p">)}</span> <span class="k">if</span> <span class="n">feedback</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="837">    <span class="p">)</span>
+</span><span data-line="838">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="839">        <span class="o">**</span><span class="n">rec</span><span class="p">,</span>
+</span><span data-line="840">        <span class="s2">"url"</span><span class="p">:</span> <span class="n">share_url</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">rec</span><span class="p">[</span><span class="s2">"token"</span><span class="p">]),</span>
+</span><span data-line="841">        <span class="s2">"links"</span><span class="p">:</span> <span class="n">share_links</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">rec</span><span class="p">[</span><span class="s2">"token"</span><span class="p">],</span> <span class="n">feedback</span><span class="o">=</span><span class="n">feedback</span><span class="p">),</span>
+</span><span data-line="842">    <span class="p">}</span></div>
 
-</span><span data-line="816">
-</span><span data-line="817">
-</span><span data-line="818"><span class="k">class</span><span class="w"> </span><span class="nc">_TargetTexts</span><span class="p">(</span><span class="n">MutableMapping</span><span class="p">):</span>
-</span><span data-line="819"><span class="w">    </span><span class="sd">"""The files of ``shares/`` under the data root as a mapping of text, through the</span>
-</span><span data-line="820"><span class="sd">    store's :class:`~annals.target.Target` (so it works over ssh). Reading a file that</span>
-</span><span data-line="821"><span class="sd">    cannot be read is a ``KeyError``; records are never deleted (a revoke leaves a</span>
-</span><span data-line="822"><span class="sd">    tombstone).</span>
-</span><span data-line="823"><span class="sd">    """</span>
-</span><span data-line="824">
-</span><span data-line="825">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">folder</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SHARES</span><span class="p">):</span>
-</span><span data-line="826">        <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">folder</span> <span class="o">=</span> <span class="n">target</span><span class="p">,</span> <span class="n">folder</span>
-</span><span data-line="827">
-</span><span data-line="828">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="829">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="830">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">folder</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="831">        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>  <span class="c1"># ValueError: outside the root</span>
-</span><span data-line="832">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="833">
-</span><span data-line="834">    <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="835">        <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">folder</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
-</span><span data-line="836">
-</span><span data-line="837">    <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="838">        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"share records are never deleted; revoke the link instead"</span><span class="p">)</span>
-</span><span data-line="839">
-</span><span data-line="840">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="841">        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">list_files</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder</span><span class="p">))</span>
-</span><span data-line="842">
-</span><span data-line="843">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span data-line="844">        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">)</span>
-</span><span data-line="845">
-</span><span data-line="846">
-</span><span data-line="847"><span class="k">def</span><span class="w"> </span><span class="nf">_is_share_record</span><span class="p">(</span><span class="n">rec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="848"><span class="w">    </span><span class="sd">"""A record without its scope grants nothing: the link is then missing."""</span>
-</span><span data-line="849">    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"docs"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"root"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span>
-</span><span data-line="850">
+</span><span data-line="843">
+</span><span data-line="844">
+</span><span data-line="845"><span class="k">class</span><span class="w"> </span><span class="nc">_TargetTexts</span><span class="p">(</span><span class="n">MutableMapping</span><span class="p">):</span>
+</span><span data-line="846"><span class="w">    </span><span class="sd">"""The files of ``shares/`` under the data root as a mapping of text, through the</span>
+</span><span data-line="847"><span class="sd">    store's :class:`~annals.target.Target` (so it works over ssh). Reading a file that</span>
+</span><span data-line="848"><span class="sd">    cannot be read is a ``KeyError``; records are never deleted (a revoke leaves a</span>
+</span><span data-line="849"><span class="sd">    tombstone).</span>
+</span><span data-line="850"><span class="sd">    """</span>
 </span><span data-line="851">
-</span><span data-line="852"><span class="k">def</span><span class="w"> </span><span class="nf">_share_records</span><span class="p">(</span><span class="n">target</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JsonRecords</span><span class="p">:</span>
-</span><span data-line="853"><span class="w">    </span><span class="sd">"""The share records, ``shares/&lt;token&gt;.json`` under the data root, as a mapping."""</span>
-</span><span data-line="854">    <span class="k">return</span> <span class="n">JsonRecords</span><span class="p">(</span>
-</span><span data-line="855">        <span class="n">_TargetTexts</span><span class="p">(</span><span class="n">target</span><span class="p">),</span> <span class="n">valid</span><span class="o">=</span><span class="n">_is_share_record</span><span class="p">,</span> <span class="n">deletable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span>
-</span><span data-line="856">    <span class="p">)</span>
-</span><span data-line="857">
-</span><span data-line="858">
+</span><span data-line="852">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">folder</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SHARES</span><span class="p">):</span>
+</span><span data-line="853">        <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">folder</span> <span class="o">=</span> <span class="n">target</span><span class="p">,</span> <span class="n">folder</span>
+</span><span data-line="854">
+</span><span data-line="855">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="856">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="857">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">folder</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="858">        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>  <span class="c1"># ValueError: outside the root</span>
+</span><span data-line="859">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="860">
+</span><span data-line="861">    <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="862">        <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">folder</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</span><span data-line="863">
+</span><span data-line="864">    <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="865">        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"share records are never deleted; revoke the link instead"</span><span class="p">)</span>
+</span><span data-line="866">
+</span><span data-line="867">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="868">        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">list_files</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder</span><span class="p">))</span>
+</span><span data-line="869">
+</span><span data-line="870">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="871">        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">)</span>
+</span><span data-line="872">
+</span><span data-line="873">
+</span><span data-line="874"><span class="k">def</span><span class="w"> </span><span class="nf">_is_share_record</span><span class="p">(</span><span class="n">rec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="875"><span class="w">    </span><span class="sd">"""A record without its scope grants nothing: the link is then missing."""</span>
+</span><span data-line="876">    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"docs"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"root"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span>
+</span><span data-line="877">
+</span><span data-line="878">
+</span><span data-line="879"><span class="k">def</span><span class="w"> </span><span class="nf">_share_records</span><span class="p">(</span><span class="n">target</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JsonRecords</span><span class="p">:</span>
+</span><span data-line="880"><span class="w">    </span><span class="sd">"""The share records, ``shares/&lt;token&gt;.json`` under the data root, as a mapping."""</span>
+</span><span data-line="881">    <span class="k">return</span> <span class="n">JsonRecords</span><span class="p">(</span>
+</span><span data-line="882">        <span class="n">_TargetTexts</span><span class="p">(</span><span class="n">target</span><span class="p">),</span> <span class="n">valid</span><span class="o">=</span><span class="n">_is_share_record</span><span class="p">,</span> <span class="n">deletable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span>
+</span><span data-line="883">    <span class="p">)</span>
+</span><span data-line="884">
+</span><span data-line="885">
 <div class="viewcode-block" id="Shares">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares">[docs]</a>
-</span><span data-line="859"><span class="k">class</span><span class="w"> </span><span class="nc">Shares</span><span class="p">:</span>
-</span><span data-line="860"><span class="w">    </span><span class="sd">"""Create, read, list and revoke shares of a :class:`DocStore`'s documents.</span>
-</span><span data-line="861">
-</span><span data-line="862"><span class="sd">    What a share reaches (its scope) is decided here; the link itself is ``links``, a</span>
-</span><span data-line="863"><span class="sd">    :class:`caplinks.CapabilityLinks` over the records under ``shares/``. ``hasher``</span>
-</span><span data-line="864"><span class="sd">    hashes link passwords (stdlib scrypt by default); ``clock`` returns the current UTC</span>
-</span><span data-line="865"><span class="sd">    ``datetime`` (tests pin it).</span>
-</span><span data-line="866"><span class="sd">    """</span>
-</span><span data-line="867">
-</span><span data-line="868">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="869">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="870">        <span class="n">store</span><span class="p">:</span> <span class="n">DocStore</span><span class="p">,</span>
-</span><span data-line="871">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="872">        <span class="n">hasher</span><span class="p">:</span> <span class="n">PasswordHasher</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="873">        <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="n">now_utc</span><span class="p">,</span>
-</span><span data-line="874">    <span class="p">):</span>
-</span><span data-line="875"><span class="w">        </span><span class="sd">"""Keep shares of ``store``'s documents; ``hasher`` checks share passwords and ``clock`` gives the current time (replaced in tests)."""</span>
-</span><span data-line="876">        <span class="bp">self</span><span class="o">.</span><span class="n">store</span> <span class="o">=</span> <span class="n">store</span>
-</span><span data-line="877">        <span class="bp">self</span><span class="o">.</span><span class="n">clock</span> <span class="o">=</span> <span class="n">clock</span>
-</span><span data-line="878">        <span class="bp">self</span><span class="o">.</span><span class="n">links</span> <span class="o">=</span> <span class="n">CapabilityLinks</span><span class="p">(</span>
-</span><span data-line="879">            <span class="n">_share_records</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">),</span> <span class="n">hasher</span><span class="o">=</span><span class="n">hasher</span><span class="p">,</span> <span class="n">clock</span><span class="o">=</span><span class="n">clock</span>
-</span><span data-line="880">        <span class="p">)</span>
-</span><span data-line="881">
-</span><span data-line="882">    <span class="c1"># -- what can be shared --</span>
-</span><span data-line="883">
+</span><span data-line="886"><span class="k">class</span><span class="w"> </span><span class="nc">Shares</span><span class="p">:</span>
+</span><span data-line="887"><span class="w">    </span><span class="sd">"""Create, read, list and revoke shares of a :class:`DocStore`'s documents.</span>
+</span><span data-line="888">
+</span><span data-line="889"><span class="sd">    What a share reaches (its scope) is decided here; the link itself is ``links``, a</span>
+</span><span data-line="890"><span class="sd">    :class:`caplinks.CapabilityLinks` over the records under ``shares/``. ``hasher``</span>
+</span><span data-line="891"><span class="sd">    hashes link passwords (stdlib scrypt by default); ``clock`` returns the current UTC</span>
+</span><span data-line="892"><span class="sd">    ``datetime`` (tests pin it).</span>
+</span><span data-line="893"><span class="sd">    """</span>
+</span><span data-line="894">
+</span><span data-line="895">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="896">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="897">        <span class="n">store</span><span class="p">:</span> <span class="n">DocStore</span><span class="p">,</span>
+</span><span data-line="898">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="899">        <span class="n">hasher</span><span class="p">:</span> <span class="n">PasswordHasher</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="900">        <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="n">now_utc</span><span class="p">,</span>
+</span><span data-line="901">    <span class="p">):</span>
+</span><span data-line="902"><span class="w">        </span><span class="sd">"""Keep shares of ``store``'s documents; ``hasher`` checks share passwords and ``clock`` gives the current time (replaced in tests)."""</span>
+</span><span data-line="903">        <span class="bp">self</span><span class="o">.</span><span class="n">store</span> <span class="o">=</span> <span class="n">store</span>
+</span><span data-line="904">        <span class="bp">self</span><span class="o">.</span><span class="n">clock</span> <span class="o">=</span> <span class="n">clock</span>
+</span><span data-line="905">        <span class="bp">self</span><span class="o">.</span><span class="n">links</span> <span class="o">=</span> <span class="n">CapabilityLinks</span><span class="p">(</span>
+</span><span data-line="906">            <span class="n">_share_records</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">target</span><span class="p">),</span> <span class="n">hasher</span><span class="o">=</span><span class="n">hasher</span><span class="p">,</span> <span class="n">clock</span><span class="o">=</span><span class="n">clock</span>
+</span><span data-line="907">        <span class="p">)</span>
+</span><span data-line="908">
+</span><span data-line="909">    <span class="c1"># -- what can be shared --</span>
+</span><span data-line="910">
 <div class="viewcode-block" id="Shares.resources">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.resources">[docs]</a>
-</span><span data-line="884">    <span class="k">def</span><span class="w"> </span><span class="nf">resources</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="885"><span class="w">        </span><span class="sd">"""What the Share dialog offers for a document: its files, and the pages it links.</span>
-</span><span data-line="886">
-</span><span data-line="887"><span class="sd">        ``{"main", "files": [{"rel", "kind", "size", "referenced"}], "pages": [{"id",</span>
-</span><span data-line="888"><span class="sd">        "title", "kind"}]}``. ``referenced`` marks the files the page itself shows or</span>
-</span><span data-line="889"><span class="sd">        links; ``pages`` are the other annals documents its text links to.</span>
-</span><span data-line="890"><span class="sd">        """</span>
-</span><span data-line="891">        <span class="n">meta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="892">        <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
-</span><span data-line="893">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"restore it before sharing"</span><span class="p">)</span>
-</span><span data-line="894">        <span class="n">refs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"files"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"ids"</span><span class="p">:</span> <span class="p">[]}</span>
-</span><span data-line="895">        <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"md"</span><span class="p">,</span> <span class="s2">"html"</span><span class="p">):</span>
-</span><span data-line="896">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="897">                <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="898">                <span class="n">refs</span> <span class="o">=</span> <span class="n">references</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">],</span> <span class="n">from_dir</span><span class="o">=</span><span class="n">dir_of</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]))</span>
-</span><span data-line="899">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">UnicodeDecodeError</span><span class="p">):</span>
-</span><span data-line="900">                <span class="k">pass</span>
-</span><span data-line="901">        <span class="n">sizes</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sizes"</span><span class="p">,</span> <span class="p">{})</span>
-</span><span data-line="902">        <span class="n">files</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="903">            <span class="p">{</span>
-</span><span data-line="904">                <span class="s2">"rel"</span><span class="p">:</span> <span class="n">f</span><span class="p">,</span>
-</span><span data-line="905">                <span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind_of</span><span class="p">(</span><span class="n">f</span><span class="p">),</span>
-</span><span data-line="906">                <span class="s2">"size"</span><span class="p">:</span> <span class="n">sizes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">f</span><span class="p">),</span>
-</span><span data-line="907">                <span class="s2">"referenced"</span><span class="p">:</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">refs</span><span class="p">[</span><span class="s2">"files"</span><span class="p">],</span>
-</span><span data-line="908">                <span class="s2">"main"</span><span class="p">:</span> <span class="n">f</span> <span class="o">==</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">],</span>
-</span><span data-line="909">            <span class="p">}</span>
-</span><span data-line="910">            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[])</span>
-</span><span data-line="911">        <span class="p">]</span>
-</span><span data-line="912">        <span class="n">pages</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="913">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">refs</span><span class="p">[</span><span class="s2">"ids"</span><span class="p">]:</span>
-</span><span data-line="914">            <span class="k">if</span> <span class="n">i</span> <span class="o">==</span> <span class="n">doc_id</span><span class="p">:</span>
-</span><span data-line="915">                <span class="k">continue</span>
-</span><span data-line="916">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="917">                <span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-</span><span data-line="918">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span data-line="919">                <span class="k">continue</span>  <span class="c1"># a group, or a document since deleted</span>
-</span><span data-line="920">            <span class="k">if</span> <span class="ow">not</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
-</span><span data-line="921">                <span class="n">pages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">),</span> <span class="s2">"kind"</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)})</span>
-</span><span data-line="922">        <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="923">            <span class="s2">"id"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span>
-</span><span data-line="924">            <span class="s2">"title"</span><span class="p">:</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">),</span>
-</span><span data-line="925">            <span class="s2">"main"</span><span class="p">:</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">],</span>
-</span><span data-line="926">            <span class="s2">"files"</span><span class="p">:</span> <span class="n">files</span><span class="p">,</span>
-</span><span data-line="927">            <span class="s2">"pages"</span><span class="p">:</span> <span class="n">pages</span><span class="p">,</span>
-</span><span data-line="928">        <span class="p">}</span></div>
+</span><span data-line="911">    <span class="k">def</span><span class="w"> </span><span class="nf">resources</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="912"><span class="w">        </span><span class="sd">"""What the Share dialog offers for a document: its files, and the pages it links.</span>
+</span><span data-line="913">
+</span><span data-line="914"><span class="sd">        ``{"main", "files": [{"rel", "kind", "size", "referenced"}], "pages": [{"id",</span>
+</span><span data-line="915"><span class="sd">        "title", "kind"}]}``. ``referenced`` marks the files the page itself shows or</span>
+</span><span data-line="916"><span class="sd">        links; ``pages`` are the other annals documents its text links to.</span>
+</span><span data-line="917"><span class="sd">        """</span>
+</span><span data-line="918">        <span class="n">meta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="919">        <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
+</span><span data-line="920">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"restore it before sharing"</span><span class="p">)</span>
+</span><span data-line="921">        <span class="n">refs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"files"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"ids"</span><span class="p">:</span> <span class="p">[]}</span>
+</span><span data-line="922">        <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"md"</span><span class="p">,</span> <span class="s2">"html"</span><span class="p">):</span>
+</span><span data-line="923">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="924">                <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="925">                <span class="n">refs</span> <span class="o">=</span> <span class="n">references</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">],</span> <span class="n">from_dir</span><span class="o">=</span><span class="n">dir_of</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]))</span>
+</span><span data-line="926">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">UnicodeDecodeError</span><span class="p">):</span>
+</span><span data-line="927">                <span class="k">pass</span>
+</span><span data-line="928">        <span class="n">sizes</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sizes"</span><span class="p">,</span> <span class="p">{})</span>
+</span><span data-line="929">        <span class="n">files</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="930">            <span class="p">{</span>
+</span><span data-line="931">                <span class="s2">"rel"</span><span class="p">:</span> <span class="n">f</span><span class="p">,</span>
+</span><span data-line="932">                <span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind_of</span><span class="p">(</span><span class="n">f</span><span class="p">),</span>
+</span><span data-line="933">                <span class="s2">"size"</span><span class="p">:</span> <span class="n">sizes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">f</span><span class="p">),</span>
+</span><span data-line="934">                <span class="s2">"referenced"</span><span class="p">:</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">refs</span><span class="p">[</span><span class="s2">"files"</span><span class="p">],</span>
+</span><span data-line="935">                <span class="s2">"main"</span><span class="p">:</span> <span class="n">f</span> <span class="o">==</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">],</span>
+</span><span data-line="936">            <span class="p">}</span>
+</span><span data-line="937">            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[])</span>
+</span><span data-line="938">        <span class="p">]</span>
+</span><span data-line="939">        <span class="n">pages</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="940">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">refs</span><span class="p">[</span><span class="s2">"ids"</span><span class="p">]:</span>
+</span><span data-line="941">            <span class="k">if</span> <span class="n">i</span> <span class="o">==</span> <span class="n">doc_id</span><span class="p">:</span>
+</span><span data-line="942">                <span class="k">continue</span>
+</span><span data-line="943">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="944">                <span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span><span data-line="945">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="946">                <span class="k">continue</span>  <span class="c1"># a group, or a document since deleted</span>
+</span><span data-line="947">            <span class="k">if</span> <span class="ow">not</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
+</span><span data-line="948">                <span class="n">pages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">),</span> <span class="s2">"kind"</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)})</span>
+</span><span data-line="949">        <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="950">            <span class="s2">"id"</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span>
+</span><span data-line="951">            <span class="s2">"title"</span><span class="p">:</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">),</span>
+</span><span data-line="952">            <span class="s2">"main"</span><span class="p">:</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">],</span>
+</span><span data-line="953">            <span class="s2">"files"</span><span class="p">:</span> <span class="n">files</span><span class="p">,</span>
+</span><span data-line="954">            <span class="s2">"pages"</span><span class="p">:</span> <span class="n">pages</span><span class="p">,</span>
+</span><span data-line="955">        <span class="p">}</span></div>
 
-</span><span data-line="929">
-</span><span data-line="930">    <span class="k">def</span><span class="w"> </span><span class="nf">_doc_scope</span><span class="p">(</span>
-</span><span data-line="931">        <span class="bp">self</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">include</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">exclude</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
-</span><span data-line="932">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
-</span><span data-line="933">        <span class="n">meta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="934">        <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
-</span><span data-line="935">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">doc_id</span><span class="si">}</span><span class="s2"> is in the bin; restore it before sharing it"</span><span class="p">)</span>
-</span><span data-line="936">        <span class="n">all_files</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[]))</span>
-</span><span data-line="937">        <span class="n">linked</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="938">        <span class="k">if</span> <span class="n">include</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="939">            <span class="n">chosen</span> <span class="o">=</span> <span class="n">all_files</span>
-</span><span data-line="940">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="941">            <span class="n">unknown</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="942">            <span class="n">chosen</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="943">            <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">include</span><span class="p">:</span>
-</span><span data-line="944">                <span class="k">if</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">all_files</span><span class="p">:</span>
-</span><span data-line="945">                    <span class="n">chosen</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-</span><span data-line="946">                <span class="k">elif</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">ANNALS_ID</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
-</span><span data-line="947">                    <span class="n">linked</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-</span><span data-line="948">                <span class="k">else</span><span class="p">:</span>
-</span><span data-line="949">                    <span class="n">unknown</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-</span><span data-line="950">            <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
-</span><span data-line="951">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="952">                    <span class="sa">f</span><span class="s2">"not files of </span><span class="si">{</span><span class="n">doc_id</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">unknown</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span><span class="si">}</span><span class="s2">; its files: </span><span class="si">{</span><span class="n">all_files</span><span class="p">[:</span><span class="mi">20</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="953">                <span class="p">)</span>
-</span><span data-line="954">        <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]</span> <span class="ow">in</span> <span class="n">exclude</span><span class="p">:</span>
-</span><span data-line="955">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'main'</span><span class="p">]</span><span class="si">}</span><span class="s2"> is the page itself; it is always shared"</span><span class="p">)</span>
-</span><span data-line="956">        <span class="n">chosen</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="957">            <span class="n">f</span>
-</span><span data-line="958">            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">all_files</span>
-</span><span data-line="959">            <span class="k">if</span> <span class="p">(</span><span class="n">f</span> <span class="ow">in</span> <span class="n">chosen</span> <span class="ow">or</span> <span class="n">f</span> <span class="o">==</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">])</span> <span class="ow">and</span> <span class="n">f</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">exclude</span>
-</span><span data-line="960">        <span class="p">]</span>
-</span><span data-line="961">        <span class="n">docs</span> <span class="o">=</span> <span class="p">{</span><span class="n">doc_id</span><span class="p">:</span> <span class="n">chosen</span><span class="p">}</span>
-</span><span data-line="962">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">linked</span><span class="p">:</span>
-</span><span data-line="963">            <span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-</span><span data-line="964">            <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
-</span><span data-line="965">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"linked page </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> is in the bin"</span><span class="p">)</span>
-</span><span data-line="966">            <span class="n">docs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_page_files</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
-</span><span data-line="967">        <span class="k">return</span> <span class="n">docs</span>
-</span><span data-line="968">
-</span><span data-line="969">    <span class="k">def</span><span class="w"> </span><span class="nf">_page_files</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="970"><span class="w">        </span><span class="sd">"""A linked page goes with what it shows, not with every file beside it."""</span>
-</span><span data-line="971">        <span class="n">shown</span> <span class="o">=</span> <span class="p">{</span><span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]}</span>
-</span><span data-line="972">        <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"md"</span><span class="p">,</span> <span class="s2">"html"</span><span class="p">):</span>
-</span><span data-line="973">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="974">                <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="975">                <span class="n">shown</span> <span class="o">|=</span> <span class="nb">set</span><span class="p">(</span>
-</span><span data-line="976">                    <span class="n">references</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">],</span> <span class="n">from_dir</span><span class="o">=</span><span class="n">dir_of</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]))[</span>
-</span><span data-line="977">                        <span class="s2">"files"</span>
-</span><span data-line="978">                    <span class="p">]</span>
-</span><span data-line="979">                <span class="p">)</span>
-</span><span data-line="980">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">UnicodeDecodeError</span><span class="p">):</span>
-</span><span data-line="981">                <span class="k">pass</span>
-</span><span data-line="982">        <span class="k">return</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[])</span> <span class="k">if</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">shown</span><span class="p">]</span>
-</span><span data-line="983">
-</span><span data-line="984">    <span class="k">def</span><span class="w"> </span><span class="nf">_group_scope</span><span class="p">(</span>
-</span><span data-line="985">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="986">        <span class="n">gid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="987">        <span class="n">include</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="988">        <span class="n">exclude</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span data-line="989">        <span class="n">files_of</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="990">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
-</span><span data-line="991">        <span class="n">group</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="n">gid</span><span class="p">)</span>
-</span><span data-line="992">        <span class="n">docs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="993">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">group</span><span class="p">[</span><span class="s2">"docs"</span><span class="p">]:</span>
-</span><span data-line="994">            <span class="k">if</span> <span class="n">include</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">include</span><span class="p">:</span>
-</span><span data-line="995">                <span class="k">continue</span>
-</span><span data-line="996">            <span class="k">if</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">exclude</span><span class="p">:</span>
-</span><span data-line="997">                <span class="k">continue</span>
-</span><span data-line="998">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="999">                <span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-</span><span data-line="1000">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span data-line="1001">                <span class="k">continue</span>
-</span><span data-line="1002">            <span class="k">if</span> <span class="ow">not</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
-</span><span data-line="1003">                <span class="n">docs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">files_of</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">if</span> <span class="n">files_of</span> <span class="k">else</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[]))</span>
-</span><span data-line="1004">        <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">(</span><span class="n">include</span> <span class="ow">or</span> <span class="p">[])</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">group</span><span class="p">[</span><span class="s2">"docs"</span><span class="p">]]</span>
-</span><span data-line="1005">        <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
-</span><span data-line="1006">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not documents of group </span><span class="si">{</span><span class="n">gid</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">unknown</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1007">        <span class="k">if</span> <span class="ow">not</span> <span class="n">docs</span><span class="p">:</span>
-</span><span data-line="1008">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"group </span><span class="si">{</span><span class="n">gid</span><span class="si">}</span><span class="s2"> has nothing to share"</span><span class="p">)</span>
-</span><span data-line="1009">        <span class="k">return</span> <span class="n">docs</span>
+</span><span data-line="956">
+</span><span data-line="957">    <span class="k">def</span><span class="w"> </span><span class="nf">_doc_scope</span><span class="p">(</span>
+</span><span data-line="958">        <span class="bp">self</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">include</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">exclude</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+</span><span data-line="959">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="960">        <span class="n">meta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="961">        <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
+</span><span data-line="962">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">doc_id</span><span class="si">}</span><span class="s2"> is in the bin; restore it before sharing it"</span><span class="p">)</span>
+</span><span data-line="963">        <span class="n">all_files</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[]))</span>
+</span><span data-line="964">        <span class="n">linked</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="965">        <span class="k">if</span> <span class="n">include</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="966">            <span class="n">chosen</span> <span class="o">=</span> <span class="n">all_files</span>
+</span><span data-line="967">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="968">            <span class="n">unknown</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="969">            <span class="n">chosen</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="970">            <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">include</span><span class="p">:</span>
+</span><span data-line="971">                <span class="k">if</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">all_files</span><span class="p">:</span>
+</span><span data-line="972">                    <span class="n">chosen</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+</span><span data-line="973">                <span class="k">elif</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">ANNALS_ID</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+</span><span data-line="974">                    <span class="n">linked</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+</span><span data-line="975">                <span class="k">else</span><span class="p">:</span>
+</span><span data-line="976">                    <span class="n">unknown</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+</span><span data-line="977">            <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+</span><span data-line="978">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="979">                    <span class="sa">f</span><span class="s2">"not files of </span><span class="si">{</span><span class="n">doc_id</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">unknown</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span><span class="si">}</span><span class="s2">; its files: </span><span class="si">{</span><span class="n">all_files</span><span class="p">[:</span><span class="mi">20</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="980">                <span class="p">)</span>
+</span><span data-line="981">        <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]</span> <span class="ow">in</span> <span class="n">exclude</span><span class="p">:</span>
+</span><span data-line="982">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">meta</span><span class="p">[</span><span class="s1">'main'</span><span class="p">]</span><span class="si">}</span><span class="s2"> is the page itself; it is always shared"</span><span class="p">)</span>
+</span><span data-line="983">        <span class="n">chosen</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="984">            <span class="n">f</span>
+</span><span data-line="985">            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">all_files</span>
+</span><span data-line="986">            <span class="k">if</span> <span class="p">(</span><span class="n">f</span> <span class="ow">in</span> <span class="n">chosen</span> <span class="ow">or</span> <span class="n">f</span> <span class="o">==</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">])</span> <span class="ow">and</span> <span class="n">f</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">exclude</span>
+</span><span data-line="987">        <span class="p">]</span>
+</span><span data-line="988">        <span class="n">docs</span> <span class="o">=</span> <span class="p">{</span><span class="n">doc_id</span><span class="p">:</span> <span class="n">chosen</span><span class="p">}</span>
+</span><span data-line="989">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">linked</span><span class="p">:</span>
+</span><span data-line="990">            <span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span><span data-line="991">            <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
+</span><span data-line="992">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"linked page </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> is in the bin"</span><span class="p">)</span>
+</span><span data-line="993">            <span class="n">docs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_page_files</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
+</span><span data-line="994">        <span class="k">return</span> <span class="n">docs</span>
+</span><span data-line="995">
+</span><span data-line="996">    <span class="k">def</span><span class="w"> </span><span class="nf">_page_files</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="997"><span class="w">        </span><span class="sd">"""A linked page goes with what it shows, not with every file beside it."""</span>
+</span><span data-line="998">        <span class="n">shown</span> <span class="o">=</span> <span class="p">{</span><span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]}</span>
+</span><span data-line="999">        <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"md"</span><span class="p">,</span> <span class="s2">"html"</span><span class="p">):</span>
+</span><span data-line="1000">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1001">                <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="1002">                <span class="n">shown</span> <span class="o">|=</span> <span class="nb">set</span><span class="p">(</span>
+</span><span data-line="1003">                    <span class="n">references</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">],</span> <span class="n">from_dir</span><span class="o">=</span><span class="n">dir_of</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]))[</span>
+</span><span data-line="1004">                        <span class="s2">"files"</span>
+</span><span data-line="1005">                    <span class="p">]</span>
+</span><span data-line="1006">                <span class="p">)</span>
+</span><span data-line="1007">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">UnicodeDecodeError</span><span class="p">):</span>
+</span><span data-line="1008">                <span class="k">pass</span>
+</span><span data-line="1009">        <span class="k">return</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[])</span> <span class="k">if</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">shown</span><span class="p">]</span>
 </span><span data-line="1010">
-</span><span data-line="1011">    <span class="c1"># -- create / read / list / revoke --</span>
-</span><span data-line="1012">
+</span><span data-line="1011">    <span class="k">def</span><span class="w"> </span><span class="nf">_group_scope</span><span class="p">(</span>
+</span><span data-line="1012">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="1013">        <span class="n">gid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1014">        <span class="n">include</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1015">        <span class="n">exclude</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span data-line="1016">        <span class="n">files_of</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1017">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="1018">        <span class="n">group</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="n">gid</span><span class="p">)</span>
+</span><span data-line="1019">        <span class="n">docs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="1020">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">group</span><span class="p">[</span><span class="s2">"docs"</span><span class="p">]:</span>
+</span><span data-line="1021">            <span class="k">if</span> <span class="n">include</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">include</span><span class="p">:</span>
+</span><span data-line="1022">                <span class="k">continue</span>
+</span><span data-line="1023">            <span class="k">if</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">exclude</span><span class="p">:</span>
+</span><span data-line="1024">                <span class="k">continue</span>
+</span><span data-line="1025">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1026">                <span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span><span data-line="1027">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="1028">                <span class="k">continue</span>
+</span><span data-line="1029">            <span class="k">if</span> <span class="ow">not</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
+</span><span data-line="1030">                <span class="n">docs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">files_of</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">if</span> <span class="n">files_of</span> <span class="k">else</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[]))</span>
+</span><span data-line="1031">        <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">(</span><span class="n">include</span> <span class="ow">or</span> <span class="p">[])</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">group</span><span class="p">[</span><span class="s2">"docs"</span><span class="p">]]</span>
+</span><span data-line="1032">        <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+</span><span data-line="1033">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not documents of group </span><span class="si">{</span><span class="n">gid</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">unknown</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1034">        <span class="k">if</span> <span class="ow">not</span> <span class="n">docs</span><span class="p">:</span>
+</span><span data-line="1035">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"group </span><span class="si">{</span><span class="n">gid</span><span class="si">}</span><span class="s2"> has nothing to share"</span><span class="p">)</span>
+</span><span data-line="1036">        <span class="k">return</span> <span class="n">docs</span>
+</span><span data-line="1037">
+</span><span data-line="1038">    <span class="c1"># -- create / read / list / revoke --</span>
+</span><span data-line="1039">
 <div class="viewcode-block" id="Shares.create">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.create">[docs]</a>
-</span><span data-line="1013">    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span>
-</span><span data-line="1014">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="1015">        <span class="n">ref</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1016">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1017">        <span class="n">include</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1018">        <span class="n">exclude</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span data-line="1019">        <span class="n">password</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1020">        <span class="n">expires</span><span class="o">=</span><span class="n">DFLT_EXPIRES</span><span class="p">,</span>
-</span><span data-line="1021">        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1022">        <span class="n">files_of</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1023">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="1024"><span class="w">        </span><span class="sd">"""Share a document or a group (``ref`` is its id); return the record (no hash).</span>
-</span><span data-line="1025">
-</span><span data-line="1026"><span class="sd">        A document is shared with all its files unless ``include`` names some (the page</span>
-</span><span data-line="1027"><span class="sd">        itself always goes); ``include`` may also name annals pages the document links</span>
-</span><span data-line="1028"><span class="sd">        to, which then open inside the share. A group is shared with all its documents</span>
-</span><span data-line="1029"><span class="sd">        unless ``include`` names some. ``exclude`` removes files (or a group's documents).</span>
-</span><span data-line="1030"><span class="sd">        A linked page goes with the files it shows. ``expires`` is anything</span>
-</span><span data-line="1031"><span class="sd">        :func:`parse_expires` reads, 7 days by default (``"never"`` for none); ``password``</span>
-</span><span data-line="1032"><span class="sd">        gates the link (at least ``caplinks.MIN_PASSWORD_LEN`` characters).</span>
-</span><span data-line="1033"><span class="sd">        ``files_of(meta)`` narrows which files of each of a group's documents go (all of</span>
-</span><span data-line="1034"><span class="sd">        them by default; :func:`annals.notebook.source_scope` keeps only the pages and</span>
-</span><span data-line="1035"><span class="sd">        what they show).</span>
-</span><span data-line="1036"><span class="sd">        """</span>
-</span><span data-line="1037">        <span class="n">check_id</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
-</span><span data-line="1038">        <span class="n">include</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">include</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">include</span> <span class="k">if</span> <span class="n">x</span><span class="p">]</span>
-</span><span data-line="1039">        <span class="n">exclude</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">exclude</span> <span class="k">if</span> <span class="n">x</span><span class="p">]</span>
-</span><span data-line="1040">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1041">            <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
-</span><span data-line="1042">            <span class="n">kind</span> <span class="o">=</span> <span class="s2">"doc"</span>
-</span><span data-line="1043">        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-</span><span data-line="1044">            <span class="n">kind</span> <span class="o">=</span> <span class="s2">"group"</span>
-</span><span data-line="1045">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"doc"</span><span class="p">:</span>
-</span><span data-line="1046">            <span class="n">docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_doc_scope</span><span class="p">(</span><span class="n">ref</span><span class="p">,</span> <span class="n">include</span><span class="p">,</span> <span class="n">exclude</span><span class="p">)</span>
-</span><span data-line="1047">            <span class="n">default_title</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span>
-</span><span data-line="1048">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1049">            <span class="n">docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_scope</span><span class="p">(</span><span class="n">ref</span><span class="p">,</span> <span class="n">include</span><span class="p">,</span> <span class="n">exclude</span><span class="p">,</span> <span class="n">files_of</span><span class="p">)</span>
-</span><span data-line="1050">            <span class="n">default_title</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span>
-</span><span data-line="1051">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
-</span><span data-line="1052">            <span class="p">{</span>
-</span><span data-line="1053">                <span class="s2">"title"</span><span class="p">:</span> <span class="n">title</span> <span class="ow">or</span> <span class="n">default_title</span> <span class="ow">or</span> <span class="n">ref</span><span class="p">,</span>
-</span><span data-line="1054">                <span class="s2">"root"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="n">ref</span><span class="p">},</span>
-</span><span data-line="1055">                <span class="s2">"docs"</span><span class="p">:</span> <span class="n">docs</span><span class="p">,</span>
-</span><span data-line="1056">            <span class="p">},</span>
-</span><span data-line="1057">            <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
-</span><span data-line="1058">            <span class="n">expires</span><span class="o">=</span><span class="n">expires</span><span class="p">,</span>
-</span><span data-line="1059">        <span class="p">)</span></div>
+</span><span data-line="1040">    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span>
+</span><span data-line="1041">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="1042">        <span class="n">ref</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1043">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1044">        <span class="n">include</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1045">        <span class="n">exclude</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span data-line="1046">        <span class="n">password</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1047">        <span class="n">expires</span><span class="o">=</span><span class="n">DFLT_EXPIRES</span><span class="p">,</span>
+</span><span data-line="1048">        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1049">        <span class="n">files_of</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1050">        <span class="n">feedback</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1051">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="1052"><span class="w">        </span><span class="sd">"""Share a document or a group (``ref`` is its id); return the record (no hash).</span>
+</span><span data-line="1053">
+</span><span data-line="1054"><span class="sd">        A document is shared with all its files unless ``include`` names some (the page</span>
+</span><span data-line="1055"><span class="sd">        itself always goes); ``include`` may also name annals pages the document links</span>
+</span><span data-line="1056"><span class="sd">        to, which then open inside the share. A group is shared with all its documents</span>
+</span><span data-line="1057"><span class="sd">        unless ``include`` names some. ``exclude`` removes files (or a group's documents).</span>
+</span><span data-line="1058"><span class="sd">        A linked page goes with the files it shows. ``expires`` is anything</span>
+</span><span data-line="1059"><span class="sd">        :func:`parse_expires` reads, 7 days by default (``"never"`` for none); ``password``</span>
+</span><span data-line="1060"><span class="sd">        gates the link (at least ``caplinks.MIN_PASSWORD_LEN`` characters).</span>
+</span><span data-line="1061"><span class="sd">        ``files_of(meta)`` narrows which files of each of a group's documents go (all of</span>
+</span><span data-line="1062"><span class="sd">        them by default; :func:`annals.notebook.source_scope` keeps only the pages and</span>
+</span><span data-line="1063"><span class="sd">        what they show). ``feedback`` (``{"discuss": bool}``) makes it a feedback share</span>
+</span><span data-line="1064"><span class="sd">        (:mod:`annals.feedback`).</span>
+</span><span data-line="1065"><span class="sd">        """</span>
+</span><span data-line="1066">        <span class="n">check_id</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
+</span><span data-line="1067">        <span class="n">include</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">include</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">include</span> <span class="k">if</span> <span class="n">x</span><span class="p">]</span>
+</span><span data-line="1068">        <span class="n">exclude</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">exclude</span> <span class="k">if</span> <span class="n">x</span><span class="p">]</span>
+</span><span data-line="1069">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1070">            <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
+</span><span data-line="1071">            <span class="n">kind</span> <span class="o">=</span> <span class="s2">"doc"</span>
+</span><span data-line="1072">        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+</span><span data-line="1073">            <span class="n">kind</span> <span class="o">=</span> <span class="s2">"group"</span>
+</span><span data-line="1074">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"doc"</span><span class="p">:</span>
+</span><span data-line="1075">            <span class="n">docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_doc_scope</span><span class="p">(</span><span class="n">ref</span><span class="p">,</span> <span class="n">include</span><span class="p">,</span> <span class="n">exclude</span><span class="p">)</span>
+</span><span data-line="1076">            <span class="n">default_title</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span>
+</span><span data-line="1077">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1078">            <span class="n">docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_scope</span><span class="p">(</span><span class="n">ref</span><span class="p">,</span> <span class="n">include</span><span class="p">,</span> <span class="n">exclude</span><span class="p">,</span> <span class="n">files_of</span><span class="p">)</span>
+</span><span data-line="1079">            <span class="n">default_title</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span>
+</span><span data-line="1080">        <span class="n">fields</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1081">            <span class="s2">"title"</span><span class="p">:</span> <span class="n">title</span> <span class="ow">or</span> <span class="n">default_title</span> <span class="ow">or</span> <span class="n">ref</span><span class="p">,</span>
+</span><span data-line="1082">            <span class="s2">"root"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="n">ref</span><span class="p">},</span>
+</span><span data-line="1083">            <span class="s2">"docs"</span><span class="p">:</span> <span class="n">docs</span><span class="p">,</span>
+</span><span data-line="1084">        <span class="p">}</span>
+</span><span data-line="1085">        <span class="k">if</span> <span class="n">feedback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1086">            <span class="n">fields</span><span class="p">[</span><span class="s2">"feedback"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">feedback</span><span class="p">)</span>
+</span><span data-line="1087">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+</span><span data-line="1088">            <span class="n">fields</span><span class="p">,</span>
+</span><span data-line="1089">            <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+</span><span data-line="1090">            <span class="n">expires</span><span class="o">=</span><span class="n">expires</span><span class="p">,</span>
+</span><span data-line="1091">        <span class="p">)</span></div>
 
-</span><span data-line="1060">
+</span><span data-line="1092">
 <div class="viewcode-block" id="Shares.included">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.included">[docs]</a>
-</span><span data-line="1061">    <span class="k">def</span><span class="w"> </span><span class="nf">included</span><span class="p">(</span>
-</span><span data-line="1062">        <span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
-</span><span data-line="1063">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]:</span>
-</span><span data-line="1064"><span class="w">        </span><span class="sd">"""``(meta, files)`` for each document of a share still there, in the share's order.</span>
-</span><span data-line="1065">
-</span><span data-line="1066"><span class="sd">        ``files`` are the document's files the share includes; a document deleted or in</span>
-</span><span data-line="1067"><span class="sd">        the bin since the link was made is left out.</span>
-</span><span data-line="1068"><span class="sd">        """</span>
-</span><span data-line="1069">        <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="1070">        <span class="k">for</span> <span class="n">doc_id</span><span class="p">,</span> <span class="n">files</span> <span class="ow">in</span> <span class="n">record</span><span class="p">[</span><span class="s2">"docs"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="1071">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="1072">                <span class="n">meta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
-</span><span data-line="1073">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span data-line="1074">                <span class="k">continue</span>
-</span><span data-line="1075">            <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
-</span><span data-line="1076">                <span class="k">continue</span>
-</span><span data-line="1077">            <span class="n">allowed</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">files</span> <span class="ow">or</span> <span class="p">[])</span>
-</span><span data-line="1078">            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">meta</span><span class="p">,</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[])</span> <span class="k">if</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">allowed</span><span class="p">]))</span>
-</span><span data-line="1079">        <span class="k">return</span> <span class="n">out</span></div>
+</span><span data-line="1093">    <span class="k">def</span><span class="w"> </span><span class="nf">included</span><span class="p">(</span>
+</span><span data-line="1094">        <span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+</span><span data-line="1095">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]:</span>
+</span><span data-line="1096"><span class="w">        </span><span class="sd">"""``(meta, files)`` for each document of a share still there, in the share's order.</span>
+</span><span data-line="1097">
+</span><span data-line="1098"><span class="sd">        ``files`` are the document's files the share includes; a document deleted or in</span>
+</span><span data-line="1099"><span class="sd">        the bin since the link was made is left out.</span>
+</span><span data-line="1100"><span class="sd">        """</span>
+</span><span data-line="1101">        <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="1102">        <span class="k">for</span> <span class="n">doc_id</span><span class="p">,</span> <span class="n">files</span> <span class="ow">in</span> <span class="n">record</span><span class="p">[</span><span class="s2">"docs"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="1103">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1104">                <span class="n">meta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">meta</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+</span><span data-line="1105">            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="1106">                <span class="k">continue</span>
+</span><span data-line="1107">            <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"in_trash"</span><span class="p">):</span>
+</span><span data-line="1108">                <span class="k">continue</span>
+</span><span data-line="1109">            <span class="n">allowed</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">files</span> <span class="ow">or</span> <span class="p">[])</span>
+</span><span data-line="1110">            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">meta</span><span class="p">,</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[])</span> <span class="k">if</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">allowed</span><span class="p">]))</span>
+</span><span data-line="1111">        <span class="k">return</span> <span class="n">out</span></div>
 
-</span><span data-line="1080">
-</span><span data-line="1081">    <span class="c1"># -- the link itself, delegated to caplinks --</span>
-</span><span data-line="1082">
-</span><span data-line="1083">    <span class="k">def</span><span class="w"> </span><span class="nf">_in_sight</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="1084"><span class="w">        </span><span class="sd">"""Whether the store shows everything a share reaches. Over a store that hides some</span>
-</span><span data-line="1085"><span class="sd">        documents (:class:`annals.store.HidingStore`), a share reaching one is hidden too:</span>
-</span><span data-line="1086"><span class="sd">        its token would open what the store hides."""</span>
-</span><span data-line="1087">        <span class="n">hides</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="p">,</span> <span class="s2">"hides"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span data-line="1088">        <span class="k">if</span> <span class="n">hides</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span data-line="1089">            <span class="k">return</span> <span class="kc">True</span>
-</span><span data-line="1090">        <span class="n">root</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"root"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span data-line="1091">        <span class="n">ids</span> <span class="o">=</span> <span class="p">{</span><span class="o">*</span><span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"docs"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span> <span class="n">root</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)}</span>
-</span><span data-line="1092">        <span class="k">return</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">hides</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="nb">str</span><span class="p">))</span>
-</span><span data-line="1093">
+</span><span data-line="1112">
+</span><span data-line="1113">    <span class="c1"># -- the link itself, delegated to caplinks --</span>
+</span><span data-line="1114">
+</span><span data-line="1115">    <span class="k">def</span><span class="w"> </span><span class="nf">_in_sight</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="1116"><span class="w">        </span><span class="sd">"""Whether the store shows everything a share reaches. Over a store that hides some</span>
+</span><span data-line="1117"><span class="sd">        documents (:class:`annals.store.HidingStore`), a share reaching one is hidden too:</span>
+</span><span data-line="1118"><span class="sd">        its token would open what the store hides."""</span>
+</span><span data-line="1119">        <span class="n">hides</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="p">,</span> <span class="s2">"hides"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="1120">        <span class="k">if</span> <span class="n">hides</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="1121">            <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="1122">        <span class="n">root</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"root"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span data-line="1123">        <span class="n">ids</span> <span class="o">=</span> <span class="p">{</span><span class="o">*</span><span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"docs"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span> <span class="n">root</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)}</span>
+</span><span data-line="1124">        <span class="k">return</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">hides</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="nb">str</span><span class="p">))</span>
+</span><span data-line="1125">
 <div class="viewcode-block" id="Shares.record">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.record">[docs]</a>
-</span><span data-line="1094">    <span class="k">def</span><span class="w"> </span><span class="nf">record</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1095"><span class="w">        </span><span class="sd">"""The stored record (hash included), revoked or not; ``None`` if there is none."""</span>
-</span><span data-line="1096">        <span class="n">rec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
-</span><span data-line="1097">        <span class="k">return</span> <span class="n">rec</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_in_sight</span><span class="p">(</span><span class="n">rec</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span></div>
+</span><span data-line="1126">    <span class="k">def</span><span class="w"> </span><span class="nf">record</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1127"><span class="w">        </span><span class="sd">"""The stored record (hash included), revoked or not; ``None`` if there is none."""</span>
+</span><span data-line="1128">        <span class="n">rec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+</span><span data-line="1129">        <span class="k">return</span> <span class="n">rec</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_in_sight</span><span class="p">(</span><span class="n">rec</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span></div>
 
-</span><span data-line="1098">
+</span><span data-line="1130">
 <div class="viewcode-block" id="Shares.status">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.status">[docs]</a>
-</span><span data-line="1099">    <span class="k">def</span><span class="w"> </span><span class="nf">status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
-</span><span data-line="1100"><span class="w">        </span><span class="sd">"""``("ok" | "expired" | "missing", record)``; a revoked link is ``missing``."""</span>
-</span><span data-line="1101">        <span class="n">state</span><span class="p">,</span> <span class="n">rec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">status</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
-</span><span data-line="1102">        <span class="k">return</span> <span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">rec</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_in_sight</span><span class="p">(</span><span class="n">rec</span><span class="p">)</span> <span class="k">else</span> <span class="p">(</span><span class="s2">"missing"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
+</span><span data-line="1131">    <span class="k">def</span><span class="w"> </span><span class="nf">status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+</span><span data-line="1132"><span class="w">        </span><span class="sd">"""``("ok" | "expired" | "missing", record)``; a revoked link is ``missing``."""</span>
+</span><span data-line="1133">        <span class="n">state</span><span class="p">,</span> <span class="n">rec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">status</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+</span><span data-line="1134">        <span class="k">return</span> <span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">rec</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_in_sight</span><span class="p">(</span><span class="n">rec</span><span class="p">)</span> <span class="k">else</span> <span class="p">(</span><span class="s2">"missing"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
 
-</span><span data-line="1103">
+</span><span data-line="1135">
 <div class="viewcode-block" id="Shares.list">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.list">[docs]</a>
-</span><span data-line="1104">    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="nb">all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-</span><span data-line="1105"><span class="w">        </span><span class="sd">"""Every share, newest first, without hashes; ``all`` adds revoked and expired."""</span>
-</span><span data-line="1106">        <span class="k">return</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">list</span><span class="p">(</span><span class="n">include_inactive</span><span class="o">=</span><span class="nb">all</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_in_sight</span><span class="p">(</span><span class="n">r</span><span class="p">)]</span></div>
+</span><span data-line="1136">    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="nb">all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span data-line="1137"><span class="w">        </span><span class="sd">"""Every share, newest first, without hashes; ``all`` adds revoked and expired."""</span>
+</span><span data-line="1138">        <span class="k">return</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">list</span><span class="p">(</span><span class="n">include_inactive</span><span class="o">=</span><span class="nb">all</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_in_sight</span><span class="p">(</span><span class="n">r</span><span class="p">)]</span></div>
 
-</span><span data-line="1107">
+</span><span data-line="1139">
 <div class="viewcode-block" id="Shares.revoke">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.revoke">[docs]</a>
-</span><span data-line="1108">    <span class="k">def</span><span class="w"> </span><span class="nf">revoke</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="1109"><span class="w">        </span><span class="sd">"""End a link now (idempotent). The record stays, as a tombstone, for the list."""</span>
-</span><span data-line="1110">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_in_sight</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">token</span><span class="p">)):</span>
-</span><span data-line="1111">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
-</span><span data-line="1112">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">revoke</span><span class="p">(</span><span class="n">token</span><span class="p">)</span></div>
+</span><span data-line="1140">    <span class="k">def</span><span class="w"> </span><span class="nf">revoke</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="1141"><span class="w">        </span><span class="sd">"""End a link now (idempotent). The record stays, as a tombstone, for the list."""</span>
+</span><span data-line="1142">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_in_sight</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">token</span><span class="p">)):</span>
+</span><span data-line="1143">            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+</span><span data-line="1144">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">revoke</span><span class="p">(</span><span class="n">token</span><span class="p">)</span></div>
 
-</span><span data-line="1113">
+</span><span data-line="1145">
 <div class="viewcode-block" id="Shares.check_password">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.check_password">[docs]</a>
-</span><span data-line="1114">    <span class="k">def</span><span class="w"> </span><span class="nf">check_password</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">password</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="1115"><span class="w">        </span><span class="sd">"""Whether ``password`` opens ``record``."""</span>
-</span><span data-line="1116">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">check_password</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">password</span><span class="p">)</span></div>
+</span><span data-line="1146">    <span class="k">def</span><span class="w"> </span><span class="nf">check_password</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">password</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="1147"><span class="w">        </span><span class="sd">"""Whether ``password`` opens ``record``."""</span>
+</span><span data-line="1148">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">check_password</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">password</span><span class="p">)</span></div>
 
-</span><span data-line="1117">
+</span><span data-line="1149">
 <div class="viewcode-block" id="Shares.unlock_value">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.unlock_value">[docs]</a>
-</span><span data-line="1118">    <span class="k">def</span><span class="w"> </span><span class="nf">unlock_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="1119"><span class="w">        </span><span class="sd">"""The cookie value a correct password earns."""</span>
-</span><span data-line="1120">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">unlock_value</span><span class="p">(</span><span class="n">record</span><span class="p">)</span></div>
+</span><span data-line="1150">    <span class="k">def</span><span class="w"> </span><span class="nf">unlock_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="1151"><span class="w">        </span><span class="sd">"""The cookie value a correct password earns."""</span>
+</span><span data-line="1152">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">unlock_value</span><span class="p">(</span><span class="n">record</span><span class="p">)</span></div>
 
-</span><span data-line="1121">
+</span><span data-line="1153">
 <div class="viewcode-block" id="Shares.unlocked">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.Shares.unlocked">[docs]</a>
-</span><span data-line="1122">    <span class="k">def</span><span class="w"> </span><span class="nf">unlocked</span><span class="p">(</span>
-</span><span data-line="1123">        <span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_age_s</span><span class="p">:</span> <span class="nb">int</span>
-</span><span data-line="1124">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="1125"><span class="w">        </span><span class="sd">"""Whether a cookie value is a live unlock of this record (no password: always)."""</span>
-</span><span data-line="1126">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">unlocked</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">max_age_s</span><span class="o">=</span><span class="n">max_age_s</span><span class="p">)</span></div>
+</span><span data-line="1154">    <span class="k">def</span><span class="w"> </span><span class="nf">unlocked</span><span class="p">(</span>
+</span><span data-line="1155">        <span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_age_s</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="1156">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="1157"><span class="w">        </span><span class="sd">"""Whether a cookie value is a live unlock of this record (no password: always)."""</span>
+</span><span data-line="1158">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">links</span><span class="o">.</span><span class="n">unlocked</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">max_age_s</span><span class="o">=</span><span class="n">max_age_s</span><span class="p">)</span></div>
 </div>
 
-</span><span data-line="1127">
-</span><span data-line="1128">
+</span><span data-line="1159">
+</span><span data-line="1160">
 <div class="viewcode-block" id="dir_of">
 <a class="viewcode-back" href="../../_autosummary/annals.share.html#annals.share.dir_of">[docs]</a>
-</span><span data-line="1129"><span class="k">def</span><span class="w"> </span><span class="nf">dir_of</span><span class="p">(</span><span class="n">rel</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="1130"><span class="w">    </span><span class="sd">"""The directory part of a relative path, with its trailing slash (``""`` at the top)."""</span>
-</span><span data-line="1131">    <span class="n">i</span> <span class="o">=</span> <span class="n">rel</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span data-line="1132">    <span class="k">return</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">rel</span><span class="p">[:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span></div>
+</span><span data-line="1161"><span class="k">def</span><span class="w"> </span><span class="nf">dir_of</span><span class="p">(</span><span class="n">rel</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="1162"><span class="w">    </span><span class="sd">"""The directory part of a relative path, with its trailing slash (``""`` at the top)."""</span>
+</span><span data-line="1163">    <span class="n">i</span> <span class="o">=</span> <span class="n">rel</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="1164">    <span class="k">return</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">rel</span><span class="p">[:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -1381,7 +1417,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=6ba42da4"></script>
+      <script src="../../_static/documentation_options.js?v=83be8e66"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

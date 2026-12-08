@@ -1,0 +1,31 @@
+annals.feedback
+===============
+
+.. automodule:: annals.feedback
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      ENV_VIEWER
+      ENV_AGENT
+      ENV_ANNOQUEST_DATA
+      AGENT_FILE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      annoquest_linker
+      discussion_group
+      feedback_settings
+      with_agent
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      FeedbackSettings
+      Linker
+   

@@ -1,4 +1,4 @@
-> built 2026-12-08 12:22 UTC from 0512616 (main) · annals 0.0.107. Details: build_info.json
+> built 2026-12-08 12:55 UTC from 62dfc65 (main) · annals 0.0.108. Details: build_info.json
 
 # index.html.md
 
@@ -279,6 +279,8 @@ The link is `<share_base_url>/<token>/`: 128 random bits, `noindex`, `no-referre
 | PDF      | `<link>/share.pdf`; `<link>/d/<id>.pdf`                                    | someone who wants the images in one file, or an upload (needs the `pdf` extra) |
 
 The page names the other two in `<link rel="alternate">`, `annals share` prints all three, and the Share sheet offers them under “Same link as Markdown or PDF”.
+
+**Links that collect feedback.** `annals share <id> --feedback` (the Share sheet’s *Collect feedback*) makes a link whose readers can highlight passages and comment, with no account: hand over `<link>/feedback` (what `annals share` prints first). It sends them to an [annoquest](https://github.com/i2mint/annoquest) viewer that frames the shared page; their comments are saved as they type and sent to the viewer’s server, so a closed tab or a dropped connection loses nothing. Each reviewer sees only their own comments unless the link is made with `--discuss` (*Reviewers see each other’s comments*), which puts every reader of the link in one discussion. The page itself is the same page: same filter, password, expiry and revocation; it also loads the viewer’s small in-page agent, which highlights and reports the reader’s selection, and may be framed by the viewer, and nothing else. A script-free page (markdown) runs that agent sandboxed, never as the share’s host. The share server needs to know the viewer and its own public address: `mk_share_api(feedback=feedback_settings(viewer="https://.../annoquest/"), public_base="https://.../shared")`, or `ANNALS_FEEDBACK_VIEWER` and `ANNALS_SHARE_BASE_URL` (never the request’s Host, which a client chooses); the viewer’s link is signed with its own secret, so the share server must be able to read the viewer’s data directory (`ANNOQUEST_SERVER_DATA_DIR`) and import `annoquest_server`. Without them, `/feedback` says comments are not available and the page still opens. Two limits, for now: a feedback link has no password (the viewer frames the page from its own site, where a sandboxed page’s requests do not carry the unlock cookie); and comments are the viewer’s, so revoking the link ends the page but not a discussion already under way, and the viewer’s token covers the share host rather than this one page (i2mint/annoquest#42).
 
 Where the links are served:
 
@@ -1769,6 +1771,187 @@ A moment, as an aware datetime: an ISO date or time (local time when it has no o
   [`datetime`](https://docs.python.org/3/library/datetime.html#datetime.datetime)
 
 
+# _autosummary/annals.feedback.html.md
+
+# annals.feedback
+
+Feedback shares: a share link whose readers can highlight and comment, through annoquest.
+
+A share made with `feedback` ([`annals.share.make_share()`](_autosummary/annals.share.html.md#annals.share.make_share)) is still an ordinary share:
+same token, scope, filter, expiry, password and revocation. What it adds:
+
+- `<share link>/feedback`, the link to hand over. The share server answers it with a
+  redirect to an annoquest viewer that frames the shared page. The annoquest link carries
+  a token signed with annoquest’s own secret, which lives on the server beside it, so the
+  link is minted there, when it is opened, never where the share was made (a CLI on
+  another machine has no secret). A revoked or expired share has no `/feedback`.
+- the shared page of such a link loads annoquest’s in-page agent, and may be framed by the
+  viewer (`frame-ancestors`); it stays sandboxed, so it holds nothing a reader could lose:
+  drafts, the outbox and the event log are the viewer’s.
+
+Reviewers see only their own comments unless the share was made with `discuss`: then
+every reader of the link is in one annoquest group (named after the share), and they see
+and answer each other’s comments.
+
+The settings are [`FeedbackSettings`](_autosummary/annals.feedback.html.md#annals.feedback.FeedbackSettings); [`feedback_settings()`](_autosummary/annals.feedback.html.md#annals.feedback.feedback_settings) reads them from the
+environment. `linker` is the seam: any `(page_url, *, group) -> str | None`.
+
+```pycon
+>>> s = FeedbackSettings(viewer="https://v.example/annoquest/", agent="https://v.example/annoquest/agent.js",
+...                      linker=lambda url, *, group: f"{s.viewer}?content={url}&g={group}")
+>>> s.frame_ancestors, s.script_origin
+('https://v.example', 'https://v.example')
+>>> s.link("https://h/x/tok/", group=None)
+'https://v.example/annoquest/?content=https://h/x/tok/&g=None'
+```
+
+### Module Attributes
+
+| [`ENV_VIEWER`](_autosummary/annals.feedback.html.md#annals.feedback.ENV_VIEWER)         | where the annoquest viewer answers (its page, ending in `/`)                       |
+|---------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`ENV_AGENT`](_autosummary/annals.feedback.html.md#annals.feedback.ENV_AGENT)          | the in-page agent script; by default `agent.js` beside the viewer                  |
+| [`ENV_ANNOQUEST_DATA`](_autosummary/annals.feedback.html.md#annals.feedback.ENV_ANNOQUEST_DATA) | annoquest's data directory, where its signing secret is (annoquest's own variable) |
+| [`AGENT_FILE`](_autosummary/annals.feedback.html.md#annals.feedback.AGENT_FILE)         | the agent's file name beside the viewer, when `ANNALS_FEEDBACK_AGENT` is not set   |
+
+### Functions
+
+| [`annoquest_linker`](_autosummary/annals.feedback.html.md#annals.feedback.annoquest_linker)([data_dir])                   | Mint links with annoquest's own `annoquest_server.content.content_link()`.                                                                                                |
+|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`discussion_group`](_autosummary/annals.feedback.html.md#annals.feedback.discussion_group)(token)                        | The annoquest group of a share made with `discuss`: one per share, named by a hash of its token, so the viewer's store never holds the link itself.                       |
+| [`feedback_settings`](_autosummary/annals.feedback.html.md#annals.feedback.feedback_settings)(\*[, viewer, agent, linker]) | The settings from the arguments, else the environment; `None` when no viewer is set (feedback shares are then made, but their `/feedback` says it is not available here). |
+| [`with_agent`](_autosummary/annals.feedback.html.md#annals.feedback.with_agent)(body, tag)                          | `body` (an html page) with `tag` at its very end.                                                                                                                         |
+
+### Classes
+
+| [`FeedbackSettings`](_autosummary/annals.feedback.html.md#annals.feedback.FeedbackSettings)(viewer, agent, linker)   | Where readers give feedback: the viewer, the agent script, and how links are minted.   |
+|--------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`Linker`](_autosummary/annals.feedback.html.md#annals.feedback.Linker)(\*args, \*\*kwargs)                |                                                                                        |
+
+### annals.feedback.AGENT_FILE *= 'agent.js'*
+
+the agent’s file name beside the viewer, when `ANNALS_FEEDBACK_AGENT` is not set
+
+### annals.feedback.ENV_AGENT *= 'ANNALS_FEEDBACK_AGENT'*
+
+the in-page agent script; by default `agent.js` beside the viewer
+
+### annals.feedback.ENV_ANNOQUEST_DATA *= 'ANNOQUEST_SERVER_DATA_DIR'*
+
+annoquest’s data directory, where its signing secret is (annoquest’s own variable)
+
+### annals.feedback.ENV_VIEWER *= 'ANNALS_FEEDBACK_VIEWER'*
+
+where the annoquest viewer answers (its page, ending in `/`)
+
+### *class* annals.feedback.FeedbackSettings(viewer, agent, linker)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Where readers give feedback: the viewer, the agent script, and how links are minted.
+
+#### agent_tag()
+
+The `<script>` that loads the in-page agent (a classic script, run after parsing).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### *property* frame_ancestors *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The origin allowed to frame a feedback share’s page (the viewer’s).
+
+#### link(page_url, , group)
+
+The annoquest link for a shared page, or `None` when none can be made here.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### page_csp(csp, , sandbox=None)
+
+`csp` for a feedback share’s page: the viewer may frame it, the agent may load.
+
+`frame-ancestors` becomes the share’s own pages and the viewer (`'self'` too,
+since the share’s interactive view frames its own html). A policy that limits
+scripts (`script-src`, `script-src-elem`, else `default-src`) gets the agent’s
+own URL added, and loses a `'none'`; `sandbox` (the flags, e.g.
+`"allow-scripts"`) is added when the policy has none, so a page that ran no script
+before runs the agent in an opaque origin, never as the share host.
+
+```pycon
+>>> s = FeedbackSettings("https://v.example/aq/", "https://v.example/aq/agent.js", None)
+>>> s.page_csp("Default-Src 'none'; Script-Src 'none'; frame-ancestors 'none'")
+"Default-Src 'none'; Script-Src https://v.example/aq/agent.js; frame-ancestors 'self' https://v.example"
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### *property* script_origin *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The origin the agent script is loaded from.
+
+#### *property* script_source *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+that one script, not its whole origin.
+
+* **Type:**
+  The agent’s own URL as a CSP source
+
+### *class* annals.feedback.Linker(\*args, \*\*kwargs)
+
+Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+### annals.feedback.annoquest_linker(data_dir=None, , viewer)
+
+Mint links with annoquest’s own `annoquest_server.content.content_link()`.
+
+The secret is read from annoquest’s data directory each time (`ANNOQUEST_SERVER_DATA_DIR`,
+else annoquest’s default), and never made here: a missing package, directory or secret,
+or one that cannot be read, makes no link instead of failing the share page.
+
+* **Return type:**
+  [`Linker`](_autosummary/annals.feedback.html.md#annals.feedback.Linker)
+
+### annals.feedback.discussion_group(token)
+
+The annoquest group of a share made with `discuss`: one per share, named by a hash
+of its token, so the viewer’s store never holds the link itself.
+
+```pycon
+>>> g = discussion_group("Ab_cd-12345678901234567890")
+>>> g.startswith("annals-") and len(g) == 29 and "Ab_cd" not in g
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.feedback.feedback_settings(, viewer=None, agent=None, linker=None)
+
+The settings from the arguments, else the environment; `None` when no viewer is set
+(feedback shares are then made, but their `/feedback` says it is not available here).
+
+* **Return type:**
+  [`FeedbackSettings`](_autosummary/annals.feedback.html.md#annals.feedback.FeedbackSettings) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.feedback.with_agent(body, tag)
+
+`body` (an html page) with `tag` at its very end.
+
+Html parsers put what follows `</body></html>` into the body, so the end is the one
+place that is never inside the page’s own script, style or comment text (a `</body>`
+can be, in a string a script writes).
+
+```pycon
+>>> with_agent(b"<p>x</p></body></html>", "<s>")
+b'<p>x</p></body></html>\n<s>\n'
+```
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
+
 # _autosummary/annals.highlights.html.md
 
 # annals.highlights
@@ -2770,6 +2953,7 @@ Move documents to the recycle bin (restorable).
 | [`combine`](_autosummary/annals.combine.html.md#module-annals.combine)           | Many files of many kinds as ONE document: a Markdown, html or PDF file.                                                                            |
 | [`config`](_autosummary/annals.config.html.md#module-annals.config)             | Settings: where documents are published and what link to print.                                                                                    |
 | [`docfilter`](_autosummary/annals.docfilter.html.md#module-annals.docfilter)       | Exact filters over a document's meta, for a caller that polls: since, session, tag, source.                                                        |
+| [`feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)         | Feedback shares: a share link whose readers can highlight and comment, through annoquest.                                                          |
 | [`highlights`](_autosummary/annals.highlights.html.md#module-annals.highlights)     | Each reader's highlights: passages of documents kept with a name, tags and a note.                                                                 |
 | [`jsonstore`](_autosummary/annals.jsonstore.html.md#module-annals.jsonstore)       | A `MutableMapping` kept in one JSON file, safe with several server processes.                                                                      |
 | [`linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)       | Find what a document mentions without linking to it: the owner reads on a phone and clicks through.                                                |
@@ -5471,28 +5655,30 @@ password or revoking the link ends every open session.
 
 ### Module Attributes
 
-| [`ANNALS_ID`](_autosummary/annals.share.html.md#annals.share.ANNALS_ID)    | an annals id (doc or group) as [`annals.store.mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id) makes them   |
-|---------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| [`MARKUP_KINDS`](_autosummary/annals.share.html.md#annals.share.MARKUP_KINDS) | a `<script>`'s text is code                                                                                                          |
-| [`CODE_KINDS`](_autosummary/annals.share.html.md#annals.share.CODE_KINDS)   | no markup, no css in them                                                                                                            |
-| [`SHARE_FILES`](_autosummary/annals.share.html.md#annals.share.SHARE_FILES)  | every file, or only its pages and what they show                                                                                     |
+| [`ANNALS_ID`](_autosummary/annals.share.html.md#annals.share.ANNALS_ID)     | an annals id (doc or group) as [`annals.store.mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id) makes them             |
+|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`MARKUP_KINDS`](_autosummary/annals.share.html.md#annals.share.MARKUP_KINDS)  | a `<script>`'s text is code                                                                                                                    |
+| [`CODE_KINDS`](_autosummary/annals.share.html.md#annals.share.CODE_KINDS)    | no markup, no css in them                                                                                                                      |
+| [`FEEDBACK_PATH`](_autosummary/annals.share.html.md#annals.share.FEEDBACK_PATH) | the path, under a share's link, of its feedback form ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)) |
+| [`SHARE_FILES`](_autosummary/annals.share.html.md#annals.share.SHARE_FILES)   | every file, or only its pages and what they show                                                                                               |
 
 ### Functions
 
-| [`annals_urls`](_autosummary/annals.share.html.md#annals.share.annals_urls)(text)                                 | The absolute links to annals document and group pages in `text`, once each, in order.                                                                                                                                           |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`bare_annals_urls`](_autosummary/annals.share.html.md#annals.share.bare_annals_urls)(text)                            | `(start, end)` of each bare url in `text` that names an annals page, in order.                                                                                                                                                  |
-| [`dir_of`](_autosummary/annals.share.html.md#annals.share.dir_of)(rel)                                       | The directory part of a relative path, with its trailing slash (`""` at the top).                                                                                                                                               |
-| [`filter_refs`](_autosummary/annals.share.html.md#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                           |
-| [`make_share`](_autosummary/annals.share.html.md#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                          |
-| [`ref_decider`](_autosummary/annals.share.html.md#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                        |
-| [`references`](_autosummary/annals.share.html.md#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                         |
-| [`remove_unshared_ids`](_autosummary/annals.share.html.md#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                    |
-| [`resolve_rel`](_autosummary/annals.share.html.md#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                  |
-| [`script_bodies`](_autosummary/annals.share.html.md#annals.share.script_bodies)(text)                               | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                          |
-| [`share_links`](_autosummary/annals.share.html.md#annals.share.share_links)(base, token)                          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload); empty when no share server is configured.          |
-| [`share_url`](_autosummary/annals.share.html.md#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                       |
-| [`text_kind`](_autosummary/annals.share.html.md#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](_autosummary/annals.share.html.md#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](_autosummary/annals.store.html.md#annals.store.kind_of). |
+| [`annals_urls`](_autosummary/annals.share.html.md#annals.share.annals_urls)(text)                                 | The absolute links to annals document and group pages in `text`, once each, in order.                                                                                                                                                                                                    |
+|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`bare_annals_urls`](_autosummary/annals.share.html.md#annals.share.bare_annals_urls)(text)                            | `(start, end)` of each bare url in `text` that names an annals page, in order.                                                                                                                                                                                                           |
+| [`dir_of`](_autosummary/annals.share.html.md#annals.share.dir_of)(rel)                                       | The directory part of a relative path, with its trailing slash (`""` at the top).                                                                                                                                                                                                        |
+| [`feedback_of`](_autosummary/annals.share.html.md#annals.share.feedback_of)(record)                               | A share's feedback options (`{"discuss": bool}`), or `None` for a plain share.                                                                                                                                                                                                           |
+| [`filter_refs`](_autosummary/annals.share.html.md#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                                                                                    |
+| [`make_share`](_autosummary/annals.share.html.md#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                                                                                   |
+| [`ref_decider`](_autosummary/annals.share.html.md#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                 |
+| [`references`](_autosummary/annals.share.html.md#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                  |
+| [`remove_unshared_ids`](_autosummary/annals.share.html.md#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                             |
+| [`resolve_rel`](_autosummary/annals.share.html.md#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                           |
+| [`script_bodies`](_autosummary/annals.share.html.md#annals.share.script_bodies)(text)                               | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                   |
+| [`share_links`](_autosummary/annals.share.html.md#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured. |
+| [`share_url`](_autosummary/annals.share.html.md#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                |
+| [`text_kind`](_autosummary/annals.share.html.md#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](_autosummary/annals.share.html.md#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](_autosummary/annals.store.html.md#annals.store.kind_of).                                                          |
 
 ### Classes
 
@@ -5509,6 +5695,10 @@ no markup, no css in them
 
 * **Type:**
   kinds of text that are code (or data) through and through
+
+### annals.share.FEEDBACK_PATH *= 'feedback'*
+
+the path, under a share’s link, of its feedback form ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback))
 
 ### annals.share.MARKUP_KINDS *= frozenset({'html', 'svg'})*
 
@@ -5542,7 +5732,7 @@ Whether `password` opens `record`.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### create(ref, , include=None, exclude=(), password=None, expires='7d', title=None, files_of=None)
+#### create(ref, , include=None, exclude=(), password=None, expires='7d', title=None, files_of=None, feedback=None)
 
 Share a document or a group (`ref` is its id); return the record (no hash).
 
@@ -5555,7 +5745,8 @@ A linked page goes with the files it shows. `expires` is anything
 gates the link (at least `caplinks.MIN_PASSWORD_LEN` characters).
 `files_of(meta)` narrows which files of each of a group’s documents go (all of
 them by default; [`annals.notebook.source_scope()`](_autosummary/annals.notebook.html.md#annals.notebook.source_scope) keeps only the pages and
-what they show).
+what they show). `feedback` (`{"discuss": bool}`) makes it a feedback share
+([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -5666,6 +5857,13 @@ The directory part of a relative path, with its trailing slash (`""` at the top)
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### annals.share.feedback_of(record)
+
+A share’s feedback options (`{"discuss": bool}`), or `None` for a plain share.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### annals.share.filter_refs(text, kind, , files, shared, from_dir='', private_hosts=())
 
 `text` with every reference outside the share removed (or rewritten).
@@ -5689,15 +5887,17 @@ for anything outside the share however the text names it.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.share.make_share(shares, ref, , base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all')
+### annals.share.make_share(shares, ref, , base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False)
 
 Make a share link: the one function behind the page’s Share button and `annals share`.
 
 Returns the record (no password hash) with `url`, the page a recipient opens, and
 `links`, its forms ([`share_links()`](_autosummary/annals.share.html.md#annals.share.share_links)), both `None`/empty when `base`, the share
 server’s address, is not known. `files="sources"` shares only each document’s pages
-and what they show ([`annals.notebook.source_scope()`](_autosummary/annals.notebook.html.md#annals.notebook.source_scope)), for a notebook; the other
-arguments are [`Shares.create()`](_autosummary/annals.share.html.md#annals.share.Shares.create)’s.
+and what they show ([`annals.notebook.source_scope()`](_autosummary/annals.notebook.html.md#annals.notebook.source_scope)), for a notebook. `feedback`
+lets the link’s readers highlight and comment ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback); `links` then has
+`feedback`, the link to hand over); with `discuss` they also see and answer each
+other’s comments. The other arguments are [`Shares.create()`](_autosummary/annals.share.html.md#annals.share.Shares.create)’s.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -5759,11 +5959,12 @@ attribute value), and a script’s text runs to the first `</script`, as in a br
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
 
-### annals.share.share_links(base, token)
+### annals.share.share_links(base, token, , feedback=False)
 
 The forms of one share link: `page` (people, and fetchers that run no script),
 `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an
-upload); empty when no share server is configured. [`annals.share_page`](_autosummary/annals.share_page.html.md#module-annals.share_page).
+upload), and with `feedback` the link where readers highlight and comment; empty when
+no share server is configured. [`annals.share_page`](_autosummary/annals.share_page.html.md#module-annals.share_page), [`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
@@ -8148,7 +8349,7 @@ only on this machine.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.tools.share(ref, , password=None, expires='7d', include=None, exclude=None, title=None, files='all', target=None, base_url=None, to=None)
+### annals.tools.share(ref, , password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, target=None, base_url=None, to=None)
 
 Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
@@ -8167,6 +8368,9 @@ files. `expires` (7 days unless told): `12h`, `30d`, `2w`, a date (`2026-11-01`,
 through that day, UTC), an ISO time, or `never`. `password` gates the link (stored hashed; `-` reads it from
 stdin, so it stays out of the shell history). `files`: `all` (the default) or
 `sources`, only each document’s pages and what they show (for a notebook).
+`feedback`: the readers can also highlight and comment, and `feedback` (printed
+first) is the link to hand over; each reviewer sees only their own comments unless
+`discuss`, which lets them see and answer each other’s.
 
 The link is made by [`annals.share.make_share()`](_autosummary/annals.share.html.md#annals.share.make_share), as the page’s Share button makes
 it: the two give the same link for the same choices.
@@ -8279,7 +8483,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-08 12:22 UTC** from commit <a href="https://github.com/addaix/annals/commit/051261635b12be60b1ad45ab2046a6c418f7c61a"><code>0512616</code></a> on branch <code>main</code>, for **annals 0.0.107** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 12:55 UTC** from commit <a href="https://github.com/addaix/annals/commit/62dfc65eb489c597abb3ade98851c48668e80227"><code>62dfc65</code></a> on branch <code>main</code>, for **annals 0.0.108** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -8288,7 +8492,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/051261635b12be60b1ad45ab2046a6c418f7c61a"><code>051261635b12be60b1ad45ab2046a6c418f7c61a</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/62dfc65eb489c597abb3ade98851c48668e80227"><code>62dfc65eb489c597abb3ade98851c48668e80227</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8299,9 +8503,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48057261574">48057261574</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48063160077">48063160077</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>051261635b12be60b1ad45ab2046a6c418f7c61a</code> (in the history of the built commit) |
+| Event commit | <code>62dfc65eb489c597abb3ade98851c48668e80227</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8326,13 +8530,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.107/">0.0.107</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.108/">0.0.108</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 051261635b12be60b1ad45ab2046a6c418f7c61a
+git checkout 62dfc65eb489c597abb3ade98851c48668e80227
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

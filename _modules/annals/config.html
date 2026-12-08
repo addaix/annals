@@ -71,6 +71,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.combine.html">annals.combine</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.config.html">annals.config</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.docfilter.html">annals.docfilter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.feedback.html">annals.feedback</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.highlights.html">annals.highlights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.jsonstore.html">annals.jsonstore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.linkcheck.html">annals.linkcheck</a></li>
@@ -470,143 +471,145 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="292">        <span class="n">outbox</span><span class="o">=</span><span class="n">outbox</span><span class="p">,</span>
 </span><span data-line="293">        <span class="n">share_base_url</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">resolved_share</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">),</span>
 </span><span data-line="294">        <span class="n">room</span><span class="o">=</span><span class="n">room</span><span class="p">,</span>
-</span><span data-line="295">        <span class="n">api_url</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">api_url</span> <span class="ow">or</span> <span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">to</span> <span class="k">else</span> <span class="n">file_values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"api_url"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">),</span>
-</span><span data-line="296">    <span class="p">)</span></div>
+</span><span data-line="295">        <span class="n">api_url</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span>
+</span><span data-line="296">            <span class="n">api_url</span> <span class="ow">or</span> <span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">to</span> <span class="k">else</span> <span class="n">file_values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"api_url"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">""</span>
+</span><span data-line="297">        <span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">),</span>
+</span><span data-line="298">    <span class="p">)</span></div>
 
-</span><span data-line="297">
-</span><span data-line="298">
-</span><span data-line="299"><span class="n">_DEFAULT_PORTS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"http"</span><span class="p">:</span> <span class="mi">80</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">:</span> <span class="mi">443</span><span class="p">}</span>
+</span><span data-line="299">
 </span><span data-line="300">
-</span><span data-line="301">
-</span><span data-line="302"><span class="k">def</span><span class="w"> </span><span class="nf">_url_key</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="303"><span class="w">    </span><span class="sd">"""``(host, path)`` of an http(s) url as a browser would reach it, for prefix tests.</span>
-</span><span data-line="304">
-</span><span data-line="305"><span class="sd">    The host loses any userinfo, a trailing dot and its scheme's default port, and is</span>
-</span><span data-line="306"><span class="sd">    lower-cased; the path is normalised (``..`` and ``.`` segments resolved, no trailing slash).</span>
-</span><span data-line="307">
-</span><span data-line="308"><span class="sd">    &gt;&gt;&gt; _url_key("https://u@Apps.Example.com.:443/annals/x/../d/1/")</span>
-</span><span data-line="309"><span class="sd">    ('apps.example.com', '/annals/d/1')</span>
-</span><span data-line="310"><span class="sd">    &gt;&gt;&gt; _url_key("https://a.example.com:8443/annals")</span>
-</span><span data-line="311"><span class="sd">    ('a.example.com:8443', '/annals')</span>
-</span><span data-line="312"><span class="sd">    """</span>
-</span><span data-line="313">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
-</span><span data-line="314">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
-</span><span data-line="315">
-</span><span data-line="316">    <span class="n">u</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">url</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
-</span><span data-line="317">    <span class="n">host</span> <span class="o">=</span> <span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">hostname</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
-</span><span data-line="318">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="319">        <span class="n">port</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">port</span>
-</span><span data-line="320">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="321">        <span class="n">port</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># a malformed port names no configured place</span>
-</span><span data-line="322">    <span class="k">if</span> <span class="n">port</span> <span class="ow">and</span> <span class="n">port</span> <span class="o">!=</span> <span class="n">_DEFAULT_PORTS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">scheme</span><span class="p">):</span>
-</span><span data-line="323">        <span class="n">host</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">host</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">port</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="324">    <span class="n">path</span> <span class="o">=</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">path</span><span class="p">)</span> <span class="k">if</span> <span class="n">u</span><span class="o">.</span><span class="n">path</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span data-line="325">    <span class="k">return</span> <span class="n">host</span><span class="p">,</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">)</span> <span class="k">else</span> <span class="n">path</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span data-line="326">
-</span><span data-line="327">
+</span><span data-line="301"><span class="n">_DEFAULT_PORTS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"http"</span><span class="p">:</span> <span class="mi">80</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">:</span> <span class="mi">443</span><span class="p">}</span>
+</span><span data-line="302">
+</span><span data-line="303">
+</span><span data-line="304"><span class="k">def</span><span class="w"> </span><span class="nf">_url_key</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="305"><span class="w">    </span><span class="sd">"""``(host, path)`` of an http(s) url as a browser would reach it, for prefix tests.</span>
+</span><span data-line="306">
+</span><span data-line="307"><span class="sd">    The host loses any userinfo, a trailing dot and its scheme's default port, and is</span>
+</span><span data-line="308"><span class="sd">    lower-cased; the path is normalised (``..`` and ``.`` segments resolved, no trailing slash).</span>
+</span><span data-line="309">
+</span><span data-line="310"><span class="sd">    &gt;&gt;&gt; _url_key("https://u@Apps.Example.com.:443/annals/x/../d/1/")</span>
+</span><span data-line="311"><span class="sd">    ('apps.example.com', '/annals/d/1')</span>
+</span><span data-line="312"><span class="sd">    &gt;&gt;&gt; _url_key("https://a.example.com:8443/annals")</span>
+</span><span data-line="313"><span class="sd">    ('a.example.com:8443', '/annals')</span>
+</span><span data-line="314"><span class="sd">    """</span>
+</span><span data-line="315">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
+</span><span data-line="316">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
+</span><span data-line="317">
+</span><span data-line="318">    <span class="n">u</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">url</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+</span><span data-line="319">    <span class="n">host</span> <span class="o">=</span> <span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">hostname</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
+</span><span data-line="320">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="321">        <span class="n">port</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">port</span>
+</span><span data-line="322">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="323">        <span class="n">port</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># a malformed port names no configured place</span>
+</span><span data-line="324">    <span class="k">if</span> <span class="n">port</span> <span class="ow">and</span> <span class="n">port</span> <span class="o">!=</span> <span class="n">_DEFAULT_PORTS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">scheme</span><span class="p">):</span>
+</span><span data-line="325">        <span class="n">host</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">host</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">port</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="326">    <span class="n">path</span> <span class="o">=</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">path</span><span class="p">)</span> <span class="k">if</span> <span class="n">u</span><span class="o">.</span><span class="n">path</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span data-line="327">    <span class="k">return</span> <span class="n">host</span><span class="p">,</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">)</span> <span class="k">else</span> <span class="n">path</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="328">
+</span><span data-line="329">
 <div class="viewcode-block" id="link_target">
 <a class="viewcode-back" href="../../_autosummary/annals.config.html#annals.link_target">[docs]</a>
-</span><span data-line="328"><span class="k">def</span><span class="w"> </span><span class="nf">link_target</span><span class="p">(</span><span class="n">ref</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">config_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="329"><span class="w">    </span><span class="sd">"""The configured place a document's or group's link lives in: ``None`` (the default) or a target's name.</span>
-</span><span data-line="330">
-</span><span data-line="331"><span class="sd">    ``ref`` that is not an http(s) link (a bare id) names no place, so the answer is</span>
-</span><span data-line="332"><span class="sd">    ``None``: read the default. A link is matched against the default ``base_url`` and</span>
-</span><span data-line="333"><span class="sd">    every ``[targets.NAME]`` one; the longest matching ``base_url`` wins, and among equals</span>
-</span><span data-line="334"><span class="sd">    a readable target beats an outbox (an outbox is written to, never read). Hosts and</span>
-</span><span data-line="335"><span class="sd">    paths are compared as a browser reaches them (:func:`_url_key`). A link that matches</span>
-</span><span data-line="336"><span class="sd">    none raises ``ValueError`` naming the places this machine knows.</span>
-</span><span data-line="337">
-</span><span data-line="338"><span class="sd">    &gt;&gt;&gt; import tempfile, pathlib</span>
-</span><span data-line="339"><span class="sd">    &gt;&gt;&gt; cfg = pathlib.Path(tempfile.mkdtemp()) / "config.toml"</span>
-</span><span data-line="340"><span class="sd">    &gt;&gt;&gt; _ = cfg.write_text('''[annals]</span>
-</span><span data-line="341"><span class="sd">    ... target = "/srv/annals"</span>
-</span><span data-line="342"><span class="sd">    ... base_url = "https://apps.example.com/annals"</span>
-</span><span data-line="343"><span class="sd">    ... [targets.team]</span>
-</span><span data-line="344"><span class="sd">    ... target = "team:/var/lib/annals"</span>
-</span><span data-line="345"><span class="sd">    ... base_url = "https://annals.team.example.org/annals"</span>
-</span><span data-line="346"><span class="sd">    ... ''')</span>
-</span><span data-line="347"><span class="sd">    &gt;&gt;&gt; link_target("https://annals.team.example.org/annals/d/20261119-075018-a-4a58", config_path=cfg)</span>
-</span><span data-line="348"><span class="sd">    'team'</span>
-</span><span data-line="349"><span class="sd">    &gt;&gt;&gt; link_target("https://APPS.example.com/annals/g/20261119-075018-b?f=x", config_path=cfg) is None</span>
-</span><span data-line="350"><span class="sd">    True</span>
-</span><span data-line="351"><span class="sd">    &gt;&gt;&gt; link_target("20261119-075018-a-4a58", config_path=cfg) is None</span>
+</span><span data-line="330"><span class="k">def</span><span class="w"> </span><span class="nf">link_target</span><span class="p">(</span><span class="n">ref</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">config_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="331"><span class="w">    </span><span class="sd">"""The configured place a document's or group's link lives in: ``None`` (the default) or a target's name.</span>
+</span><span data-line="332">
+</span><span data-line="333"><span class="sd">    ``ref`` that is not an http(s) link (a bare id) names no place, so the answer is</span>
+</span><span data-line="334"><span class="sd">    ``None``: read the default. A link is matched against the default ``base_url`` and</span>
+</span><span data-line="335"><span class="sd">    every ``[targets.NAME]`` one; the longest matching ``base_url`` wins, and among equals</span>
+</span><span data-line="336"><span class="sd">    a readable target beats an outbox (an outbox is written to, never read). Hosts and</span>
+</span><span data-line="337"><span class="sd">    paths are compared as a browser reaches them (:func:`_url_key`). A link that matches</span>
+</span><span data-line="338"><span class="sd">    none raises ``ValueError`` naming the places this machine knows.</span>
+</span><span data-line="339">
+</span><span data-line="340"><span class="sd">    &gt;&gt;&gt; import tempfile, pathlib</span>
+</span><span data-line="341"><span class="sd">    &gt;&gt;&gt; cfg = pathlib.Path(tempfile.mkdtemp()) / "config.toml"</span>
+</span><span data-line="342"><span class="sd">    &gt;&gt;&gt; _ = cfg.write_text('''[annals]</span>
+</span><span data-line="343"><span class="sd">    ... target = "/srv/annals"</span>
+</span><span data-line="344"><span class="sd">    ... base_url = "https://apps.example.com/annals"</span>
+</span><span data-line="345"><span class="sd">    ... [targets.team]</span>
+</span><span data-line="346"><span class="sd">    ... target = "team:/var/lib/annals"</span>
+</span><span data-line="347"><span class="sd">    ... base_url = "https://annals.team.example.org/annals"</span>
+</span><span data-line="348"><span class="sd">    ... ''')</span>
+</span><span data-line="349"><span class="sd">    &gt;&gt;&gt; link_target("https://annals.team.example.org/annals/d/20261119-075018-a-4a58", config_path=cfg)</span>
+</span><span data-line="350"><span class="sd">    'team'</span>
+</span><span data-line="351"><span class="sd">    &gt;&gt;&gt; link_target("https://APPS.example.com/annals/g/20261119-075018-b?f=x", config_path=cfg) is None</span>
 </span><span data-line="352"><span class="sd">    True</span>
-</span><span data-line="353"><span class="sd">    """</span>
-</span><span data-line="354">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
-</span><span data-line="355">
-</span><span data-line="356">    <span class="k">if</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">ref</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span><span class="o">.</span><span class="n">scheme</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"http"</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">):</span>
-</span><span data-line="357">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="358">    <span class="n">host</span><span class="p">,</span> <span class="n">path</span> <span class="o">=</span> <span class="n">_url_key</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
-</span><span data-line="359">    <span class="n">default</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">config_path</span><span class="o">=</span><span class="n">config_path</span><span class="p">)</span>
-</span><span data-line="360">    <span class="n">places</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="361">        <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">default</span><span class="o">.</span><span class="n">base_url</span><span class="p">,</span> <span class="n">default</span><span class="o">.</span><span class="n">outbox</span><span class="p">)</span>
-</span><span data-line="362">    <span class="p">]</span>
-</span><span data-line="363">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">table</span> <span class="ow">in</span> <span class="n">named_targets</span><span class="p">(</span><span class="n">config_path</span><span class="o">=</span><span class="n">config_path</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="364">        <span class="k">if</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"base_url"</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
-</span><span data-line="365">            <span class="n">places</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">table</span><span class="p">[</span><span class="s2">"base_url"</span><span class="p">],</span> <span class="nb">bool</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"outbox"</span><span class="p">,</span> <span class="kc">False</span><span class="p">))))</span>
-</span><span data-line="366">
-</span><span data-line="367">    <span class="k">def</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span><span class="n">base</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="368">        <span class="n">b_host</span><span class="p">,</span> <span class="n">b_path</span> <span class="o">=</span> <span class="n">_url_key</span><span class="p">(</span><span class="n">base</span><span class="p">)</span>
-</span><span data-line="369">        <span class="k">return</span> <span class="n">b_host</span> <span class="o">==</span> <span class="n">host</span> <span class="ow">and</span> <span class="p">(</span><span class="n">path</span> <span class="o">==</span> <span class="n">b_path</span> <span class="ow">or</span> <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">b_path</span> <span class="o">+</span> <span class="s2">"/"</span><span class="p">))</span>
-</span><span data-line="370">
-</span><span data-line="371">    <span class="n">found</span> <span class="o">=</span> <span class="p">[(</span><span class="n">name</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">outbox</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">outbox</span> <span class="ow">in</span> <span class="n">places</span> <span class="k">if</span> <span class="n">matches</span><span class="p">(</span><span class="n">base</span><span class="p">)]</span>
-</span><span data-line="372">    <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
-</span><span data-line="373">        <span class="n">known</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">base</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">places</span><span class="p">))</span>
-</span><span data-line="374">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="375">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ref</span><span class="si">}</span><span class="s2"> is not on an annals this machine knows (</span><span class="si">{</span><span class="n">known</span><span class="si">}</span><span class="s2">). "</span>
-</span><span data-line="376">            <span class="s2">"Add its place with `annals configure --to NAME --target ... --base-url ...`."</span>
-</span><span data-line="377">        <span class="p">)</span>
-</span><span data-line="378">    <span class="n">found</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">_url_key</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="mi">1</span><span class="p">])[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">f</span><span class="p">[</span><span class="mi">2</span><span class="p">]))</span>
-</span><span data-line="379">    <span class="k">return</span> <span class="n">found</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span></div>
+</span><span data-line="353"><span class="sd">    &gt;&gt;&gt; link_target("20261119-075018-a-4a58", config_path=cfg) is None</span>
+</span><span data-line="354"><span class="sd">    True</span>
+</span><span data-line="355"><span class="sd">    """</span>
+</span><span data-line="356">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
+</span><span data-line="357">
+</span><span data-line="358">    <span class="k">if</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">ref</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span><span class="o">.</span><span class="n">scheme</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"http"</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">):</span>
+</span><span data-line="359">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="360">    <span class="n">host</span><span class="p">,</span> <span class="n">path</span> <span class="o">=</span> <span class="n">_url_key</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
+</span><span data-line="361">    <span class="n">default</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">config_path</span><span class="o">=</span><span class="n">config_path</span><span class="p">)</span>
+</span><span data-line="362">    <span class="n">places</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="363">        <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">default</span><span class="o">.</span><span class="n">base_url</span><span class="p">,</span> <span class="n">default</span><span class="o">.</span><span class="n">outbox</span><span class="p">)</span>
+</span><span data-line="364">    <span class="p">]</span>
+</span><span data-line="365">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">table</span> <span class="ow">in</span> <span class="n">named_targets</span><span class="p">(</span><span class="n">config_path</span><span class="o">=</span><span class="n">config_path</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="366">        <span class="k">if</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"base_url"</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="367">            <span class="n">places</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">table</span><span class="p">[</span><span class="s2">"base_url"</span><span class="p">],</span> <span class="nb">bool</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"outbox"</span><span class="p">,</span> <span class="kc">False</span><span class="p">))))</span>
+</span><span data-line="368">
+</span><span data-line="369">    <span class="k">def</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span><span class="n">base</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="370">        <span class="n">b_host</span><span class="p">,</span> <span class="n">b_path</span> <span class="o">=</span> <span class="n">_url_key</span><span class="p">(</span><span class="n">base</span><span class="p">)</span>
+</span><span data-line="371">        <span class="k">return</span> <span class="n">b_host</span> <span class="o">==</span> <span class="n">host</span> <span class="ow">and</span> <span class="p">(</span><span class="n">path</span> <span class="o">==</span> <span class="n">b_path</span> <span class="ow">or</span> <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">b_path</span> <span class="o">+</span> <span class="s2">"/"</span><span class="p">))</span>
+</span><span data-line="372">
+</span><span data-line="373">    <span class="n">found</span> <span class="o">=</span> <span class="p">[(</span><span class="n">name</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">outbox</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">outbox</span> <span class="ow">in</span> <span class="n">places</span> <span class="k">if</span> <span class="n">matches</span><span class="p">(</span><span class="n">base</span><span class="p">)]</span>
+</span><span data-line="374">    <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
+</span><span data-line="375">        <span class="n">known</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">base</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">places</span><span class="p">))</span>
+</span><span data-line="376">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="377">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ref</span><span class="si">}</span><span class="s2"> is not on an annals this machine knows (</span><span class="si">{</span><span class="n">known</span><span class="si">}</span><span class="s2">). "</span>
+</span><span data-line="378">            <span class="s2">"Add its place with `annals configure --to NAME --target ... --base-url ...`."</span>
+</span><span data-line="379">        <span class="p">)</span>
+</span><span data-line="380">    <span class="n">found</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">_url_key</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="mi">1</span><span class="p">])[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">f</span><span class="p">[</span><span class="mi">2</span><span class="p">]))</span>
+</span><span data-line="381">    <span class="k">return</span> <span class="n">found</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span></div>
 
-</span><span data-line="380">
-</span><span data-line="381">
+</span><span data-line="382">
+</span><span data-line="383">
 <div class="viewcode-block" id="write_config">
 <a class="viewcode-back" href="../../_autosummary/annals.config.html#annals.write_config">[docs]</a>
-</span><span data-line="382"><span class="k">def</span><span class="w"> </span><span class="nf">write_config</span><span class="p">(</span>
-</span><span data-line="383">    <span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">,</span>
-</span><span data-line="384">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="385">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="386">    <span class="n">config_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="387"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="388"><span class="w">    </span><span class="sd">"""Write the config file (string keys only; no TOML writer dependency needed).</span>
-</span><span data-line="389">
-</span><span data-line="390"><span class="sd">    With ``to``, ``settings`` is saved as the named target ``[targets.&lt;to&gt;]`` and the</span>
-</span><span data-line="391"><span class="sd">    default section is left as it was; without it the default section is replaced. Either</span>
-</span><span data-line="392"><span class="sd">    way the other tables are kept.</span>
-</span><span data-line="393"><span class="sd">    """</span>
-</span><span data-line="394">    <span class="n">path</span> <span class="o">=</span> <span class="n">config_path</span> <span class="ow">or</span> <span class="n">default_config_path</span><span class="p">()</span>
-</span><span data-line="395">    <span class="k">if</span> <span class="n">to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_NAME_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">to</span><span class="p">):</span>
-</span><span data-line="396">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a valid annals target name: </span><span class="si">{</span><span class="n">to</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="397">    <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="398">    <span class="n">default</span> <span class="o">=</span> <span class="n">_read_config_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span data-line="399">    <span class="n">targets</span> <span class="o">=</span> <span class="n">named_targets</span><span class="p">(</span><span class="n">config_path</span><span class="o">=</span><span class="n">path</span><span class="p">)</span>
-</span><span data-line="400">    <span class="n">values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"target"</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="s2">"base_url"</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">base_url</span><span class="p">}</span>
-</span><span data-line="401">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">outbox</span><span class="p">:</span>
-</span><span data-line="402">        <span class="n">values</span><span class="p">[</span><span class="s2">"outbox"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span data-line="403">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">room</span><span class="p">:</span>
-</span><span data-line="404">        <span class="n">values</span><span class="p">[</span><span class="s2">"room"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span data-line="405">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">share_base_url</span> <span class="o">!=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/shared"</span><span class="p">:</span>
-</span><span data-line="406">        <span class="n">values</span><span class="p">[</span><span class="s2">"share_base_url"</span><span class="p">]</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">share_base_url</span>  <span class="c1"># only when not the default</span>
-</span><span data-line="407">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">api_url</span><span class="p">:</span>
-</span><span data-line="408">        <span class="n">values</span><span class="p">[</span><span class="s2">"api_url"</span><span class="p">]</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">api_url</span>
-</span><span data-line="409">    <span class="k">if</span> <span class="n">to</span><span class="p">:</span>
-</span><span data-line="410">        <span class="n">targets</span><span class="p">[</span><span class="n">to</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
-</span><span data-line="411">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="412">        <span class="n">default</span> <span class="o">=</span> <span class="n">values</span>
-</span><span data-line="413">    <span class="n">body</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"# </span><span class="si">{</span><span class="n">APP_NAME</span><span class="si">}</span><span class="s2"> publisher settings. `annals configure` rewrites this file.</span><span class="se">\n</span><span class="s2">"</span>
-</span><span data-line="414">    <span class="k">if</span> <span class="n">default</span><span class="p">:</span>
-</span><span data-line="415">        <span class="n">body</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">APP_NAME</span><span class="si">}</span><span class="s2">]</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-</span><span data-line="416">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">default</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-</span><span data-line="417">        <span class="p">)</span>
-</span><span data-line="418">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">table</span> <span class="ow">in</span> <span class="n">targets</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="419">        <span class="n">body</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">[targets.</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">]</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-</span><span data-line="420">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">table</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-</span><span data-line="421">        <span class="p">)</span>
-</span><span data-line="422">    <span class="n">tmp</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".tmp"</span><span class="p">)</span>
-</span><span data-line="423">    <span class="n">tmp</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
-</span><span data-line="424">    <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span data-line="425">    <span class="k">return</span> <span class="n">path</span></div>
+</span><span data-line="384"><span class="k">def</span><span class="w"> </span><span class="nf">write_config</span><span class="p">(</span>
+</span><span data-line="385">    <span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">,</span>
+</span><span data-line="386">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="387">    <span class="n">to</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="388">    <span class="n">config_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="389"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="390"><span class="w">    </span><span class="sd">"""Write the config file (string keys only; no TOML writer dependency needed).</span>
+</span><span data-line="391">
+</span><span data-line="392"><span class="sd">    With ``to``, ``settings`` is saved as the named target ``[targets.&lt;to&gt;]`` and the</span>
+</span><span data-line="393"><span class="sd">    default section is left as it was; without it the default section is replaced. Either</span>
+</span><span data-line="394"><span class="sd">    way the other tables are kept.</span>
+</span><span data-line="395"><span class="sd">    """</span>
+</span><span data-line="396">    <span class="n">path</span> <span class="o">=</span> <span class="n">config_path</span> <span class="ow">or</span> <span class="n">default_config_path</span><span class="p">()</span>
+</span><span data-line="397">    <span class="k">if</span> <span class="n">to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_NAME_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">to</span><span class="p">):</span>
+</span><span data-line="398">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a valid annals target name: </span><span class="si">{</span><span class="n">to</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="399">    <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="400">    <span class="n">default</span> <span class="o">=</span> <span class="n">_read_config_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span data-line="401">    <span class="n">targets</span> <span class="o">=</span> <span class="n">named_targets</span><span class="p">(</span><span class="n">config_path</span><span class="o">=</span><span class="n">path</span><span class="p">)</span>
+</span><span data-line="402">    <span class="n">values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"target"</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="s2">"base_url"</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">base_url</span><span class="p">}</span>
+</span><span data-line="403">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">outbox</span><span class="p">:</span>
+</span><span data-line="404">        <span class="n">values</span><span class="p">[</span><span class="s2">"outbox"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span data-line="405">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">room</span><span class="p">:</span>
+</span><span data-line="406">        <span class="n">values</span><span class="p">[</span><span class="s2">"room"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span data-line="407">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">share_base_url</span> <span class="o">!=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/shared"</span><span class="p">:</span>
+</span><span data-line="408">        <span class="n">values</span><span class="p">[</span><span class="s2">"share_base_url"</span><span class="p">]</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">share_base_url</span>  <span class="c1"># only when not the default</span>
+</span><span data-line="409">    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">api_url</span><span class="p">:</span>
+</span><span data-line="410">        <span class="n">values</span><span class="p">[</span><span class="s2">"api_url"</span><span class="p">]</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">api_url</span>
+</span><span data-line="411">    <span class="k">if</span> <span class="n">to</span><span class="p">:</span>
+</span><span data-line="412">        <span class="n">targets</span><span class="p">[</span><span class="n">to</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
+</span><span data-line="413">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="414">        <span class="n">default</span> <span class="o">=</span> <span class="n">values</span>
+</span><span data-line="415">    <span class="n">body</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"# </span><span class="si">{</span><span class="n">APP_NAME</span><span class="si">}</span><span class="s2"> publisher settings. `annals configure` rewrites this file.</span><span class="se">\n</span><span class="s2">"</span>
+</span><span data-line="416">    <span class="k">if</span> <span class="n">default</span><span class="p">:</span>
+</span><span data-line="417">        <span class="n">body</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">APP_NAME</span><span class="si">}</span><span class="s2">]</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span data-line="418">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">default</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span data-line="419">        <span class="p">)</span>
+</span><span data-line="420">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">table</span> <span class="ow">in</span> <span class="n">targets</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="421">        <span class="n">body</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">[targets.</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">]</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span data-line="422">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">table</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span data-line="423">        <span class="p">)</span>
+</span><span data-line="424">    <span class="n">tmp</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".tmp"</span><span class="p">)</span>
+</span><span data-line="425">    <span class="n">tmp</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+</span><span data-line="426">    <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span data-line="427">    <span class="k">return</span> <span class="n">path</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -635,7 +638,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=6ba42da4"></script>
+      <script src="../../_static/documentation_options.js?v=83be8e66"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

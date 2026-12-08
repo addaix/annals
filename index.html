@@ -74,6 +74,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.combine.html">annals.combine</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.config.html">annals.config</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.docfilter.html">annals.docfilter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.feedback.html">annals.feedback</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.highlights.html">annals.highlights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.jsonstore.html">annals.jsonstore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.linkcheck.html">annals.linkcheck</a></li>
@@ -458,6 +459,7 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 <p>The page names the other two in <code class="docutils literal notranslate"><span class="pre">&lt;link</span> <span class="pre">rel=&quot;alternate&quot;&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">share</span></code> prints all three, and the Share sheet offers them under “Same link as Markdown or PDF”.</p>
+<p><strong>Links that collect feedback.</strong> <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">share</span> <span class="pre">&lt;id&gt;</span> <span class="pre">--feedback</span></code> (the Share sheet’s <em>Collect feedback</em>) makes a link whose readers can highlight passages and comment, with no account: hand over <code class="docutils literal notranslate"><span class="pre">&lt;link&gt;/feedback</span></code> (what <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">share</span></code> prints first). It sends them to an <a class="reference external" href="https://github.com/i2mint/annoquest">annoquest</a> viewer that frames the shared page; their comments are saved as they type and sent to the viewer’s server, so a closed tab or a dropped connection loses nothing. Each reviewer sees only their own comments unless the link is made with <code class="docutils literal notranslate"><span class="pre">--discuss</span></code> (<em>Reviewers see each other’s comments</em>), which puts every reader of the link in one discussion. The page itself is the same page: same filter, password, expiry and revocation; it also loads the viewer’s small in-page agent, which highlights and reports the reader’s selection, and may be framed by the viewer, and nothing else. A script-free page (markdown) runs that agent sandboxed, never as the share’s host. The share server needs to know the viewer and its own public address: <code class="docutils literal notranslate"><span class="pre">mk_share_api(feedback=feedback_settings(viewer=&quot;https://.../annoquest/&quot;),</span> <span class="pre">public_base=&quot;https://.../shared&quot;)</span></code>, or <code class="docutils literal notranslate"><span class="pre">ANNALS_FEEDBACK_VIEWER</span></code> and <code class="docutils literal notranslate"><span class="pre">ANNALS_SHARE_BASE_URL</span></code> (never the request’s Host, which a client chooses); the viewer’s link is signed with its own secret, so the share server must be able to read the viewer’s data directory (<code class="docutils literal notranslate"><span class="pre">ANNOQUEST_SERVER_DATA_DIR</span></code>) and import <code class="docutils literal notranslate"><span class="pre">annoquest_server</span></code>. Without them, <code class="docutils literal notranslate"><span class="pre">/feedback</span></code> says comments are not available and the page still opens. Two limits, for now: a feedback link has no password (the viewer frames the page from its own site, where a sandboxed page’s requests do not carry the unlock cookie); and comments are the viewer’s, so revoking the link ends the page but not a discussion already under way, and the viewer’s token covers the share host rather than this one page (i2mint/annoquest#42).</p>
 <p>Where the links are served:</p>
 <ul class="simple">
 <li><p><strong>Standalone</strong> (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">serve</span></code>): at <code class="docutils literal notranslate"><span class="pre">/annals/shared/&lt;token&gt;/</span></code>, outside the login, with nothing to configure.</p></li>
@@ -579,7 +581,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-08 12:22 UTC from <a href="https://github.com/addaix/annals/commit/051261635b12be60b1ad45ab2046a6c418f7c61a">0512616</a> (main) · annals 0.0.107 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-08 12:55 UTC from <a href="https://github.com/addaix/annals/commit/62dfc65eb489c597abb3ade98851c48668e80227">62dfc65</a> (main) · annals 0.0.108 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -614,7 +616,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=6ba42da4"></script>
+      <script src="_static/documentation_options.js?v=83be8e66"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="violet" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.feedback - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="annals.highlights" href="annals.highlights.html" /><link rel="prev" title="annals.docfilter" href="annals.docfilter.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="annals.feedback"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="annals.feedback.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>annals</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/annals" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="annals.html">annals</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="annals.aggregate.html">annals.aggregate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.auth.html">annals.auth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.bulk.html">annals.bulk</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.bundle.html">annals.bundle</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.catalog.html">annals.catalog</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.combine.html">annals.combine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.config.html">annals.config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.docfilter.html">annals.docfilter</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">annals.feedback</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.highlights.html">annals.highlights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.jsonstore.html">annals.jsonstore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.linkcheck.html">annals.linkcheck</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.listening.html">annals.listening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.mcp.html">annals.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.media.html">annals.media</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.notebook.html">annals.notebook</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.originals.html">annals.originals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.overview.html">annals.overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.pagepdf.html">annals.pagepdf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.prefs.html">annals.prefs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.records.html">annals.records</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.references.html">annals.references</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.remote.html">annals.remote</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.render.html">annals.render</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.requirements.html">annals.requirements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.search.html">annals.search</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.sessions.html">annals.sessions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share.html">annals.share</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share_page.html">annals.share_page</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.sources.html">annals.sources</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.store.html">annals.store</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tables.html">annals.tables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tags.html">annals.tags</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.target.html">annals.target</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.text.html">annals.text</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.titles.html">annals.titles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tokens.html">annals.tokens</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tools.html">annals.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#annals.feedback.AGENT_FILE"><code class="docutils literal notranslate"><span class="pre">AGENT_FILE</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.ENV_AGENT"><code class="docutils literal notranslate"><span class="pre">ENV_AGENT</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.ENV_ANNOQUEST_DATA"><code class="docutils literal notranslate"><span class="pre">ENV_ANNOQUEST_DATA</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.ENV_VIEWER"><code class="docutils literal notranslate"><span class="pre">ENV_VIEWER</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.FeedbackSettings"><code class="docutils literal notranslate"><span class="pre">FeedbackSettings</span></code></a><ul>
+<li><a class="reference internal" href="#annals.feedback.FeedbackSettings.agent_tag"><code class="docutils literal notranslate"><span class="pre">FeedbackSettings.agent_tag()</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.FeedbackSettings.frame_ancestors"><code class="docutils literal notranslate"><span class="pre">FeedbackSettings.frame_ancestors</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.FeedbackSettings.link"><code class="docutils literal notranslate"><span class="pre">FeedbackSettings.link()</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.FeedbackSettings.page_csp"><code class="docutils literal notranslate"><span class="pre">FeedbackSettings.page_csp()</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.FeedbackSettings.script_origin"><code class="docutils literal notranslate"><span class="pre">FeedbackSettings.script_origin</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.FeedbackSettings.script_source"><code class="docutils literal notranslate"><span class="pre">FeedbackSettings.script_source</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#annals.feedback.Linker"><code class="docutils literal notranslate"><span class="pre">Linker</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.annoquest_linker"><code class="docutils literal notranslate"><span class="pre">annoquest_linker()</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.discussion_group"><code class="docutils literal notranslate"><span class="pre">discussion_group()</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.feedback_settings"><code class="docutils literal notranslate"><span class="pre">feedback_settings()</span></code></a></li>
+<li><a class="reference internal" href="#annals.feedback.with_agent"><code class="docutils literal notranslate"><span class="pre">with_agent()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">annals</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="annals.html"><span itemprop="name">annals</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">annals.feedback</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-annals.feedback">
+<span id="annals-feedback"></span><h1>annals.feedback<a class="headerlink" href="#module-annals.feedback" title="Link to this heading">#</a></h1>
+<p>Feedback shares: a share link whose readers can highlight and comment, through annoquest.</p>
+<p>A share made with <code class="docutils literal notranslate"><span class="pre">feedback</span></code> (<a class="reference internal" href="annals.share.html#annals.share.make_share" title="annals.share.make_share"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.share.make_share()</span></code></a>) is still an ordinary share:
+same token, scope, filter, expiry, password and revocation. What it adds:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;share</span> <span class="pre">link&gt;/feedback</span></code>, the link to hand over. The share server answers it with a
+redirect to an annoquest viewer that frames the shared page. The annoquest link carries
+a token signed with annoquest’s own secret, which lives on the server beside it, so the
+link is minted there, when it is opened, never where the share was made (a CLI on
+another machine has no secret). A revoked or expired share has no <code class="docutils literal notranslate"><span class="pre">/feedback</span></code>.</p></li>
+<li><p>the shared page of such a link loads annoquest’s in-page agent, and may be framed by the
+viewer (<code class="docutils literal notranslate"><span class="pre">frame-ancestors</span></code>); it stays sandboxed, so it holds nothing a reader could lose:
+drafts, the outbox and the event log are the viewer’s.</p></li>
+</ul>
+<p>Reviewers see only their own comments unless the share was made with <code class="docutils literal notranslate"><span class="pre">discuss</span></code>: then
+every reader of the link is in one annoquest group (named after the share), and they see
+and answer each other’s comments.</p>
+<p>The settings are <a class="reference internal" href="#annals.feedback.FeedbackSettings" title="annals.feedback.FeedbackSettings"><code class="xref py py-class docutils literal notranslate"><span class="pre">FeedbackSettings</span></code></a>; <a class="reference internal" href="#annals.feedback.feedback_settings" title="annals.feedback.feedback_settings"><code class="xref py py-func docutils literal notranslate"><span class="pre">feedback_settings()</span></code></a> reads them from the
+environment. <code class="docutils literal notranslate"><span class="pre">linker</span></code> is the seam: any <code class="docutils literal notranslate"><span class="pre">(page_url,</span> <span class="pre">*,</span> <span class="pre">group)</span> <span class="pre">-&gt;</span> <span class="pre">str</span> <span class="pre">|</span> <span class="pre">None</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">s</span> <span class="o">=</span> <span class="n">FeedbackSettings</span><span class="p">(</span><span class="n">viewer</span><span class="o">=</span><span class="s2">"https://v.example/annoquest/"</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="s2">"https://v.example/annoquest/agent.js"</span><span class="p">,</span>
+</span><span data-line="2"><span class="gp">... </span>                     <span class="n">linker</span><span class="o">=</span><span class="k">lambda</span> <span class="n">url</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">group</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">viewer</span><span class="si">}</span><span class="s2">?content=</span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">&amp;g=</span><span class="si">{</span><span class="n">group</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">s</span><span class="o">.</span><span class="n">frame_ancestors</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">script_origin</span>
+</span><span data-line="4"><span class="go">('https://v.example', 'https://v.example')</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">s</span><span class="o">.</span><span class="n">link</span><span class="p">(</span><span class="s2">"https://h/x/tok/"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span><span data-line="6"><span class="go">'https://v.example/annoquest/?content=https://h/x/tok/&amp;g=None'</span>
+</span></pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.feedback.ENV_VIEWER" title="annals.feedback.ENV_VIEWER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ENV_VIEWER</span></code></a></p></td>
+<td><p>where the annoquest viewer answers (its page, ending in <code class="docutils literal notranslate"><span class="pre">/</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.feedback.ENV_AGENT" title="annals.feedback.ENV_AGENT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ENV_AGENT</span></code></a></p></td>
+<td><p>the in-page agent script; by default <code class="docutils literal notranslate"><span class="pre">agent.js</span></code> beside the viewer</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.feedback.ENV_ANNOQUEST_DATA" title="annals.feedback.ENV_ANNOQUEST_DATA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ENV_ANNOQUEST_DATA</span></code></a></p></td>
+<td><p>annoquest's data directory, where its signing secret is (annoquest's own variable)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.feedback.AGENT_FILE" title="annals.feedback.AGENT_FILE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AGENT_FILE</span></code></a></p></td>
+<td><p>the agent's file name beside the viewer, when <code class="docutils literal notranslate"><span class="pre">ANNALS_FEEDBACK_AGENT</span></code> is not set</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.feedback.annoquest_linker" title="annals.feedback.annoquest_linker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annoquest_linker</span></code></a>([data_dir])</p></td>
+<td><p>Mint links with annoquest's own <code class="xref py py-func docutils literal notranslate"><span class="pre">annoquest_server.content.content_link()</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.feedback.discussion_group" title="annals.feedback.discussion_group"><code class="xref py py-obj docutils literal notranslate"><span class="pre">discussion_group</span></code></a>(token)</p></td>
+<td><p>The annoquest group of a share made with <code class="docutils literal notranslate"><span class="pre">discuss</span></code>: one per share, named by a hash of its token, so the viewer's store never holds the link itself.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.feedback.feedback_settings" title="annals.feedback.feedback_settings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">feedback_settings</span></code></a>(*[, viewer, agent, linker])</p></td>
+<td><p>The settings from the arguments, else the environment; <code class="docutils literal notranslate"><span class="pre">None</span></code> when no viewer is set (feedback shares are then made, but their <code class="docutils literal notranslate"><span class="pre">/feedback</span></code> says it is not available here).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.feedback.with_agent" title="annals.feedback.with_agent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">with_agent</span></code></a>(body, tag)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">body</span></code> (an html page) with <code class="docutils literal notranslate"><span class="pre">tag</span></code> at its very end.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.feedback.FeedbackSettings" title="annals.feedback.FeedbackSettings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FeedbackSettings</span></code></a>(viewer, agent, linker)</p></td>
+<td><p>Where readers give feedback: the viewer, the agent script, and how links are minted.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.feedback.Linker" title="annals.feedback.Linker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Linker</span></code></a>(*args, **kwargs)</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.feedback.AGENT_FILE">
+<span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">AGENT_FILE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'agent.js'</span></span><a class="headerlink" href="#annals.feedback.AGENT_FILE" title="Link to this definition">#</a></dt>
+<dd><p>the agent’s file name beside the viewer, when <code class="docutils literal notranslate"><span class="pre">ANNALS_FEEDBACK_AGENT</span></code> is not set</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.feedback.ENV_AGENT">
+<span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">ENV_AGENT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ANNALS_FEEDBACK_AGENT'</span></span><a class="headerlink" href="#annals.feedback.ENV_AGENT" title="Link to this definition">#</a></dt>
+<dd><p>the in-page agent script; by default <code class="docutils literal notranslate"><span class="pre">agent.js</span></code> beside the viewer</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.feedback.ENV_ANNOQUEST_DATA">
+<span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">ENV_ANNOQUEST_DATA</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ANNOQUEST_SERVER_DATA_DIR'</span></span><a class="headerlink" href="#annals.feedback.ENV_ANNOQUEST_DATA" title="Link to this definition">#</a></dt>
+<dd><p>annoquest’s data directory, where its signing secret is (annoquest’s own variable)</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.feedback.ENV_VIEWER">
+<span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">ENV_VIEWER</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ANNALS_FEEDBACK_VIEWER'</span></span><a class="headerlink" href="#annals.feedback.ENV_VIEWER" title="Link to this definition">#</a></dt>
+<dd><p>where the annoquest viewer answers (its page, ending in <code class="docutils literal notranslate"><span class="pre">/</span></code>)</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.feedback.FeedbackSettings">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">FeedbackSettings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">viewer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agent</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">linker</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/feedback.html#FeedbackSettings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.feedback.FeedbackSettings" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Where readers give feedback: the viewer, the agent script, and how links are minted.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.feedback.FeedbackSettings.agent_tag">
+<span class="sig-name descname"><span class="pre">agent_tag</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/feedback.html#FeedbackSettings.agent_tag"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.feedback.FeedbackSettings.agent_tag" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">&lt;script&gt;</span></code> that loads the in-page agent (a classic script, run after parsing).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="annals.feedback.FeedbackSettings.frame_ancestors">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">frame_ancestors</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#annals.feedback.FeedbackSettings.frame_ancestors" title="Link to this definition">#</a></dt>
+<dd><p>The origin allowed to frame a feedback share’s page (the viewer’s).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.feedback.FeedbackSettings.link">
+<span class="sig-name descname"><span class="pre">link</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">page_url</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">group</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/feedback.html#FeedbackSettings.link"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.feedback.FeedbackSettings.link" title="Link to this definition">#</a></dt>
+<dd><p>The annoquest link for a shared page, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when none can be made here.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.feedback.FeedbackSettings.page_csp">
+<span class="sig-name descname"><span class="pre">page_csp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">csp</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sandbox</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/feedback.html#FeedbackSettings.page_csp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.feedback.FeedbackSettings.page_csp" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">csp</span></code> for a feedback share’s page: the viewer may frame it, the agent may load.</p>
+<p><code class="docutils literal notranslate"><span class="pre">frame-ancestors</span></code> becomes the share’s own pages and the viewer (<code class="docutils literal notranslate"><span class="pre">'self'</span></code> too,
+since the share’s interactive view frames its own html). A policy that limits
+scripts (<code class="docutils literal notranslate"><span class="pre">script-src</span></code>, <code class="docutils literal notranslate"><span class="pre">script-src-elem</span></code>, else <code class="docutils literal notranslate"><span class="pre">default-src</span></code>) gets the agent’s
+own URL added, and loses a <code class="docutils literal notranslate"><span class="pre">'none'</span></code>; <code class="docutils literal notranslate"><span class="pre">sandbox</span></code> (the flags, e.g.
+<code class="docutils literal notranslate"><span class="pre">&quot;allow-scripts&quot;</span></code>) is added when the policy has none, so a page that ran no script
+before runs the agent in an opaque origin, never as the share host.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">s</span> <span class="o">=</span> <span class="n">FeedbackSettings</span><span class="p">(</span><span class="s2">"https://v.example/aq/"</span><span class="p">,</span> <span class="s2">"https://v.example/aq/agent.js"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">s</span><span class="o">.</span><span class="n">page_csp</span><span class="p">(</span><span class="s2">"Default-Src 'none'; Script-Src 'none'; frame-ancestors 'none'"</span><span class="p">)</span>
+</span><span data-line="3"><span class="go">"Default-Src 'none'; Script-Src https://v.example/aq/agent.js; frame-ancestors 'self' https://v.example"</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="annals.feedback.FeedbackSettings.script_origin">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">script_origin</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#annals.feedback.FeedbackSettings.script_origin" title="Link to this definition">#</a></dt>
+<dd><p>The origin the agent script is loaded from.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="annals.feedback.FeedbackSettings.script_source">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">script_source</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#annals.feedback.FeedbackSettings.script_source" title="Link to this definition">#</a></dt>
+<dd><p>that one script, not its whole origin.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The agent’s own URL as a CSP source</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.feedback.Linker">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">Linker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/feedback.html#Linker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.feedback.Linker" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Protocol" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a></p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.feedback.annoquest_linker">
+<span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">annoquest_linker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">viewer</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/feedback.html#annoquest_linker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.feedback.annoquest_linker" title="Link to this definition">#</a></dt>
+<dd><p>Mint links with annoquest’s own <code class="xref py py-func docutils literal notranslate"><span class="pre">annoquest_server.content.content_link()</span></code>.</p>
+<p>The secret is read from annoquest’s data directory each time (<code class="docutils literal notranslate"><span class="pre">ANNOQUEST_SERVER_DATA_DIR</span></code>,
+else annoquest’s default), and never made here: a missing package, directory or secret,
+or one that cannot be read, makes no link instead of failing the share page.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.feedback.Linker" title="annals.feedback.Linker"><code class="xref py py-class docutils literal notranslate"><span class="pre">Linker</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.feedback.discussion_group">
+<span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">discussion_group</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">token</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/feedback.html#discussion_group"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.feedback.discussion_group" title="Link to this definition">#</a></dt>
+<dd><p>The annoquest group of a share made with <code class="docutils literal notranslate"><span class="pre">discuss</span></code>: one per share, named by a hash
+of its token, so the viewer’s store never holds the link itself.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">g</span> <span class="o">=</span> <span class="n">discussion_group</span><span class="p">(</span><span class="s2">"Ab_cd-12345678901234567890"</span><span class="p">)</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">g</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"annals-"</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">g</span><span class="p">)</span> <span class="o">==</span> <span class="mi">29</span> <span class="ow">and</span> <span class="s2">"Ab_cd"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">g</span>
+</span><span data-line="3"><span class="go">True</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.feedback.feedback_settings">
+<span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">feedback_settings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">viewer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">linker</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/feedback.html#feedback_settings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.feedback.feedback_settings" title="Link to this definition">#</a></dt>
+<dd><p>The settings from the arguments, else the environment; <code class="docutils literal notranslate"><span class="pre">None</span></code> when no viewer is set
+(feedback shares are then made, but their <code class="docutils literal notranslate"><span class="pre">/feedback</span></code> says it is not available here).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.feedback.FeedbackSettings" title="annals.feedback.FeedbackSettings"><code class="xref py py-class docutils literal notranslate"><span class="pre">FeedbackSettings</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.feedback.with_agent">
+<span class="sig-prename descclassname"><span class="pre">annals.feedback.</span></span><span class="sig-name descname"><span class="pre">with_agent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tag</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/feedback.html#with_agent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.feedback.with_agent" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">body</span></code> (an html page) with <code class="docutils literal notranslate"><span class="pre">tag</span></code> at its very end.</p>
+<p>Html parsers put what follows <code class="docutils literal notranslate"><span class="pre">&lt;/body&gt;&lt;/html&gt;</span></code> into the body, so the end is the one
+place that is never inside the page’s own script, style or comment text (a <code class="docutils literal notranslate"><span class="pre">&lt;/body&gt;</span></code>
+can be, in a string a script writes).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">with_agent</span><span class="p">(</span><span class="sa">b</span><span class="s2">"&lt;p&gt;x&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;"</span><span class="p">,</span> <span class="s2">"&lt;s&gt;"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">b'&lt;p&gt;x&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;\n&lt;s&gt;\n'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="annals.docfilter.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">annals.docfilter</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="annals.highlights.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">annals.highlights</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/annals" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=83be8e66"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

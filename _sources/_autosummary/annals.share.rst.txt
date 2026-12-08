@@ -11,6 +11,7 @@ annals.share
       ANNALS_ID
       MARKUP_KINDS
       CODE_KINDS
+      FEEDBACK_PATH
       SHARE_FILES
    
    .. rubric:: Functions
@@ -20,6 +21,7 @@ annals.share
       annals_urls
       bare_annals_urls
       dir_of
+      feedback_of
       filter_refs
       make_share
       ref_decider

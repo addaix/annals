@@ -35,28 +35,30 @@ password or revoking the link ends every open session.
 
 ### Module Attributes
 
-| [`ANNALS_ID`](#annals.share.ANNALS_ID)    | an annals id (doc or group) as [`annals.store.mk_id()`](annals.store.html.md#annals.store.mk_id) makes them   |
-|---------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| [`MARKUP_KINDS`](#annals.share.MARKUP_KINDS) | a `<script>`'s text is code                                                                                                          |
-| [`CODE_KINDS`](#annals.share.CODE_KINDS)   | no markup, no css in them                                                                                                            |
-| [`SHARE_FILES`](#annals.share.SHARE_FILES)  | every file, or only its pages and what they show                                                                                     |
+| [`ANNALS_ID`](#annals.share.ANNALS_ID)     | an annals id (doc or group) as [`annals.store.mk_id()`](annals.store.html.md#annals.store.mk_id) makes them             |
+|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`MARKUP_KINDS`](#annals.share.MARKUP_KINDS)  | a `<script>`'s text is code                                                                                                                    |
+| [`CODE_KINDS`](#annals.share.CODE_KINDS)    | no markup, no css in them                                                                                                                      |
+| [`FEEDBACK_PATH`](#annals.share.FEEDBACK_PATH) | the path, under a share's link, of its feedback form ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback)) |
+| [`SHARE_FILES`](#annals.share.SHARE_FILES)   | every file, or only its pages and what they show                                                                                               |
 
 ### Functions
 
-| [`annals_urls`](#annals.share.annals_urls)(text)                                 | The absolute links to annals document and group pages in `text`, once each, in order.                                                                                                                                           |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`bare_annals_urls`](#annals.share.bare_annals_urls)(text)                            | `(start, end)` of each bare url in `text` that names an annals page, in order.                                                                                                                                                  |
-| [`dir_of`](#annals.share.dir_of)(rel)                                       | The directory part of a relative path, with its trailing slash (`""` at the top).                                                                                                                                               |
-| [`filter_refs`](#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                           |
-| [`make_share`](#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                          |
-| [`ref_decider`](#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                        |
-| [`references`](#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                         |
-| [`remove_unshared_ids`](#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                    |
-| [`resolve_rel`](#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                  |
-| [`script_bodies`](#annals.share.script_bodies)(text)                               | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                          |
-| [`share_links`](#annals.share.share_links)(base, token)                          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload); empty when no share server is configured.          |
-| [`share_url`](#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                       |
-| [`text_kind`](#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](annals.store.html.md#annals.store.kind_of). |
+| [`annals_urls`](#annals.share.annals_urls)(text)                                 | The absolute links to annals document and group pages in `text`, once each, in order.                                                                                                                                                                                                    |
+|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`bare_annals_urls`](#annals.share.bare_annals_urls)(text)                            | `(start, end)` of each bare url in `text` that names an annals page, in order.                                                                                                                                                                                                           |
+| [`dir_of`](#annals.share.dir_of)(rel)                                       | The directory part of a relative path, with its trailing slash (`""` at the top).                                                                                                                                                                                                        |
+| [`feedback_of`](#annals.share.feedback_of)(record)                               | A share's feedback options (`{"discuss": bool}`), or `None` for a plain share.                                                                                                                                                                                                           |
+| [`filter_refs`](#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                                                                                    |
+| [`make_share`](#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                                                                                   |
+| [`ref_decider`](#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                 |
+| [`references`](#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                  |
+| [`remove_unshared_ids`](#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                             |
+| [`resolve_rel`](#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                           |
+| [`script_bodies`](#annals.share.script_bodies)(text)                               | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                   |
+| [`share_links`](#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured. |
+| [`share_url`](#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                |
+| [`text_kind`](#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](annals.store.html.md#annals.store.kind_of).                                                          |
 
 ### Classes
 
@@ -73,6 +75,10 @@ no markup, no css in them
 
 * **Type:**
   kinds of text that are code (or data) through and through
+
+### annals.share.FEEDBACK_PATH *= 'feedback'*
+
+the path, under a share’s link, of its feedback form ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback))
 
 ### annals.share.MARKUP_KINDS *= frozenset({'html', 'svg'})*
 
@@ -106,7 +112,7 @@ Whether `password` opens `record`.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### create(ref, , include=None, exclude=(), password=None, expires='7d', title=None, files_of=None)
+#### create(ref, , include=None, exclude=(), password=None, expires='7d', title=None, files_of=None, feedback=None)
 
 Share a document or a group (`ref` is its id); return the record (no hash).
 
@@ -119,7 +125,8 @@ A linked page goes with the files it shows. `expires` is anything
 gates the link (at least `caplinks.MIN_PASSWORD_LEN` characters).
 `files_of(meta)` narrows which files of each of a group’s documents go (all of
 them by default; [`annals.notebook.source_scope()`](annals.notebook.html.md#annals.notebook.source_scope) keeps only the pages and
-what they show).
+what they show). `feedback` (`{"discuss": bool}`) makes it a feedback share
+([`annals.feedback`](annals.feedback.html.md#module-annals.feedback)).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -230,6 +237,13 @@ The directory part of a relative path, with its trailing slash (`""` at the top)
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### annals.share.feedback_of(record)
+
+A share’s feedback options (`{"discuss": bool}`), or `None` for a plain share.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### annals.share.filter_refs(text, kind, , files, shared, from_dir='', private_hosts=())
 
 `text` with every reference outside the share removed (or rewritten).
@@ -253,15 +267,17 @@ for anything outside the share however the text names it.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.share.make_share(shares, ref, , base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all')
+### annals.share.make_share(shares, ref, , base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False)
 
 Make a share link: the one function behind the page’s Share button and `annals share`.
 
 Returns the record (no password hash) with `url`, the page a recipient opens, and
 `links`, its forms ([`share_links()`](#annals.share.share_links)), both `None`/empty when `base`, the share
 server’s address, is not known. `files="sources"` shares only each document’s pages
-and what they show ([`annals.notebook.source_scope()`](annals.notebook.html.md#annals.notebook.source_scope)), for a notebook; the other
-arguments are [`Shares.create()`](#annals.share.Shares.create)’s.
+and what they show ([`annals.notebook.source_scope()`](annals.notebook.html.md#annals.notebook.source_scope)), for a notebook. `feedback`
+lets the link’s readers highlight and comment ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback); `links` then has
+`feedback`, the link to hand over); with `discuss` they also see and answer each
+other’s comments. The other arguments are [`Shares.create()`](#annals.share.Shares.create)’s.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -323,11 +339,12 @@ attribute value), and a script’s text runs to the first `</script`, as in a br
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
 
-### annals.share.share_links(base, token)
+### annals.share.share_links(base, token, , feedback=False)
 
 The forms of one share link: `page` (people, and fetchers that run no script),
 `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an
-upload); empty when no share server is configured. [`annals.share_page`](annals.share_page.html.md#module-annals.share_page).
+upload), and with `feedback` the link where readers highlight and comment; empty when
+no share server is configured. [`annals.share_page`](annals.share_page.html.md#module-annals.share_page), [`annals.feedback`](annals.feedback.html.md#module-annals.feedback).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]

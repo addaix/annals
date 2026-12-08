@@ -439,7 +439,7 @@ only on this machine.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.tools.share(ref, , password=None, expires='7d', include=None, exclude=None, title=None, files='all', target=None, base_url=None, to=None)
+### annals.tools.share(ref, , password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, target=None, base_url=None, to=None)
 
 Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
@@ -458,6 +458,9 @@ files. `expires` (7 days unless told): `12h`, `30d`, `2w`, a date (`2026-11-01`,
 through that day, UTC), an ISO time, or `never`. `password` gates the link (stored hashed; `-` reads it from
 stdin, so it stays out of the shell history). `files`: `all` (the default) or
 `sources`, only each document’s pages and what they show (for a notebook).
+`feedback`: the readers can also highlight and comment, and `feedback` (printed
+first) is the link to hand over; each reviewer sees only their own comments unless
+`discuss`, which lets them see and answer each other’s.
 
 The link is made by [`annals.share.make_share()`](annals.share.html.md#annals.share.make_share), as the page’s Share button makes
 it: the two give the same link for the same choices.
