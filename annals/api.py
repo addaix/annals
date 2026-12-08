@@ -305,6 +305,7 @@ def mk_api(
     title: str = APP_NAME,
     room: bool = False,
     links: Sequence[Mapping[str, str]] | None = None,
+    read_tokens: bool = False,
 ) -> FastAPI:
     """The JSON API, raw files and page assets, rooted at ``/``, with no auth of its own.
 
@@ -348,8 +349,14 @@ def mk_api(
     :class:`annals.store.RoomStore`); who may read is the host's login. No sources beside the
     documents, no overviews, no listening, no highlights, no shares. Asking for any of those with it is an
     error. The documents still arrive as files (``annals publish/copy --to <room target>``).
+    ``read_tokens`` honours read tokens (``Authorization: Bearer annt_...``, see
+    :mod:`annals.tokens`) as :func:`mk_app` does: such a request is answered by a read-only
+    API over the token's group, and a bad token is a 401 saying so. Off by default, since a
+    host must also let those requests through its own login to reach this check.
     """
     store = store or DocStore(Path(data_dir) if data_dir else default_data_dir())
+    if room and read_tokens:
+        raise ValueError("a room takes no read tokens: its readers are the host's login")
     if room:
         asked = {
             "sources": bool(sources),
@@ -408,14 +415,17 @@ def mk_api(
     )
     requests = Requests(store.target.root) if offered else None
     api = build(store, requests=requests)
-    if offered is True or not offered:
-        return api
-    others = build(HidingStore(store, hide=overview.made_here), requests=None)
-    who = reader or reader_of
-    api.add_middleware(
-        _ByReader, others=others, admits=lambda request: offered(who(request))
-    )  # pure ASGI, never BaseHTTPMiddleware
-    api.state.others = others
+    if offered and offered is not True:
+        others = build(HidingStore(store, hide=overview.made_here), requests=None)
+        who = reader or reader_of
+        api.add_middleware(
+            _ByReader, others=others, admits=lambda request: offered(who(request))
+        )  # pure ASGI, never BaseHTTPMiddleware
+        api.state.others = others
+    if read_tokens:  # outermost: a read token is judged before anything else
+        api.add_middleware(
+            _BearerGate, store=store, api_prefix="", tags=tags, title=title
+        )
     return api
 
 
@@ -447,6 +457,9 @@ ROOM_ROUTES = frozenset(
 
 #: the routes a read token answers: a room's reading routes, less what lists or searches
 #: beyond the token's group (the tag list, other sources, items, references)
+#: what annals answers (401) to a read token it does not know: a client tells it from a host's login
+TOKEN_REFUSED = "invalid or expired token"
+
 TOKEN_ROUTES = ROOM_ROUTES - {
     "/sources",
     "/items",
@@ -1759,6 +1772,20 @@ class _RoomGate:
         return 404, "Not Found"
 
 
+def _route_path(scope) -> str:
+    """The request's path below where its app is mounted (``root_path``), as routing sees it.
+
+    >>> _route_path({"path": "/api/annals/groups/g", "root_path": "/api/annals"})
+    '/groups/g'
+    >>> _route_path({"path": "/annals/api/health", "root_path": ""})
+    '/annals/api/health'
+    """
+    path, root = scope["path"], scope.get("root_path", "")
+    if root and path.startswith(root) and path[len(root) : len(root) + 1] in ("/", ""):
+        return path[len(root) :]
+    return path
+
+
 class _BearerGate:
     """Pure ASGI middleware: a request with a read token (``Authorization: Bearer annt_...``)
     is answered by a read-only API over the token's group and nothing else.
@@ -1769,11 +1796,12 @@ class _BearerGate:
     scoped API of a group is built once and reads its group and tags on every request.
     """
 
-    def __init__(self, app, *, store: DocStore, base: str, tags, title: str):
+    def __init__(self, app, *, store: DocStore, api_prefix: str, tags, title: str):
+        """Judge tokens for the API at ``api_prefix`` of the route path (``""``: the app is the API)."""
         from annals.tokens import ReadTokens
 
-        self.app, self.store, self.base, self.title = app, store, base, title
-        self.api_prefix = base + "/api"
+        self.app, self.store, self.title = app, store, title
+        self.api_prefix = api_prefix
         self.tokens = ReadTokens(store)
         self.tags = tags
         self._apis: dict[str, FastAPI] = {}
@@ -1808,9 +1836,9 @@ class _BearerGate:
             await self.app(scope, receive, send)
             return
         record = await anyio.to_thread.run_sync(self.tokens.verify, token)
-        path = scope["path"]
+        path = _route_path(scope)  # below where this app is mounted, if it is
         if record is None:
-            refusal = JSONResponse({"detail": "invalid or expired token"}, 401)
+            refusal = JSONResponse({"detail": TOKEN_REFUSED}, 401)
         elif not path.startswith(self.api_prefix + "/"):
             refusal = JSONResponse({"detail": "a read token reaches the API only"}, 403)
         else:
@@ -1956,7 +1984,9 @@ def mk_app(
         _AuthGate, authorizer=authorizer, public=(shared,)
     )  # pure ASGI, never BaseHTTPMiddleware
     # outermost: a read token is judged before the login is asked
-    app.add_middleware(_BearerGate, store=store, base=base, tags=tags, title=title)
+    app.add_middleware(
+        _BearerGate, store=store, api_prefix=base + "/api", tags=tags, title=title
+    )
     return app
 
 

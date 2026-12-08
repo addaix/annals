@@ -11,6 +11,9 @@ Two values matter to a publisher:
   link a recipient opens (``<share_base_url>/<token>/``). It defaults to
   ``<base_url>/shared``, which is where ``annals serve`` mounts it; a platform that runs the
   share server as its own public app sets it (``ANNALS_SHARE_BASE_URL`` or the config file).
+* ``api_url``: where the JSON API answers, which a read token is bound to (``annals token
+  new`` prints it as ``ANNALS_API``). It defaults to ``<base_url>/api``, where ``annals
+  serve`` mounts it; a platform that mounts the API elsewhere sets it in the config file.
 
 Resolution order, highest first: explicit keyword arguments, environment variables
 (``ANNALS_TARGET``, ``ANNALS_BASE_URL``), the config file (``$ANNALS_CONFIG`` or
@@ -117,11 +120,15 @@ class Settings:
     share_base_url: str = ""
     #: an outside audience reads this target: what is written to it carries no provenance
     room: bool = False
+    #: where the JSON API answers (a read token is bound to it); ``<base_url>/api`` by default
+    api_url: str = ""
 
     def __post_init__(self) -> None:
         """Fill the share base URL from ``base_url`` (``<base_url>/shared``) when none was given."""
         if not self.share_base_url:
             object.__setattr__(self, "share_base_url", f"{self.base_url}/shared")
+        if not self.api_url:
+            object.__setattr__(self, "api_url", f"{self.base_url}/api")
 
     def as_dict(self) -> dict[str, Any]:
         """Plain dict, for the CLI and MCP surfaces."""
@@ -238,6 +245,7 @@ def load_settings(
         target = target or named["target"]
         outbox = outbox if outbox is not None else bool(named.get("outbox", False))
         share_base_url = share_base_url or named.get("share_base_url")
+        api_url = named.get("api_url")
         room = room if room is not None else bool(named.get("room", False))
         # Never fall through to the default's base url: links would name the wrong place.
         base_url = base_url or named.get("base_url")
@@ -245,6 +253,8 @@ def load_settings(
             raise ValueError(
                 f"annals target {to!r} has no base_url; set it with `annals configure --to {to} --base-url ...`"
             )
+    else:
+        api_url = None
     file_values = _read_config_file(config_path or default_config_path())
     resolved_target = (
         target
@@ -284,6 +294,7 @@ def load_settings(
         outbox=outbox,
         share_base_url=str(resolved_share).rstrip("/"),
         room=room,
+        api_url=str(api_url or (None if to else file_values.get("api_url")) or "").rstrip("/"),
     )
 
 
@@ -395,6 +406,8 @@ def write_config(
         values["room"] = True
     if settings.share_base_url != f"{settings.base_url}/shared":
         values["share_base_url"] = settings.share_base_url  # only when not the default
+    if settings.api_url != f"{settings.base_url}/api":
+        values["api_url"] = settings.api_url  # only when not the default
     if to:
         targets[to] = values
     else:
