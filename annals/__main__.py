@@ -22,10 +22,12 @@ PUBLISH_KEYS = frozenset(
         "note",
         "markdown",
         "pdf",
+        "page",
     }
 )
 #: a share's other forms, said on stderr beside the bare link: (key, what it is for)
 LINK_FORMS = (
+    ("page", "the page itself, with no comment panel"),
     ("markdown", "as Markdown, for an agent"),
     ("pdf", "as PDF, images inside"),
 )

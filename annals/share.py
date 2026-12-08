@@ -758,14 +758,30 @@ def share_url(base: str | None, token: str) -> str | None:
     return f"{base.rstrip('/')}/{token}/" if base else None
 
 
-def share_links(base: str | None, token: str) -> dict[str, str]:
+#: the path, under a share's link, of its feedback form (:mod:`annals.feedback`)
+FEEDBACK_PATH = "feedback"
+
+
+def share_links(
+    base: str | None, token: str, *, feedback: bool = False
+) -> dict[str, str]:
     """The forms of one share link: ``page`` (people, and fetchers that run no script),
     ``markdown`` (agents: the whole share as one text) and ``pdf`` (images inside, or for an
-    upload); empty when no share server is configured. :mod:`annals.share_page`."""
+    upload), and with ``feedback`` the link where readers highlight and comment; empty when
+    no share server is configured. :mod:`annals.share_page`, :mod:`annals.feedback`."""
     page = share_url(base, token)
     if page is None:
         return {}
-    return {"page": page, "markdown": f"{page}share.md", "pdf": f"{page}share.pdf"}
+    out = {"page": page, "markdown": f"{page}share.md", "pdf": f"{page}share.pdf"}
+    if feedback:
+        out["feedback"] = page + FEEDBACK_PATH
+    return out
+
+
+def feedback_of(record: dict[str, Any]) -> dict[str, Any] | None:
+    """A share's feedback options (``{"discuss": bool}``), or ``None`` for a plain share."""
+    fb = record.get("feedback")
+    return fb if isinstance(fb, dict) else None
 
 
 #: what of each document a share reaches: every file, or only its pages and what they show
@@ -783,15 +799,25 @@ def make_share(
     expires=DFLT_EXPIRES,
     title: str | None = None,
     files: str = "all",
+    feedback: bool = False,
+    discuss: bool = False,
 ) -> dict[str, Any]:
     """Make a share link: the one function behind the page's Share button and ``annals share``.
 
     Returns the record (no password hash) with ``url``, the page a recipient opens, and
     ``links``, its forms (:func:`share_links`), both ``None``/empty when ``base``, the share
     server's address, is not known. ``files="sources"`` shares only each document's pages
-    and what they show (:func:`annals.notebook.source_scope`), for a notebook; the other
-    arguments are :meth:`Shares.create`'s.
+    and what they show (:func:`annals.notebook.source_scope`), for a notebook. ``feedback``
+    lets the link's readers highlight and comment (:mod:`annals.feedback`; ``links`` then has
+    ``feedback``, the link to hand over); with ``discuss`` they also see and answer each
+    other's comments. The other arguments are :meth:`Shares.create`'s.
     """
+    if discuss and not feedback:
+        raise ValueError("discuss is a kind of feedback share: pass feedback too")
+    if feedback and password:
+        # the viewer frames the page from its own site, and a sandboxed page's own
+        # requests do not carry the unlock cookie: a locked page would never open there
+        raise ValueError("a link that collects feedback cannot have a password")
     if files not in SHARE_FILES:
         raise ValueError(f"files must be one of {SHARE_FILES}, not {files!r}")
     files_of = None
@@ -807,11 +833,12 @@ def make_share(
         expires=expires,
         title=title or None,
         files_of=files_of,
+        feedback={"discuss": bool(discuss)} if feedback else None,
     )
     return {
         **rec,
         "url": share_url(base, rec["token"]),
-        "links": share_links(base, rec["token"]),
+        "links": share_links(base, rec["token"], feedback=feedback),
     }
 
 
@@ -1020,6 +1047,7 @@ class Shares:
         expires=DFLT_EXPIRES,
         title: str | None = None,
         files_of: Callable[[dict[str, Any]], list[str]] | None = None,
+        feedback: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Share a document or a group (``ref`` is its id); return the record (no hash).
 
@@ -1032,7 +1060,8 @@ class Shares:
         gates the link (at least ``caplinks.MIN_PASSWORD_LEN`` characters).
         ``files_of(meta)`` narrows which files of each of a group's documents go (all of
         them by default; :func:`annals.notebook.source_scope` keeps only the pages and
-        what they show).
+        what they show). ``feedback`` (``{"discuss": bool}``) makes it a feedback share
+        (:mod:`annals.feedback`).
         """
         check_id(ref)
         include = None if include is None else [x for x in include if x]
@@ -1048,12 +1077,15 @@ class Shares:
         else:
             docs = self._group_scope(ref, include, exclude, files_of)
             default_title = self.store.group(ref).get("title")
+        fields = {
+            "title": title or default_title or ref,
+            "root": {"kind": kind, "id": ref},
+            "docs": docs,
+        }
+        if feedback is not None:
+            fields["feedback"] = dict(feedback)
         return self.links.create(
-            {
-                "title": title or default_title or ref,
-                "root": {"kind": kind, "id": ref},
-                "docs": docs,
-            },
+            fields,
             password=password,
             expires=expires,
         )

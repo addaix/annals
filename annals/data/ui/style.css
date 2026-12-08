@@ -256,6 +256,8 @@ label.facet input { width: 18px; height: 18px; margin: 0; accent-color: var(--ac
 .share-picks summary { padding: 4px 0; color: var(--accent); }
 .check { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 4px 0; word-break: break-all; }
 .check input { flex: 0 0 auto; width: 20px; height: 20px; }
+.check.indent { padding-left: 26px; }
+.check:has(input:disabled) { opacity: .6; }
 .share-opts { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
 .share-opts input, .share-opts select, .share-gate input[type=password] { font-size: 16px; padding: 8px 10px; border: 1px solid var(--line);
   border-radius: 10px; background: var(--bg); color: var(--fg); max-width: 100%; }

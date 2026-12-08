@@ -111,7 +111,14 @@ from annals.references import (
     collect as collect_references,
 )
 from annals.sessions import checked_sessions, merged_sessions, sessions_of
-from annals.share import DFLT_EXPIRES, Shares, make_share, share_url
+from annals.share import (
+    DFLT_EXPIRES,
+    Shares,
+    feedback_of,
+    make_share,
+    share_links,
+    share_url,
+)
 from annals.store import (
     DocStore,
     THUMB_CACHE,
@@ -1133,6 +1140,9 @@ def _mk_api(
 
     def _with_link(rec: dict[str, Any]) -> dict[str, Any]:
         rec["url"] = share_url(share_base, rec["token"])
+        rec["links"] = share_links(
+            share_base, rec["token"], feedback=feedback_of(rec) is not None
+        )
         return rec
 
     @api.get("/shares")
@@ -1145,13 +1155,23 @@ def _mk_api(
 
     @api.post("/shares", dependencies=[Depends(_require_same_origin)])
     def create_share(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
-        """Share ``{"ref": id, "include"?, "exclude"?, "password"?, "expires"?, "title"?, "files"?}``.
+        """Share ``{"ref": id, "include"?, "exclude"?, "password"?, "expires"?, "title"?, "files"?, "feedback"?, "discuss"?}``.
 
         ``expires`` defaults to 7 days; ``"never"`` (or ``null``) makes a lasting link.
         ``"files": "sources"`` shares only each document's pages and what they show
         (:func:`annals.notebook.source_scope`), for a notebook; ``"all"`` is the default.
         """
-        known = {"ref", "include", "exclude", "password", "expires", "title", "files"}
+        known = {
+            "ref",
+            "include",
+            "exclude",
+            "password",
+            "expires",
+            "title",
+            "files",
+            "feedback",
+            "discuss",
+        }
         if set(body) - known or not isinstance(body.get("ref"), str):
             raise HTTPException(
                 422,
@@ -1165,6 +1185,9 @@ def _mk_api(
         for k in ("password", "expires", "title"):
             if body.get(k) is not None and not isinstance(body[k], str):
                 raise HTTPException(422, f"{k} must be a string")
+        for k in ("feedback", "discuss"):
+            if not isinstance(body.get(k, False), bool):
+                raise HTTPException(422, f"{k} must be true or false")
         try:
             return make_share(
                 shares,
@@ -1176,6 +1199,8 @@ def _mk_api(
                 expires=body["expires"] if "expires" in body else DFLT_EXPIRES,
                 title=body.get("title"),
                 files=body.get("files", "all"),
+                feedback=body.get("feedback", False),
+                discuss=body.get("discuss", False),
             )
         except KeyError:
             raise HTTPException(404, "no such document or group")

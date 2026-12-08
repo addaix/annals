@@ -2497,7 +2497,7 @@
     made.appendChild(madeList);
     var redraw = existingShares(ref, madeList, made);
     var picks = [];   /* a document's files and linked pages, when it has a choice of them */
-    var expSel, expDate, pw;
+    var expSel, expDate, pw, fbBox, discussBox;
     var make = h("button", { class: "btn primary", type: "button", onclick: makeLinks }, [h("span", { class: "lbl" }, [""])]);
     function usable() { return mode === "each" ? sc.items.filter(isSourceable) : sc.items; }
     function drawOpts() {
@@ -2511,9 +2511,21 @@
         /* a password the owner hands on, not one of theirs: plain text, kept out of managers */
         pw = h("input", { type: "text", placeholder: "No password", autocomplete: "off", spellcheck: "false", "data-1p-ignore": "", "data-lpignore": "true", "aria-label": "Password (optional)" });
         opts.appendChild(h("label", null, ["Password ", pw, " ", h("button", { class: "btn link", type: "button", onclick: function () { pw.value = newPassword(); } }, ["Generate"])]));
+        /* readers highlight and comment (annals.feedback); their own comments only, unless shared */
+        var fb = checkRow(["Collect feedback ", h("span", { class: "muted" }, ["(readers can highlight and comment)"])], readPref("sharefeedback", "") === "1");
+        var dis = checkRow(["Reviewers see each other's comments"], readPref("sharediscuss", "") === "1", { disabled: !fb.input.checked });
+        fbBox = fb.input; discussBox = dis.input;
+        /* a locked page cannot open inside the comment viewer (annals.share.make_share) */
+        function lockFor(fbOn) { pw.disabled = fbOn; if (fbOn) pw.value = ""; pw.placeholder = fbOn ? "No password on a feedback link" : "No password"; }
+        fbBox.addEventListener("change", function () { discussBox.disabled = !fbBox.checked; lockFor(fbBox.checked); writePref("sharefeedback", fbBox.checked ? "1" : ""); });
+        lockFor(fbBox.checked);
+        discussBox.addEventListener("change", function () { writePref("sharediscuss", discussBox.checked ? "1" : ""); });
+        dis.el.classList.add("indent");
+        opts.appendChild(fb.el);
+        opts.appendChild(dis.el);
         if (sc.kind === "doc") opts.appendChild(docIncludes(sc.doc.id, picks));
       } else {
-        pw = null;
+        pw = null; fbBox = discussBox = null;
         opts.appendChild(h("p", { class: "muted" }, ["No password: a notebook cannot type one. Paste the links into the notebook's Website source, and each becomes its own source."]));
         var others = sc.items.filter(function (m) { return !isSourceable(m); });
         if (others.length) opts.appendChild(h("p", { class: "muted" }, [others.length + (others.length === 1 ? " is" : " are") + " not a page (" +
@@ -2532,6 +2544,7 @@
       else if (picks.length) body.include = picks.filter(function (p) { return p.input.checked; }).map(function (p) { return p.value; });
       var sentPw = pw ? pw.value : "";   /* what the share is locked with, whatever the field holds later */
       if (sentPw) body.password = sentPw;
+      if (fbBox && fbBox.checked) { body.feedback = true; body.discuss = !!discussBox.checked; }
       var forNotebook = mode === "each";
       if (forNotebook) { body.files = "sources"; body.title = (sc.kind === "doc" ? sc.doc.title : sc.group.title) + " (a link per document)"; }
       pending(make, true);
@@ -2551,9 +2564,17 @@
     function drawOne(s, sentPw) {
       var url = absUrl(s.url);
       if (!url) return result.appendChild(h("p", { class: "err" }, ["The link is made, but this server has no public share address (ANNALS_SHARE_BASE_URL), so nobody can open it yet."]));
+      var fbUrl = s.links && s.links.feedback ? absUrl(s.links.feedback) : "";
       /* no copy here on its own: it would run after the network wait, which iOS refuses */
-      result.appendChild(copyField(url, { name: "Share link", copyName: "Copy the share link", copied: "Link copied" }));
-      result.appendChild(h("p", { class: "muted" }, ["Anyone with it can open " + (sc.kind === "doc" ? "this document" : "these documents") + " without an account · " + shareSummary(s)]));
+      if (fbUrl) {
+        result.appendChild(copyField(fbUrl, { name: "Feedback link", copyName: "Copy the feedback link", copied: "Link copied" }));
+        result.appendChild(h("p", { class: "muted" }, ["Anyone with it can read " + (sc.kind === "doc" ? "this document" : "these documents") + ", highlight passages and comment, without an account. " +
+          (s.feedback && s.feedback.discuss ? "Reviewers see and answer each other's comments." : "Each reviewer sees only their own comments; you see them all.") +
+          " Comments are saved as they are typed, so nothing is lost · " + shareSummary(s)]));
+      } else {
+        result.appendChild(copyField(url, { name: "Share link", copyName: "Copy the share link", copied: "Link copied" }));
+        result.appendChild(h("p", { class: "muted" }, ["Anyone with it can open " + (sc.kind === "doc" ? "this document" : "these documents") + " without an account · " + shareSummary(s)]));
+      }
       if (sentPw) {
         result.appendChild(h("p", { class: "muted" }, ["Send the password separately:"]));
         result.appendChild(copyField(sentPw, { name: "Password", copyName: "Copy the password", copied: "Password copied" }));
@@ -2561,7 +2582,8 @@
       /* the same link as one file (annals.share_page): text for an agent, a PDF with the images */
       var base = url.replace(/\/?$/, "/");
       result.appendChild(h("details", { class: "share-forms" }, [
-        h("summary", null, ["Same link as Markdown or PDF"]),
+        h("summary", null, [fbUrl ? "The page itself, as Markdown or PDF" : "Same link as Markdown or PDF"]),
+        fbUrl ? copyField(url, { name: "Page link, with no comment panel", copyName: "Copy the page link", copied: "Link copied" }) : null,
         h("p", { class: "muted" }, ["The link above opens the text itself, so a person or NotebookLM can read it. Markdown suits an agent; the PDF keeps the images."]),
         copyField(base + "share.md", { name: "Markdown link", copyName: "Copy the Markdown link", copied: "Markdown link copied" }),
         copyField(base + "share.pdf", { name: "PDF link", copyName: "Copy the PDF link", copied: "PDF link copied" })
@@ -2968,9 +2990,12 @@
       ", " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
   function absUrl(u) { return u ? new URL(u, location.href).href : null; }
+  /* the link a share's readers are given: its feedback link when it collects feedback */
+  function handOver(s) { return absUrl((s.links && s.links.feedback) || s.url); }
   function shareSummary(s) {
     var bits = [s.expires ? "expires " + until(s.expires) : "never expires"];
     if (s.protected) bits.push("password");
+    if (s.feedback) bits.push(s.feedback.discuss ? "comments, shared" : "comments");
     var n = 0; Object.keys(s.docs || {}).forEach(function (d) { n += (s.docs[d] || []).length; });
     if (n) bits.push(n + (n === 1 ? " file" : " files"));
     if (s.revoked) bits = ["revoked " + when(s.revoked)];
@@ -2981,7 +3006,7 @@
     var live = !s.revoked && s.active !== false;
     return h("li", { class: "share-row" + (live ? "" : " dead") }, [
       h("div", { class: "grow" }, [h("div", null, [s.title || s.token]), h("div", { class: "meta" }, [ageEl(s.created), h("span", null, [shareSummary(s)])])]),
-      live && s.url ? copyField(absUrl(s.url), { name: "Link to " + (s.title || "this share"), copyName: "Copy the link to " + (s.title || "this share"), copied: "Link copied", cls: "row-link" }) : null,
+      live && s.url ? copyField(handOver(s), { name: "Link to " + (s.title || "this share"), copyName: "Copy the link to " + (s.title || "this share"), copied: "Link copied", cls: "row-link" }) : null,
       live ? h("button", { class: "btn danger", onclick: function (e) {
         confirmSheet({ title: "Turn off link", scope: s.title || s.token, returnTo: e.currentTarget, danger: true,
           message: "Whoever has this link loses access at once. This cannot be undone: a new link would have a new address.",

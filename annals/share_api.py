@@ -35,6 +35,7 @@ from __future__ import annotations
 import functools
 import html
 import json
+import os
 import secrets
 import threading
 from pathlib import Path
@@ -75,7 +76,12 @@ from annals.export import (
     trusted_base,
 )
 from annals.combine import supported
-from annals.config import APP_NAME, MAX_INLINE_TEXT_BYTES, default_data_dir
+from annals.config import (
+    APP_NAME,
+    ENV_SHARE_BASE_URL,
+    MAX_INLINE_TEXT_BYTES,
+    default_data_dir,
+)
 from annals.notebook import (
     HTML_SOURCE_CSP,
     SOURCE_CSP,
@@ -84,7 +90,20 @@ from annals.notebook import (
     source_files,
     source_title,
 )
-from annals.share import Shares, dir_of, filter_refs, text_kind
+from annals.feedback import (
+    FeedbackSettings,
+    discussion_group,
+    feedback_settings,
+    with_agent,
+)
+from annals.share import (
+    FEEDBACK_PATH,
+    Shares,
+    dir_of,
+    feedback_of,
+    filter_refs,
+    text_kind,
+)
 from annals.share_page import (
     SHARE_FILE,
     STATIC_FILE_MAX_BYTES,
@@ -136,6 +155,8 @@ _FILE_FORMATS = ("md", "pdf")
 STATIC_CONCURRENCY = 8
 STATIC_CONCURRENCY_PER_LINK = 2
 #: the script-free page: its stylesheet and images, media, nothing that runs
+#: a feedback share's script-free page runs one script, the agent, in an opaque origin
+STATIC_FEEDBACK_SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox"
 STATIC_PAGE_CSP = (
     "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
     "media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -235,6 +256,8 @@ def mk_share_api(
     unlock_max_age_s: int = DFLT_UNLOCK_MAX_AGE_S,
     cookie_secure: bool | None = None,
     title: str = APP_NAME,
+    feedback: FeedbackSettings | None | bool = True,
+    public_base: str | None = None,
 ) -> FastAPI:
     """The public share server over a data root; see the module docstring.
 
@@ -250,7 +273,15 @@ def mk_share_api(
     ``trusted_proxies`` peer forwards. ``private_hosts`` are the owner's hosts: an
     absolute link to one of them is removed from shared text (the host a request
     arrives on always counts).
+
+    ``feedback`` is where a feedback share's readers comment (:mod:`annals.feedback`;
+    ``True``: from the environment, ``None``: nowhere, so ``/feedback`` says so).
+    ``public_base`` is this server's absolute public address (``ANNALS_SHARE_BASE_URL``),
+    which names a shared page to the viewer; without it, ``/feedback`` is not available.
     """
+    if feedback is True:
+        feedback = feedback_settings()
+    public_base = (public_base or os.environ.get(ENV_SHARE_BASE_URL) or "").rstrip("/")
     store = store or (shares.store if shares else None)
     store = store or DocStore(Path(data_dir) if data_dir else default_data_dir())
     shares = shares or Shares(store)
@@ -280,6 +311,18 @@ def mk_share_api(
 
     def _link(request: Request, token: str) -> str:
         return f"{_root(request)}/{token}"
+
+    def _public_link(token: str) -> str | None:
+        """The share's page as the world reaches it, from the configured address only:
+        the viewer signs a link for whatever site this names, so a request's own Host
+        (which a client chooses) never decides it."""
+        if not public_base.startswith(("https://", "http://")):
+            return None
+        return f"{public_base}/{token}/"
+
+    def _fb(rec: dict[str, Any]) -> FeedbackSettings | None:
+        """The feedback settings that apply to a share's pages (``None``: a plain share)."""
+        return feedback if feedback and feedback_of(rec) is not None else None
 
     def _open(token: str, request: Request) -> dict[str, Any]:
         """The live record, or the HTTP error a JSON or file request gets."""
@@ -420,9 +463,11 @@ def mk_share_api(
             + '<body>\n<div class="wrap share-static"><main>\n'
             f"{content}\n</main></div>\n</body>\n</html>\n"
         )
-        return HTMLResponse(
-            body, headers={**NO_STORE, "Content-Security-Policy": STATIC_PAGE_CSP}
-        )
+        csp = STATIC_PAGE_CSP
+        if fb := _fb(rec):
+            body = with_agent(body.encode("utf-8"), fb.agent_tag()).decode("utf-8")
+            csp = fb.page_csp(csp, sandbox=STATIC_FEEDBACK_SANDBOX)
+        return HTMLResponse(body, headers={**NO_STORE, "Content-Security-Policy": csp})
 
     def _designed(
         rec: dict[str, Any],
@@ -444,6 +489,8 @@ def mk_share_api(
             scope.raw_url(doc_id, dir_of(rel) + "/" if dir_of(rel) else ""),
         )
         csp = f"{RAW_SANDBOX_CSP}; frame-ancestors 'none'"
+        if fb := _fb(rec):
+            body, csp = with_agent(body, fb.agent_tag()), fb.page_csp(csp)
         headers = {**NO_STORE, "Content-Security-Policy": csp}
         return Response(body, media_type="text/html; charset=utf-8", headers=headers)
 
@@ -534,6 +581,41 @@ def mk_share_api(
     @app.get("/{token}/", include_in_schema=False)
     def page(token: str, request: Request) -> Response:
         return _page(token, request)
+
+    @app.get(f"/{{token}}/{FEEDBACK_PATH}", include_in_schema=False)
+    def feedback_page(token: str, request: Request) -> Response:
+        """A feedback share's link to hand over: on to the viewer that frames the page.
+
+        The viewer's link is minted here, on each visit (it is signed with the viewer's
+        own secret, which lives beside this server). A locked link asks its password first,
+        at the top level, so the framed page is open when the viewer shows it.
+        """
+        ui = f"{_root(request)}/ui"
+        state, rec = shares.status(token)
+        if state != "ok":
+            return _page(token, request)  # the same "not found" or "expired" page
+        opts = feedback_of(rec)
+        if opts is None:
+            return RedirectResponse(f"{_link(request, token)}/", status_code=303)
+        if not shares.unlocked(
+            rec, request.cookies.get(COOKIE_NAME), max_age_s=unlock_max_age_s
+        ):
+            link = _link(request, token)
+            return _password_page(
+                rec.get("title") or title, f"{link}/unlock", request.url.path, ui
+            )
+        group = discussion_group(token) if opts.get("discuss") else None
+        page_url = _public_link(token)
+        target = feedback.link(page_url, group=group) if feedback and page_url else None
+        if not target:
+            return _message_page(
+                "Comments are not available",
+                "This server cannot take comments right now. The page itself is still open "
+                "at the link without /feedback.",
+                ui,
+                status=503,
+            )
+        return RedirectResponse(target, status_code=303, headers=NO_STORE)
 
     @app.get("/{token}/d/{doc_id}", include_in_schema=False)
     async def doc_page(token: str, doc_id: str, request: Request) -> Response:
@@ -661,15 +743,18 @@ def mk_share_api(
                 raise HTTPException(413, "this page is too large to share")
             text = path.read_text(encoding="utf-8", errors="replace")
             body = _filtered(rec, request, doc_id, rel, files, text).encode("utf-8")
+            csp = RAW_SANDBOX_CSP
             if kind_of(rel) == "html":
                 body = serve_html(body, media_relay=False)
+                if fb := _fb(rec):
+                    body, csp = with_agent(body, fb.agent_tag()), fb.page_csp(csp)
             media_type = media_type_of(rel)
             if "charset" not in media_type:
                 media_type += "; charset=utf-8"
             headers = {
                 "Cache-Control": SHARED_FILE_CACHE,
                 "X-Content-Type-Options": "nosniff",
-                "Content-Security-Policy": RAW_SANDBOX_CSP,
+                "Content-Security-Policy": csp,
             }
             return Response(body, media_type=media_type, headers=headers)
         return raw_response(path, rel, cache=SHARED_FILE_CACHE)

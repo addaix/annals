@@ -1334,7 +1334,10 @@ def _share_out(settings: Settings, rec: dict[str, Any]) -> dict[str, Any]:
         "id": rec["token"],
         "title": rec.get("title"),
         "url": share_url(settings.share_base_url, rec["token"]),
-        "links": share_links(settings.share_base_url, rec["token"]),
+        "links": share_links(
+            settings.share_base_url, rec["token"], feedback=bool(rec.get("feedback"))
+        ),
+        "feedback": rec.get("feedback"),
         "root": rec["root"],
         "files": {d: len(fs) for d, fs in rec.get("docs", {}).items()},
         "expires": rec.get("expires"),
@@ -1353,6 +1356,8 @@ def share(
     exclude: str | None = None,
     title: str | None = None,
     files: str = "all",
+    feedback: bool = False,
+    discuss: bool = False,
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
@@ -1374,6 +1379,9 @@ def share(
     through that day, UTC), an ISO time, or ``never``. ``password`` gates the link (stored hashed; ``-`` reads it from
     stdin, so it stays out of the shell history). ``files``: ``all`` (the default) or
     ``sources``, only each document's pages and what they show (for a notebook).
+    ``feedback``: the readers can also highlight and comment, and ``feedback`` (printed
+    first) is the link to hand over; each reviewer sees only their own comments unless
+    ``discuss``, which lets them see and answer each other's.
 
     The link is made by :func:`annals.share.make_share`, as the page's Share button makes
     it: the two give the same link for the same choices.
@@ -1395,6 +1403,8 @@ def share(
         expires=expires,
         title=title,
         files=files,
+        feedback=feedback,
+        discuss=discuss,
     )
     out = _share_out(settings, rec)
     notes = [f"expires {out['expires']}" if out["expires"] else "never expires"]
@@ -1402,8 +1412,14 @@ def share(
         notes.append("password-protected")
     n = sum(out["files"].values())
     notes.append(f"{n} file{'s' if n != 1 else ''} shared")
+    if out["links"].get("feedback"):
+        notes.append(
+            "readers can comment"
+            + (" and see each other's comments" if discuss else "")
+        )
     result = {
-        "url": out["url"],
+        "url": out["links"].get("feedback") or out["url"],
+        "page": out["url"] if out["links"].get("feedback") else None,
         "markdown": out["links"].get("markdown"),
         "pdf": out["links"].get("pdf"),
         "id": out["id"],
