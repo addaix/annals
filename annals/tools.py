@@ -1130,7 +1130,9 @@ def configure(
                 room=room,
             )
             # its own API address or none, never the default section's
-            settings = dataclasses.replace(settings, api_url=(api_url or "").rstrip("/"))
+            settings = dataclasses.replace(
+                settings, api_url=(api_url or "").rstrip("/")
+            )
     else:
         current = load_settings(to=to)  # what a partial change applies to
         settings = load_settings(

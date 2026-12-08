@@ -292,7 +292,9 @@ def load_settings(
         outbox=outbox,
         share_base_url=str(resolved_share).rstrip("/"),
         room=room,
-        api_url=str(api_url or (None if to else file_values.get("api_url")) or "").rstrip("/"),
+        api_url=str(
+            api_url or (None if to else file_values.get("api_url")) or ""
+        ).rstrip("/"),
     )
 
 

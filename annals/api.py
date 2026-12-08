@@ -356,7 +356,9 @@ def mk_api(
     """
     store = store or DocStore(Path(data_dir) if data_dir else default_data_dir())
     if room and read_tokens:
-        raise ValueError("a room takes no read tokens: its readers are the host's login")
+        raise ValueError(
+            "a room takes no read tokens: its readers are the host's login"
+        )
     if room:
         asked = {
             "sources": bool(sources),
@@ -1789,11 +1791,15 @@ def _token_of(scope) -> tuple[str | None, bool]:
     from annals.tokens import PREFIX, bearer_of
 
     values = [
-        v.decode("latin-1") for k, v in scope.get("headers", ()) if k.lower() == b"authorization"
+        v.decode("latin-1")
+        for k, v in scope.get("headers", ())
+        if k.lower() == b"authorization"
     ]
     if not values:
         return None, False
-    looks = [v for v in values if v.lower().lstrip().startswith("bearer") or PREFIX in v]
+    looks = [
+        v for v in values if v.lower().lstrip().startswith("bearer") or PREFIX in v
+    ]
     if len(values) > 1:
         return None, bool(looks)
     token = bearer_of(values[0])
@@ -1904,9 +1910,13 @@ def mk_token_api(
     store = store or DocStore(Path(data_dir) if data_dir else default_data_dir())
     nothing = FastAPI(title=title, docs_url=None, redoc_url=None, openapi_url=None)
 
-    @nothing.api_route("/{rest:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])
+    @nothing.api_route(
+        "/{rest:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
+    )
     def _no_token(rest: str) -> JSONResponse:
-        return JSONResponse({"detail": "a read token is needed (Authorization: Bearer annt_...)"}, 401)
+        return JSONResponse(
+            {"detail": "a read token is needed (Authorization: Bearer annt_...)"}, 401
+        )
 
     nothing.add_middleware(
         _BearerGate, store=store, api_prefix="", tags=tags, title=title
