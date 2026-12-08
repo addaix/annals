@@ -9,6 +9,10 @@ annals.share
    .. autosummary::
    
       ANNALS_ID
+      RAW_TEXT_TAGS
+      FOREIGN_TAGS
+      SVG_HTML_TAGS
+      XML_KINDS
       MARKUP_KINDS
       CODE_KINDS
       FEEDBACK_PATH

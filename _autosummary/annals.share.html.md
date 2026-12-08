@@ -35,12 +35,16 @@ password or revoking the link ends every open session.
 
 ### Module Attributes
 
-| [`ANNALS_ID`](#annals.share.ANNALS_ID)     | an annals id (doc or group) as [`annals.store.mk_id()`](annals.store.html.md#annals.store.mk_id) makes them             |
-|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`MARKUP_KINDS`](#annals.share.MARKUP_KINDS)  | a `<script>`'s text is code                                                                                                                    |
-| [`CODE_KINDS`](#annals.share.CODE_KINDS)    | no markup, no css in them                                                                                                                      |
-| [`FEEDBACK_PATH`](#annals.share.FEEDBACK_PATH) | the path, under a share's link, of its feedback form ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback)) |
-| [`SHARE_FILES`](#annals.share.SHARE_FILES)   | every file, or only its pages and what they show                                                                                               |
+| [`ANNALS_ID`](#annals.share.ANNALS_ID)     | an annals id (doc or group) as [`annals.store.mk_id()`](annals.store.html.md#annals.store.mk_id) makes them                                           |
+|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`RAW_TEXT_TAGS`](#annals.share.RAW_TEXT_TAGS) | elements whose content a browser reads as raw text (scripting on, as on a shared page): their content is still filtered as markup, and a `<script>` inside one opens nothing |
+| [`FOREIGN_TAGS`](#annals.share.FOREIGN_TAGS)  | a `<script>` in it is markup to a browser, and `<script/>` is closed                                                                                                         |
+| [`SVG_HTML_TAGS`](#annals.share.SVG_HTML_TAGS) | its scripts are html scripts again                                                                                                                                           |
+| [`XML_KINDS`](#annals.share.XML_KINDS)     | no raw text, no script exemption                                                                                                                                             |
+| [`MARKUP_KINDS`](#annals.share.MARKUP_KINDS)  | a `<script>`'s text is code                                                                                                                                                  |
+| [`CODE_KINDS`](#annals.share.CODE_KINDS)    | no markup, no css in them                                                                                                                                                    |
+| [`FEEDBACK_PATH`](#annals.share.FEEDBACK_PATH) | the path, under a share's link, of its feedback form ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback))                               |
+| [`SHARE_FILES`](#annals.share.SHARE_FILES)   | every file, or only its pages and what they show                                                                                                                             |
 
 ### Functions
 
@@ -55,7 +59,7 @@ password or revoking the link ends every open session.
 | [`references`](#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                  |
 | [`remove_unshared_ids`](#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                             |
 | [`resolve_rel`](#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                           |
-| [`script_bodies`](#annals.share.script_bodies)(text)                               | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                   |
+| [`script_bodies`](#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                   |
 | [`share_links`](#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured. |
 | [`share_url`](#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                |
 | [`text_kind`](#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](annals.store.html.md#annals.store.kind_of).                                                          |
@@ -80,12 +84,24 @@ no markup, no css in them
 
 the path, under a share’s link, of its feedback form ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback))
 
-### annals.share.MARKUP_KINDS *= frozenset({'html', 'svg'})*
+### annals.share.FOREIGN_TAGS *= frozenset({'math', 'svg'})*
+
+a `<script>` in it is markup to a browser, and `<script/>` is closed
+
+* **Type:**
+  foreign content
+
+### annals.share.MARKUP_KINDS *= frozenset({'html', 'svg', 'xhtml'})*
 
 a `<script>`’s text is code
 
 * **Type:**
   kinds of text that are markup a browser runs scripts in
+
+### annals.share.RAW_TEXT_TAGS *= frozenset({'iframe', 'noembed', 'noframes', 'noscript', 'xmp'})*
+
+elements whose content a browser reads as raw text (scripting on, as on a shared page):
+their content is still filtered as markup, and a `<script>` inside one opens nothing
 
 ### annals.share.SHARE_FILES *= ('all', 'sources')*
 
@@ -93,6 +109,13 @@ every file, or only its pages and what they show
 
 * **Type:**
   what of each document a share reaches
+
+### annals.share.SVG_HTML_TAGS *= frozenset({'desc', 'foreignobject', 'title'})*
+
+its scripts are html scripts again
+
+* **Type:**
+  html inside svg (an “integration point”)
 
 ### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>)
 
@@ -193,6 +216,13 @@ Whether a cookie value is a live unlock of this record (no password: always).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.share.XML_KINDS *= frozenset({'svg', 'xhtml'})*
+
+no raw text, no script exemption
+
+* **Type:**
+  kinds read as xml (by extension, never by sniffing)
 
 ### annals.share.annals_urls(text)
 
@@ -323,7 +353,7 @@ A relative url as a file path inside the document, or `None` if it is not one.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.share.script_bodies(text)
+### annals.share.script_bodies(text, , xml=False)
 
 `(start, end)` of the text of each `<script>` element of an html page.
 
@@ -363,7 +393,7 @@ kind of [`annals.store.kind_of()`](annals.store.html.md#annals.store.kind_of).
 
 ```pycon
 >>> [text_kind(f) for f in ("a.md", "b.htm", "c.svg", "app.js", "d.json", "e.txt", "f.xhtml")]
-['md', 'html', 'svg', 'script', 'script', 'text', 'html']
+['md', 'html', 'svg', 'script', 'script', 'text', 'xhtml']
 ```
 
 * **Return type:**

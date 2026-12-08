@@ -1,4 +1,4 @@
-> built 2026-12-08 14:00 UTC from 84d4629 (main) · annals 0.0.110. Details: build_info.json
+> built 2026-12-08 16:25 UTC from 6399946 (main) · annals 0.0.111. Details: build_info.json
 
 # index.html.md
 
@@ -5655,12 +5655,16 @@ password or revoking the link ends every open session.
 
 ### Module Attributes
 
-| [`ANNALS_ID`](_autosummary/annals.share.html.md#annals.share.ANNALS_ID)     | an annals id (doc or group) as [`annals.store.mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id) makes them             |
-|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`MARKUP_KINDS`](_autosummary/annals.share.html.md#annals.share.MARKUP_KINDS)  | a `<script>`'s text is code                                                                                                                    |
-| [`CODE_KINDS`](_autosummary/annals.share.html.md#annals.share.CODE_KINDS)    | no markup, no css in them                                                                                                                      |
-| [`FEEDBACK_PATH`](_autosummary/annals.share.html.md#annals.share.FEEDBACK_PATH) | the path, under a share's link, of its feedback form ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)) |
-| [`SHARE_FILES`](_autosummary/annals.share.html.md#annals.share.SHARE_FILES)   | every file, or only its pages and what they show                                                                                               |
+| [`ANNALS_ID`](_autosummary/annals.share.html.md#annals.share.ANNALS_ID)     | an annals id (doc or group) as [`annals.store.mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id) makes them                                           |
+|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`RAW_TEXT_TAGS`](_autosummary/annals.share.html.md#annals.share.RAW_TEXT_TAGS) | elements whose content a browser reads as raw text (scripting on, as on a shared page): their content is still filtered as markup, and a `<script>` inside one opens nothing |
+| [`FOREIGN_TAGS`](_autosummary/annals.share.html.md#annals.share.FOREIGN_TAGS)  | a `<script>` in it is markup to a browser, and `<script/>` is closed                                                                                                         |
+| [`SVG_HTML_TAGS`](_autosummary/annals.share.html.md#annals.share.SVG_HTML_TAGS) | its scripts are html scripts again                                                                                                                                           |
+| [`XML_KINDS`](_autosummary/annals.share.html.md#annals.share.XML_KINDS)     | no raw text, no script exemption                                                                                                                                             |
+| [`MARKUP_KINDS`](_autosummary/annals.share.html.md#annals.share.MARKUP_KINDS)  | a `<script>`'s text is code                                                                                                                                                  |
+| [`CODE_KINDS`](_autosummary/annals.share.html.md#annals.share.CODE_KINDS)    | no markup, no css in them                                                                                                                                                    |
+| [`FEEDBACK_PATH`](_autosummary/annals.share.html.md#annals.share.FEEDBACK_PATH) | the path, under a share's link, of its feedback form ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback))                               |
+| [`SHARE_FILES`](_autosummary/annals.share.html.md#annals.share.SHARE_FILES)   | every file, or only its pages and what they show                                                                                                                             |
 
 ### Functions
 
@@ -5675,7 +5679,7 @@ password or revoking the link ends every open session.
 | [`references`](_autosummary/annals.share.html.md#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                  |
 | [`remove_unshared_ids`](_autosummary/annals.share.html.md#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                             |
 | [`resolve_rel`](_autosummary/annals.share.html.md#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                           |
-| [`script_bodies`](_autosummary/annals.share.html.md#annals.share.script_bodies)(text)                               | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                   |
+| [`script_bodies`](_autosummary/annals.share.html.md#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                   |
 | [`share_links`](_autosummary/annals.share.html.md#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured. |
 | [`share_url`](_autosummary/annals.share.html.md#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                |
 | [`text_kind`](_autosummary/annals.share.html.md#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](_autosummary/annals.share.html.md#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](_autosummary/annals.store.html.md#annals.store.kind_of).                                                          |
@@ -5700,12 +5704,24 @@ no markup, no css in them
 
 the path, under a share’s link, of its feedback form ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback))
 
-### annals.share.MARKUP_KINDS *= frozenset({'html', 'svg'})*
+### annals.share.FOREIGN_TAGS *= frozenset({'math', 'svg'})*
+
+a `<script>` in it is markup to a browser, and `<script/>` is closed
+
+* **Type:**
+  foreign content
+
+### annals.share.MARKUP_KINDS *= frozenset({'html', 'svg', 'xhtml'})*
 
 a `<script>`’s text is code
 
 * **Type:**
   kinds of text that are markup a browser runs scripts in
+
+### annals.share.RAW_TEXT_TAGS *= frozenset({'iframe', 'noembed', 'noframes', 'noscript', 'xmp'})*
+
+elements whose content a browser reads as raw text (scripting on, as on a shared page):
+their content is still filtered as markup, and a `<script>` inside one opens nothing
 
 ### annals.share.SHARE_FILES *= ('all', 'sources')*
 
@@ -5713,6 +5729,13 @@ every file, or only its pages and what they show
 
 * **Type:**
   what of each document a share reaches
+
+### annals.share.SVG_HTML_TAGS *= frozenset({'desc', 'foreignobject', 'title'})*
+
+its scripts are html scripts again
+
+* **Type:**
+  html inside svg (an “integration point”)
 
 ### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>)
 
@@ -5813,6 +5836,13 @@ Whether a cookie value is a live unlock of this record (no password: always).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.share.XML_KINDS *= frozenset({'svg', 'xhtml'})*
+
+no raw text, no script exemption
+
+* **Type:**
+  kinds read as xml (by extension, never by sniffing)
 
 ### annals.share.annals_urls(text)
 
@@ -5943,7 +5973,7 @@ A relative url as a file path inside the document, or `None` if it is not one.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.share.script_bodies(text)
+### annals.share.script_bodies(text, , xml=False)
 
 `(start, end)` of the text of each `<script>` element of an html page.
 
@@ -5983,7 +6013,7 @@ kind of [`annals.store.kind_of()`](_autosummary/annals.store.html.md#annals.stor
 
 ```pycon
 >>> [text_kind(f) for f in ("a.md", "b.htm", "c.svg", "app.js", "d.json", "e.txt", "f.xhtml")]
-['md', 'html', 'svg', 'script', 'script', 'text', 'html']
+['md', 'html', 'svg', 'script', 'script', 'text', 'xhtml']
 ```
 
 * **Return type:**
@@ -8483,7 +8513,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-08 14:00 UTC** from commit <a href="https://github.com/addaix/annals/commit/84d46298920dd88877181ab6b6fdff6ebe0115b3"><code>84d4629</code></a> on branch <code>main</code>, for **annals 0.0.110** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 16:25 UTC** from commit <a href="https://github.com/addaix/annals/commit/6399946b8b588ab4cb485f75547973f78d7fea47"><code>6399946</code></a> on branch <code>main</code>, for **annals 0.0.111** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -8492,7 +8522,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/84d46298920dd88877181ab6b6fdff6ebe0115b3"><code>84d46298920dd88877181ab6b6fdff6ebe0115b3</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/6399946b8b588ab4cb485f75547973f78d7fea47"><code>6399946b8b588ab4cb485f75547973f78d7fea47</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8503,9 +8533,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48074867899">48074867899</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48103197323">48103197323</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>84d46298920dd88877181ab6b6fdff6ebe0115b3</code> (in the history of the built commit) |
+| Event commit | <code>6399946b8b588ab4cb485f75547973f78d7fea47</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8530,13 +8560,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.110/">0.0.110</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.111/">0.0.111</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 84d46298920dd88877181ab6b6fdff6ebe0115b3
+git checkout 6399946b8b588ab4cb485f75547973f78d7fea47
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
