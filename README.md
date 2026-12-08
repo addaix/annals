@@ -237,6 +237,17 @@ annals tokens                                                   # live tokens (-
 annals token-revoke <id>                                        # stops working at once
 ```
 
+The agent reads the group by its link, with the token in its environment (never on the command line):
+
+```
+export ANNALS_TOKEN=annt_...
+annals show https://host/annals/g/<group-id>            # the group and its documents' links
+annals aggregate https://host/annals/g/<group-id> > group.md
+annals show https://host/annals/d/<doc-id> --file report.pdf --output report.pdf
+```
+
+This happens only for a link on a host the machine has no annals configured for; the server makes the aggregate (`--order`, `--no-toc` and `--keep-wraps` are not offered), and the API is found at `<origin>/api<base>` or `<base>/api`, or wherever `ANNALS_API` says.
+
 The token is printed once and only its hash is kept. It is sent as `Authorization: Bearer <token>` and reads (`GET`) the API of that group and nothing else: no other group, no publishing, no bin, no shares, no pages. A document tagged `private` or `noindex` is never reachable, and a combined document or overview is reachable only when every document it was made from is. A document dropped from the group, retagged or binned leaves the token's reach within about two seconds. An agent is never offered `token new` or `token-revoke` (they are `credential` operations, not served by the MCP surface unless asked).
 
 ## Sharing one page
