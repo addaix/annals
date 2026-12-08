@@ -342,39 +342,48 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="166">            <span class="k">return</span> <span class="kc">None</span>
 </span><span data-line="167">        <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span>
 </span><span data-line="168">            <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">expanduser</span><span class="p">(</span>
-</span><span data-line="169">                <span class="nb">str</span><span class="p">(</span><span class="n">data_dir</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_ANNOQUEST_DATA</span><span class="p">)</span> <span class="ow">or</span> <span class="n">DFLT_ANNOQUEST_DATA</span><span class="p">)</span>
-</span><span data-line="170">            <span class="p">)</span>
-</span><span data-line="171">        <span class="p">)</span>
-</span><span data-line="172">        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"secret"</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span data-line="173">            <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># annoquest makes its secret on first use; a reader never does</span>
-</span><span data-line="174">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="175">            <span class="n">secret</span> <span class="o">=</span> <span class="n">load_secret</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-</span><span data-line="176">        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">):</span>
-</span><span data-line="177">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="178">        <span class="k">return</span> <span class="n">content_link</span><span class="p">(</span><span class="n">secret</span><span class="p">,</span> <span class="n">page_url</span><span class="p">,</span> <span class="n">viewer</span><span class="o">=</span><span class="n">viewer</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="n">group</span><span class="p">)</span>
-</span><span data-line="179">
-</span><span data-line="180">    <span class="k">return</span> <span class="n">link</span></div>
+</span><span data-line="169">                <span class="nb">str</span><span class="p">(</span>
+</span><span data-line="170">                    <span class="n">data_dir</span>
+</span><span data-line="171">                    <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_ANNOQUEST_DATA</span><span class="p">)</span>
+</span><span data-line="172">                    <span class="ow">or</span> <span class="n">DFLT_ANNOQUEST_DATA</span>
+</span><span data-line="173">                <span class="p">)</span>
+</span><span data-line="174">            <span class="p">)</span>
+</span><span data-line="175">        <span class="p">)</span>
+</span><span data-line="176">        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"secret"</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="177">            <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># annoquest makes its secret on first use; a reader never does</span>
+</span><span data-line="178">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="179">            <span class="n">secret</span> <span class="o">=</span> <span class="n">load_secret</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+</span><span data-line="180">        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">):</span>
+</span><span data-line="181">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="182">        <span class="c1"># an annoquest from before groups has no `group` argument</span>
+</span><span data-line="183">        <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"group"</span><span class="p">:</span> <span class="n">group</span><span class="p">}</span> <span class="k">if</span> <span class="n">group</span> <span class="k">else</span> <span class="p">{}</span>
+</span><span data-line="184">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="185">            <span class="k">return</span> <span class="n">content_link</span><span class="p">(</span><span class="n">secret</span><span class="p">,</span> <span class="n">page_url</span><span class="p">,</span> <span class="n">viewer</span><span class="o">=</span><span class="n">viewer</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="186">        <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
+</span><span data-line="187">            <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># an annoquest too old for this link: no link, never a 500</span>
+</span><span data-line="188">
+</span><span data-line="189">    <span class="k">return</span> <span class="n">link</span></div>
 
-</span><span data-line="181">
-</span><span data-line="182">
+</span><span data-line="190">
+</span><span data-line="191">
 <div class="viewcode-block" id="feedback_settings">
 <a class="viewcode-back" href="../../_autosummary/annals.feedback.html#annals.feedback.feedback_settings">[docs]</a>
-</span><span data-line="183"><span class="k">def</span><span class="w"> </span><span class="nf">feedback_settings</span><span class="p">(</span>
-</span><span data-line="184">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="185">    <span class="n">viewer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="186">    <span class="n">agent</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="187">    <span class="n">linker</span><span class="p">:</span> <span class="n">Linker</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="188"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FeedbackSettings</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="189"><span class="w">    </span><span class="sd">"""The settings from the arguments, else the environment; ``None`` when no viewer is set</span>
-</span><span data-line="190"><span class="sd">    (feedback shares are then made, but their ``/feedback`` says it is not available here)."""</span>
-</span><span data-line="191">    <span class="n">viewer</span> <span class="o">=</span> <span class="n">viewer</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_VIEWER</span><span class="p">)</span>
-</span><span data-line="192">    <span class="k">if</span> <span class="ow">not</span> <span class="n">viewer</span><span class="p">:</span>
-</span><span data-line="193">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="194">    <span class="n">viewer</span> <span class="o">=</span> <span class="n">viewer</span> <span class="k">if</span> <span class="n">viewer</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="k">else</span> <span class="n">viewer</span> <span class="o">+</span> <span class="s2">"/"</span>
-</span><span data-line="195">    <span class="n">agent</span> <span class="o">=</span> <span class="n">agent</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_AGENT</span><span class="p">)</span> <span class="ow">or</span> <span class="n">viewer</span> <span class="o">+</span> <span class="n">AGENT_FILE</span>
-</span><span data-line="196">    <span class="k">return</span> <span class="n">FeedbackSettings</span><span class="p">(</span>
-</span><span data-line="197">        <span class="n">viewer</span><span class="o">=</span><span class="n">viewer</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="n">agent</span><span class="p">,</span> <span class="n">linker</span><span class="o">=</span><span class="n">linker</span> <span class="ow">or</span> <span class="n">annoquest_linker</span><span class="p">(</span><span class="n">viewer</span><span class="o">=</span><span class="n">viewer</span><span class="p">)</span>
-</span><span data-line="198">    <span class="p">)</span></div>
+</span><span data-line="192"><span class="k">def</span><span class="w"> </span><span class="nf">feedback_settings</span><span class="p">(</span>
+</span><span data-line="193">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="194">    <span class="n">viewer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="195">    <span class="n">agent</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="196">    <span class="n">linker</span><span class="p">:</span> <span class="n">Linker</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="197"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FeedbackSettings</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="198"><span class="w">    </span><span class="sd">"""The settings from the arguments, else the environment; ``None`` when no viewer is set</span>
+</span><span data-line="199"><span class="sd">    (feedback shares are then made, but their ``/feedback`` says it is not available here)."""</span>
+</span><span data-line="200">    <span class="n">viewer</span> <span class="o">=</span> <span class="n">viewer</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_VIEWER</span><span class="p">)</span>
+</span><span data-line="201">    <span class="k">if</span> <span class="ow">not</span> <span class="n">viewer</span><span class="p">:</span>
+</span><span data-line="202">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="203">    <span class="n">viewer</span> <span class="o">=</span> <span class="n">viewer</span> <span class="k">if</span> <span class="n">viewer</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="k">else</span> <span class="n">viewer</span> <span class="o">+</span> <span class="s2">"/"</span>
+</span><span data-line="204">    <span class="n">agent</span> <span class="o">=</span> <span class="n">agent</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_AGENT</span><span class="p">)</span> <span class="ow">or</span> <span class="n">viewer</span> <span class="o">+</span> <span class="n">AGENT_FILE</span>
+</span><span data-line="205">    <span class="k">return</span> <span class="n">FeedbackSettings</span><span class="p">(</span>
+</span><span data-line="206">        <span class="n">viewer</span><span class="o">=</span><span class="n">viewer</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="n">agent</span><span class="p">,</span> <span class="n">linker</span><span class="o">=</span><span class="n">linker</span> <span class="ow">or</span> <span class="n">annoquest_linker</span><span class="p">(</span><span class="n">viewer</span><span class="o">=</span><span class="n">viewer</span><span class="p">)</span>
+</span><span data-line="207">    <span class="p">)</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -403,7 +412,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=83be8e66"></script>
+      <script src="../../_static/documentation_options.js?v=27c60a7f"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
