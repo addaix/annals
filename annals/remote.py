@@ -2,38 +2,32 @@
 
 A cloud session, a phone-only session or a chat has no ssh to the server and no annals config.
 Given a read token for one group (``annals token new <group> --name <who>``, made where the
-store is, which also prints the origin the token is for), it can still read that group by
-link::
+store is, which also prints the API address the token is for), it can still read that group
+by link::
 
-    export ANNALS_TOKEN=annt_...                         # never on the command line
-    export ANNALS_TOKEN_ORIGIN=https://apps.example.com  # the one host the token is sent to
+    export ANNALS_TOKEN=annt_...                          # never on the command line
+    export ANNALS_API=https://apps.example.com/api/annals # the one place the token is sent
     annals show https://apps.example.com/annals/g/<group-id>
     annals aggregate https://apps.example.com/annals/g/<group-id> > group.md
 
 :func:`annals.tools.show` and :func:`annals.tools.aggregate` come here for a link on the
-token's origin that this machine has no annals configured for. Everything is read through
-the server's own routes (``/docs/<id>``, ``/groups/<id>``, ``/aggregate``, ``/raw``), so what
-a token may read is decided there, once, and nothing here can widen it.
+API's host that this machine has no annals configured for. Everything is read through the
+server's own routes (``/docs/<id>``, ``/groups/<id>``, ``/aggregate``, ``/raw``), so what a
+token may read is decided there, once, and nothing here can widen it.
 
-The token goes to one place only. It is sent to the origin named in ``ANNALS_TOKEN_ORIGIN``
-(or that of ``ANNALS_API``) and to no other: a link elsewhere, a link a document contains, is
-read the ordinary way or not at all. It is sent over ``https`` only (``http`` to this machine,
-for tests), and a redirect is never followed, since following one would carry the token to
-wherever it points.
+The token goes to one place only: requests under ``ANNALS_API``, and nowhere else. A link
+only says which document or group to read; it is never where the token is sent, so a link
+a document contains, or one to another app on the same host, cannot draw the token away.
+It is sent over ``https`` only (``http`` to this machine, for tests), and a redirect is never
+followed, since following one would carry the token to wherever it points.
 
-Where the API is, relative to a page's link, depends on the host: annals served alone has
-it at ``<base>/api``, behind a platform that mounts apps under ``/api/<app>`` it is at
-``<origin>/api<base>``. :func:`api_base` tries both, taking only an answer that says it is
-annals, unless ``ANNALS_API`` names it.
+A 401 is read as "the token was refused" only when annals says so; a host's own login
+answering first (it does not let read tokens through to annals) is said as that.
 
 >>> parse_link("https://apps.example.com/annals/g/20261119-075018-b?x=1")
-('https://apps.example.com', '/annals', 'group', '20261119-075018-b')
+('https://apps.example.com:443', '/annals', 'group', '20261119-075018-b')
 >>> parse_link("https://h.example/x/g/evil/annals/d/20261119-075018-a-4a58")
-('https://h.example', '/x/g/evil/annals', 'doc', '20261119-075018-a-4a58')
->>> api_candidates("https://apps.example.com", "/annals")
-['https://apps.example.com/api/annals', 'https://apps.example.com/annals/api']
->>> api_candidates("https://h.example", "")
-['https://h.example/api']
+('https://h.example:443', '/x/g/evil/annals', 'doc', '20261119-075018-a-4a58')
 """
 
 from __future__ import annotations
@@ -51,14 +45,12 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 #: the read token, from the environment only
 ENV_TOKEN = "ANNALS_TOKEN"
-#: the origin (``https://host``) the token is for: it is never sent anywhere else
-ENV_ORIGIN = "ANNALS_TOKEN_ORIGIN"
-#: the API's address, when it is neither of the layouts :func:`api_candidates` tries
+#: the API's address, the one place the token is sent (``annals token new`` prints it)
 ENV_API = "ANNALS_API"
+#: what annals answers (with a 401) to a token it does not know (``annals.api.TOKEN_REFUSED``)
+TOKEN_REFUSED = "invalid or expired token"
 #: seconds a request may take; an aggregate of a large group is made on the server
 DFLT_TIMEOUT_S = 120
-#: seconds a probe for the API may take, so a silent first guess does not hold up the second
-PROBE_TIMEOUT_S = 10
 #: the most bytes one answer may bring (a group's PDF is the largest thing read)
 MAX_BYTES = 200 * 1024 * 1024
 #: what the server lists in this header was left out of an aggregate, with why
@@ -111,10 +103,19 @@ def is_link(ref: str) -> bool:
     return urlsplit(ref.strip()).scheme in ("http", "https")
 
 
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
 def origin_of(url: str) -> str:
-    """``scheme://host[:port]`` of ``url``, lower-cased, as a browser compares origins."""
+    """``scheme://host:port`` of ``url`` as a browser compares origins (no userinfo, the default port named).
+
+    >>> origin_of("https://u@Apps.Example.com/annals") == origin_of("https://apps.example.com:443/x")
+    True
+    """
     parts = urlsplit(url.strip())
-    return f"{parts.scheme.lower()}://{parts.netloc.lower()}"
+    scheme = parts.scheme.lower()
+    port = parts.port or _DEFAULT_PORTS.get(scheme, 0)
+    return f"{scheme}://{(parts.hostname or '').rstrip('.')}:{port}"
 
 
 def parse_link(link: str) -> tuple[str, str, str, str]:
@@ -131,18 +132,6 @@ def parse_link(link: str) -> tuple[str, str, str, str]:
     except ValueError:
         raise ValueError(f"not an annals document or group link: {link}") from None
     return origin_of(link), m["base"], _KINDS[m["kind"]], ident
-
-
-def api_candidates(origin: str, base: str) -> list[str]:
-    """Where the API may be for pages at ``origin + base``: behind a platform, then served alone."""
-    return list(dict.fromkeys([f"{origin}/api{base}", f"{origin}{base}/api"]))
-
-
-def token_origin(environ: Mapping[str, str] | None = None) -> str | None:
-    """The one origin the token may be sent to: ``ANNALS_TOKEN_ORIGIN``, else ``ANNALS_API``'s."""
-    env = os.environ if environ is None else environ
-    named = env.get(ENV_ORIGIN, "").strip() or env.get(ENV_API, "").strip()
-    return origin_of(named) if named else None
 
 
 def _check_transport(url: str) -> None:
@@ -179,9 +168,14 @@ class RemoteReader:
         if status == 200:
             return body, headers
         detail = _detail(body)
-        if status == 401:
+        if status == 401 and detail == TOKEN_REFUSED:
             raise PermissionError(
-                f"the read token was refused ({detail or 'invalid or expired'}): ask the owner for a new one"
+                "the read token was refused (invalid or expired): ask the owner for a new one"
+            )
+        if status == 401:  # not annals' answer: a login in front of it
+            raise PermissionError(
+                f"{self.api} asked for a login before annals saw the token ({detail or 401}): "
+                f"the host does not let read tokens through, or {ENV_API} is not annals' API"
             )
         if status in (403, 404):
             raise LookupError(
@@ -264,74 +258,36 @@ def _detail(body: bytes) -> str:
         return body[:200].decode("utf-8", "replace").strip()
 
 
-def _is_annals_health(body: bytes) -> bool:
-    try:
-        d = json.loads(body)
-    except ValueError:
-        return False
-    return isinstance(d, dict) and d.get("ok") is True and d.get("app") == "annals"
-
-
-def api_base(
-    link: str,
-    token: str,
-    *,
-    api: str | None = None,
-    environ: Mapping[str, str] | None = None,
-    get: Get = _urllib_get,
-) -> str:
-    """The API serving ``link``: ``api``, else ``ANNALS_API``, else the layout whose ``/health`` says annals."""
-    api = api or (os.environ if environ is None else environ).get(ENV_API, "").strip()
-    if api:
-        _check_transport(api)
-        return api.rstrip("/")
-    origin, base, _, _ = parse_link(link)
-    tried = []
-    for candidate in api_candidates(origin, base):
-        _check_transport(candidate)
-        try:
-            status, body, _ = get(
-                candidate + "/health",
-                {"Authorization": f"Bearer {token}"},
-                PROBE_TIMEOUT_S,
-            )
-        except (OSError, HTTPException, RuntimeError) as e:
-            tried.append(f"{candidate} ({e})")
-            continue
-        if status == 200 and _is_annals_health(body):
-            return candidate
-        if status == 401:  # the right place, the wrong token: say that, not "not found"
-            raise PermissionError(
-                f"the read token was refused at {candidate}: ask the owner for a new one"
-            )
-        tried.append(f"{candidate} ({status})")
-    raise LookupError(
-        f"no annals API found for {link}; tried {', '.join(tried)}. Set {ENV_API} to its address."
-    )
-
-
 def reader_for(
     link: str,
     *,
     environ: Mapping[str, str] | None = None,
     get: Get = _urllib_get,
 ) -> RemoteReader | None:
-    """A reader for ``link`` when a read token is set and ``link`` is on the token's origin; else ``None``.
+    """A reader for ``link`` when a read token is set and ``link`` is on its API's host; else ``None``.
 
-    With a token but no origin named, nothing is sent and the answer says how to name it.
+    With a token but no ``ANNALS_API``, nothing is sent and the answer says how to name it.
     """
-    token = token_from_env(environ)
+    env = os.environ if environ is None else environ
+    token = token_from_env(env)
     if token is None or not is_link(link):
         return None
-    allowed = token_origin(environ)
-    if allowed is None:
+    api = env.get(ENV_API, "").strip()
+    if not api and env.get("ANNALS_TOKEN_ORIGIN"):
         raise PermissionError(
-            f"{ENV_TOKEN} is set but not the host it is for: set {ENV_ORIGIN}=https://<host> "
-            "(as `annals token new` printed it), so the token is never sent anywhere else"
+            f"ANNALS_TOKEN_ORIGIN is no longer read: set {ENV_API} to the API address "
+            "`annals token new` prints (the token is sent only under it)"
         )
-    if origin_of(link) != allowed:
-        return None  # not the token's host: never sent there
-    return RemoteReader(api_base(link, token, environ=environ, get=get), token, get=get)
+    if not api:
+        raise PermissionError(
+            f"{ENV_TOKEN} is set but not where it is for: set {ENV_API} to the address "
+            "`annals token new` printed, the only place the token is sent"
+        )
+    if not is_link(api):
+        raise ValueError(f"{ENV_API} is not a web address: {api}")
+    if origin_of(link) != origin_of(api):
+        return None  # a link elsewhere: read the ordinary way, never with the token
+    return RemoteReader(api, token, get=get)
 
 
 def show(

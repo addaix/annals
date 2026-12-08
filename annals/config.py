@@ -11,6 +11,10 @@ Two values matter to a publisher:
   link a recipient opens (``<share_base_url>/<token>/``). It defaults to
   ``<base_url>/shared``, which is where ``annals serve`` mounts it; a platform that runs the
   share server as its own public app sets it (``ANNALS_SHARE_BASE_URL`` or the config file).
+* ``api_url``: where an agent holding a read token reads the API, the one place the token is
+  sent (``annals token new`` prints it as ``ANNALS_API``). Never guessed: ``annals serve`` puts
+  the API at ``<base_url>/api``, a platform may serve a tokens-only API as an app of its own
+  (``annals.api.mk_token_api``); set it with ``annals configure --api-url``.
 
 Resolution order, highest first: explicit keyword arguments, environment variables
 (``ANNALS_TARGET``, ``ANNALS_BASE_URL``), the config file (``$ANNALS_CONFIG`` or
@@ -117,6 +121,8 @@ class Settings:
     share_base_url: str = ""
     #: an outside audience reads this target: what is written to it carries no provenance
     room: bool = False
+    #: where a read token's holder reads the API (the token is sent nowhere else); empty: not set
+    api_url: str = ""
 
     def __post_init__(self) -> None:
         """Fill the share base URL from ``base_url`` (``<base_url>/shared``) when none was given."""
@@ -218,6 +224,7 @@ def load_settings(
     outbox: bool | None = None,
     share_base_url: str | None = None,
     room: bool | None = None,
+    api_url: str | None = None,
     config_path: Path | None = None,
 ) -> Settings:
     """Resolve settings: arguments, then ``to``, env, the config file, then local defaults.
@@ -238,6 +245,7 @@ def load_settings(
         target = target or named["target"]
         outbox = outbox if outbox is not None else bool(named.get("outbox", False))
         share_base_url = share_base_url or named.get("share_base_url")
+        api_url = api_url or named.get("api_url")
         room = room if room is not None else bool(named.get("room", False))
         # Never fall through to the default's base url: links would name the wrong place.
         base_url = base_url or named.get("base_url")
@@ -284,6 +292,7 @@ def load_settings(
         outbox=outbox,
         share_base_url=str(resolved_share).rstrip("/"),
         room=room,
+        api_url=str(api_url or (None if to else file_values.get("api_url")) or "").rstrip("/"),
     )
 
 
@@ -395,6 +404,8 @@ def write_config(
         values["room"] = True
     if settings.share_base_url != f"{settings.base_url}/shared":
         values["share_base_url"] = settings.share_base_url  # only when not the default
+    if settings.api_url:
+        values["api_url"] = settings.api_url
     if to:
         targets[to] = values
     else:
