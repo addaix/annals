@@ -230,6 +230,27 @@ def test_float_and_bool_minutes_are_refused(client, doc):
         assert client.post(f"/docs/{doc}/overview", json={"minutes": minutes}).status_code == 400
 
 
+@pytest.mark.parametrize("asked", ["-x skip the intro", "use {braces} and\na new line", ""])
+def test_instructions_glued_to_their_option_reach_an_argparse_engine(client, store, doc, requests, tmp_path, asked):
+    """The contract's advice, ``--focus={instructions}``: a reader's text is never read as a flag."""
+    seen = tmp_path / "seen.txt"
+    script = tmp_path / "argparse_engine.py"
+    script.write_text(
+        "import argparse\n"
+        "p = argparse.ArgumentParser()\n"
+        "p.add_argument('source'); p.add_argument('--minutes'); p.add_argument('--focus', default='')\n"
+        "p.add_argument('--out')\n"
+        "a = p.parse_args()\n"
+        f"open({str(seen)!r}, 'w').write(a.focus)\n"
+        "open(a.out, 'w').write('<p>x</p>')\n"
+    )
+    command = [sys.executable, str(script), "{source}", "--minutes", "{minutes}", "--focus={instructions}", "--out", "{out}"]
+    client.post(f"/docs/{doc}/overview", json={"minutes": 2, "instructions": asked})
+    overview.work(store, requests, command=command)
+    assert client.get(f"/docs/{doc}/overview").json()["state"] == "done"
+    assert seen.read_text() == asked.strip()
+
+
 def test_a_current_overview_is_not_paid_for_twice(client, store, doc, requests, tmp_path):
     client.post(f"/docs/{doc}/overview", json={"minutes": 3})
     overview.work(store, requests, command=_maker(tmp_path, GOOD))

@@ -169,7 +169,7 @@ app = mk_api(overviews={"me@example.com"})  # names as the login gives them
 A worker on the same machine fulfils the requests. It runs a command you choose, which takes a text file and writes one HTML page, and publishes that page as a document of its own:
 
 ```bash
-export ANNALS_OVERVIEW_COMMAND='hailing overview {source} --minutes {minutes} --focus {instructions} --no-publish --player-to {out}'
+export ANNALS_OVERVIEW_COMMAND='hailing overview {source} --minutes {minutes} --focus={instructions} --no-publish --player-to {out}'
 annals listen-work                 # fulfils what is queued, one at a time
 annals listen <doc-id> --minutes 3 # asks for one from the command line, as the button does
 annals listen <doc-id> --minutes 2 --instructions "only the costs, for a newcomer"

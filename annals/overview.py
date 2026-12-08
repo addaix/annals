@@ -12,7 +12,7 @@ page, so the overview can link to what it was based on, and ``{instructions}``, 
 asked of this overview in their own words (focus, tone, what to skip, who it is for; empty when
 they asked nothing)::
 
-    my-overview {source} --minutes {minutes} --focus {instructions} --player-to {out} --source-url {url}
+    my-overview {source} --minutes {minutes} --focus={instructions} --player-to {out} --source-url {url}
 
 A reader picks the length (any whole number of minutes from :data:`MIN_MINUTES` to
 :data:`MAX_MINUTES`; :data:`MINUTES` are the ones a page offers as buttons) and may add
