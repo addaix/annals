@@ -58,8 +58,8 @@ def test_an_annals_page_named_in_a_script_still_goes():
 def test_markup_around_scripts_is_still_filtered():
     out = _html(
         '<p title="<script>"><a href="http://private.host/x">a</a></p>'
-        "<!-- <script> --><img src=\"secret.png\">"
-        f"<script>{BUNDLE}</script><a href=\"secret.png\">b</a>"
+        '<!-- <script> --><img src="secret.png">'
+        f'<script>{BUNDLE}</script><a href="secret.png">b</a>'
     )
     assert "private.host" not in out and "secret.png" not in out
     assert BUNDLE in out
@@ -115,7 +115,8 @@ def test_the_share_page_runs_the_owners_scripts(served):
     assert r.status_code == 200
     assert f'<script type="module">{BUNDLE}</script>' in r.text
     assert BIG_IMAGE in r.text
-    assert "allow-scripts" in r.headers["content-security-policy"]
+    csp = r.headers["content-security-policy"]
+    assert "allow-scripts" in csp and "allow-same-origin" not in csp
     js = client.get(f"{link}/raw/{meta['id']}/app.js")
     assert js.status_code == 200 and js.text == BUNDLE
 
@@ -173,7 +174,10 @@ def test_the_share_button_and_the_cli_make_the_same_link(tmp_path, monkeypatch):
     assert served(by_button["token"]) == served(by_cli)
     assert f'<script type="module">{BUNDLE}</script>' in served(by_cli)
     for token in (by_button["token"], by_cli):
-        assert client.get(f"/annals/shared/{token}/raw/{meta['id']}/b.png").status_code == 404
+        assert (
+            client.get(f"/annals/shared/{token}/raw/{meta['id']}/b.png").status_code
+            == 404
+        )
 
 
 # -- the adversarial review: where a parser sees a script that a browser does not ----------
@@ -198,8 +202,12 @@ def test_the_owners_host_never_survives_a_script_exemption(page):
 
 
 def test_code_files_lose_the_owners_urls_and_keep_their_code():
-    out = _html(f'fetch("{OWNER}");a.data={{}};// a comment', kind="script", private_hosts={"owner.example"})
-    assert out == f'fetch("{REMOVED_LINK}");a.data={{}};// a comment'
+    out = _html(
+        f'fetch("{OWNER}");a.data={{}};// a comment',
+        kind="script",
+        private_hosts={"owner.example"},
+    )
+    assert out == f'fetch("https://{REMOVED_LINK}");a.data={{}};// a comment'
 
 
 def test_bare_annals_urls_find_what_the_old_pattern_found():
@@ -211,8 +219,169 @@ def test_bare_annals_urls_find_what_the_old_pattern_found():
     old = re.compile(
         rf"(?:https?://|/)[^\s<>()\"'\]]*?/(?:d|g|raw|thumb|docs|groups)/{ANNALS_ID}[^\s<>()\"'\]]*"
     )
-    parts = ["/", "d", "h", "http://", "https://", " ", "x", '"', "20261119-075018-ab", "-c", "/d/", "raw", "/raw/"]
+    parts = [
+        "/",
+        "d",
+        "h",
+        "http://",
+        "https://",
+        " ",
+        "x",
+        '"',
+        "20261119-075018-ab",
+        "-c",
+        "/d/",
+        "raw",
+        "/raw/",
+    ]
     rnd = random.Random(7)
     for _ in range(20000):
         t = "".join(rnd.choice(parts) for _ in range(rnd.randint(1, 16)))
         assert list(bare_annals_urls(t)) == [m.span() for m in old.finditer(t)], t
+
+
+# -- #180: what a review of #173 found ------------------------------------------------------
+
+
+def test_a_removed_link_leaves_a_line_comment_a_comment():
+    out = _html(
+        "x=1;//owner.example hack", kind="script", private_hosts={"owner.example"}
+    )
+    assert out == f"x=1;//{REMOVED_LINK} hack"
+    assert "owner.example" not in out
+
+
+@pytest.mark.parametrize("tag", ["iframe", "noembed", "noframes"])
+def test_markup_after_a_raw_text_script_is_still_filtered(tag):
+    out = _html(f'<{tag}><script></{tag}><img src="secret.png"><img src="ok.png">')
+    assert "secret.png" not in out and "ok.png" in out
+
+
+def test_a_self_closed_script_in_svg_opens_no_script():
+    page = '<svg><script/></svg><img src="secret.png"><script>a.data={}</script>'
+    assert [page[a:b] for a, b in script_bodies(page)] == ["a.data={}"]
+    out = _html(page)
+    assert "secret.png" not in out and "<script>a.data={}</script>" in out
+
+
+def _doc(tmp_path):
+    store = DocStore(tmp_path / "data")
+    src = tmp_path / "doc"
+    src.mkdir()
+    (src / "index.md").write_text("# Doc\n\n![a](a.png)\n")
+    (src / "a.png").write_bytes(b"a")
+    (src / "private-notes.txt").write_text("not for the link")
+    meta = store.publish(src, title="Doc")
+    return store, meta, Shares(store, hasher=ScryptHasher(n=2**4))
+
+
+def test_an_empty_password_never_makes_an_open_link(tmp_path):
+    from annals.share import make_share
+
+    store, meta, shares = _doc(tmp_path)
+    with pytest.raises(ValueError, match="empty"):
+        make_share(shares, meta["id"], password="")
+    assert shares.list() == []
+    assert make_share(shares, meta["id"])["protected"] is False
+
+
+def test_sources_limits_one_documents_share_as_it_does_a_groups(tmp_path):
+    from annals.share import make_share
+
+    store, meta, shares = _doc(tmp_path)
+    rec = make_share(shares, meta["id"], files="sources")
+    assert sorted(rec["docs"][meta["id"]]) == ["a.png", "index.md"]
+    assert "private-notes.txt" in make_share(shares, meta["id"])["docs"][meta["id"]]
+
+
+def test_a_self_closed_script_in_an_xhtml_page_opens_no_script():
+    page = (
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><script/>'
+        '<img src="secret.png"/></body></html>'
+    )
+    assert list(script_bodies(page, xml=True)) == []
+    assert "secret.png" not in _html(page, kind="xhtml")
+
+
+def test_the_cli_refuses_an_empty_password_from_stdin(tmp_path, monkeypatch):
+    import io
+
+    from annals.__main__ import run
+
+    data = tmp_path / "data"
+    monkeypatch.setenv("ANNALS_TARGET", str(data))
+    monkeypatch.setenv("ANNALS_BASE_URL", "https://example.com/annals")
+    monkeypatch.delenv("ANNALS_CONFIG", raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    store, meta, _ = _doc(tmp_path)
+    monkeypatch.setattr("sys.stdin", io.StringIO("\n"))
+    out, err = io.StringIO(), io.StringIO()
+    assert run(["share", meta["id"], "--password", "-"], out=out, err=err) == 1
+    assert out.getvalue() == "" and "empty" in err.getvalue()
+
+
+# -- #180, second review: where the parser and a browser could disagree, filter more -------
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        '<svg><script><img src="secret.png"></script></svg>',
+        '<math><script><img src="secret.png"></script></math>',
+        '<svg></math><script/><img src="secret.png"></script>',
+        '<svg><foreignObject><p></svg></p></foreignObject><script/><img src="secret.png"></script>',
+        '<noscript><div style="background:u&#114;l(secret.png)"></div></noscript>',
+        '<noscript><div style="background:u\\72 l(secret.png)"></div></noscript>',
+        '<svg><image x:href="secret.png" xmlns:x="http://www.w3.org/1999/xlink"/></svg>',
+        '<svg><set attributeName="href" to="secret.png"/></svg>',
+    ],
+)
+def test_no_unshared_file_survives_where_parsers_could_disagree(page):
+    assert "secret.png" not in _html(page)
+
+
+@pytest.mark.parametrize(
+    "page, kind",
+    [
+        (
+            '<html xmlns="http://www.w3.org/1999/xhtml"><script><img src="secret.png"/></script></html>',
+            "xhtml",
+        ),
+        (
+            '<svg><script><img xmlns="http://www.w3.org/1999/xhtml" src="secret.png"/></script></svg>',
+            "svg",
+        ),
+    ],
+)
+def test_an_xml_page_has_no_script_exemption(page, kind):
+    assert "secret.png" not in _html(page, kind=kind)
+
+
+def test_xml_is_decided_by_the_extension():
+    assert text_kind("a.xhtml") == "xhtml" and text_kind("a.xht") == "xhtml"
+    assert text_kind("a.svg") == "svg" and text_kind("a.html") == "html"
+
+
+def test_an_html_script_after_inline_svg_is_still_code():
+    page = '<svg><path d="M0"/></svg><svg/><script>a.data={};el.src="x.png"</script>'
+    assert 'a.data={};el.src="x.png"' in _html(page)
+
+
+@pytest.mark.parametrize(
+    "code, out",
+    [
+        ("x=1 /* //owner.example/a*/;y=2", f"x=1 /* //{REMOVED_LINK}*/;y=2"),
+        ("// https://owner.example, ask", f"// https://{REMOVED_LINK}, ask"),
+        ('"https:/\\\\owner.example/p"', f'"https:/\\\\{REMOVED_LINK}"'),
+    ],
+)
+def test_a_removed_url_ends_where_its_host_ends(code, out):
+    assert _html(code, kind="script", private_hosts={"owner.example"}) == out
+
+
+def test_a_blank_password_is_refused_too(tmp_path):
+    from annals.share import make_share
+
+    _, meta, shares = _doc(tmp_path)
+    with pytest.raises(ValueError, match="blank"):
+        make_share(shares, meta["id"], password="        ")

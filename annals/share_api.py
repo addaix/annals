@@ -97,7 +97,9 @@ from annals.feedback import (
     with_agent,
 )
 from annals.share import (
+    CODE_KINDS,
     FEEDBACK_PATH,
+    MARKUP_KINDS,
     Shares,
     dir_of,
     feedback_of,
@@ -959,9 +961,7 @@ def mk_share_api(
 def _is_text(rel: str) -> bool:
     """Whether a file is text a reference could hide in (markdown, html, text, svg, code)."""
     return kind_of(rel) in PAGE_KINDS | TEXT_KINDS or text_kind(rel) in (
-        "html",
-        "svg",
-        "script",
+        MARKUP_KINDS | CODE_KINDS
     )
 
 
