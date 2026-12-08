@@ -152,7 +152,9 @@ def _check_transport(url: str) -> None:
         return
     if parts.scheme == "http" and (parts.hostname or "") in LOOPBACK:
         return
-    raise PermissionError(f"a read token is sent over https only, not to {origin_of(url)}")
+    raise PermissionError(
+        f"a read token is sent over https only, not to {origin_of(url)}"
+    )
 
 
 class RemoteReader:
@@ -186,7 +188,9 @@ class RemoteReader:
                 f"not readable with this token ({detail or status}): a token reads one group's documents"
             )
         if 300 <= status < 400:
-            raise RuntimeError(f"{self.api} answered with a redirect ({status}), not followed")
+            raise RuntimeError(
+                f"{self.api} answered with a redirect ({status}), not followed"
+            )
         raise RuntimeError(f"the annals answered {status}: {detail}")
 
     def json(self, path: str, params: Sequence[tuple[str, str]] = ()) -> Any:
@@ -195,7 +199,9 @@ class RemoteReader:
         try:
             return json.loads(body)
         except ValueError:
-            raise RuntimeError(f"{self.api} did not answer as annals does (no JSON)") from None
+            raise RuntimeError(
+                f"{self.api} did not answer as annals does (no JSON)"
+            ) from None
 
     def show(self, kind: str, ident: str) -> dict[str, Any]:
         """A document's meta (its groups, links) or a group with its documents, as the server gives them."""
@@ -285,7 +291,9 @@ def api_base(
         _check_transport(candidate)
         try:
             status, body, _ = get(
-                candidate + "/health", {"Authorization": f"Bearer {token}"}, PROBE_TIMEOUT_S
+                candidate + "/health",
+                {"Authorization": f"Bearer {token}"},
+                PROBE_TIMEOUT_S,
             )
         except (OSError, HTTPException, RuntimeError) as e:
             tried.append(f"{candidate} ({e})")
@@ -323,13 +331,15 @@ def reader_for(
         )
     if origin_of(link) != allowed:
         return None  # not the token's host: never sent there
-    return RemoteReader(
-        api_base(link, token, environ=environ, get=get), token, get=get
-    )
+    return RemoteReader(api_base(link, token, environ=environ, get=get), token, get=get)
 
 
 def show(
-    reader: RemoteReader, link: str, *, file: str | None = None, output: str | None = None
+    reader: RemoteReader,
+    link: str,
+    *,
+    file: str | None = None,
+    output: str | None = None,
 ) -> dict[str, Any]:
     """:func:`annals.tools.show` over HTTPS: the document or group, or one file saved to ``output``."""
     _, _, kind, ident = parse_link(link)

@@ -1487,7 +1487,10 @@ def token_new(
         "note": "keep this token: it is not shown again (revoke it with `annals token-revoke <id>`)",
         # the one host the agent may send it to (annals.remote refuses any other)
         **(
-            {"origin": origin, "use": f"export ANNALS_TOKEN=<token> ANNALS_TOKEN_ORIGIN={origin}"}
+            {
+                "origin": origin,
+                "use": f"export ANNALS_TOKEN=<token> ANNALS_TOKEN_ORIGIN={origin}",
+            }
             if (origin := _token_origin(settings))
             else {}
         ),
