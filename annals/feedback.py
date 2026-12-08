@@ -166,7 +166,11 @@ def annoquest_linker(data_dir: Path | str | None = None, *, viewer: str) -> Link
             return None
         root = Path(
             os.path.expanduser(
-                str(data_dir or os.environ.get(ENV_ANNOQUEST_DATA) or DFLT_ANNOQUEST_DATA)
+                str(
+                    data_dir
+                    or os.environ.get(ENV_ANNOQUEST_DATA)
+                    or DFLT_ANNOQUEST_DATA
+                )
             )
         )
         if not (root / "secret").is_file():
