@@ -9,10 +9,9 @@ annals.remote
    .. autosummary::
    
       ENV_TOKEN
-      ENV_ORIGIN
       ENV_API
+      TOKEN_REFUSED
       DFLT_TIMEOUT_S
-      PROBE_TIMEOUT_S
       MAX_BYTES
       SKIPPED_HEADER
       LOOPBACK
@@ -23,15 +22,12 @@ annals.remote
    .. autosummary::
    
       aggregate
-      api_base
-      api_candidates
       is_link
       origin_of
       parse_link
       reader_for
       show
       token_from_env
-      token_origin
    
    .. rubric:: Classes
 

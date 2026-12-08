@@ -1,4 +1,4 @@
-> built 2026-12-08 10:20 UTC from fb02285 (main) · annals 0.0.106. Details: build_info.json
+> built 2026-12-08 12:22 UTC from 0512616 (main) · annals 0.0.107. Details: build_info.json
 
 # index.html.md
 
@@ -246,13 +246,13 @@ annals token-revoke <id>                                        # stops working 
 The agent reads the group by its link, with the token in its environment (never on the command line):
 
 ```default
-export ANNALS_TOKEN=annt_... ANNALS_TOKEN_ORIGIN=https://host   # as `annals token new` printed them
+export ANNALS_TOKEN=annt_... ANNALS_API=https://host/api/annals   # as `annals token new` printed them
 annals show https://host/annals/g/<group-id>            # the group and its documents' links
 annals aggregate https://host/annals/g/<group-id> > group.md
 annals show https://host/annals/d/<doc-id> --file report.pdf --output report.pdf
 ```
 
-The token is sent to `ANNALS_TOKEN_ORIGIN` and nowhere else (a link to another host, even one a document contains, gets no token), over https only, and a redirect is never followed. This happens only for a link on a host the machine has no annals configured for; the server makes the aggregate (`--order`, `--no-toc` and `--keep-wraps` are not offered), and the API is found at `<origin>/api<base>` or `<base>/api` (the one whose `/health` says it is annals), or wherever `ANNALS_API` says.
+The token is sent under `ANNALS_API` and nowhere else: a link only names the group or document to read, so a link to another host or another app on the same host, even one a document contains, never draws the token away. It goes over https only, and a redirect is never followed. This happens only for a link on `ANNALS_API`’s host that the machine has no annals configured for; the server makes the aggregate (`--order`, `--no-toc` and `--keep-wraps` are not offered). `annals token new` prints the API address from the config’s `api_url`, set with `annals configure --api-url URL` and never guessed (`<base_url>/api` under `annals serve`). An app that mounts `mk_api` behind its own login honours tokens with `mk_api(read_tokens=True)`, and its login must let `Authorization: Bearer annt_...` requests through to annals, which checks them. Or, where a host’s login cannot be opened that way, serve `annals.api.mk_token_api()` as its own public app: it answers read tokens and nothing else (no token, a 401), and `api_url` points there.
 
 The token is printed once and only its hash is kept. It is sent as `Authorization: Bearer <token>` and reads (`GET`) the API of that group and nothing else: no other group, no publishing, no bin, no shares, no pages. A document tagged `private` or `noindex` is never reachable, and a combined document or overview is reachable only when every document it was made from is. A document dropped from the group, retagged or binned leaves the token’s reach within about two seconds. An agent is never offered `token new` or `token-revoke` (they are `credential` operations, not served by the MCP surface unless asked).
 
@@ -1412,6 +1412,10 @@ Two values matter to a publisher:
   link a recipient opens (`<share_base_url>/<token>/`). It defaults to
   `<base_url>/shared`, which is where `annals serve` mounts it; a platform that runs the
   share server as its own public app sets it (`ANNALS_SHARE_BASE_URL` or the config file).
+* `api_url`: where an agent holding a read token reads the API, the one place the token is
+  sent (`annals token new` prints it as `ANNALS_API`). Never guessed: `annals serve` puts
+  the API at `<base_url>/api`, a platform may serve a tokens-only API as an app of its own
+  (`annals.api.mk_token_api`); set it with `annals configure --api-url`.
 
 Resolution order, highest first: explicit keyword arguments, environment variables
 (`ANNALS_TARGET`, `ANNALS_BASE_URL`), the config file (`$ANNALS_CONFIG` or
@@ -1480,11 +1484,18 @@ where the public share server answers (a share link is `<this>/<token>/`)
 * **Type:**
   extra folders the page lists beside the published documents
 
-### *class* annals.config.Settings(target, base_url, configured=True, outbox=False, share_base_url='', room=False)
+### *class* annals.config.Settings(target, base_url, configured=True, outbox=False, share_base_url='', room=False, api_url='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Where to publish and what link to print. See the module docstring for precedence.
+
+#### api_url *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= ''*
+
+not set
+
+* **Type:**
+  where a read token’s holder reads the API (the token is sent nowhere else); empty
 
 #### as_dict()
 
@@ -1577,7 +1588,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.config.load_settings(, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, config_path=None)
+### annals.config.load_settings(, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, api_url=None, config_path=None)
 
 Resolve settings: arguments, then `to`, env, the config file, then local defaults.
 
@@ -2440,11 +2451,18 @@ Replace the file at `rel` with `text` via a uniquely named temporary file, so tw
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### *class* annals.Settings(target, base_url, configured=True, outbox=False, share_base_url='', room=False)
+### *class* annals.Settings(target, base_url, configured=True, outbox=False, share_base_url='', room=False, api_url='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Where to publish and what link to print. See the module docstring for precedence.
+
+#### api_url *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= ''*
+
+not set
+
+* **Type:**
+  where a read token’s holder reads the API (the token is sent nowhere else); empty
 
 #### as_dict()
 
@@ -2580,7 +2598,7 @@ Replace the remote file at `rel` with `text` through a temporary file and a rena
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False)
+### annals.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False, api_url=None)
 
 Write the publisher config (where to publish, what link to print) and show it.
 
@@ -2595,7 +2613,10 @@ edit of the file turns it off). `--share-base-url` is where share links point wh
 the share server is not at `<base-url>/shared` (a platform running it as its own
 public app). `--room` marks a target an outside audience reads (a client’s room): what
 is published or copied to it carries no provenance; kept by later changes, like
-`--outbox`. With no arguments, shows the resolved settings without writing.
+`--outbox`. `--api-url` is where an agent holding a read token reads the API
+(`annals token new` prints it as `ANNALS_API`): `<base-url>/api` under `annals
+serve`, or a platform’s tokens-only app. With no arguments, shows the resolved settings
+without writing.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -2618,7 +2639,7 @@ List groups, newest first.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.load_settings(, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, config_path=None)
+### annals.load_settings(, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, api_url=None, config_path=None)
 
 Resolve settings: arguments, then `to`, env, the config file, then local defaults.
 
@@ -4663,69 +4684,59 @@ Read a document or a group by its link over HTTPS, with a read token: for an age
 
 A cloud session, a phone-only session or a chat has no ssh to the server and no annals config.
 Given a read token for one group (`annals token new <group> --name <who>`, made where the
-store is, which also prints the origin the token is for), it can still read that group by
-link:
+store is, which also prints the API address the token is for), it can still read that group
+by link:
 
 ```default
-export ANNALS_TOKEN=annt_...                         # never on the command line
-export ANNALS_TOKEN_ORIGIN=https://apps.example.com  # the one host the token is sent to
+export ANNALS_TOKEN=annt_...                          # never on the command line
+export ANNALS_API=https://apps.example.com/api/annals # the one place the token is sent
 annals show https://apps.example.com/annals/g/<group-id>
 annals aggregate https://apps.example.com/annals/g/<group-id> > group.md
 ```
 
 [`annals.tools.show()`](_autosummary/annals.tools.html.md#annals.tools.show) and [`annals.tools.aggregate()`](_autosummary/annals.tools.html.md#annals.tools.aggregate) come here for a link on the
-token’s origin that this machine has no annals configured for. Everything is read through
-the server’s own routes (`/docs/<id>`, `/groups/<id>`, `/aggregate`, `/raw`), so what
-a token may read is decided there, once, and nothing here can widen it.
+API’s host that this machine has no annals configured for. Everything is read through the
+server’s own routes (`/docs/<id>`, `/groups/<id>`, `/aggregate`, `/raw`), so what a
+token may read is decided there, once, and nothing here can widen it.
 
-The token goes to one place only. It is sent to the origin named in `ANNALS_TOKEN_ORIGIN`
-(or that of `ANNALS_API`) and to no other: a link elsewhere, a link a document contains, is
-read the ordinary way or not at all. It is sent over `https` only (`http` to this machine,
-for tests), and a redirect is never followed, since following one would carry the token to
-wherever it points.
+The token goes to one place only: requests under `ANNALS_API`, and nowhere else. A link
+only says which document or group to read; it is never where the token is sent, so a link
+a document contains, or one to another app on the same host, cannot draw the token away.
+It is sent over `https` only (`http` to this machine, for tests), and a redirect is never
+followed, since following one would carry the token to wherever it points.
 
-Where the API is, relative to a page’s link, depends on the host: annals served alone has
-it at `<base>/api`, behind a platform that mounts apps under `/api/<app>` it is at
-`<origin>/api<base>`. [`api_base()`](_autosummary/annals.remote.html.md#annals.remote.api_base) tries both, taking only an answer that says it is
-annals, unless `ANNALS_API` names it.
+A 401 is read as “the token was refused” only when annals says so; a host’s own login
+answering first (it does not let read tokens through to annals) is said as that.
 
 ```pycon
 >>> parse_link("https://apps.example.com/annals/g/20261119-075018-b?x=1")
-('https://apps.example.com', '/annals', 'group', '20261119-075018-b')
+('https://apps.example.com:443', '/annals', 'group', '20261119-075018-b')
 >>> parse_link("https://h.example/x/g/evil/annals/d/20261119-075018-a-4a58")
-('https://h.example', '/x/g/evil/annals', 'doc', '20261119-075018-a-4a58')
->>> api_candidates("https://apps.example.com", "/annals")
-['https://apps.example.com/api/annals', 'https://apps.example.com/annals/api']
->>> api_candidates("https://h.example", "")
-['https://h.example/api']
+('https://h.example:443', '/x/g/evil/annals', 'doc', '20261119-075018-a-4a58')
 ```
 
 ### Module Attributes
 
-| [`ENV_TOKEN`](_autosummary/annals.remote.html.md#annals.remote.ENV_TOKEN)       | the read token, from the environment only                                                                                    |
-|------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| [`ENV_ORIGIN`](_autosummary/annals.remote.html.md#annals.remote.ENV_ORIGIN)      | it is never sent anywhere else                                                                                               |
-| [`ENV_API`](_autosummary/annals.remote.html.md#annals.remote.ENV_API)         | the API's address, when it is neither of the layouts [`api_candidates()`](_autosummary/annals.remote.html.md#annals.remote.api_candidates) tries |
-| [`DFLT_TIMEOUT_S`](_autosummary/annals.remote.html.md#annals.remote.DFLT_TIMEOUT_S)  | seconds a request may take; an aggregate of a large group is made on the server                                              |
-| [`PROBE_TIMEOUT_S`](_autosummary/annals.remote.html.md#annals.remote.PROBE_TIMEOUT_S) | seconds a probe for the API may take, so a silent first guess does not hold up the second                                    |
-| [`MAX_BYTES`](_autosummary/annals.remote.html.md#annals.remote.MAX_BYTES)       | the most bytes one answer may bring (a group's PDF is the largest thing read)                                                |
-| [`SKIPPED_HEADER`](_autosummary/annals.remote.html.md#annals.remote.SKIPPED_HEADER)  | what the server lists in this header was left out of an aggregate, with why                                                  |
-| [`LOOPBACK`](_autosummary/annals.remote.html.md#annals.remote.LOOPBACK)        | this machine only                                                                                                            |
-| [`Get`](_autosummary/annals.remote.html.md#annals.remote.Get)             | `(url, headers, timeout) -> (status, body bytes, response headers)`; raises `OSError` when unreachable                       |
+| [`ENV_TOKEN`](_autosummary/annals.remote.html.md#annals.remote.ENV_TOKEN)      | the read token, from the environment only                                                              |
+|-----------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| [`ENV_API`](_autosummary/annals.remote.html.md#annals.remote.ENV_API)        | the API's address, the one place the token is sent (`annals token new` prints it)                      |
+| [`TOKEN_REFUSED`](_autosummary/annals.remote.html.md#annals.remote.TOKEN_REFUSED)  | what annals answers (with a 401) to a token it does not know (`annals.api.TOKEN_REFUSED`)              |
+| [`DFLT_TIMEOUT_S`](_autosummary/annals.remote.html.md#annals.remote.DFLT_TIMEOUT_S) | seconds a request may take; an aggregate of a large group is made on the server                        |
+| [`MAX_BYTES`](_autosummary/annals.remote.html.md#annals.remote.MAX_BYTES)      | the most bytes one answer may bring (a group's PDF is the largest thing read)                          |
+| [`SKIPPED_HEADER`](_autosummary/annals.remote.html.md#annals.remote.SKIPPED_HEADER) | what the server lists in this header was left out of an aggregate, with why                            |
+| [`LOOPBACK`](_autosummary/annals.remote.html.md#annals.remote.LOOPBACK)       | this machine only                                                                                      |
+| [`Get`](_autosummary/annals.remote.html.md#annals.remote.Get)            | `(url, headers, timeout) -> (status, body bytes, response headers)`; raises `OSError` when unreachable |
 
 ### Functions
 
 | [`aggregate`](_autosummary/annals.remote.html.md#annals.remote.aggregate)(reader, link, \*[, format, output, ...])   | [`annals.tools.aggregate()`](_autosummary/annals.tools.html.md#annals.tools.aggregate) over HTTPS: the server makes the file, this saves or returns it.   |
 |-------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`api_base`](_autosummary/annals.remote.html.md#annals.remote.api_base)(link, token, \*[, api, environ, get])       | The API serving `link`: `api`, else `ANNALS_API`, else the layout whose `/health` says annals.                                                                      |
-| [`api_candidates`](_autosummary/annals.remote.html.md#annals.remote.api_candidates)(origin, base)                         | Where the API may be for pages at `origin + base`: behind a platform, then served alone.                                                                            |
 | [`is_link`](_autosummary/annals.remote.html.md#annals.remote.is_link)(ref)                                         | Whether `ref` is an http(s) link (not a bare id).                                                                                                                   |
-| [`origin_of`](_autosummary/annals.remote.html.md#annals.remote.origin_of)(url)                                       | `scheme://host[:port]` of `url`, lower-cased, as a browser compares origins.                                                                                        |
+| [`origin_of`](_autosummary/annals.remote.html.md#annals.remote.origin_of)(url)                                       | `scheme://host:port` of `url` as a browser compares origins (no userinfo, the default port named).                                                                  |
 | [`parse_link`](_autosummary/annals.remote.html.md#annals.remote.parse_link)(link)                                     | `(origin, base path, "doc" | "group", id)` of a document's or group's page link.                                                                                    |
-| [`reader_for`](_autosummary/annals.remote.html.md#annals.remote.reader_for)(link, \*[, environ, get])                 | A reader for `link` when a read token is set and `link` is on the token's origin; else `None`.                                                                      |
+| [`reader_for`](_autosummary/annals.remote.html.md#annals.remote.reader_for)(link, \*[, environ, get])                 | A reader for `link` when a read token is set and `link` is on its API's host; else `None`.                                                                          |
 | [`show`](_autosummary/annals.remote.html.md#annals.remote.show)(reader, link, \*[, file, output])               | [`annals.tools.show()`](_autosummary/annals.tools.html.md#annals.tools.show) over HTTPS: the document or group, or one file saved to `output`.            |
 | [`token_from_env`](_autosummary/annals.remote.html.md#annals.remote.token_from_env)([environ])                            | The read token in `ANNALS_TOKEN`, or `None`.                                                                                                                        |
-| [`token_origin`](_autosummary/annals.remote.html.md#annals.remote.token_origin)([environ])                              | The one origin the token may be sent to: `ANNALS_TOKEN_ORIGIN`, else `ANNALS_API`'s.                                                                                |
 
 ### Classes
 
@@ -4738,14 +4749,7 @@ seconds a request may take; an aggregate of a large group is made on the server
 
 ### annals.remote.ENV_API *= 'ANNALS_API'*
 
-the API’s address, when it is neither of the layouts [`api_candidates()`](_autosummary/annals.remote.html.md#annals.remote.api_candidates) tries
-
-### annals.remote.ENV_ORIGIN *= 'ANNALS_TOKEN_ORIGIN'*
-
-it is never sent anywhere else
-
-* **Type:**
-  the origin (`https://host`) the token is for
+the API’s address, the one place the token is sent (`annals token new` prints it)
 
 ### annals.remote.ENV_TOKEN *= 'ANNALS_TOKEN'*
 
@@ -4767,10 +4771,6 @@ this machine only
 ### annals.remote.MAX_BYTES *= 209715200*
 
 the most bytes one answer may bring (a group’s PDF is the largest thing read)
-
-### annals.remote.PROBE_TIMEOUT_S *= 10*
-
-seconds a probe for the API may take, so a silent first guess does not hold up the second
 
 ### *class* annals.remote.RemoteReader(api, token, \*, get=<function \_urllib_get>)
 
@@ -4817,26 +4817,16 @@ A document’s meta (its groups, links) or a group with its documents, as the se
 
 what the server lists in this header was left out of an aggregate, with why
 
+### annals.remote.TOKEN_REFUSED *= 'invalid or expired token'*
+
+what annals answers (with a 401) to a token it does not know (`annals.api.TOKEN_REFUSED`)
+
 ### annals.remote.aggregate(reader, link, , format='md', output=None, demote=1, warn=None)
 
 [`annals.tools.aggregate()`](_autosummary/annals.tools.html.md#annals.tools.aggregate) over HTTPS: the server makes the file, this saves or returns it.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
-
-### annals.remote.api_base(link, token, \*, api=None, environ=None, get=<function \_urllib_get>)
-
-The API serving `link`: `api`, else `ANNALS_API`, else the layout whose `/health` says annals.
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
-### annals.remote.api_candidates(origin, base)
-
-Where the API may be for pages at `origin + base`: behind a platform, then served alone.
-
-* **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### annals.remote.is_link(ref)
 
@@ -4847,7 +4837,12 @@ Whether `ref` is an http(s) link (not a bare id).
 
 ### annals.remote.origin_of(url)
 
-`scheme://host[:port]` of `url`, lower-cased, as a browser compares origins.
+`scheme://host:port` of `url` as a browser compares origins (no userinfo, the default port named).
+
+```pycon
+>>> origin_of("https://u@Apps.Example.com/annals") == origin_of("https://apps.example.com:443/x")
+True
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -4861,9 +4856,9 @@ Whether `ref` is an http(s) link (not a bare id).
 
 ### annals.remote.reader_for(link, \*, environ=None, get=<function \_urllib_get>)
 
-A reader for `link` when a read token is set and `link` is on the token’s origin; else `None`.
+A reader for `link` when a read token is set and `link` is on its API’s host; else `None`.
 
-With a token but no origin named, nothing is sent and the answer says how to name it.
+With a token but no `ANNALS_API`, nothing is sent and the answer says how to name it.
 
 * **Return type:**
   [`RemoteReader`](_autosummary/annals.remote.html.md#annals.remote.RemoteReader) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -4878,13 +4873,6 @@ With a token but no origin named, nothing is sent and the answer says how to nam
 ### annals.remote.token_from_env(environ=None)
 
 The read token in `ANNALS_TOKEN`, or `None`.
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
-
-### annals.remote.token_origin(environ=None)
-
-The one origin the token may be sent to: `ANNALS_TOKEN_ORIGIN`, else `ANNALS_API`’s.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -7853,7 +7841,7 @@ browser: the `pdf` extra, then `playwright install chromium`).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.tools.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False)
+### annals.tools.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False, api_url=None)
 
 Write the publisher config (where to publish, what link to print) and show it.
 
@@ -7868,7 +7856,10 @@ edit of the file turns it off). `--share-base-url` is where share links point wh
 the share server is not at `<base-url>/shared` (a platform running it as its own
 public app). `--room` marks a target an outside audience reads (a client’s room): what
 is published or copied to it carries no provenance; kept by later changes, like
-`--outbox`. With no arguments, shows the resolved settings without writing.
+`--outbox`. `--api-url` is where an agent holding a read token reads the API
+(`annals token new` prints it as `ANNALS_API`): `<base-url>/api` under `annals
+serve`, or a platform’s tokens-only app. With no arguments, shows the resolved settings
+without writing.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -8288,7 +8279,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-08 10:20 UTC** from commit <a href="https://github.com/addaix/annals/commit/fb02285042d256a028990614add826be02e143b4"><code>fb02285</code></a> on branch <code>main</code>, for **annals 0.0.106** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 12:22 UTC** from commit <a href="https://github.com/addaix/annals/commit/051261635b12be60b1ad45ab2046a6c418f7c61a"><code>0512616</code></a> on branch <code>main</code>, for **annals 0.0.107** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -8297,7 +8288,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/fb02285042d256a028990614add826be02e143b4"><code>fb02285042d256a028990614add826be02e143b4</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/051261635b12be60b1ad45ab2046a6c418f7c61a"><code>051261635b12be60b1ad45ab2046a6c418f7c61a</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8308,9 +8299,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48037288459">48037288459</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48057261574">48057261574</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>fb02285042d256a028990614add826be02e143b4</code> (in the history of the built commit) |
+| Event commit | <code>051261635b12be60b1ad45ab2046a6c418f7c61a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8335,13 +8326,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.106/">0.0.106</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.107/">0.0.107</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout fb02285042d256a028990614add826be02e143b4
+git checkout 051261635b12be60b1ad45ab2046a6c418f7c61a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

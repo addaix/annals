@@ -122,12 +122,10 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#annals.remote.DFLT_TIMEOUT_S"><code class="docutils literal notranslate"><span class="pre">DFLT_TIMEOUT_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.ENV_API"><code class="docutils literal notranslate"><span class="pre">ENV_API</span></code></a></li>
-<li><a class="reference internal" href="#annals.remote.ENV_ORIGIN"><code class="docutils literal notranslate"><span class="pre">ENV_ORIGIN</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.ENV_TOKEN"><code class="docutils literal notranslate"><span class="pre">ENV_TOKEN</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.Get"><code class="docutils literal notranslate"><span class="pre">Get</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.LOOPBACK"><code class="docutils literal notranslate"><span class="pre">LOOPBACK</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.MAX_BYTES"><code class="docutils literal notranslate"><span class="pre">MAX_BYTES</span></code></a></li>
-<li><a class="reference internal" href="#annals.remote.PROBE_TIMEOUT_S"><code class="docutils literal notranslate"><span class="pre">PROBE_TIMEOUT_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.RemoteReader"><code class="docutils literal notranslate"><span class="pre">RemoteReader</span></code></a><ul>
 <li><a class="reference internal" href="#annals.remote.RemoteReader.aggregate"><code class="docutils literal notranslate"><span class="pre">RemoteReader.aggregate()</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.RemoteReader.fetch"><code class="docutils literal notranslate"><span class="pre">RemoteReader.fetch()</span></code></a></li>
@@ -137,16 +135,14 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.remote.SKIPPED_HEADER"><code class="docutils literal notranslate"><span class="pre">SKIPPED_HEADER</span></code></a></li>
+<li><a class="reference internal" href="#annals.remote.TOKEN_REFUSED"><code class="docutils literal notranslate"><span class="pre">TOKEN_REFUSED</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.aggregate"><code class="docutils literal notranslate"><span class="pre">aggregate()</span></code></a></li>
-<li><a class="reference internal" href="#annals.remote.api_base"><code class="docutils literal notranslate"><span class="pre">api_base()</span></code></a></li>
-<li><a class="reference internal" href="#annals.remote.api_candidates"><code class="docutils literal notranslate"><span class="pre">api_candidates()</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.is_link"><code class="docutils literal notranslate"><span class="pre">is_link()</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.origin_of"><code class="docutils literal notranslate"><span class="pre">origin_of()</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.parse_link"><code class="docutils literal notranslate"><span class="pre">parse_link()</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.reader_for"><code class="docutils literal notranslate"><span class="pre">reader_for()</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.show"><code class="docutils literal notranslate"><span class="pre">show()</span></code></a></li>
 <li><a class="reference internal" href="#annals.remote.token_from_env"><code class="docutils literal notranslate"><span class="pre">token_from_env()</span></code></a></li>
-<li><a class="reference internal" href="#annals.remote.token_origin"><code class="docutils literal notranslate"><span class="pre">token_origin()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -190,35 +186,29 @@ data-aria-dark="Switch to auto color mode">
 <p>Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.</p>
 <p>A cloud session, a phone-only session or a chat has no ssh to the server and no annals config.
 Given a read token for one group (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token</span> <span class="pre">new</span> <span class="pre">&lt;group&gt;</span> <span class="pre">--name</span> <span class="pre">&lt;who&gt;</span></code>, made where the
-store is, which also prints the origin the token is for), it can still read that group by
-link:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">export</span> <span class="n">ANNALS_TOKEN</span><span class="o">=</span><span class="n">annt_</span><span class="o">...</span>                         <span class="c1"># never on the command line</span>
-</span><span data-line="2"><span class="n">export</span> <span class="n">ANNALS_TOKEN_ORIGIN</span><span class="o">=</span><span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">apps</span><span class="o">.</span><span class="n">example</span><span class="o">.</span><span class="n">com</span>  <span class="c1"># the one host the token is sent to</span>
+store is, which also prints the API address the token is for), it can still read that group
+by link:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">export</span> <span class="n">ANNALS_TOKEN</span><span class="o">=</span><span class="n">annt_</span><span class="o">...</span>                          <span class="c1"># never on the command line</span>
+</span><span data-line="2"><span class="n">export</span> <span class="n">ANNALS_API</span><span class="o">=</span><span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">apps</span><span class="o">.</span><span class="n">example</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">api</span><span class="o">/</span><span class="n">annals</span> <span class="c1"># the one place the token is sent</span>
 </span><span data-line="3"><span class="n">annals</span> <span class="n">show</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">apps</span><span class="o">.</span><span class="n">example</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">annals</span><span class="o">/</span><span class="n">g</span><span class="o">/&lt;</span><span class="n">group</span><span class="o">-</span><span class="nb">id</span><span class="o">&gt;</span>
 </span><span data-line="4"><span class="n">annals</span> <span class="n">aggregate</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">apps</span><span class="o">.</span><span class="n">example</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">annals</span><span class="o">/</span><span class="n">g</span><span class="o">/&lt;</span><span class="n">group</span><span class="o">-</span><span class="nb">id</span><span class="o">&gt;</span> <span class="o">&gt;</span> <span class="n">group</span><span class="o">.</span><span class="n">md</span>
 </span></pre></div>
 </div>
 <p><a class="reference internal" href="annals.tools.html#annals.tools.show" title="annals.tools.show"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.tools.show()</span></code></a> and <a class="reference internal" href="annals.tools.html#annals.tools.aggregate" title="annals.tools.aggregate"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.tools.aggregate()</span></code></a> come here for a link on the
-token’s origin that this machine has no annals configured for. Everything is read through
-the server’s own routes (<code class="docutils literal notranslate"><span class="pre">/docs/&lt;id&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">/groups/&lt;id&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">/aggregate</span></code>, <code class="docutils literal notranslate"><span class="pre">/raw</span></code>), so what
-a token may read is decided there, once, and nothing here can widen it.</p>
-<p>The token goes to one place only. It is sent to the origin named in <code class="docutils literal notranslate"><span class="pre">ANNALS_TOKEN_ORIGIN</span></code>
-(or that of <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code>) and to no other: a link elsewhere, a link a document contains, is
-read the ordinary way or not at all. It is sent over <code class="docutils literal notranslate"><span class="pre">https</span></code> only (<code class="docutils literal notranslate"><span class="pre">http</span></code> to this machine,
-for tests), and a redirect is never followed, since following one would carry the token to
-wherever it points.</p>
-<p>Where the API is, relative to a page’s link, depends on the host: annals served alone has
-it at <code class="docutils literal notranslate"><span class="pre">&lt;base&gt;/api</span></code>, behind a platform that mounts apps under <code class="docutils literal notranslate"><span class="pre">/api/&lt;app&gt;</span></code> it is at
-<code class="docutils literal notranslate"><span class="pre">&lt;origin&gt;/api&lt;base&gt;</span></code>. <a class="reference internal" href="#annals.remote.api_base" title="annals.remote.api_base"><code class="xref py py-func docutils literal notranslate"><span class="pre">api_base()</span></code></a> tries both, taking only an answer that says it is
-annals, unless <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code> names it.</p>
+API’s host that this machine has no annals configured for. Everything is read through the
+server’s own routes (<code class="docutils literal notranslate"><span class="pre">/docs/&lt;id&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">/groups/&lt;id&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">/aggregate</span></code>, <code class="docutils literal notranslate"><span class="pre">/raw</span></code>), so what a
+token may read is decided there, once, and nothing here can widen it.</p>
+<p>The token goes to one place only: requests under <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code>, and nowhere else. A link
+only says which document or group to read; it is never where the token is sent, so a link
+a document contains, or one to another app on the same host, cannot draw the token away.
+It is sent over <code class="docutils literal notranslate"><span class="pre">https</span></code> only (<code class="docutils literal notranslate"><span class="pre">http</span></code> to this machine, for tests), and a redirect is never
+followed, since following one would carry the token to wherever it points.</p>
+<p>A 401 is read as “the token was refused” only when annals says so; a host’s own login
+answering first (it does not let read tokens through to annals) is said as that.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_link</span><span class="p">(</span><span class="s2">"https://apps.example.com/annals/g/20261119-075018-b?x=1"</span><span class="p">)</span>
-</span><span data-line="2"><span class="go">('https://apps.example.com', '/annals', 'group', '20261119-075018-b')</span>
+</span><span data-line="2"><span class="go">('https://apps.example.com:443', '/annals', 'group', '20261119-075018-b')</span>
 </span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_link</span><span class="p">(</span><span class="s2">"https://h.example/x/g/evil/annals/d/20261119-075018-a-4a58"</span><span class="p">)</span>
-</span><span data-line="4"><span class="go">('https://h.example', '/x/g/evil/annals', 'doc', '20261119-075018-a-4a58')</span>
-</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">api_candidates</span><span class="p">(</span><span class="s2">"https://apps.example.com"</span><span class="p">,</span> <span class="s2">"/annals"</span><span class="p">)</span>
-</span><span data-line="6"><span class="go">['https://apps.example.com/api/annals', 'https://apps.example.com/annals/api']</span>
-</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">api_candidates</span><span class="p">(</span><span class="s2">"https://h.example"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-</span><span data-line="8"><span class="go">['https://h.example/api']</span>
+</span><span data-line="4"><span class="go">('https://h.example:443', '/x/g/evil/annals', 'doc', '20261119-075018-a-4a58')</span>
 </span></pre></div>
 </div>
 <p class="rubric">Module Attributes</p>
@@ -228,28 +218,25 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.ENV_TOKEN" title="annals.remote.ENV_TOKEN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ENV_TOKEN</span></code></a></p></td>
 <td><p>the read token, from the environment only</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.ENV_ORIGIN" title="annals.remote.ENV_ORIGIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ENV_ORIGIN</span></code></a></p></td>
-<td><p>it is never sent anywhere else</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.ENV_API" title="annals.remote.ENV_API"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ENV_API</span></code></a></p></td>
+<td><p>the API's address, the one place the token is sent (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token</span> <span class="pre">new</span></code> prints it)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.ENV_API" title="annals.remote.ENV_API"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ENV_API</span></code></a></p></td>
-<td><p>the API's address, when it is neither of the layouts <a class="reference internal" href="#annals.remote.api_candidates" title="annals.remote.api_candidates"><code class="xref py py-func docutils literal notranslate"><span class="pre">api_candidates()</span></code></a> tries</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.TOKEN_REFUSED" title="annals.remote.TOKEN_REFUSED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TOKEN_REFUSED</span></code></a></p></td>
+<td><p>what annals answers (with a 401) to a token it does not know (<code class="docutils literal notranslate"><span class="pre">annals.api.TOKEN_REFUSED</span></code>)</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.DFLT_TIMEOUT_S" title="annals.remote.DFLT_TIMEOUT_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_TIMEOUT_S</span></code></a></p></td>
 <td><p>seconds a request may take; an aggregate of a large group is made on the server</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.PROBE_TIMEOUT_S" title="annals.remote.PROBE_TIMEOUT_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROBE_TIMEOUT_S</span></code></a></p></td>
-<td><p>seconds a probe for the API may take, so a silent first guess does not hold up the second</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.MAX_BYTES" title="annals.remote.MAX_BYTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_BYTES</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.MAX_BYTES" title="annals.remote.MAX_BYTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_BYTES</span></code></a></p></td>
 <td><p>the most bytes one answer may bring (a group's PDF is the largest thing read)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.SKIPPED_HEADER" title="annals.remote.SKIPPED_HEADER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SKIPPED_HEADER</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.SKIPPED_HEADER" title="annals.remote.SKIPPED_HEADER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SKIPPED_HEADER</span></code></a></p></td>
 <td><p>what the server lists in this header was left out of an aggregate, with why</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.LOOPBACK" title="annals.remote.LOOPBACK"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOOPBACK</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.LOOPBACK" title="annals.remote.LOOPBACK"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOOPBACK</span></code></a></p></td>
 <td><p>this machine only</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.Get" title="annals.remote.Get"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Get</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.Get" title="annals.remote.Get"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Get</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(url,</span> <span class="pre">headers,</span> <span class="pre">timeout)</span> <span class="pre">-&gt;</span> <span class="pre">(status,</span> <span class="pre">body</span> <span class="pre">bytes,</span> <span class="pre">response</span> <span class="pre">headers)</span></code>; raises <code class="docutils literal notranslate"><span class="pre">OSError</span></code> when unreachable</p></td>
 </tr>
 </tbody>
@@ -262,32 +249,23 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.aggregate" title="annals.remote.aggregate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">aggregate</span></code></a>(reader, link, *[, format, output, ...])</p></td>
 <td><p><a class="reference internal" href="annals.tools.html#annals.tools.aggregate" title="annals.tools.aggregate"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.tools.aggregate()</span></code></a> over HTTPS: the server makes the file, this saves or returns it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.api_base" title="annals.remote.api_base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">api_base</span></code></a>(link, token, *[, api, environ, get])</p></td>
-<td><p>The API serving <code class="docutils literal notranslate"><span class="pre">link</span></code>: <code class="docutils literal notranslate"><span class="pre">api</span></code>, else <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code>, else the layout whose <code class="docutils literal notranslate"><span class="pre">/health</span></code> says annals.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.api_candidates" title="annals.remote.api_candidates"><code class="xref py py-obj docutils literal notranslate"><span class="pre">api_candidates</span></code></a>(origin, base)</p></td>
-<td><p>Where the API may be for pages at <code class="docutils literal notranslate"><span class="pre">origin</span> <span class="pre">+</span> <span class="pre">base</span></code>: behind a platform, then served alone.</p></td>
-</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.is_link" title="annals.remote.is_link"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_link</span></code></a>(ref)</p></td>
 <td><p>Whether <code class="docutils literal notranslate"><span class="pre">ref</span></code> is an http(s) link (not a bare id).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.origin_of" title="annals.remote.origin_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">origin_of</span></code></a>(url)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">scheme://host[:port]</span></code> of <code class="docutils literal notranslate"><span class="pre">url</span></code>, lower-cased, as a browser compares origins.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">scheme://host:port</span></code> of <code class="docutils literal notranslate"><span class="pre">url</span></code> as a browser compares origins (no userinfo, the default port named).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.parse_link" title="annals.remote.parse_link"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_link</span></code></a>(link)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(origin,</span> <span class="pre">base</span> <span class="pre">path,</span> <span class="pre">&quot;doc&quot;</span> <span class="pre">|</span> <span class="pre">&quot;group&quot;,</span> <span class="pre">id)</span></code> of a document's or group's page link.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.reader_for" title="annals.remote.reader_for"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reader_for</span></code></a>(link, *[, environ, get])</p></td>
-<td><p>A reader for <code class="docutils literal notranslate"><span class="pre">link</span></code> when a read token is set and <code class="docutils literal notranslate"><span class="pre">link</span></code> is on the token's origin; else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
+<td><p>A reader for <code class="docutils literal notranslate"><span class="pre">link</span></code> when a read token is set and <code class="docutils literal notranslate"><span class="pre">link</span></code> is on its API's host; else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.show" title="annals.remote.show"><code class="xref py py-obj docutils literal notranslate"><span class="pre">show</span></code></a>(reader, link, *[, file, output])</p></td>
 <td><p><a class="reference internal" href="annals.tools.html#annals.tools.show" title="annals.tools.show"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.tools.show()</span></code></a> over HTTPS: the document or group, or one file saved to <code class="docutils literal notranslate"><span class="pre">output</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.token_from_env" title="annals.remote.token_from_env"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_from_env</span></code></a>([environ])</p></td>
 <td><p>The read token in <code class="docutils literal notranslate"><span class="pre">ANNALS_TOKEN</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.token_origin" title="annals.remote.token_origin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_origin</span></code></a>([environ])</p></td>
-<td><p>The one origin the token may be sent to: <code class="docutils literal notranslate"><span class="pre">ANNALS_TOKEN_ORIGIN</span></code>, else <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code>'s.</p></td>
 </tr>
 </tbody>
 </table>
@@ -311,18 +289,7 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
 <dl class="py data">
 <dt class="sig sig-object py" id="annals.remote.ENV_API">
 <span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">ENV_API</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ANNALS_API'</span></span><a class="headerlink" href="#annals.remote.ENV_API" title="Link to this definition">#</a></dt>
-<dd><p>the API’s address, when it is neither of the layouts <a class="reference internal" href="#annals.remote.api_candidates" title="annals.remote.api_candidates"><code class="xref py py-func docutils literal notranslate"><span class="pre">api_candidates()</span></code></a> tries</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="annals.remote.ENV_ORIGIN">
-<span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">ENV_ORIGIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ANNALS_TOKEN_ORIGIN'</span></span><a class="headerlink" href="#annals.remote.ENV_ORIGIN" title="Link to this definition">#</a></dt>
-<dd><p>it is never sent anywhere else</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>the origin (<code class="docutils literal notranslate"><span class="pre">https://host</span></code>) the token is for</p>
-</dd>
-</dl>
+<dd><p>the API’s address, the one place the token is sent (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token</span> <span class="pre">new</span></code> prints it)</p>
 </dd></dl>
 
 <dl class="py data">
@@ -353,12 +320,6 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
 <dt class="sig sig-object py" id="annals.remote.MAX_BYTES">
 <span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">MAX_BYTES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">209715200</span></span><a class="headerlink" href="#annals.remote.MAX_BYTES" title="Link to this definition">#</a></dt>
 <dd><p>the most bytes one answer may bring (a group’s PDF is the largest thing read)</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="annals.remote.PROBE_TIMEOUT_S">
-<span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">PROBE_TIMEOUT_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></span><a class="headerlink" href="#annals.remote.PROBE_TIMEOUT_S" title="Link to this definition">#</a></dt>
-<dd><p>seconds a probe for the API may take, so a silent first guess does not hold up the second</p>
 </dd></dl>
 
 <dl class="py class">
@@ -431,6 +392,12 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
 <dd><p>what the server lists in this header was left out of an aggregate, with why</p>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.remote.TOKEN_REFUSED">
+<span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">TOKEN_REFUSED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'invalid</span> <span class="pre">or</span> <span class="pre">expired</span> <span class="pre">token'</span></span><a class="headerlink" href="#annals.remote.TOKEN_REFUSED" title="Link to this definition">#</a></dt>
+<dd><p>what annals answers (with a 401) to a token it does not know (<code class="docutils literal notranslate"><span class="pre">annals.api.TOKEN_REFUSED</span></code>)</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.remote.aggregate">
 <span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">aggregate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reader</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">link</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'md'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">demote</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">warn</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/remote.html#aggregate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.remote.aggregate" title="Link to this definition">#</a></dt>
@@ -438,28 +405,6 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="annals.remote.api_base">
-<span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">api_base</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">link</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">environ</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">get</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">_urllib_get&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/remote.html#api_base"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.remote.api_base" title="Link to this definition">#</a></dt>
-<dd><p>The API serving <code class="docutils literal notranslate"><span class="pre">link</span></code>: <code class="docutils literal notranslate"><span class="pre">api</span></code>, else <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code>, else the layout whose <code class="docutils literal notranslate"><span class="pre">/health</span></code> says annals.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="annals.remote.api_candidates">
-<span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">api_candidates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">origin</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/remote.html#api_candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.remote.api_candidates" title="Link to this definition">#</a></dt>
-<dd><p>Where the API may be for pages at <code class="docutils literal notranslate"><span class="pre">origin</span> <span class="pre">+</span> <span class="pre">base</span></code>: behind a platform, then served alone.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -478,7 +423,11 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.remote.origin_of">
 <span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">origin_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/remote.html#origin_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.remote.origin_of" title="Link to this definition">#</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">scheme://host[:port]</span></code> of <code class="docutils literal notranslate"><span class="pre">url</span></code>, lower-cased, as a browser compares origins.</p>
+<dd><p><code class="docutils literal notranslate"><span class="pre">scheme://host:port</span></code> of <code class="docutils literal notranslate"><span class="pre">url</span></code> as a browser compares origins (no userinfo, the default port named).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">origin_of</span><span class="p">(</span><span class="s2">"https://u@Apps.Example.com/annals"</span><span class="p">)</span> <span class="o">==</span> <span class="n">origin_of</span><span class="p">(</span><span class="s2">"https://apps.example.com:443/x"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">True</span>
+</span></pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -500,8 +449,8 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.remote.reader_for">
 <span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">reader_for</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">link</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">environ</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">get</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">_urllib_get&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/remote.html#reader_for"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.remote.reader_for" title="Link to this definition">#</a></dt>
-<dd><p>A reader for <code class="docutils literal notranslate"><span class="pre">link</span></code> when a read token is set and <code class="docutils literal notranslate"><span class="pre">link</span></code> is on the token’s origin; else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
-<p>With a token but no origin named, nothing is sent and the answer says how to name it.</p>
+<dd><p>A reader for <code class="docutils literal notranslate"><span class="pre">link</span></code> when a read token is set and <code class="docutils literal notranslate"><span class="pre">link</span></code> is on its API’s host; else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>With a token but no <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code>, nothing is sent and the answer says how to name it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.remote.RemoteReader" title="annals.remote.RemoteReader"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoteReader</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
@@ -524,17 +473,6 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
 <dt class="sig sig-object py" id="annals.remote.token_from_env">
 <span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">token_from_env</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">environ</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/remote.html#token_from_env"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.remote.token_from_env" title="Link to this definition">#</a></dt>
 <dd><p>The read token in <code class="docutils literal notranslate"><span class="pre">ANNALS_TOKEN</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="annals.remote.token_origin">
-<span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">token_origin</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">environ</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/remote.html#token_origin"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.remote.token_origin" title="Link to this definition">#</a></dt>
-<dd><p>The one origin the token may be sent to: <code class="docutils literal notranslate"><span class="pre">ANNALS_TOKEN_ORIGIN</span></code>, else <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code>’s.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
@@ -584,7 +522,7 @@ annals, unless <code class="docutils literal notranslate"><span class="pre">ANNA
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=cfdca9bd"></script>
+      <script src="../_static/documentation_options.js?v=6ba42da4"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

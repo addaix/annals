@@ -336,11 +336,18 @@ Replace the file at `rel` with `text` via a uniquely named temporary file, so tw
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### *class* annals.Settings(target, base_url, configured=True, outbox=False, share_base_url='', room=False)
+### *class* annals.Settings(target, base_url, configured=True, outbox=False, share_base_url='', room=False, api_url='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Where to publish and what link to print. See the module docstring for precedence.
+
+#### api_url *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= ''*
+
+not set
+
+* **Type:**
+  where a read token’s holder reads the API (the token is sent nowhere else); empty
 
 #### as_dict()
 
@@ -476,7 +483,7 @@ Replace the remote file at `rel` with `text` through a temporary file and a rena
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False)
+### annals.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False, api_url=None)
 
 Write the publisher config (where to publish, what link to print) and show it.
 
@@ -491,7 +498,10 @@ edit of the file turns it off). `--share-base-url` is where share links point wh
 the share server is not at `<base-url>/shared` (a platform running it as its own
 public app). `--room` marks a target an outside audience reads (a client’s room): what
 is published or copied to it carries no provenance; kept by later changes, like
-`--outbox`. With no arguments, shows the resolved settings without writing.
+`--outbox`. `--api-url` is where an agent holding a read token reads the API
+(`annals token new` prints it as `ANNALS_API`): `<base-url>/api` under `annals
+serve`, or a platform’s tokens-only app. With no arguments, shows the resolved settings
+without writing.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -514,7 +524,7 @@ List groups, newest first.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.load_settings(, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, config_path=None)
+### annals.load_settings(, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, api_url=None, config_path=None)
 
 Resolve settings: arguments, then `to`, env, the config file, then local defaults.
 

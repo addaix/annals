@@ -242,13 +242,13 @@ annals token-revoke <id>                                        # stops working 
 The agent reads the group by its link, with the token in its environment (never on the command line):
 
 ```default
-export ANNALS_TOKEN=annt_... ANNALS_TOKEN_ORIGIN=https://host   # as `annals token new` printed them
+export ANNALS_TOKEN=annt_... ANNALS_API=https://host/api/annals   # as `annals token new` printed them
 annals show https://host/annals/g/<group-id>            # the group and its documents' links
 annals aggregate https://host/annals/g/<group-id> > group.md
 annals show https://host/annals/d/<doc-id> --file report.pdf --output report.pdf
 ```
 
-The token is sent to `ANNALS_TOKEN_ORIGIN` and nowhere else (a link to another host, even one a document contains, gets no token), over https only, and a redirect is never followed. This happens only for a link on a host the machine has no annals configured for; the server makes the aggregate (`--order`, `--no-toc` and `--keep-wraps` are not offered), and the API is found at `<origin>/api<base>` or `<base>/api` (the one whose `/health` says it is annals), or wherever `ANNALS_API` says.
+The token is sent under `ANNALS_API` and nowhere else: a link only names the group or document to read, so a link to another host or another app on the same host, even one a document contains, never draws the token away. It goes over https only, and a redirect is never followed. This happens only for a link on `ANNALS_API`’s host that the machine has no annals configured for; the server makes the aggregate (`--order`, `--no-toc` and `--keep-wraps` are not offered). `annals token new` prints the API address from the config’s `api_url`, set with `annals configure --api-url URL` and never guessed (`<base_url>/api` under `annals serve`). An app that mounts `mk_api` behind its own login honours tokens with `mk_api(read_tokens=True)`, and its login must let `Authorization: Bearer annt_...` requests through to annals, which checks them. Or, where a host’s login cannot be opened that way, serve `annals.api.mk_token_api()` as its own public app: it answers read tokens and nothing else (no token, a 401), and `api_url` points there.
 
 The token is printed once and only its hash is kept. It is sent as `Authorization: Bearer <token>` and reads (`GET`) the API of that group and nothing else: no other group, no publishing, no bin, no shares, no pages. A document tagged `private` or `noindex` is never reachable, and a combined document or overview is reachable only when every document it was made from is. A document dropped from the group, retagged or binned leaves the token’s reach within about two seconds. An agent is never offered `token new` or `token-revoke` (they are `credential` operations, not served by the MCP surface unless asked).
 
