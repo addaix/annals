@@ -41,7 +41,7 @@ def world(tmp_path):
     page.mkdir()
     (page / "index.html").write_text(
         "<!doctype html><html><head><title>P</title></head>"
-        '<body><canvas></canvas><script>let a = {};</script>'
+        "<body><canvas></canvas><script>let a = {};</script>"
         '<a href="two.html">two</a></body></html>'
     )
     (page / "two.html").write_text("<html><body><p>second</p></body></html>")
@@ -78,7 +78,9 @@ def _agent_in(text):
 
 
 def test_a_feedback_share_records_it_and_names_its_link(world):
-    rec = make_share(world["shares"], world["md"], base="https://s.example", feedback=True)
+    rec = make_share(
+        world["shares"], world["md"], base="https://s.example", feedback=True
+    )
     assert rec["feedback"] == {"discuss": False}
     assert rec["links"]["feedback"] == rec["url"] + "feedback"
     plain = make_share(world["shares"], world["md"], base="https://s.example")
@@ -117,7 +119,10 @@ def test_a_followed_page_of_the_share_loads_the_agent_too(world):
     tok = make_share(world["shares"], world["html"], feedback=True)["token"]
     r = world["client"].get(f"/{tok}/raw/{world['html']}/two.html")
     assert r.status_code == 200 and _agent_in(r.text)
-    assert "frame-ancestors 'self' https://viewer.example" in r.headers["content-security-policy"]
+    assert (
+        "frame-ancestors 'self' https://viewer.example"
+        in r.headers["content-security-policy"]
+    )
 
 
 def test_the_owners_page_is_unchanged_by_the_agent(world):
@@ -152,7 +157,9 @@ def test_with_discuss_every_reader_of_the_link_is_in_one_group(world):
     tok = make_share(world["shares"], world["md"], feedback=True, discuss=True)["token"]
     world["client"].get(f"/{tok}/feedback")
     assert world["linker"].calls[-1][1] == discussion_group(tok)
-    other = make_share(world["shares"], world["md"], feedback=True, discuss=True)["token"]
+    other = make_share(world["shares"], world["md"], feedback=True, discuss=True)[
+        "token"
+    ]
     assert discussion_group(other) != discussion_group(tok)
 
 
@@ -174,14 +181,18 @@ def test_a_feedback_link_has_no_password(world):
     """The viewer frames the page from its own site; a sandboxed page's requests do not
     carry the unlock cookie, so a locked page would never open there."""
     with pytest.raises(ValueError, match="password"):
-        make_share(world["shares"], world["md"], feedback=True, password="a long password")
+        make_share(
+            world["shares"], world["md"], feedback=True, password="a long password"
+        )
 
 
 def test_the_group_name_does_not_carry_the_link(world):
     tok = make_share(world["shares"], world["md"], feedback=True, discuss=True)["token"]
     g = discussion_group(tok)
     assert tok not in g and len(g) <= 64
-    assert set(g) <= set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")
+    assert set(g) <= set(
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-"
+    )
 
 
 def test_the_agent_goes_at_the_very_end_never_inside_a_scripts_string():
@@ -212,7 +223,9 @@ def test_without_a_public_address_a_spoofed_host_mints_nothing(world, monkeypatc
         mk_share_api(
             shares=world["shares"],
             thumbnailer=None,
-            feedback=FeedbackSettings(viewer=VIEWER, agent=AGENT, linker=world["linker"]),
+            feedback=FeedbackSettings(
+                viewer=VIEWER, agent=AGENT, linker=world["linker"]
+            ),
             trusted_proxies=("testclient",),
         ),
         follow_redirects=False,
@@ -233,7 +246,10 @@ def test_settings_come_from_the_environment(monkeypatch):
     assert feedback_settings() is None
     monkeypatch.setenv("ANNALS_FEEDBACK_VIEWER", "https://v.example/aq")
     s = feedback_settings()
-    assert s.viewer == "https://v.example/aq/" and s.agent == "https://v.example/aq/agent.js"
+    assert (
+        s.viewer == "https://v.example/aq/"
+        and s.agent == "https://v.example/aq/agent.js"
+    )
 
 
 def test_the_annoquest_linker_mints_a_signed_content_link(tmp_path):
@@ -250,7 +266,10 @@ def test_the_annoquest_linker_mints_a_signed_content_link(tmp_path):
     link = annoquest_linker(tmp_path / "aq", viewer=VIEWER)
     out = link("https://share.example/s/tok/", group=None)
     assert out.startswith(VIEWER) and "content=" in out and "t=" in out
-    assert annoquest_linker(tmp_path / "missing", viewer=VIEWER)("https://x/", group=None) is None
+    assert (
+        annoquest_linker(tmp_path / "missing", viewer=VIEWER)("https://x/", group=None)
+        is None
+    )
 
 
 # -- the two surfaces ---------------------------------------------------------------------
@@ -294,3 +313,26 @@ def test_the_share_button_makes_a_feedback_share(tmp_path, monkeypatch):
     assert listed["links"]["feedback"] == made.json()["links"]["feedback"]
     bad = client.post("/annals/api/shares", json={"ref": doc["id"], "feedback": "yes"})
     assert bad.status_code == 422
+
+
+def test_an_annoquest_without_groups_still_links_a_private_share(tmp_path, monkeypatch):
+    pytest.importorskip("annoquest_server")
+    import annoquest_server.content as aq
+    from annoquest_server.content import load_secret
+
+    from annals.feedback import annoquest_linker
+
+    def old_content_link(secret, url, *, viewer, reader=None, lang=None):
+        return f"{viewer}?content={url}"
+
+    monkeypatch.setattr(aq, "content_link", old_content_link)
+    (tmp_path / "aq").mkdir()
+    load_secret(tmp_path / "aq")
+    link = annoquest_linker(tmp_path / "aq", viewer=VIEWER)
+    assert (
+        link("https://s.example/t/", group=None)
+        == f"{VIEWER}?content=https://s.example/t/"
+    )
+    assert link("https://s.example/t/", group="annals-x") is None, (
+        "no 500 for a discussion"
+    )

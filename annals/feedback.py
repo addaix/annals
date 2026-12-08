@@ -179,7 +179,12 @@ def annoquest_linker(data_dir: Path | str | None = None, *, viewer: str) -> Link
             secret = load_secret(root)
         except (OSError, ValueError, KeyError):
             return None
-        return content_link(secret, page_url, viewer=viewer, group=group)
+        # an annoquest from before groups has no `group` argument
+        kwargs = {"group": group} if group else {}
+        try:
+            return content_link(secret, page_url, viewer=viewer, **kwargs)
+        except TypeError:
+            return None  # an annoquest too old for this link: no link, never a 500
 
     return link
 
