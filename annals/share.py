@@ -101,10 +101,23 @@ _REFRESH_RE = re.compile(r"^(?P<lead>\s*\d*\s*;?\s*url\s*=\s*)(?P<url>.*)$", re.
 
 
 #: attributes whose value is a url (or a list of them), read off a parsed start tag
+#: the attributes of an svg animation (``<set>``, ``<animate>``) that hold its values
+_SMIL_VALUE_ATTRS = frozenset({"to", "from", "by", "values"})
 _URL_ATTRS = frozenset(
     "src href poster data action formaction srcset imagesrcset xlink:href ping background"
     " cite longdesc usemap manifest codebase archive".split()
 )
+
+
+#: elements whose content a browser reads as raw text (scripting on, as on a shared page):
+#: their content is still filtered as markup, and a ``<script>`` inside one opens nothing
+RAW_TEXT_TAGS = frozenset({"iframe", "noembed", "noframes", "noscript", "xmp"})
+#: foreign content: a ``<script>`` in it is markup to a browser, and ``<script/>`` is closed
+FOREIGN_TAGS = frozenset({"svg", "math"})
+#: html inside svg (an "integration point"): its scripts are html scripts again
+SVG_HTML_TAGS = frozenset({"foreignobject", "desc", "title"})
+#: kinds read as xml (by extension, never by sniffing): no raw text, no script exemption
+XML_KINDS = frozenset({"svg", "xhtml"})
 
 
 class _StartTags(HTMLParser):
@@ -112,13 +125,24 @@ class _StartTags(HTMLParser):
 
     Offsets are into the text as given. The parser reads attributes the way a browser
     does (quoting, entities, repeated and glued attributes), which a regex cannot.
+
+    ``script_starts`` are the scripts a browser runs as code, so the share filter leaves
+    their text alone. Where the parser and a browser could disagree, it errs towards fewer
+    scripts (more text filtered as markup): never inside a raw-text element or svg/math
+    content, never in an ``xml`` page, and ``<script/>`` only before any svg or math.
+    The content of a raw-text element is parsed as tags, so its attributes are filtered too.
     """
 
-    def __init__(self, text: str):
+    def __init__(self, text: str, *, xml: bool = False):
         super().__init__(convert_charrefs=False)
         self.tags: list[tuple[int, int, list[Any]]] = []
         #: where each ``<script>`` start tag ends (its text begins there)
         self.script_starts: list[int] = []
+        self._xml = xml
+        self._raw: str | None = None  # the raw-text element we are in
+        self._svg = self._math = self._svg_html = 0
+        self._foreign_seen = False
+        self._open = False  # the tag just read opens a script's text
         lines = text.split("\n")
         self._line_start = [0]
         for line in lines[:-1]:
@@ -131,17 +155,63 @@ class _StartTags(HTMLParser):
         start = self._line_start[line - 1] + col
         self.tags.append((start, start + len(self.get_starttag_text()), attrs))
 
+    def _in_foreign(self) -> bool:
+        return bool(self._math or (self._svg and not self._svg_html))
+
+    def set_cdata_mode(self, elem, *args, **kwargs):
+        # the parser's own raw text (script, style): only where a browser has it too
+        if self._open or (
+            elem != "script"
+            and not self._xml
+            and not self._raw
+            and not self._in_foreign()
+        ):
+            super().set_cdata_mode(elem, *args, **kwargs)
+        self._open = False
+
     def handle_starttag(self, tag, attrs):
         self._tag(attrs)
+        self._open = False
+        if self._raw or self._xml:
+            return
         if tag == "script":
+            if not self._in_foreign():
+                self._open = True
+                self.script_starts.append(self.tags[-1][1])
+        elif tag in RAW_TEXT_TAGS and not self._in_foreign():
+            self._raw = tag
+        elif tag == "svg":
+            self._svg += 1
+            self._foreign_seen = True
+        elif tag == "math":
+            self._math += 1
+            self._foreign_seen = True
+        elif tag in SVG_HTML_TAGS and self._svg:
+            self._svg_html += 1
+
+    def handle_endtag(self, tag):
+        if self._raw:
+            if tag == self._raw:
+                self._raw = None
+            return
+        if tag in SVG_HTML_TAGS and self._svg_html:
+            self._svg_html -= 1
+        elif tag == "svg" and self._svg and not self._svg_html:
+            self._svg -= 1
+        elif tag == "math" and self._math:
+            self._math -= 1
+
+    def handle_startendtag(self, tag, attrs):
+        self._tag(attrs)
+        # ``<script/>`` opens a script in an html page, as in a browser; once svg or math
+        # has been seen the parser cannot be sure, and what follows stays markup
+        if tag == "script" and not (self._xml or self._raw or self._foreign_seen):
             self.script_starts.append(self.tags[-1][1])
 
-    handle_startendtag = (
-        handle_starttag  # ``<script/>`` opens a script, as in a browser
-    )
 
-
-def _filter_html_attrs(text: str, decide: Callable[[str], str | None]) -> str:
+def _filter_html_attrs(
+    text: str, decide: Callable[[str], str | None], *, xml: bool = False
+) -> str:
     """``text`` with the url attributes of its tags decided by ``decide`` (or removed).
 
     Tags are found by an html parser, so the attribute the filter judges is the attribute
@@ -150,7 +220,7 @@ def _filter_html_attrs(text: str, decide: Callable[[str], str | None]) -> str:
     """
     out: list[str] = []
     pos = 0
-    for start, end, attrs in _StartTags(text).tags:
+    for start, end, attrs in _StartTags(text, xml=xml).tags:
         if start < pos:
             continue
         out.append(_HTML_ATTR_RE.sub(lambda m: _regex_attr(m, decide), text[pos:start]))
@@ -198,7 +268,7 @@ def _sub_bare_urls(text: str, repl: Callable[[str], str]) -> str:
 _SCRIPT_CLOSE_RE = re.compile(r"</script(?=[\s/>])", re.I)
 
 
-def script_bodies(text: str) -> Iterator[tuple[int, int]]:
+def script_bodies(text: str, *, xml: bool = False) -> Iterator[tuple[int, int]]:
     """``(start, end)`` of the text of each ``<script>`` element of an html page.
 
     The start tags are those an html parser finds (so not one inside a comment or an
@@ -209,7 +279,7 @@ def script_bodies(text: str) -> Iterator[tuple[int, int]]:
     ['a.data={}']
     """
     pos = 0
-    for start in _StartTags(text).script_starts:
+    for start in _StartTags(text, xml=xml).script_starts:
         if start < pos:
             continue  # a parser that missed a script's start read its text as markup
         c = _SCRIPT_CLOSE_RE.search(text, start)
@@ -218,11 +288,15 @@ def script_bodies(text: str) -> Iterator[tuple[int, int]]:
 
 
 def _outside_scripts(
-    text: str, f: Callable[[str], str], code: Callable[[str], str]
+    text: str,
+    f: Callable[[str], str],
+    code: Callable[[str], str],
+    *,
+    xml: bool = False,
 ) -> str:
     """``text`` with ``f`` applied to its markup and ``code`` to its script elements' text."""
     out, pos = [], 0
-    for start, end in script_bodies(text):
+    for start, end in script_bodies(text, xml=xml):
         out += [f(text[pos:start]), code(text[start:end])]
         pos = end
     out.append(f(text[pos:]))
@@ -230,7 +304,14 @@ def _outside_scripts(
 
 
 #: an absolute url written in code: ``https://h/p``, ``//h/p``, or json's ``https:\/\/h\/p``
-_CODE_URL_RE = re.compile(r"(?:https?:)?(?:\\?/){2}(?:[^\s'\"<>)`\\]|\\/)+", re.I)
+#: (or ``https:/\\h``, which a browser reads as ``https://h``). The host ends where a host
+#: cannot go on, and a path never takes ``*`` (``//h/a*/`` may close a comment), so a
+#: removal leaves the code around it as it was.
+_CODE_URL_HEAD = r"(?:https?:(?:\\?[/\\]){2}|(?:\\?/){2})"
+_CODE_URL_HEAD_RE = re.compile(_CODE_URL_HEAD, re.I)
+_CODE_URL_RE = re.compile(
+    _CODE_URL_HEAD + r"[\w.~%@:\[\]-]+(?:(?:\\?/)(?:[^\s'\"<>)`\\*]|\\/)*)?", re.I
+)
 
 
 def _code_refs(text: str, decide: Callable[[str], str | None]) -> str:
@@ -240,19 +321,23 @@ def _code_refs(text: str, decide: Callable[[str], str | None]) -> str:
     ``<script/>``), and for markup a script writes (``el.innerHTML = '<a href=...>'``)."""
 
     def one(m: re.Match) -> str:
-        return (
-            m.group(0)
-            if decide(m.group(0).replace("\\/", "/")) is not None
-            else REMOVED_LINK
-        )
+        url = m.group(0)
+        if (
+            decide(_CODE_URL_HEAD_RE.sub("//", url, count=1).replace("\\/", "/"))
+            is not None
+        ):
+            return url
+        # keep the scheme and the ``//``: when they opened a line comment, the rest of
+        # the comment must stay a comment
+        return _CODE_URL_HEAD_RE.match(url).group(0) + REMOVED_LINK
 
     return _CODE_URL_RE.sub(one, text)
 
 
-def _without_scripts(text: str) -> str:
+def _without_scripts(text: str, *, xml: bool = False) -> str:
     """The markup of an html page, its script elements' text left out."""
     out, pos = [], 0
-    for start, end in script_bodies(text):
+    for start, end in script_bodies(text, xml=xml):
         out.append(text[pos:start])
         pos = end
     out.append(text[pos:])
@@ -260,7 +345,7 @@ def _without_scripts(text: str) -> str:
 
 
 #: kinds of text that are markup a browser runs scripts in: a ``<script>``'s text is code
-MARKUP_KINDS = frozenset({"html", "svg"})
+MARKUP_KINDS = frozenset({"html", "svg", "xhtml"})
 #: kinds of text that are code (or data) through and through: no markup, no css in them
 CODE_KINDS = frozenset({"script"})
 _CODE_EXTS = frozenset(".js .mjs .cjs .jsx .ts .tsx .json .jsonl .map".split())
@@ -271,7 +356,7 @@ def text_kind(rel: str) -> str:
     kind of :func:`annals.store.kind_of`.
 
     >>> [text_kind(f) for f in ("a.md", "b.htm", "c.svg", "app.js", "d.json", "e.txt", "f.xhtml")]
-    ['md', 'html', 'svg', 'script', 'script', 'text', 'html']
+    ['md', 'html', 'svg', 'script', 'script', 'text', 'xhtml']
     """
     from pathlib import PurePosixPath
 
@@ -279,7 +364,7 @@ def text_kind(rel: str) -> str:
     if ext == ".svg":
         return "svg"
     if ext in (".xhtml", ".xht"):
-        return "html"
+        return "xhtml"
     if ext in _CODE_EXTS:
         return "script"
     return kind_of(rel)
@@ -441,7 +526,12 @@ def _script_refused(value: str, decide) -> bool:
 
 
 def _decide_attr(
-    name: str, value: str | None, decide, *, refresh: bool = False
+    name: str,
+    value: str | None,
+    decide,
+    *,
+    refresh: bool = False,
+    animates_href: bool = False,
 ) -> tuple[str | None, bool]:
     """``(new value, keep)`` for one attribute of a tag (``value`` is already decoded)."""
     name = name.lower()
@@ -461,12 +551,15 @@ def _decide_attr(
         r = _REFRESH_RE.match(value)
         new = decide(r.group("url").strip("'\" ")) if r else None
         return value, new is not None
-    if name not in _URL_ATTRS:
+    smil = animates_href and name in _SMIL_VALUE_ATTRS
+    if name not in _URL_ATTRS and not name.endswith(":href") and not smil:
         return value, True
     if name in ("srcset", "imagesrcset"):
         urls = [c.strip().split()[0] for c in value.split(",") if c.strip()]
     elif name == "ping":
         urls = value.split()
+    elif smil and name == "values":
+        urls = [u.strip() for u in value.split(";") if u.strip()]
     else:
         urls = [value]
     news = [decide(u) for u in urls]
@@ -482,7 +575,15 @@ def _rewrite_tag(raw: str, attrs, decide) -> str:
         n.lower() == "http-equiv" and (v or "").strip().lower() == "refresh"
         for n, v in attrs
     )
-    verdicts = [(n, *_decide_attr(n, v, decide, refresh=refresh)) for n, v in attrs]
+    # an svg animation that sets an href carries the url in to/from/by/values
+    animates_href = any(
+        n.lower() == "attributename" and (v or "").strip().lower().endswith("href")
+        for n, v in attrs
+    )
+    verdicts = [
+        (n, *_decide_attr(n, v, decide, refresh=refresh, animates_href=animates_href))
+        for n, v in attrs
+    ]
     if all(keep and new == v for (n, new, keep), (_, v) in zip(verdicts, attrs)):
         return raw  # nothing changes: the owner's markup, as written
     m = re.match(r"<\s*([^\s/>]+)", raw)
@@ -643,7 +744,11 @@ def references(text: str, kind: str, *, from_dir: str = "") -> dict[str, Any]:
             seen(m.group("url"))
     if kind not in CODE_KINDS:
         # a script's text is code: no attribute is in it
-        markup = _without_scripts(text) if kind in MARKUP_KINDS else text
+        markup = (
+            _without_scripts(text, xml=kind in XML_KINDS)
+            if kind in MARKUP_KINDS
+            else text
+        )
         for m in _HTML_ATTR_RE.finditer(markup):
             for url in _srcset_urls(m):
                 seen(url)
@@ -719,8 +824,10 @@ def filter_refs(
         new = decide(m.group("url"))
         return f"<{new}>" if new else REMOVED_LINK
 
+    xml = kind in XML_KINDS
+
     def markup(t: str) -> str:
-        t = _filter_html_attrs(t, decide)
+        t = _filter_html_attrs(t, decide, xml=xml)
         t = _filter_css(t, decide, comments=False, functions=False)
         return _style_elements(t, decide)
 
@@ -733,7 +840,7 @@ def filter_refs(
         return _code_refs(t, decide)
 
     if kind in MARKUP_KINDS:
-        text = _outside_scripts(text, markup, code)
+        text = _outside_scripts(text, markup, code, xml=xml)
     elif kind in CODE_KINDS:
         text = code(text)
     else:
@@ -820,6 +927,11 @@ def make_share(
         raise ValueError("a link that collects feedback cannot have a password")
     if files not in SHARE_FILES:
         raise ValueError(f"files must be one of {SHARE_FILES}, not {files!r}")
+    if password is not None and not password.strip():
+        # an unset variable must never publish an open link: no password is ``None``
+        raise ValueError(
+            "the password is empty or blank; leave it out for a link with none"
+        )
     files_of = None
     if files == "sources":
         from annals.notebook import source_scope  # annals.notebook imports this module
@@ -829,7 +941,7 @@ def make_share(
         ref,
         include=None if include is None else list(include),
         exclude=list(exclude or ()),
-        password=password or None,
+        password=password,
         expires=expires,
         title=title or None,
         files_of=files_of,
@@ -955,12 +1067,19 @@ class Shares:
         }
 
     def _doc_scope(
-        self, doc_id: str, include: list[str] | None, exclude: list[str]
+        self,
+        doc_id: str,
+        include: list[str] | None,
+        exclude: list[str],
+        files_of: Callable[[dict[str, Any]], list[str]] | None = None,
     ) -> dict[str, list[str]]:
         meta = self.store.meta(doc_id)
         if meta.get("in_trash"):
             raise ValueError(f"{doc_id} is in the bin; restore it before sharing it")
         all_files = list(meta.get("files", []))
+        if files_of is not None:  # e.g. only its pages and what they show
+            allowed = set(files_of(meta)) | {meta["main"]}
+            all_files = [f for f in all_files if f in allowed]
         linked: list[str] = []
         if include is None:
             chosen = all_files
@@ -1072,7 +1191,7 @@ class Shares:
         except KeyError:
             kind = "group"
         if kind == "doc":
-            docs = self._doc_scope(ref, include, exclude)
+            docs = self._doc_scope(ref, include, exclude, files_of)
             default_title = self.store.meta(ref).get("title")
         else:
             docs = self._group_scope(ref, include, exclude, files_of)
