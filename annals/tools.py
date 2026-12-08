@@ -1579,12 +1579,18 @@ def listen(
     doc_id: str,
     *,
     minutes: int = 5,
+    instructions: str = "",
     force: bool = False,
     also: list[str] | None = None,
     target: str | None = None,
     to: str | None = None,
 ) -> dict[str, Any]:
     """Ask for a spoken overview of a document, as its page's Listen button does. Spends money.
+
+    ``minutes`` is any whole number from 1 to 15. ``instructions`` is what you ask of it in
+    your own words (what to focus on, the tone, what to skip, who it is for). Asking again
+    with other options makes a new overview and keeps the old one; the same options and a
+    current overview cost nothing (unless ``force``).
 
     ``also`` (more document ids) asks for ONE overview of all of them together, as the page
     does for a pick: their text is put in one document (made when the worker starts the job),
@@ -1595,7 +1601,9 @@ def listen(
 
     store, requests = _overviews_here(target=target, to=to)
     if not also:
-        return overview.request(store, requests, doc_id, minutes=minutes, force=force)
+        return overview.request(
+            store, requests, doc_id, minutes=minutes, instructions=instructions, force=force
+        )
     if force:
         raise ValueError(
             "--force asks again for one document's overview; it does not apply to --also"
@@ -1605,13 +1613,16 @@ def listen(
     if binned := [m["id"] for m in docs if m.get("in_trash")]:
         raise ValueError(f"in the bin, so not combined: {', '.join(binned)}")
     if len(docs) == 1:  # the same document twice: the ordinary overview, reused
-        return overview.request(store, requests, ids[0], minutes=minutes)
+        return overview.request(
+            store, requests, ids[0], minutes=minutes, instructions=instructions
+        )
     return overview.request_combined(
         store,
         requests,
         docs,
         title=f"{len(docs)} documents together",
         minutes=minutes,
+        instructions=instructions,
         max_bytes=MAX_AGGREGATE_BYTES,
     )
 
@@ -1635,7 +1646,7 @@ def listen_work(
 ) -> dict[str, Any]:
     """Fulfil the queued overview requests, one at a time (a timer runs this on the server).
 
-    ``command`` makes one overview, with {source}, {minutes}, {out} and {url} filled in; by default,
+    ``command`` makes one overview, with {source}, {minutes}, {out}, {url} and {instructions} filled in; by default,
     ``$ANNALS_OVERVIEW_COMMAND``.
     """
     from annals import overview
