@@ -167,19 +167,21 @@ def bare_annals_urls(text: str) -> Iterator[tuple[int, int]]:
     outwards, so the time is linear in the text: a lazy regex scanning from every ``/``
     of a long base64 run (an inline ``data:`` image) took minutes (#171, #172).
 
-    >>> t = "see https://x.org/annals/d/20261119-075018-the-map-4a58?f=a and /g/20261117-163049-set."
+    >>> t = "see https://x.org/annals/d/20261119-075018-the-map-4a58?f=a and /a/g/20261117-163049-set."
     >>> [t[s:e] for s, e in bare_annals_urls(t)]
-    ['https://x.org/annals/d/20261119-075018-the-map-4a58?f=a', '/g/20261117-163049-set.']
+    ['https://x.org/annals/d/20261119-075018-the-map-4a58?f=a', '/a/g/20261117-163049-set.']
     """
     pos = 0
     while (m := _BARE_ANCHOR_RE.search(text, pos)) is not None:
         # the run of url characters the anchor sits in: back to its start, on to its end
-        before = text[pos : m.start()][::-1]
-        run_start = m.start() - _URL_RUN_RE.match(before).end()
-        start = _URL_START_RE.search(text, run_start, m.start() + 1).start()
-        end = _URL_RUN_RE.match(text, m.end()).end()
-        yield start, end
-        pos = end
+        run_start = m.start() - _URL_RUN_RE.match(text[pos : m.start()][::-1]).end()
+        run_end = _URL_RUN_RE.match(text, m.end()).end()
+        last = m.start()  # a url may start anywhere before the run's last anchor
+        for a in _BARE_ANCHOR_RE.finditer(text, m.end(), run_end):
+            last = a.start()
+        if (s := _URL_START_RE.search(text, run_start, last)) is not None:
+            yield s.start(), run_end
+        pos = run_end
 
 
 def _sub_bare_urls(text: str, repl: Callable[[str], str]) -> str:
@@ -213,14 +215,32 @@ def script_bodies(text: str) -> Iterator[tuple[int, int]]:
         yield start, pos
 
 
-def _outside_scripts(text: str, f: Callable[[str], str]) -> str:
-    """``text`` with ``f`` applied to everything but its script elements' text."""
+def _outside_scripts(
+    text: str, f: Callable[[str], str], code: Callable[[str], str]
+) -> str:
+    """``text`` with ``f`` applied to its markup and ``code`` to its script elements' text."""
     out, pos = [], 0
     for start, end in script_bodies(text):
-        out += [f(text[pos:start]), text[start:end]]
+        out += [f(text[pos:start]), code(text[start:end])]
         pos = end
     out.append(f(text[pos:]))
     return "".join(out)
+
+
+#: an absolute url written in code: ``https://h/p``, ``//h/p``, or json's ``https:\/\/h\/p``
+_CODE_URL_RE = re.compile(r"(?:https?:)?(?:\\?/){2}(?:[^\s'\"<>)`\\]|\\/)+", re.I)
+
+
+def _code_refs(text: str, decide: Callable[[str], str | None]) -> str:
+    """Code with the absolute urls ``decide`` refuses replaced by a marker, nothing else
+    touched: a string stays a string. The script exemption's safety net, for text the html
+    parser took for a script that a browser reads as markup (``<noscript>``, svg's
+    ``<script/>``), and for markup a script writes (``el.innerHTML = '<a href=...>'``)."""
+
+    def one(m: re.Match) -> str:
+        return m.group(0) if decide(m.group(0).replace("\\/", "/")) is not None else REMOVED_LINK
+
+    return _CODE_URL_RE.sub(one, text)
 
 
 def _without_scripts(text: str) -> str:
@@ -244,14 +264,16 @@ def text_kind(rel: str) -> str:
     """How :func:`filter_refs` reads a file: ``md``, ``html``, ``svg``, ``script`` or another
     kind of :func:`annals.store.kind_of`.
 
-    >>> [text_kind(f) for f in ("a.md", "b.htm", "c.svg", "app.js", "d.json", "e.txt")]
-    ['md', 'html', 'svg', 'script', 'script', 'text']
+    >>> [text_kind(f) for f in ("a.md", "b.htm", "c.svg", "app.js", "d.json", "e.txt", "f.xhtml")]
+    ['md', 'html', 'svg', 'script', 'script', 'text', 'html']
     """
     from pathlib import PurePosixPath
 
     ext = PurePosixPath(rel).suffix.lower()
     if ext == ".svg":
         return "svg"
+    if ext in (".xhtml", ".xht"):
+        return "html"
     if ext in _CODE_EXTS:
         return "script"
     return kind_of(rel)
@@ -661,7 +683,8 @@ def filter_refs(
 
     Code is the owner's too, and runs as written (#172): the text of an html or svg page's
     ``<script>`` elements, and a ``script`` file (:func:`text_kind`: ``.js``, ``.json``, ...),
-    lose only their annals urls and ids, each replaced by a marker. Nothing reads them as
+    lose only their annals urls and ids and the absolute urls the share may not reach (the
+    owner's hosts), each replaced by a marker. Nothing reads them as
     markup or css, where ``a.data={}`` looked like an attribute and broke the page.
     ``kind`` is :func:`text_kind` of the file. Best effort by design, and the second line of defence: the share server answers 404
     for anything outside the share however the text names it.
@@ -699,9 +722,14 @@ def filter_refs(
         text = _MD_LINK_RE.sub(md_link, text)
         text = _MD_REFDEF_RE.sub(md_refdef, text)
         text = _MD_AUTOLINK_RE.sub(md_autolink, text)
+    def code(t: str) -> str:
+        return _code_refs(t, decide)
+
     if kind in MARKUP_KINDS:
-        text = _outside_scripts(text, markup)
-    elif kind not in CODE_KINDS:
+        text = _outside_scripts(text, markup, code)
+    elif kind in CODE_KINDS:
+        text = code(text)
+    else:
         text = markup(text)
     # everywhere, code included: an annals page or id only the owner may open
     text = _sub_bare_urls(text, lambda url: decide(url) or REMOVED_LINK)

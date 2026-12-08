@@ -993,8 +993,9 @@
     { id: "group", bar: "To group", icon: "listplus", label: "Add to group", applies: "Groups and picks", scope: "set" }
   ];
   var BAR_IDS = BAR_ACTIONS.map(function (a) { return a.id; });
-  /* ids an action had before, as saved in a reader's settings: old -> new ("links" is kept
-     free for a list of a document's own links) */
+  /* ids an action had before, as saved in a reader's settings: old -> new. When an action
+     takes the id "links" (a list of a document's own links), drop this entry: by then every
+     reader's next save has written "share". */
   var BAR_RENAMED = { links: "share" };
   function barEntry(id) { return BAR_ACTIONS[BAR_IDS.indexOf(id)] || null; }
   /* How many buttons come before More, by the width of the window (fixed per class, never

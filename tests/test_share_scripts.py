@@ -174,3 +174,45 @@ def test_the_share_button_and_the_cli_make_the_same_link(tmp_path, monkeypatch):
     assert f'<script type="module">{BUNDLE}</script>' in served(by_cli)
     for token in (by_button["token"], by_cli):
         assert client.get(f"/annals/shared/{token}/raw/{meta['id']}/b.png").status_code == 404
+
+
+# -- the adversarial review: where a parser sees a script that a browser does not ----------
+
+OWNER = "https://owner.example/secret/x"
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        f'<noscript><script></noscript><a href="{OWNER}">x</a>',
+        f'<xmp><script></xmp><a href="{OWNER}">x</a>',
+        f'<svg><script/></svg><a href="{OWNER}">x</a>',
+        f'<svg><script>x<img src="{OWNER}"></script></svg>',
+        f"<script>el.innerHTML='<a href=\"{OWNER}\">';a.data={{}}</script>",
+        '<script>var j={"u":"https:\\/\\/owner.example\\/secret\\/x"}</script>',
+    ],
+)
+def test_the_owners_host_never_survives_a_script_exemption(page):
+    out = _html(page, private_hosts={"owner.example"})
+    assert "owner.example" not in out, out
+
+
+def test_code_files_lose_the_owners_urls_and_keep_their_code():
+    out = _html(f'fetch("{OWNER}");a.data={{}};// a comment', kind="script", private_hosts={"owner.example"})
+    assert out == f'fetch("{REMOVED_LINK}");a.data={{}};// a comment'
+
+
+def test_bare_annals_urls_find_what_the_old_pattern_found():
+    import random
+    import re
+
+    from annals.share import ANNALS_ID, bare_annals_urls
+
+    old = re.compile(
+        rf"(?:https?://|/)[^\s<>()\"'\]]*?/(?:d|g|raw|thumb|docs|groups)/{ANNALS_ID}[^\s<>()\"'\]]*"
+    )
+    parts = ["/", "d", "h", "http://", "https://", " ", "x", '"', "20261119-075018-ab", "-c", "/d/", "raw", "/raw/"]
+    rnd = random.Random(7)
+    for _ in range(20000):
+        t = "".join(rnd.choice(parts) for _ in range(rnd.randint(1, 16)))
+        assert list(bare_annals_urls(t)) == [m.span() for m in old.finditer(t)], t

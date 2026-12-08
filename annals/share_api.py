@@ -872,8 +872,12 @@ def mk_share_api(
 
 
 def _is_text(rel: str) -> bool:
-    """Whether a file is text a reference could hide in (markdown, html, text, svg)."""
-    return kind_of(rel) in PAGE_KINDS | TEXT_KINDS or rel.lower().endswith(".svg")
+    """Whether a file is text a reference could hide in (markdown, html, text, svg, code)."""
+    return kind_of(rel) in PAGE_KINDS | TEXT_KINDS or text_kind(rel) in (
+        "html",
+        "svg",
+        "script",
+    )
 
 
 #: the fields of a document's meta a recipient may see (no source host or cwd, no tags)
