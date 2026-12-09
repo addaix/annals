@@ -106,7 +106,9 @@ def fold_threads(batches: list[dict]) -> list[dict[str, Any]]:
     """
     mine: dict[tuple[str, str], dict] = {}  # (reader, comment id) -> extra
     removed: set[tuple[str, str]] = set()
-    resolves: dict[tuple[str, str], tuple[str, bool, bool]] = {}  # (who, id) -> (at, resolved, owner)
+    resolves: dict[
+        tuple[str, str], tuple[str, bool, bool]
+    ] = {}  # (who, id) -> (at, resolved, owner)
     names: dict[str, str] = {}
     events = sorted(
         (
@@ -125,11 +127,18 @@ def fold_threads(batches: list[dict]) -> list[dict[str, Any]]:
             continue
         if kind == "extra" and _valid_extra(x):
             old = mine.get((who, x["id"]))
-            if old is None or (x.get("rev") or 0, x["at"]) >= (old.get("rev") or 0, old["at"]):
+            if old is None or (x.get("rev") or 0, x["at"]) >= (
+                old.get("rev") or 0,
+                old["at"],
+            ):
                 mine[(who, x["id"])] = x
         elif kind == "remove" and isinstance(x, str):
             removed.add((who, x))
-        elif kind == "resolve" and isinstance(x, str) and isinstance(e.get("resolved"), bool):
+        elif (
+            kind == "resolve"
+            and isinstance(x, str)
+            and isinstance(e.get("resolved"), bool)
+        ):
             key = ("", x) if owner else (who, x)
             resolves[key] = (at, e["resolved"], owner)
         elif kind == "name" and isinstance(e.get("name"), str):
@@ -222,7 +231,12 @@ def comments_markdown(title: str, threads: list[dict[str, Any]]) -> str:
     - **E - \\*\\*T\\*\\*** (1 \\> x): \\!\\[\\](u)
     """
     n = count_comments(threads)
-    lines = [f"# Feedback on {_inline(title)}", "", f"{n} comment{'s' if n != 1 else ''}", ""]
+    lines = [
+        f"# Feedback on {_inline(title)}",
+        "",
+        f"{n} comment{'s' if n != 1 else ''}",
+        "",
+    ]
     for t in threads:
         lines.append(f"> {_inline(t['quote'])}" if t["quote"] else "> (no quote)")
         if t["resolved"]:
