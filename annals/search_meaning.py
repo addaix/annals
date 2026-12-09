@@ -148,13 +148,15 @@ class IrSearch:
         if not self._one.acquire(blocking=False):
             return None
 
-        def run() -> Sequence[Any]:
-            try:
-                return self.searcher(query, self.k)
-            finally:
-                self._one.release()
-
-        return _pool.submit(run)
+        try:
+            future = _pool.submit(self.searcher, query, self.k)
+        except Exception:  # a pool that is shut down (the interpreter is ending)
+            self._one.release()
+            return None
+        # released when the search ends, fails or is cancelled while still queued: a lock
+        # taken here is never left held
+        future.add_done_callback(lambda _: self._one.release())
+        return future
 
     def _ids(self, future: Future) -> list[str]:
         """The document ids the corpus ranks, best first; ``[]`` when it cannot."""

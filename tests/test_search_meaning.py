@@ -126,3 +126,17 @@ def test_ir_searcher_calls_ir_as_ir_expects_and_reopens_it(monkeypatch):
     search("a b", 7)
     assert [e[0] for e in log] == ["open", "search", "open", "search"]
     assert log[1] == ("search", "corpus-1", "a b", {"k": 7, "mode": "dense"})
+
+
+def test_a_cancelled_queued_search_gives_its_lock_back():
+    import threading
+
+    gate = threading.Event()
+    a = IrSearch(fallback=IndexedSearch(), searcher=lambda q, k: gate.wait(5) and [], timeout=5)
+    b = IrSearch(fallback=IndexedSearch(), searcher=lambda q, k: [_Hit("bus")], timeout=0.05)
+    fa = a._ask("green tea")  # holds the pool's one worker
+    assert b("green tea", ROWS, _text)  # queued behind it, times out, is cancelled
+    gate.set()
+    fa.result(5)
+    assert not b._one.locked() and not a._one.locked()
+    assert [r["id"] for r in b("green tea", ROWS, _text)][0] in {"bus", "tea"}
