@@ -440,6 +440,8 @@ def mk_api(
             _ByReader, others=others, admits=lambda request: offered(who(request))
         )  # pure ASGI, never BaseHTTPMiddleware
         api.state.others = others
+        # outside _ByReader: a write answered by `others` also ends the owner's reused listings
+        api.add_middleware(_RefreshAfterWrites, catalog=api.state.catalog)
     if read_tokens:  # outermost: a read token is judged before anything else
         api.add_middleware(
             _BearerGate, store=store, api_prefix="", tags=tags, title=title
@@ -1803,8 +1805,13 @@ class _RefreshAfterWrites:
     async def __call__(self, scope, receive, send) -> None:
         if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
             return await self.app(scope, receive, send)
+        async def refreshing(message) -> None:
+            if message["type"] == "http.response.start":
+                self.catalog.refresh()  # before the answer goes out: nothing can search ahead of it
+            await send(message)
+
         try:
-            await self.app(scope, receive, send)
+            await self.app(scope, receive, refreshing)
         finally:
             self.catalog.refresh()
 

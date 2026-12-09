@@ -241,7 +241,7 @@ def test_a_corpus_larger_than_the_text_cache_is_read_once(store, monkeypatch):
 
 
 def test_a_purged_document_leaves_the_index(store):
-    cat = mk_catalog(store, sources={}, tags={})
+    cat = mk_catalog(store, sources={}, tags={}, listing_ttl=60)
     doc = next(m for m in store.list() if m["title"] == "Bread recipe")
     assert cat.rows("dough")
     store.trash(doc["id"])
@@ -250,7 +250,9 @@ def test_a_purged_document_leaves_the_index(store):
     assert [r["id"] for r in cat.rows("dough", trash=True)] == [doc["id"]]
     from annals.catalog import purge_document
 
+    assert cat.rows("dough", trash=True)  # listed again, and kept for the next search
     purge_document(store, cat, doc["id"])
+    assert cat.rows("dough", trash=True) == []  # purge_document refreshed it
     keys = dict(cat.search._connect().execute("SELECT key, stamp FROM stamps"))
     assert f"published:{doc['id']}" not in keys
 
@@ -449,3 +451,5 @@ def test_only_the_owners_api_reuses_listings(store):
 
     room = _mk_room(store, thumbnailer=None, tags={}, search=None, title="r")
     assert room.state.catalog.listing_ttl == 0
+    offered = mk_api(store=store, sources={}, tags={}, listening=False, overviews=lambda who: who == "x")
+    assert offered.state.others.state.catalog.listing_ttl == 0
