@@ -127,6 +127,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.catalog.Catalog.edit_tags_many"><code class="docutils literal notranslate"><span class="pre">Catalog.edit_tags_many()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.forget"><code class="docutils literal notranslate"><span class="pre">Catalog.forget()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.item"><code class="docutils literal notranslate"><span class="pre">Catalog.item()</span></code></a></li>
+<li><a class="reference internal" href="#annals.catalog.Catalog.refresh"><code class="docutils literal notranslate"><span class="pre">Catalog.refresh()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.rows"><code class="docutils literal notranslate"><span class="pre">Catalog.rows()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.set_tags"><code class="docutils literal notranslate"><span class="pre">Catalog.set_tags()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.sources"><code class="docutils literal notranslate"><span class="pre">Catalog.sources</span></code></a></li>
@@ -135,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.catalog.Catalog.warm"><code class="docutils literal notranslate"><span class="pre">Catalog.warm()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#annals.catalog.DFLT_LISTING_TTL_S"><code class="docutils literal notranslate"><span class="pre">DFLT_LISTING_TTL_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.SLOW_QUERY_S"><code class="docutils literal notranslate"><span class="pre">SLOW_QUERY_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.default_tags"><code class="docutils literal notranslate"><span class="pre">default_tags()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.mk_catalog"><code class="docutils literal notranslate"><span class="pre">mk_catalog()</span></code></a></li>
@@ -202,6 +204,9 @@ query would give.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.catalog.SLOW_QUERY_S" title="annals.catalog.SLOW_QUERY_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SLOW_QUERY_S</span></code></a></p></td>
 <td><p>a query slower than this is logged, with where its time went (listing or search)</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.catalog.DFLT_LISTING_TTL_S" title="annals.catalog.DFLT_LISTING_TTL_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_LISTING_TTL_S</span></code></a></p></td>
+<td><p>while someone types, every word asks for the whole listing again (~0.55 s on a store of ~3000 items), so the next words within this window read the same one.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -212,7 +217,7 @@ query would give.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.catalog.default_tags" title="annals.catalog.default_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_tags</span></code></a>(store)</p></td>
 <td><p>Where the owner's tags live by default: one JSON file under the data root (<code class="docutils literal notranslate"><span class="pre">tags/tags.json</span></code>), or a dict when the data root is not on this machine.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.catalog.mk_catalog" title="annals.catalog.mk_catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mk_catalog</span></code></a>(store, *[, sources, tags, search])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.catalog.mk_catalog" title="annals.catalog.mk_catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mk_catalog</span></code></a>(store, *[, sources, tags, ...])</p></td>
 <td><p>The published documents first, then the extra sources; the owner's tags beside them.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.catalog.owner_tags" title="annals.catalog.owner_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">owner_tags</span></code></a>(store)</p></td>
@@ -231,7 +236,7 @@ query would give.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.catalog.Catalog" title="annals.catalog.Catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Catalog</span></code></a>(sources, *, tags[, search])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.catalog.Catalog" title="annals.catalog.Catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Catalog</span></code></a>(sources, *, tags[, search, listing_ttl])</p></td>
 <td><p>Named sources plus the owner's tags, listed, searched and tagged as one collection.</p></td>
 </tr>
 </tbody>
@@ -239,7 +244,7 @@ query would give.</p>
 </div>
 <dl class="py class">
 <dt class="sig sig-object py" id="annals.catalog.Catalog">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.catalog.</span></span><span class="sig-name descname"><span class="pre">Catalog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tags</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">search</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">scan_search&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#Catalog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.Catalog" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.catalog.</span></span><span class="sig-name descname"><span class="pre">Catalog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tags</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">search</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">scan_search&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">listing_ttl</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#Catalog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.Catalog" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Named sources plus the owner’s tags, listed, searched and tagged as one collection.</p>
 <dl class="field-list simple">
@@ -301,6 +306,18 @@ is gone for good).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.catalog.Catalog.refresh">
+<span class="sig-name descname"><span class="pre">refresh</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#Catalog.refresh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.Catalog.refresh" title="Link to this definition">#</a></dt>
+<dd><p>Forget the listings kept for searches: call it after changing a source (publish, bin,
+restore, purge) so the next search lists afresh.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -382,6 +399,19 @@ catches up with what changed while the service was down.</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="annals.catalog.DFLT_LISTING_TTL_S">
+<span class="sig-prename descclassname"><span class="pre">annals.catalog.</span></span><span class="sig-name descname"><span class="pre">DFLT_LISTING_TTL_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2.0</span></span><a class="headerlink" href="#annals.catalog.DFLT_LISTING_TTL_S" title="Link to this definition">#</a></dt>
+<dd><p>while
+someone types, every word asks for the whole listing again (~0.55 s on a store of ~3000
+items), so the next words within this window read the same one. <code class="docutils literal notranslate"><span class="pre">0</span></code> lists every time.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>how long a search may reuse a source’s listing made for an earlier search (seconds)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="annals.catalog.SLOW_QUERY_S">
 <span class="sig-prename descclassname"><span class="pre">annals.catalog.</span></span><span class="sig-name descname"><span class="pre">SLOW_QUERY_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2.0</span></span><a class="headerlink" href="#annals.catalog.SLOW_QUERY_S" title="Link to this definition">#</a></dt>
 <dd><p>a query slower than this is logged, with where its time went (listing or search)</p>
@@ -401,13 +431,14 @@ catches up with what changed while the service was down.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.catalog.mk_catalog">
-<span class="sig-prename descclassname"><span class="pre">annals.catalog.</span></span><span class="sig-name descname"><span class="pre">mk_catalog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">search</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#mk_catalog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.mk_catalog" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.catalog.</span></span><span class="sig-name descname"><span class="pre">mk_catalog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">search</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">listing_ttl</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#mk_catalog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.mk_catalog" title="Link to this definition">#</a></dt>
 <dd><p>The published documents first, then the extra sources; the owner’s tags beside them.</p>
 <p><code class="docutils literal notranslate"><span class="pre">sources</span></code> maps a name to a folder path (read in place) or a <code class="xref py py-class docutils literal notranslate"><span class="pre">Source</span></code>; by
 default the folders named in <code class="docutils literal notranslate"><span class="pre">ANNALS_SOURCES</span></code>. <code class="docutils literal notranslate"><span class="pre">tags</span></code> defaults to one JSON file
 under the data root (<code class="docutils literal notranslate"><span class="pre">tags/tags.json</span></code>), or a dict when the data root is remote.
 <code class="docutils literal notranslate"><span class="pre">search</span></code> answers queries (see <a class="reference internal" href="annals.search.html#module-annals.search" title="annals.search"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.search</span></code></a>); by default a full-text index
 kept under the data root, or a plain scan when the data root is remote.
+<code class="docutils literal notranslate"><span class="pre">listing_ttl</span></code> is <a class="reference internal" href="#annals.catalog.Catalog" title="annals.catalog.Catalog"><code class="xref py py-class docutils literal notranslate"><span class="pre">Catalog</span></code></a>’s.
 The API, and any CLI or agent tool that tags items, build their catalog here.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -496,7 +527,7 @@ The API, and any CLI or agent tool that tags items, build their catalog here.</p
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=ab1379f9"></script>
+      <script src="../_static/documentation_options.js?v=0f6bfde0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

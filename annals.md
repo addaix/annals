@@ -1,4 +1,4 @@
-> built 2026-12-09 22:44 UTC from b576f0f (main) · annals 0.0.116. Details: build_info.json
+> built 2026-12-09 23:16 UTC from 52fab62 (main) · annals 0.0.117. Details: build_info.json
 
 # index.html.md
 
@@ -870,24 +870,25 @@ query would give.
 
 ### Module Attributes
 
-| [`SLOW_QUERY_S`](_autosummary/annals.catalog.html.md#annals.catalog.SLOW_QUERY_S)   | a query slower than this is logged, with where its time went (listing or search)   |
-|-----------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`SLOW_QUERY_S`](_autosummary/annals.catalog.html.md#annals.catalog.SLOW_QUERY_S)       | a query slower than this is logged, with where its time went (listing or search)                                                                              |
+|---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_LISTING_TTL_S`](_autosummary/annals.catalog.html.md#annals.catalog.DFLT_LISTING_TTL_S) | while someone types, every word asks for the whole listing again (~0.55 s on a store of ~3000 items), so the next words within this window read the same one. |
 
 ### Functions
 
-| [`default_tags`](_autosummary/annals.catalog.html.md#annals.catalog.default_tags)(store)                            | Where the owner's tags live by default: one JSON file under the data root (`tags/tags.json`), or a dict when the data root is not on this machine.   |
-|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`mk_catalog`](_autosummary/annals.catalog.html.md#annals.catalog.mk_catalog)(store, \*[, sources, tags, search]) | The published documents first, then the extra sources; the owner's tags beside them.                                                                 |
-| [`owner_tags`](_autosummary/annals.catalog.html.md#annals.catalog.owner_tags)(store)                              | The owner's tags (set by `annals tag` or the page), keyed by item key, as one snapshot.                                                              |
-| [`purge_document`](_autosummary/annals.catalog.html.md#annals.catalog.purge_document)(store, catalog, doc_id)         | Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.                                                           |
-| [`with_owner_tags`](_autosummary/annals.catalog.html.md#annals.catalog.with_owner_tags)(metas, tags)                   | `metas` (documents' meta) with each one's tags replaced by the owner's, where the owner set them.                                                    |
+| [`default_tags`](_autosummary/annals.catalog.html.md#annals.catalog.default_tags)(store)                         | Where the owner's tags live by default: one JSON file under the data root (`tags/tags.json`), or a dict when the data root is not on this machine.   |
+|----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`mk_catalog`](_autosummary/annals.catalog.html.md#annals.catalog.mk_catalog)(store, \*[, sources, tags, ...]) | The published documents first, then the extra sources; the owner's tags beside them.                                                                 |
+| [`owner_tags`](_autosummary/annals.catalog.html.md#annals.catalog.owner_tags)(store)                           | The owner's tags (set by `annals tag` or the page), keyed by item key, as one snapshot.                                                              |
+| [`purge_document`](_autosummary/annals.catalog.html.md#annals.catalog.purge_document)(store, catalog, doc_id)      | Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.                                                           |
+| [`with_owner_tags`](_autosummary/annals.catalog.html.md#annals.catalog.with_owner_tags)(metas, tags)                | `metas` (documents' meta) with each one's tags replaced by the owner's, where the owner set them.                                                    |
 
 ### Classes
 
-| [`Catalog`](_autosummary/annals.catalog.html.md#annals.catalog.Catalog)(sources, \*, tags[, search])   | Named sources plus the owner's tags, listed, searched and tagged as one collection.   |
-|-----------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`Catalog`](_autosummary/annals.catalog.html.md#annals.catalog.Catalog)(sources, \*, tags[, search, listing_ttl])   | Named sources plus the owner's tags, listed, searched and tagged as one collection.   |
+|------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
 
-### *class* annals.catalog.Catalog(sources, \*, tags, search=<function scan_search>)
+### *class* annals.catalog.Catalog(sources, \*, tags, search=<function scan_search>, listing_ttl=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -941,6 +942,14 @@ One item, with what the page shows; `KeyError` if there is none.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+#### refresh()
+
+Forget the listings kept for searches: call it after changing a source (publish, bin,
+restore, purge) so the next search lists afresh.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### rows(q='', , source=None, trash=False, superseded=None)
 
 Items from one source or all: newest first, or, with a query `q`, the ones
@@ -993,6 +1002,15 @@ catches up with what changed while the service was down.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
+### annals.catalog.DFLT_LISTING_TTL_S *= 2.0*
+
+while
+someone types, every word asks for the whole listing again (~0.55 s on a store of ~3000
+items), so the next words within this window read the same one. `0` lists every time.
+
+* **Type:**
+  how long a search may reuse a source’s listing made for an earlier search (seconds)
+
 ### annals.catalog.SLOW_QUERY_S *= 2.0*
 
 a query slower than this is logged, with where its time went (listing or search)
@@ -1005,7 +1023,7 @@ Where the owner’s tags live by default: one JSON file under the data root
 * **Return type:**
   [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### annals.catalog.mk_catalog(store, , sources=None, tags=None, search=None)
+### annals.catalog.mk_catalog(store, , sources=None, tags=None, search=None, listing_ttl=0.0)
 
 The published documents first, then the extra sources; the owner’s tags beside them.
 
@@ -1014,6 +1032,7 @@ default the folders named in `ANNALS_SOURCES`. `tags` defaults to one JSON file
 under the data root (`tags/tags.json`), or a dict when the data root is remote.
 `search` answers queries (see [`annals.search`](_autosummary/annals.search.html.md#module-annals.search)); by default a full-text index
 kept under the data root, or a plain scan when the data root is remote.
+`listing_ttl` is [`Catalog`](_autosummary/annals.catalog.html.md#annals.catalog.Catalog)’s.
 The API, and any CLI or agent tool that tags items, build their catalog here.
 
 * **Return type:**
@@ -8644,7 +8663,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-09 22:44 UTC** from commit <a href="https://github.com/addaix/annals/commit/b576f0f1e1c758dfeabce57db2b5c0827caf8442"><code>b576f0f</code></a> on branch <code>main</code>, for **annals 0.0.116** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-09 23:16 UTC** from commit <a href="https://github.com/addaix/annals/commit/52fab626d6032d4c30898513bc46ce23484c9423"><code>52fab62</code></a> on branch <code>main</code>, for **annals 0.0.117** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -8653,7 +8672,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/b576f0f1e1c758dfeabce57db2b5c0827caf8442"><code>b576f0f1e1c758dfeabce57db2b5c0827caf8442</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/52fab626d6032d4c30898513bc46ce23484c9423"><code>52fab626d6032d4c30898513bc46ce23484c9423</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8664,9 +8683,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48421743806">48421743806</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48427017446">48427017446</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b576f0f1e1c758dfeabce57db2b5c0827caf8442</code> (in the history of the built commit) |
+| Event commit | <code>52fab626d6032d4c30898513bc46ce23484c9423</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8691,13 +8710,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.116/">0.0.116</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.117/">0.0.117</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout b576f0f1e1c758dfeabce57db2b5c0827caf8442
+git checkout 52fab626d6032d4c30898513bc46ce23484c9423
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

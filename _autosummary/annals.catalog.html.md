@@ -18,24 +18,25 @@ query would give.
 
 ### Module Attributes
 
-| [`SLOW_QUERY_S`](#annals.catalog.SLOW_QUERY_S)   | a query slower than this is logged, with where its time went (listing or search)   |
-|-----------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`SLOW_QUERY_S`](#annals.catalog.SLOW_QUERY_S)       | a query slower than this is logged, with where its time went (listing or search)                                                                              |
+|---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_LISTING_TTL_S`](#annals.catalog.DFLT_LISTING_TTL_S) | while someone types, every word asks for the whole listing again (~0.55 s on a store of ~3000 items), so the next words within this window read the same one. |
 
 ### Functions
 
-| [`default_tags`](#annals.catalog.default_tags)(store)                            | Where the owner's tags live by default: one JSON file under the data root (`tags/tags.json`), or a dict when the data root is not on this machine.   |
-|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`mk_catalog`](#annals.catalog.mk_catalog)(store, \*[, sources, tags, search]) | The published documents first, then the extra sources; the owner's tags beside them.                                                                 |
-| [`owner_tags`](#annals.catalog.owner_tags)(store)                              | The owner's tags (set by `annals tag` or the page), keyed by item key, as one snapshot.                                                              |
-| [`purge_document`](#annals.catalog.purge_document)(store, catalog, doc_id)         | Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.                                                           |
-| [`with_owner_tags`](#annals.catalog.with_owner_tags)(metas, tags)                   | `metas` (documents' meta) with each one's tags replaced by the owner's, where the owner set them.                                                    |
+| [`default_tags`](#annals.catalog.default_tags)(store)                         | Where the owner's tags live by default: one JSON file under the data root (`tags/tags.json`), or a dict when the data root is not on this machine.   |
+|----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`mk_catalog`](#annals.catalog.mk_catalog)(store, \*[, sources, tags, ...]) | The published documents first, then the extra sources; the owner's tags beside them.                                                                 |
+| [`owner_tags`](#annals.catalog.owner_tags)(store)                           | The owner's tags (set by `annals tag` or the page), keyed by item key, as one snapshot.                                                              |
+| [`purge_document`](#annals.catalog.purge_document)(store, catalog, doc_id)      | Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.                                                           |
+| [`with_owner_tags`](#annals.catalog.with_owner_tags)(metas, tags)                | `metas` (documents' meta) with each one's tags replaced by the owner's, where the owner set them.                                                    |
 
 ### Classes
 
-| [`Catalog`](#annals.catalog.Catalog)(sources, \*, tags[, search])   | Named sources plus the owner's tags, listed, searched and tagged as one collection.   |
-|-----------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`Catalog`](#annals.catalog.Catalog)(sources, \*, tags[, search, listing_ttl])   | Named sources plus the owner's tags, listed, searched and tagged as one collection.   |
+|------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
 
-### *class* annals.catalog.Catalog(sources, \*, tags, search=<function scan_search>)
+### *class* annals.catalog.Catalog(sources, \*, tags, search=<function scan_search>, listing_ttl=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -89,6 +90,14 @@ One item, with what the page shows; `KeyError` if there is none.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+#### refresh()
+
+Forget the listings kept for searches: call it after changing a source (publish, bin,
+restore, purge) so the next search lists afresh.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### rows(q='', , source=None, trash=False, superseded=None)
 
 Items from one source or all: newest first, or, with a query `q`, the ones
@@ -141,6 +150,15 @@ catches up with what changed while the service was down.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
+### annals.catalog.DFLT_LISTING_TTL_S *= 2.0*
+
+while
+someone types, every word asks for the whole listing again (~0.55 s on a store of ~3000
+items), so the next words within this window read the same one. `0` lists every time.
+
+* **Type:**
+  how long a search may reuse a source’s listing made for an earlier search (seconds)
+
 ### annals.catalog.SLOW_QUERY_S *= 2.0*
 
 a query slower than this is logged, with where its time went (listing or search)
@@ -153,7 +171,7 @@ Where the owner’s tags live by default: one JSON file under the data root
 * **Return type:**
   [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### annals.catalog.mk_catalog(store, , sources=None, tags=None, search=None)
+### annals.catalog.mk_catalog(store, , sources=None, tags=None, search=None, listing_ttl=0.0)
 
 The published documents first, then the extra sources; the owner’s tags beside them.
 
@@ -162,6 +180,7 @@ default the folders named in `ANNALS_SOURCES`. `tags` defaults to one JSON file
 under the data root (`tags/tags.json`), or a dict when the data root is remote.
 `search` answers queries (see [`annals.search`](annals.search.html.md#module-annals.search)); by default a full-text index
 kept under the data root, or a plain scan when the data root is remote.
+`listing_ttl` is [`Catalog`](#annals.catalog.Catalog)’s.
 The API, and any CLI or agent tool that tags items, build their catalog here.
 
 * **Return type:**

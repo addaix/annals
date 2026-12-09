@@ -9,6 +9,7 @@ annals.catalog
    .. autosummary::
    
       SLOW_QUERY_S
+      DFLT_LISTING_TTL_S
    
    .. rubric:: Functions
 
