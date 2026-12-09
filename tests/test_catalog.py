@@ -437,3 +437,49 @@ def test_a_superseded_query_skips_the_search():
     assert cat.rows("alpha", superseded=lambda: True) == [] and searched == []
     assert len(cat.rows("alpha", superseded=lambda: False)) == 1 and searched == ["alpha"]
     assert len(cat.rows("alpha")) == 1
+
+
+class _Counting:
+    """A source that counts how often it is listed."""
+
+    title = "c"
+
+    def __init__(self):
+        self.listed = 0
+        self.items = [{"key": "c:a", "source": "c", "id": "a", "title": "alpha", "time": "1"}]
+
+    def rows(self, *, trash=False):
+        self.listed += 1
+        return list(self.items)
+
+    def item(self, item_id):
+        return self.items[0]
+
+    def text(self, item_id):
+        return "alpha text"
+
+
+def test_searches_within_the_window_share_one_listing_and_plain_listings_never_do():
+    src = _Counting()
+    cat = Catalog({"c": src}, tags={}, listing_ttl=60)
+    assert [r["id"] for r in cat.rows("alpha")] == ["a"]
+    cat.rows("alpha")
+    cat.rows("alp")
+    assert src.listed == 1
+    cat.rows()  # a plain listing is always the source as it is now
+    assert src.listed == 2
+
+
+def test_a_zero_window_lists_for_every_search():
+    src = _Counting()
+    cat = Catalog({"c": src}, tags={}, listing_ttl=0)
+    cat.rows("alpha")
+    cat.rows("alpha")
+    assert src.listed == 2
+
+
+def test_a_reused_listing_is_not_changed_by_a_search_result():
+    src = _Counting()
+    cat = Catalog({"c": src}, tags={}, listing_ttl=60)
+    cat.rows("alpha")[0]["title"] = "changed"
+    assert cat.rows("alpha")[0]["title"] == "alpha"

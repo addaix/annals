@@ -53,6 +53,10 @@ from annals.tags import (
 
 #: a query slower than this is logged, with where its time went (listing or search)
 SLOW_QUERY_S = 2.0
+#: how long a search may reuse a source's listing made for an earlier search (seconds): while
+#: someone types, every word asks for the whole listing again (~0.55 s on a store of ~3000
+#: items), so the next words within this window read the same one. ``0`` lists every time.
+DFLT_LISTING_TTL_S = 2.0
 
 log: logging.Logger = logging.getLogger(__name__)
 
@@ -74,8 +78,9 @@ class Catalog:
         *,
         tags: MutableMapping[str, list[str]],
         search: SearchStrategy = scan_search,
+        listing_ttl: float = 0.0,
     ):
-        """Combine the named ``sources`` with the owner's ``tags`` store; ``search`` is the strategy that answers queries (default: a plain scan)."""
+        """Combine the named ``sources`` with the owner's ``tags`` store; ``search`` is the strategy that answers queries (default: a plain scan); ``listing_ttl`` is how many seconds a search may reuse a listing an earlier search made (an item published or binned in that moment shows in a search a moment late; plain listings are never reused; the default ``0`` lists every time, :func:`mk_catalog` serves with :data:`DFLT_LISTING_TTL_S`)."""
         # a group (HostMirrors) is a set of sources found again at every look
         self._fixed = {
             n: x for n, x in sources.items() if not isinstance(x, SourceGroup)
@@ -85,6 +90,8 @@ class Catalog:
         self.search = search
         self._flights: dict[tuple[str, bool], Future] = {}
         self._flights_lock = threading.Lock()
+        self.listing_ttl = listing_ttl
+        self._recent: dict[tuple[str, bool], tuple[float, list[dict[str, Any]]]] = {}
 
     @property
     def sources(self) -> dict[str, Source]:
@@ -143,7 +150,10 @@ class Catalog:
             self._overlay(_own(row), tags)  # a copy: the listing may be shared
             for name in names
             for row in self._listing(
-                name, now[name] if name in now else self._source(name), trash
+                name,
+                now[name] if name in now else self._source(name),
+                trash,
+                reuse=bool(query_words(q)),
             )
         ]
         rows.sort(key=lambda r: r.get("time", ""), reverse=True)
@@ -179,8 +189,18 @@ class Catalog:
             sync(rows, lambda row: now[row["source"]].text(row["id"]))
         return len(rows)
 
-    def _listing(self, name: str, source: Source, trash: bool) -> list[dict[str, Any]]:
+    def refresh(self) -> None:
+        """Forget the listings kept for searches: call it after changing a source (publish, bin,
+        restore, purge) so the next search lists afresh."""
+        self._recent.clear()
+
+    def _listing(
+        self, name: str, source: Source, trash: bool, *, reuse: bool = False
+    ) -> list[dict[str, Any]]:
         """``source.rows(trash=...)``, shared by the requests that overlap.
+
+        With ``reuse`` (a search), a listing made less than ``listing_ttl`` seconds ago is
+        read again instead of made again (the rows are copied by the caller).
 
         While someone types, each word asks for the whole listing again beside the last.
         A request that arrives while a listing of the same source is being made waits for
@@ -188,6 +208,10 @@ class Catalog:
         a later request always sees the source as it is then).
         """
         key = (name, trash)
+        if reuse and self.listing_ttl > 0:
+            made = self._recent.get(key)
+            if made and time.monotonic() - made[0] < self.listing_ttl:
+                return made[1]
         with self._flights_lock:
             flight = self._flights.get(key)
             leader = flight is None
@@ -196,7 +220,9 @@ class Catalog:
         if not leader:
             return flight.result()
         try:
-            flight.set_result(list(source.rows(trash=trash)))
+            listed = list(source.rows(trash=trash))
+            self._recent[key] = (time.monotonic(), listed)
+            flight.set_result(listed)
         except BaseException as e:
             flight.set_exception(e)
             raise
@@ -380,6 +406,7 @@ def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict[str, 
     """
     store.purge(doc_id)
     catalog.forget(mk_key(PUBLISHED, doc_id))
+    catalog.refresh()
     root = store.target.local_path(".")
     if root is not None:
         shutil.rmtree(root / THUMB_CACHE / doc_id, ignore_errors=True)
@@ -420,6 +447,7 @@ def mk_catalog(
     sources: Mapping[str, Source | Path | str] | None = None,
     tags: MutableMapping[str, list[str]] | None = None,
     search: SearchStrategy | None = None,
+    listing_ttl: float | None = None,
 ) -> Catalog:
     """The published documents first, then the extra sources; the owner's tags beside them.
 
@@ -428,6 +456,7 @@ def mk_catalog(
     under the data root (``tags/tags.json``), or a dict when the data root is remote.
     ``search`` answers queries (see :mod:`annals.search`); by default a full-text index
     kept under the data root, or a plain scan when the data root is remote.
+    ``listing_ttl`` is :class:`Catalog`'s (default: :data:`DFLT_LISTING_TTL_S`).
     The API, and any CLI or agent tool that tags items, build their catalog here.
     """
     if sources is None:
@@ -439,4 +468,9 @@ def mk_catalog(
     named: dict[str, Source] = {PUBLISHED: PublishedSource(store)}
     for name, spec in sources.items():
         named[check_source_name(name)] = as_source(name, spec)
-    return Catalog(named, tags=tags, search=search)
+    return Catalog(
+        named,
+        tags=tags,
+        search=search,
+        listing_ttl=DFLT_LISTING_TTL_S if listing_ttl is None else listing_ttl,
+    )

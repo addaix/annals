@@ -567,6 +567,15 @@ def _mk_api(
     shares = Shares(store)
     catalog = mk_catalog(store, sources=sources, tags=tags, search=search)
     api = FastAPI(title=f"{title} api", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @api.middleware("http")
+    async def _fresh_after_writes(request: Request, call_next):
+        """A write (publish, bin, restore, purge...) must show in the very next search, so
+        the catalog forgets the listings it kept for searches."""
+        response = await call_next(request)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            catalog.refresh()
+        return response
     # No swagger: its /docs route would shadow ours.
 
     def _owner_tags(meta: dict[str, Any]) -> dict[str, Any]:

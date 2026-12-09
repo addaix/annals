@@ -245,6 +245,7 @@ def test_a_purged_document_leaves_the_index(store):
     doc = next(m for m in store.list() if m["title"] == "Bread recipe")
     assert cat.rows("dough")
     store.trash(doc["id"])
+    cat.refresh()  # changed behind the catalog's back: its searches list afresh
     assert cat.rows("dough") == []  # the bin is not listed
     assert [r["id"] for r in cat.rows("dough", trash=True)] == [doc["id"]]
     from annals.catalog import purge_document
@@ -431,3 +432,11 @@ def test_two_settings_on_one_index_file_rebuild_rather_than_corrupt_each_other(t
     on()("zzz", old, _text_of)
     off()("zzz", new, lambda r: "nothing about it")  # the other setting re-indexes it
     assert [r["key"] for r in on()("angaro", old, _text_of)] == ["p:k"]  # the default finds the new body
+
+
+def test_binning_through_the_api_shows_in_the_very_next_search(store):
+    client = TestClient(mk_api(store=store, sources={}, tags={}, listening=False))
+    doc = next(m for m in store.list() if m["title"] == "Bread recipe")
+    assert client.get("/items", params={"q": "dough"}).json()["total"] == 1
+    client.post(f"/docs/{doc['id']}/trash", headers={"Origin": "http://testserver"})
+    assert client.get("/items", params={"q": "dough"}).json()["total"] == 0
