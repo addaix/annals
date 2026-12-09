@@ -1671,25 +1671,68 @@
      one element serves the whole page. What annals adds is only what the package cannot know:
      a document's address needs the owner's login, so the AI is told how to read it (the bosun
      connector for claude.ai, `annals aggregate` for a local Claude Code), and a share page's
-     public Markdown twin is read as it is. Custom buttons stay in the package's default store
-     (localStorage) for now. */
+     public Markdown twin is read as it is. The reader's custom buttons live in the platform's
+     per-user store of the landing app (prefix discuss-with-ai/button/, through the vendored
+     enlace-store), so they follow the reader across apps; when that store does not answer for
+     this page (not on the platform, or signed out) the package's localStorage default stays. */
   var DWA_FILE = "vendor/discuss-with-ai/discuss-with-ai.min.js";
   var DWA_LOCAL = ["claude-code-desktop", "claude-code-command"];   /* targets that run on the owner's own machine */
   var DWA_FAILED = "If you cannot read it, say which tool failed.";
   var DWA_PHONE_PX = 641;    /* the same cut as the bar's slots: below it, no local Claude Code to open */
   var DWA_STORE_KEY = "discuss-with-ai.buttons";   /* the package's default store (localStorage) */
+  var DWA_ENLACE = "vendor/enlace-store/enlace-store.min.js";
+  var DWA_SERVER = { app: "landing", prefix: "discuss-with-ai/button/" };   /* the platform's per-user store, shared across apps */
+  var DWA_MIGRATED = "discuss-with-ai.migrated";   /* set once the localStorage buttons were copied up */
+  var DWA_WAIT_MS = 1500;   /* longest a phone's first view waits to learn which store it has */
   var dwaReady, dwaEl = null;
+  var dwaStoreReady = null, dwaStore = null, dwaCount = null;   /* dwaStore: the server's, or null for the package default; dwaCount: null until known */
   function withDiscuss() {
     dwaReady = dwaReady || loadScript(DWA_FILE).catch(function (e) { dwaReady = null; throw e; });
     return dwaReady;
   }
-  /* One destination and no custom buttons of the reader's: nothing to choose, so a press delivers. Only a phone
-     on a private page gets there (claude.ai is the one destination it can offer). */
-  function hasCustomButtons() {
-    try { var raw = localStorage.getItem(DWA_STORE_KEY); return !!raw && ["[]", "{}", "null"].indexOf(raw.trim()) < 0; }
-    catch (e) { return false; }
+  /* The store, chosen once: the server's when a read of it answers (the page is on the platform and the
+     reader is signed in), else the package's localStorage default. A first read is the probe: 200 or not. */
+  function discussStore() {
+    dwaStoreReady = dwaStoreReady || withDiscuss().then(function () {
+      var D = window.DiscussWithAI, local = D.createLocalStorageStore();
+      var fallback = function () { dwaStore = null; return local; };
+      if (SHARE) return fallback();   /* a recipient is not the owner: the owner's store is not theirs */
+      return loadScript(DWA_ENLACE).then(function () {
+        var server = window.EnlaceStore.createUserStoreProvider({ app: DWA_SERVER.app, prefix: DWA_SERVER.prefix, schema: D.buttonChecker() });
+        return server.getList({}).then(function (r) {
+          return copyUp(server, r.data, D).then(function () { dwaStore = server; return server; });
+        });
+      }).catch(fallback);
+    }).catch(function () { dwaStore = null; return null; }).then(function (store) {
+      return (store ? store.getList({}) : Promise.reject()).then(function (r) { dwaCount = r.data.length; }, function () { dwaCount = null; });
+    });
+    return dwaStoreReady;
   }
-  function discussOneTap() { return onPhone() && !SHARE && !hasCustomButtons(); }
+  /* One time: buttons made before the server held them are created there, when it holds none. The local copy stays as it is. */
+  function copyUp(server, onServer, D) {
+    var done = false;
+    try { done = localStorage.getItem(DWA_MIGRATED) === "1"; } catch (e) { return Promise.resolve(); }
+    var mine = localButtons().filter(function (b) { return D.buttonChecker().safeParse(b).success; });
+    if (done || onServer.length || !mine.length) return Promise.resolve();
+    return mine.reduce(function (p, b) { return p.then(function () { return server.create(b); }).catch(function () { /* the next load counts again */ }); }, Promise.resolve())
+      .then(function () { try { localStorage.setItem(DWA_MIGRATED, "1"); } catch (e) { /* tried again next load */ } });
+  }
+  function localButtons() {
+    try { var a = JSON.parse(localStorage.getItem(DWA_STORE_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  /* The count is computed at load and when the panel says the list changed, never inside the click. */
+  function discussRecount() {
+    var s = dwaStore || (window.DiscussWithAI && window.DiscussWithAI.createLocalStorageStore());
+    return s ? s.getList({}).then(function (r) { dwaCount = r.data.length; }, function () { dwaCount = null; }) : Promise.resolve();
+  }
+  /* One destination and no custom buttons of the reader's: nothing to choose, so a press delivers. Only a phone
+     on a private page gets there (claude.ai is the one destination it can offer). Not known yet: the sheet. */
+  function discussOneTap() { return onPhone() && !SHARE && dwaCount === 0; }
+  /* A phone's first view waits (briefly) to learn the count, so its action is drawn as it will behave. */
+  function discussSettled() {
+    if (!onPhone() || SHARE) return Promise.resolve();
+    return Promise.race([discussStore(), new Promise(function (ok) { setTimeout(ok, DWA_WAIT_MS); })]).catch(function () {});
+  }
   function onPhone() { return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < DWA_PHONE_PX; }
   /* what the AI is told to read, per target (a resolver is synchronous: delivery stays in the click) */
   function discussSource(m) {
@@ -1718,7 +1761,7 @@
       { id: "claude-code-command", name: "Copy Claude Code command", target: "claude-code-command", prompt: prompt }
     ].filter(function (b) { return !phone || b.id === "claude"; });
     return { targetIds: fixed.map(function (b) { return b.target; }), builtinButtons: fixed, source: discussSource(m),
-      page: { title: m.title }, labels: { panelTitle: "Discuss this document" },
+      page: { title: m.title }, labels: { panelTitle: "Discuss this document" }, store: dwaStore || undefined,
       notices: phone ? ["Claude Code: on a computer"] : [] };
   }
   /* The one-tap press: the widget's headless discuss(), called inside the tap so the browser lets the new tab open. */
@@ -1729,10 +1772,11 @@
   }
   function discussPanel(m, anchor) {
     if (discussOneTap() && window.DiscussWithAI) return discussNow(m);   /* loaded ahead (see DISCUSS_ACTION): still the tap's own call */
-    return withDiscuss().then(function () {
+    return discussStore().then(function () {
       if (!dwaEl) {
         dwaEl = document.createElement("discuss-with-ai");
         dwaEl.setAttribute("no-trigger", "");
+        dwaEl.addEventListener("discuss-buttons-change", function () { discussRecount(); });
         /* no toast from the panel: its own status line says what happened (a second message would say it twice) */
         document.body.appendChild(dwaEl);
       }
@@ -1743,7 +1787,7 @@
   }
   var DISCUSS_ACTION = function (m) {
     var one = discussOneTap();
-    if (one) withDiscuss().catch(function () { /* a press loads it again and says why it failed */ });
+    if (one) discussStore().catch(function () { /* a press loads it again and says why it failed */ });
     return { id: "discuss", section: "do", label: one ? "Discuss with Claude AI" : "Discuss with AI", hint: "Open this document in Claude with a prompt about it", icon: "discuss",
       run: function (returnTo) { return discussPanel(m, returnTo); } };
   };
@@ -1846,7 +1890,7 @@
   /* -------- one document, or one file of it --------------------------------------- */
   function docView(id, rel) {
     page("Document", mainNav("published"), [h("p", { class: "muted" }, ["Loading…"])]);
-    api("/docs/" + id).then(function (m) {
+    Promise.all([api("/docs/" + id), discussSettled()]).then(function (got) { return got[0]; }).then(function (m) {
       var kinds = m.file_kinds || {};
       if (rel && (m.files || []).indexOf(rel) < 0) rel = null;
       var showRel = rel || (m.kind === "folder" ? null : m.main);
