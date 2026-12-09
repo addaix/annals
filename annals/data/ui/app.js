@@ -3134,7 +3134,7 @@
   function shareSummary(s) {
     var bits = [s.expires ? "expires " + until(s.expires) : "never expires"];
     if (s.protected) bits.push("password");
-    if (s.feedback) bits.push(s.feedback.discuss ? "comments, shared" : "comments");
+    if (s.feedback) bits.push((s.feedback.discuss ? "comments, shared" : "comments") + (typeof s.comments === "number" ? ": " + s.comments : ""));
     var n = 0; Object.keys(s.docs || {}).forEach(function (d) { n += (s.docs[d] || []).length; });
     if (n) bits.push(n + (n === 1 ? " file" : " files"));
     if (s.revoked) bits = ["revoked " + when(s.revoked)];
