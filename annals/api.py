@@ -457,7 +457,9 @@ def _warm_in_background(catalog) -> threading.Thread:
         try:
             n = catalog.warm()
         except Exception:
-            logging.getLogger(__name__).warning("warming the listing failed", exc_info=True)
+            logging.getLogger(__name__).warning(
+                "warming the listing failed", exc_info=True
+            )
             return
         logging.getLogger(__name__).info(
             "warmed the listing: %d items in %.1f s", n, time.monotonic() - started
