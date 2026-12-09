@@ -22,8 +22,10 @@ import shutil
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, MutableMapping
 
+import logging
 import os
 import threading
+import time
 from concurrent.futures import Future
 from pathlib import Path
 
@@ -48,6 +50,11 @@ from annals.tags import (
     JsonTagStore,
     normalize_tags,
 )
+
+#: a query slower than this is logged, with where its time went (listing or search)
+SLOW_QUERY_S = 2.0
+
+log: logging.Logger = logging.getLogger(__name__)
 
 
 def _own(row: dict[str, Any]) -> dict[str, Any]:
@@ -128,6 +135,7 @@ class Catalog:
         ``superseded()`` is asked once the listing is made, before the search runs: when it
         answers true (the asker has gone, typing on), the search is skipped and ``[]`` comes back.
         """
+        started = time.monotonic()
         now = self.sources  # one look at the groups for the whole listing
         names = [source] if source else list(now)
         tags = self._tag_snapshot()
@@ -143,7 +151,14 @@ class Catalog:
             return rows
         if superseded is not None and superseded():
             return []
-        return self.search(q, rows, lambda row: now[row["source"]].text(row["id"]))
+        listed = time.monotonic()
+        found = self.search(q, rows, lambda row: now[row["source"]].text(row["id"]))
+        if (done := time.monotonic()) - started > SLOW_QUERY_S:
+            log.warning(
+                "slow search %r: %.1f s (listing %d items %.1f s, search %.1f s)",
+                q, done - started, len(rows), listed - started, done - listed,
+            )
+        return found
 
     def _listing(self, name: str, source: Source, trash: bool) -> list[dict[str, Any]]:
         """``source.rows(trash=...)``, shared by the requests that overlap.

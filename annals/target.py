@@ -15,12 +15,13 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 
 from __future__ import annotations
 
-import copy
+import glob
 import json
 import os
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import tempfile
 import threading
@@ -161,13 +162,14 @@ class LocalTarget:
     :meth:`read_metas` keeps each meta it parsed, keyed by its file's inode, mtime, ctime
     and size (every write replaces the file, so a new inode), and resolves the root once
     per listing, not twice per file: listing a thousand documents costs a ``stat`` per
-    document, not a parse. It hands back copies, so a caller may change what it gets.
+    document and a ``json.loads`` of kept text, not a read. It hands back fresh objects, so
+    a caller may change what it gets.
     """
 
     def __init__(self, root: Path | str):
         """Use the folder ``root`` (``~`` expanded) as the base of every ``rel`` path."""
         self.root = Path(root).expanduser()
-        self._metas: dict[str, tuple[tuple[int, ...], dict[str, Any]]] = {}
+        self._metas: dict[str, tuple[tuple[int, ...], str]] = {}
         self._metas_lock = threading.Lock()
 
     def _inside(self, path: Path | str, *, root: str | None = None) -> str | None:
@@ -265,7 +267,10 @@ class LocalTarget:
         base = self._abs(rel)
         if not base.is_dir():
             return []
-        return sorted(p.name for p in base.iterdir() if p.is_dir())
+        # scandir's entries know their type without a stat each: reading one document
+        # settles it, which lists this folder, so this runs once per document indexed
+        with os.scandir(base) as entries:
+            return sorted(e.name for e in entries if e.is_dir())
 
     def list_files(self, rel: str) -> list[str]:
         """The names of the files directly under ``rel``, sorted; empty if ``rel`` is not a folder."""
@@ -282,42 +287,62 @@ class LocalTarget:
         return Path(real) if real is not None else None
 
     def read_metas(self, rel: str, *, pattern: str = META_GLOB) -> list[dict[str, Any]]:
-        """Every JSON file under ``rel`` matching ``pattern``, parsed, skipping hidden and half-written ones and symlinks out of the root."""
+        """Every JSON file under ``rel`` matching ``pattern``, parsed, skipping hidden and half-written ones and symlinks out of the root.
+
+        Every search lists every document, so this is on the path of each query: it walks
+        with string paths (no ``pathlib`` per file), resolves a path only when a symlink is
+        in it, and parses each kept text afresh (a fresh object, cheaper than a deep copy).
+        """
         base, pattern = self._abs(rel), check_glob(pattern)
         if not base.is_dir():
             return []
-        metas, seen = [], set()
         root = os.path.realpath(self.root)
-        for path in base.glob(pattern):
-            sub = path.relative_to(base).as_posix()
-            if any(part.startswith(".") for part in sub.split("/")):
+        real_base = self._inside(base, root=root)
+        if real_base is None:
+            return []  # the folder itself is a symlink out of the root
+        metas, seen = [], set()
+        for sub in glob.glob(pattern, root_dir=real_base):
+            parts = sub.split(os.sep)
+            if any(part.startswith(".") for part in parts):
                 continue  # work in progress (a replacement being applied), like ssh's glob
-            real = self._inside(path, root=root)
-            if real is None:
-                continue  # a symlink out of the root: not the reader's problem
-            seen.add(real)
+            path = os.path.join(real_base, sub)
             try:
+                real = self._unlinked(real_base, parts) and path
+                if not real:  # a symlink on the way: resolve it, and keep it only inside
+                    real = self._inside(path, root=root)
+                    if real is None:
+                        continue  # a symlink out of the root: not the reader's problem
                 st = os.stat(real)
                 stamp = (st.st_ino, st.st_mtime_ns, st.st_ctime_ns, st.st_size)
                 cached = self._metas.get(real)
                 if cached is None or cached[0] != stamp:
                     with open(real, encoding="utf-8") as f:
-                        cached = (stamp, json.load(f))
+                        text = f.read()
+                    meta = json.loads(text)
                     with self._metas_lock:
-                        self._metas[real] = cached
-                metas.append(copy.deepcopy(cached[1]))
+                        self._metas[real] = (stamp, text)
+                else:
+                    meta = json.loads(cached[1])  # a fresh copy the caller may change
+                seen.add(real)
+                metas.append(meta)
             except (OSError, ValueError):
                 continue  # half-written or gone: not the reader's problem
         with self._metas_lock:  # forget what this folder no longer holds
-            prefix = self._inside(base, root=root)
-            if prefix is not None:
-                for gone in [
-                    k
-                    for k in self._metas
-                    if k.startswith(prefix + os.sep) and k not in seen
-                ]:
-                    del self._metas[gone]
+            prefix = real_base + os.sep
+            for gone in [k for k in self._metas if k.startswith(prefix) and k not in seen]:
+                del self._metas[gone]
         return metas
+
+    @staticmethod
+    def _unlinked(real_base: str, parts: list[str]) -> bool:
+        """Whether no component of ``parts`` below ``real_base`` is a symlink (one ``lstat``
+        each), so the joined path is already its own real path."""
+        at = real_base
+        for part in parts:
+            at = os.path.join(at, part)
+            if stat.S_ISLNK(os.lstat(at).st_mode):
+                return False
+        return True
 
 
 class SshTarget:

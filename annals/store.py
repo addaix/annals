@@ -239,7 +239,10 @@ def _is_pending_of(name, doc_id) -> bool:
 
 def kind_of(filename: str) -> str:
     """The rendering kind of a file, from its extension."""
-    return KINDS.get(Path(filename).suffix.lower(), "file")
+    # ``Path(name).suffix``'s answer, without a Path: every listing asks for every file
+    name = filename.rsplit("/", 1)[-1]
+    dot = name.rfind(".")
+    return KINDS.get(name[dot:].lower() if 0 < dot < len(name) - 1 else "", "file")
 
 
 def title_and_excerpt(head: str, kind: str) -> tuple[str | None, str]:
