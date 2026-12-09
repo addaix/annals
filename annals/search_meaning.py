@@ -171,9 +171,13 @@ class IrSearch:
             log.warning("search by meaning unavailable (%s: %s); words only", type(e).__name__, e)
             return []
         seen: dict[str, None] = {}
-        for h in sorted(hits, key=lambda h: -float(h.score)):
-            if float(h.score) >= self.min_score:
-                seen.setdefault(str(h.artifact_id), None)
+        try:
+            for h in sorted(hits, key=lambda h: -float(h.score)):
+                if float(h.score) >= self.min_score:
+                    seen.setdefault(str(h.artifact_id), None)
+        except (AttributeError, TypeError, ValueError):  # hits of a shape this does not know
+            log.warning("search by meaning: unreadable hits; words only", exc_info=True)
+            return []
         return list(seen)
 
 

@@ -140,3 +140,8 @@ def test_a_cancelled_queued_search_gives_its_lock_back():
     fa.result(5)
     assert not b._one.locked() and not a._one.locked()
     assert [r["id"] for r in b("green tea", ROWS, _text)][0] in {"bus", "tea"}
+
+
+def test_unreadable_hits_give_words_only():
+    s = IrSearch(fallback=IndexedSearch(), searcher=lambda q, k: [object()])
+    assert [r["id"] for r in s("green tea", ROWS, _text)] == ["tea"]
