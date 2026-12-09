@@ -15,6 +15,7 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 
 from __future__ import annotations
 
+import fnmatch
 import glob
 import json
 import os
@@ -269,8 +270,14 @@ class LocalTarget:
             return []
         # scandir's entries know their type without a stat each: reading one document
         # settles it, which lists this folder, so this runs once per document indexed
+        def is_dir(entry: os.DirEntry) -> bool:
+            try:
+                return entry.is_dir()
+            except OSError:  # a looping symlink: not a folder (as Path.is_dir says)
+                return False
+
         with os.scandir(base) as entries:
-            return sorted(e.name for e in entries if e.is_dir())
+            return sorted(e.name for e in entries if is_dir(e))
 
     def list_files(self, rel: str) -> list[str]:
         """The names of the files directly under ``rel``, sorted; empty if ``rel`` is not a folder."""
@@ -302,6 +309,8 @@ class LocalTarget:
             return []  # the folder itself is a symlink out of the root
         metas, seen = [], set()
         for sub in glob.glob(pattern, root_dir=real_base):
+            if not fnmatch.fnmatchcase(sub, pattern):
+                continue  # a case-insensitive disk's ``Meta.json``: not ours
             parts = sub.split(os.sep)
             if any(part.startswith(".") for part in parts):
                 continue  # work in progress (a replacement being applied), like ssh's glob

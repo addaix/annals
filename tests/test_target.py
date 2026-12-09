@@ -202,3 +202,22 @@ def test_ssh_shares_one_connection_across_calls(ssh_calls, tmp_path, monkeypatch
     deep = tmp_path / ("x" * 80)
     deep.mkdir()
     assert target_mod.ssh_opts(share_dir=deep) == target_mod.SSH_OPTS
+
+
+def test_list_dirs_skips_a_looping_symlink(tmp_path):
+    """A symlink loop in the docs folder is not a folder, and does not break the listing."""
+    (tmp_path / "docs" / "real").mkdir(parents=True)
+    (tmp_path / "docs" / "loop").symlink_to(tmp_path / "docs" / "loop")
+    assert LocalTarget(tmp_path).list_dirs("docs") == ["real"]
+
+
+def test_read_metas_from_a_folder_linked_out_of_the_root_is_empty(tmp_path):
+    """A folder that is a symlink out of the root lists nothing, even what links back in."""
+    root, outside = tmp_path / "root", tmp_path / "outside"
+    (root / "docs" / "b").mkdir(parents=True)
+    (root / "docs" / "b" / "meta.json").write_text(json.dumps({"id": "b"}))
+    outside.mkdir()
+    (outside / "b").symlink_to(root / "docs" / "b")
+    (root / "elsewhere").symlink_to(outside)
+    assert LocalTarget(root).read_metas("elsewhere") == []
+    assert LocalTarget(root).read_metas("docs") == [{"id": "b"}]

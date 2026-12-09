@@ -238,7 +238,7 @@ def _is_pending_of(name, doc_id) -> bool:
 
 
 def kind_of(filename: str) -> str:
-    """The rendering kind of a file, from its extension."""
+    """The rendering kind of a file (a name or a path to one, not to a folder), from its extension."""
     # ``Path(name).suffix``'s answer, without a Path: every listing asks for every file
     name = filename.rsplit("/", 1)[-1]
     dot = name.rfind(".")
