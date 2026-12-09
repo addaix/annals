@@ -440,3 +440,12 @@ def test_binning_through_the_api_shows_in_the_very_next_search(store):
     assert client.get("/items", params={"q": "dough"}).json()["total"] == 1
     client.post(f"/docs/{doc['id']}/trash", headers={"Origin": "http://testserver"})
     assert client.get("/items", params={"q": "dough"}).json()["total"] == 0
+
+
+def test_only_the_owners_api_reuses_listings(store):
+    owner = mk_api(store=store, sources={}, tags={}, listening=False)
+    assert owner.state.catalog.listing_ttl > 0
+    from annals.api import _mk_room
+
+    room = _mk_room(store, thumbnailer=None, tags={}, search=None, title="r")
+    assert room.state.catalog.listing_ttl == 0

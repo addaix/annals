@@ -483,3 +483,28 @@ def test_a_reused_listing_is_not_changed_by_a_search_result():
     cat = Catalog({"c": src}, tags={}, listing_ttl=60)
     cat.rows("alpha")[0]["title"] = "changed"
     assert cat.rows("alpha")[0]["title"] == "alpha"
+
+
+def test_a_listing_begun_before_a_refresh_is_not_kept():
+    import threading
+
+    started, go = threading.Event(), threading.Event()
+
+    class Slow(_Counting):
+        def rows(self, *, trash=False):
+            out = list(self.items)
+            started.set()
+            go.wait(5)
+            self.listed += 1
+            return out
+
+    src = Slow()
+    cat = Catalog({"c": src}, tags={}, listing_ttl=60)
+    t = threading.Thread(target=lambda: cat.rows("alpha"))
+    t.start()
+    started.wait(5)
+    src.items = []  # a write lands while the search's listing is being made...
+    cat.refresh()  # ...and the catalog is told
+    go.set()
+    t.join()
+    assert cat.rows("alpha") == []  # the next search lists afresh, not the old rows

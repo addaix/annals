@@ -80,7 +80,7 @@ class Catalog:
         search: SearchStrategy = scan_search,
         listing_ttl: float = 0.0,
     ):
-        """Combine the named ``sources`` with the owner's ``tags`` store; ``search`` is the strategy that answers queries (default: a plain scan); ``listing_ttl`` is how many seconds a search may reuse a listing an earlier search made (an item published or binned in that moment shows in a search a moment late; plain listings are never reused; the default ``0`` lists every time, :func:`mk_catalog` serves with :data:`DFLT_LISTING_TTL_S`)."""
+        """Combine the named ``sources`` with the owner's ``tags`` store; ``search`` is the strategy that answers queries (default: a plain scan); ``listing_ttl`` is how many seconds a search may reuse a listing an earlier search made (an item published or binned in that moment shows in a search a moment late; plain listings are never reused; the default ``0`` lists every time; the owner's own API serves with :data:`DFLT_LISTING_TTL_S`, never a room or a reader with hidden items)."""
         # a group (HostMirrors) is a set of sources found again at every look
         self._fixed = {
             n: x for n, x in sources.items() if not isinstance(x, SourceGroup)
@@ -91,6 +91,7 @@ class Catalog:
         self._flights: dict[tuple[str, bool], Future] = {}
         self._flights_lock = threading.Lock()
         self.listing_ttl = listing_ttl
+        self._generation = 0  # bumped by refresh: a listing begun before it is not kept
         self._recent: dict[tuple[str, bool], tuple[float, list[dict[str, Any]]]] = {}
 
     @property
@@ -192,7 +193,9 @@ class Catalog:
     def refresh(self) -> None:
         """Forget the listings kept for searches: call it after changing a source (publish, bin,
         restore, purge) so the next search lists afresh."""
-        self._recent.clear()
+        with self._flights_lock:
+            self._generation += 1
+            self._recent.clear()
 
     def _listing(
         self, name: str, source: Source, trash: bool, *, reuse: bool = False
@@ -212,16 +215,20 @@ class Catalog:
             made = self._recent.get(key)
             if made and time.monotonic() - made[0] < self.listing_ttl:
                 return made[1]
+            self._recent.pop(key, None)  # expired: do not keep a stale listing around
         with self._flights_lock:
             flight = self._flights.get(key)
             leader = flight is None
             if leader:
                 flight = self._flights[key] = Future()
+                generation, began = self._generation, time.monotonic()
         if not leader:
             return flight.result()
         try:
             listed = list(source.rows(trash=trash))
-            self._recent[key] = (time.monotonic(), listed)
+            with self._flights_lock:
+                if self.listing_ttl > 0 and generation == self._generation:
+                    self._recent[key] = (began, listed)  # unless a write came meanwhile
             flight.set_result(listed)
         except BaseException as e:
             flight.set_exception(e)
@@ -447,7 +454,7 @@ def mk_catalog(
     sources: Mapping[str, Source | Path | str] | None = None,
     tags: MutableMapping[str, list[str]] | None = None,
     search: SearchStrategy | None = None,
-    listing_ttl: float | None = None,
+    listing_ttl: float = 0.0,
 ) -> Catalog:
     """The published documents first, then the extra sources; the owner's tags beside them.
 
@@ -456,7 +463,7 @@ def mk_catalog(
     under the data root (``tags/tags.json``), or a dict when the data root is remote.
     ``search`` answers queries (see :mod:`annals.search`); by default a full-text index
     kept under the data root, or a plain scan when the data root is remote.
-    ``listing_ttl`` is :class:`Catalog`'s (default: :data:`DFLT_LISTING_TTL_S`).
+    ``listing_ttl`` is :class:`Catalog`'s.
     The API, and any CLI or agent tool that tags items, build their catalog here.
     """
     if sources is None:
@@ -472,5 +479,5 @@ def mk_catalog(
         named,
         tags=tags,
         search=search,
-        listing_ttl=DFLT_LISTING_TTL_S if listing_ttl is None else listing_ttl,
+        listing_ttl=listing_ttl,
     )
