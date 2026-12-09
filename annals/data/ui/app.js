@@ -1677,11 +1677,19 @@
   var DWA_LOCAL = ["claude-code-desktop", "claude-code-command"];   /* targets that run on the owner's own machine */
   var DWA_FAILED = "If you cannot read it, say which tool failed.";
   var DWA_PHONE_PX = 641;    /* the same cut as the bar's slots: below it, no local Claude Code to open */
+  var DWA_STORE_KEY = "discuss-with-ai.buttons";   /* the package's default store (localStorage) */
   var dwaReady, dwaEl = null;
   function withDiscuss() {
     dwaReady = dwaReady || loadScript(DWA_FILE).catch(function (e) { dwaReady = null; throw e; });
     return dwaReady;
   }
+  /* One destination and no custom buttons of the reader's: nothing to choose, so a press delivers. Only a phone
+     on a private page gets there (claude.ai is the one destination it can offer). */
+  function hasCustomButtons() {
+    try { var raw = localStorage.getItem(DWA_STORE_KEY); return !!raw && ["[]", "{}", "null"].indexOf(raw.trim()) < 0; }
+    catch (e) { return false; }
+  }
+  function discussOneTap() { return onPhone() && !SHARE && !hasCustomButtons(); }
   function onPhone() { return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < DWA_PHONE_PX; }
   /* what the AI is told to read, per target (a resolver is synchronous: delivery stays in the click) */
   function discussSource(m) {
@@ -1710,15 +1718,22 @@
       { id: "claude-code-command", name: "Copy Claude Code command", target: "claude-code-command", prompt: prompt }
     ].filter(function (b) { return !phone || b.id === "claude"; });
     return { targetIds: fixed.map(function (b) { return b.target; }), builtinButtons: fixed, source: discussSource(m),
-      page: { title: m.title } };
+      page: { title: m.title }, labels: { panelTitle: "Discuss this document" },
+      notices: phone ? ["Claude Code: on a computer"] : [] };
+  }
+  /* The one-tap press: the widget's headless discuss(), called inside the tap so the browser lets the new tab open. */
+  function discussNow(m) {
+    var D = window.DiscussWithAI, o = discussOptions(m);
+    return D.discuss({ button: "claude", page: { title: m.title } }, { source: o.source, builtinButtons: o.builtinButtons })
+      .then(function (r) { toast(r.message, 4000); }, function (e) { failToast((e && e.message) || "Could not discuss"); });
   }
   function discussPanel(m, anchor) {
+    if (discussOneTap() && window.DiscussWithAI) return discussNow(m);   /* loaded ahead (see DISCUSS_ACTION): still the tap's own call */
     return withDiscuss().then(function () {
       if (!dwaEl) {
         dwaEl = document.createElement("discuss-with-ai");
         dwaEl.setAttribute("no-trigger", "");
-        dwaEl.addEventListener("discuss-result", function (e) { toast(e.detail.message, 4000); });
-        dwaEl.addEventListener("discuss-error", function (e) { failToast(e.detail.error || "Could not discuss"); });
+        /* no toast from the panel: its own status line says what happened (a second message would say it twice) */
         document.body.appendChild(dwaEl);
       }
       dwaEl.options = discussOptions(m);
@@ -1727,7 +1742,9 @@
     }).catch(function (e) { failToast(e); });
   }
   var DISCUSS_ACTION = function (m) {
-    return { id: "discuss", section: "do", label: "Discuss with AI", hint: "Open this document in Claude with a prompt about it", icon: "discuss",
+    var one = discussOneTap();
+    if (one) withDiscuss().catch(function () { /* a press loads it again and says why it failed */ });
+    return { id: "discuss", section: "do", label: one ? "Discuss with Claude AI" : "Discuss with AI", hint: "Open this document in Claude with a prompt about it", icon: "discuss",
       run: function (returnTo) { return discussPanel(m, returnTo); } };
   };
   var HIGHLIGHTS_ACTION = { id: "highlights", section: "view", label: "Highlights", hint: "List, show or hide this page's highlights; highlight the page itself", icon: "highlight",

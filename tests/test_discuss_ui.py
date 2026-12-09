@@ -26,6 +26,9 @@ from annals.auth import no_auth
 UI = Path(__file__).resolve().parent.parent / "annals" / "data" / "ui"
 VENDORED = UI / "vendor" / "discuss-with-ai"
 PHONE = {"width": 390, "height": 844}
+STORE_KEY = "discuss-with-ai.buttons"
+# one of the reader's own buttons: with it, a phone gets the sheet instead of the one-tap press
+OWN_BUTTON = json.dumps([{"id": "mine", "name": "Mine", "target": "claude", "prompt": "Summarise {title}", "createdAt": "2026-01-01T00:00:00Z"}])
 DESKTOP = {"width": 1280, "height": 900}
 
 # Records every navigation a click could make and cancels it: nothing reaches claude.ai or an app.
@@ -65,7 +68,8 @@ def test_the_page_serves_the_widget_and_carries_the_action(tmp_path):
     assert 'DWA_FILE = "vendor/discuss-with-ai/discuss-with-ai.min.js"' in js
     assert 'id: "discuss"' in js and "read_document" in js and "annals aggregate" in js
     assert re.search(r'\{ id: "discuss", bar: "Discuss", icon: "discuss"', js)  # a row of "Arrange document buttons"
-    assert "--dwa-accent" in (UI / "style.css").read_text()
+    css = (UI / "style.css").read_text()
+    assert "--dwa-accent" in css and "--dwa-control-radius: 9px" in css and "--dwa-radius: var(--radius)" in css
 
 
 # -- the real page --------------------------------------------------------------------------
@@ -80,9 +84,11 @@ def site(tmp_path_factory, serve):
 def open_page(chromium):
     made = []
 
-    def make(viewport):
+    def make(viewport, *, own_button=False):
         ctx = chromium.new_context(viewport=viewport, has_touch=viewport is PHONE, is_mobile=viewport is PHONE)
         ctx.add_init_script(GUARD)
+        if own_button:
+            ctx.add_init_script(f"localStorage.setItem({STORE_KEY!r}, {OWN_BUTTON!r})")
         # nothing but this server may be reached
         ctx.route(lambda u: urlparse(u).hostname != "127.0.0.1", lambda route: route.abort())
         page = ctx.new_page()
@@ -95,7 +101,7 @@ def open_page(chromium):
         c.close()
 
 
-def _press_discuss(page):
+def _press_discuss(page, *, name="Discuss with AI", panel=True):
     """Press the action wherever the bar put it: a button, or a row of More."""
     page.locator(".actionbar .menu-btn").wait_for()
     button = page.locator('.actionbar [data-action="discuss"]')
@@ -103,9 +109,10 @@ def _press_discuss(page):
         button.click()
     else:
         page.locator(".actionbar .menu-btn").click()
-        page.get_by_role("menuitem", name="Discuss with AI").click()
-    page.locator("discuss-with-ai").wait_for(state="attached")
-    page.get_by_role("link", name="With Claude AI").wait_for()
+        page.get_by_role("menuitem", name=name).click()
+    if panel:
+        page.locator("discuss-with-ai").wait_for(state="attached")
+        page.get_by_role("link", name="With Claude AI").wait_for()
 
 
 def _calls(page):
@@ -121,7 +128,7 @@ def _shot(page, name):
 
 @pytest.mark.parametrize("viewport,name", [(DESKTOP, "desktop"), (PHONE, "phone")])
 def test_pressing_the_action_opens_the_panel_and_claude_ai_is_told_to_use_the_connector(open_page, site, viewport, name):
-    page = open_page(viewport)
+    page = open_page(viewport, own_button=viewport is PHONE)
     page.goto(f"{site['base']}/d/{site['doc']['id']}")
     page.locator(".actionbar .menu-btn").wait_for()
     _shot(page, f"{name}-1-doc-bar")
@@ -135,8 +142,11 @@ def test_pressing_the_action_opens_the_panel_and_claude_ai_is_told_to_use_the_co
     assert "read_document" in prompt and "bosun" in prompt
     assert prompt.endswith("If you cannot read it, say which tool failed.")
     assert "Hives" not in prompt  # the link goes, never the text
-    # the result reaches annals' own toast
-    assert "Opened Claude AI" in page.locator(".toast").inner_text()
+    # the panel's own status line says it; annals adds no toast on top (that would say it twice)
+    page.locator("discuss-with-ai").get_by_text("Opened Claude AI").wait_for()
+    assert page.locator(".toast.show").count() == 0
+    assert page.locator("discuss-with-ai h2").inner_text() == "Discuss this document"
+    _shot(page, f"{name}-3-panel-sent")
 
 
 def test_the_local_claude_code_buttons_read_the_document_with_annals(open_page, site):
@@ -152,13 +162,50 @@ def test_the_local_claude_code_buttons_read_the_document_with_annals(open_page, 
     assert f"`annals aggregate {site['base']}/d/{site['doc']['id']}`" in prompt
 
 
-def test_a_phone_on_a_private_page_offers_only_claude_ai(open_page, site):
-    page = open_page(PHONE)
+def test_a_phone_on_a_private_page_offers_only_claude_ai_and_says_why(open_page, site):
+    page = open_page(PHONE, own_button=True)
     page.goto(f"{site['base']}/d/{site['doc']['id']}")
     _press_discuss(page)
     assert page.get_by_role("link", name="With Claude AI").count() == 1
     assert page.get_by_role("link", name="With Claude Code").count() == 0
     assert page.get_by_role("button", name="Copy Claude Code command").count() == 0
+    page.get_by_text("Claude Code: on a computer").wait_for()
+    _shot(page, "phone-2b-sheet-notice")
+
+
+def test_a_phone_with_one_destination_and_no_own_buttons_delivers_in_one_tap(open_page, site):
+    page = open_page(PHONE)
+    page.goto(f"{site['base']}/d/{site['doc']['id']}")
+    page.locator(".actionbar .menu-btn").wait_for()
+    page.locator(".actionbar .menu-btn").click()
+    row = page.get_by_role("menuitem", name="Discuss with Claude AI")
+    row.wait_for()
+    page.wait_for_function("window.DiscussWithAI")   # the widget is loaded ahead of the tap
+    _shot(page, "phone-1b-more-open")
+    row.click()
+    page.wait_for_function("window.__calls.length > 0")
+    (call,) = _calls(page)
+    assert call["kind"] == "open" and call["href"].startswith("https://claude.ai/new?q=")
+    prompt = parse_qs(urlparse(call["href"]).query)["q"][0]
+    assert f"{site['base']}/d/{site['doc']['id']}" in prompt and "read_document" in prompt
+    assert "Hives" not in prompt
+    assert page.locator("discuss-with-ai").count() == 0   # no sheet: delivered at once
+    assert "Opened Claude AI" in page.locator(".toast").inner_text()   # the toast is the only message
+
+
+def test_phone_dark_sheet_edge_shows(open_page, site, chromium):
+    ctx = chromium.new_context(viewport=PHONE, has_touch=True, is_mobile=True, color_scheme="dark")
+    ctx.add_init_script(GUARD)
+    ctx.add_init_script(f"localStorage.setItem({STORE_KEY!r}, {OWN_BUTTON!r})")
+    ctx.route(lambda u: urlparse(u).hostname != "127.0.0.1", lambda route: route.abort())
+    try:
+        page = ctx.new_page()
+        page.goto(f"{site['base']}/d/{site['doc']['id']}")
+        _press_discuss(page)
+        _shot(page, "phone-dark-panel-open")
+        assert _calls(page) == []
+    finally:
+        ctx.close()
 
 
 def test_the_action_is_one_of_the_buttons_the_reader_arranges(open_page, site):

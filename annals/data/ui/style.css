@@ -506,6 +506,6 @@ body .mn-layer, body .mn-list, body .mn-control {
 
 /* Discuss with AI (discuss-with-ai, vendored under ui/vendor/discuss-with-ai/): its panel takes annals' colours. */
 discuss-with-ai {
-  --dwa-bg: var(--card); --dwa-fg: var(--fg); --dwa-border: var(--line);
-  --dwa-accent: var(--accent); --dwa-radius: var(--radius); --dwa-font: inherit;
+  --dwa-bg: var(--card); --dwa-fg: var(--fg); --dwa-border: color-mix(in srgb, var(--fg) 18%, var(--card));
+  --dwa-accent: var(--accent); --dwa-radius: var(--radius); --dwa-control-radius: 9px; --dwa-font: inherit;
 }
