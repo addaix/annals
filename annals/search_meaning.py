@@ -131,7 +131,9 @@ class IrSearch:
             len(query_words(query)) >= self.min_words
             and time.monotonic() >= self._down_until
         )
-        future = self._ask(query) if asking else None  # the corpus works while the words are found
+        future = (
+            self._ask(query) if asking else None
+        )  # the corpus works while the words are found
         words = self.fallback(query, rows, text_of)
         if future is None:
             return words
@@ -164,18 +166,28 @@ class IrSearch:
             hits = future.result(self.timeout)
         except FutureTimeout:
             future.cancel()
-            log.warning("search by meaning: no answer in %.1f s; words only", self.timeout)
+            log.warning(
+                "search by meaning: no answer in %.1f s; words only", self.timeout
+            )
             return []
         except Exception as e:  # no ir, no corpus, a broken model: words still answer
             self._down_until = time.monotonic() + self.cooloff
-            log.warning("search by meaning unavailable (%s: %s); words only", type(e).__name__, e)
+            log.warning(
+                "search by meaning unavailable (%s: %s); words only",
+                type(e).__name__,
+                e,
+            )
             return []
         seen: dict[str, None] = {}
         try:
             for h in sorted(hits, key=lambda h: -float(h.score)):
                 if float(h.score) >= self.min_score:
                     seen.setdefault(str(h.artifact_id), None)
-        except (AttributeError, TypeError, ValueError):  # hits of a shape this does not know
+        except (
+            AttributeError,
+            TypeError,
+            ValueError,
+        ):  # hits of a shape this does not know
             log.warning("search by meaning: unreadable hits; words only", exc_info=True)
             return []
         return list(seen)
