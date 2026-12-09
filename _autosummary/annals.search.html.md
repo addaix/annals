@@ -27,19 +27,20 @@ Two ship here:
 
 ### Module Attributes
 
-| [`SNIPPET_CHARS`](#annals.search.SNIPPET_CHARS)         | characters of context on each side of the first match, in a snippet                  |
-|------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| [`SNIPPET_TOKENS`](#annals.search.SNIPPET_TOKENS)        | tokens in an index snippet (FTS5's own window)                                       |
-| [`SNIPPET_ROWS`](#annals.search.SNIPPET_ROWS)          | the best rows that get a snippet (each costs ~5 ms); the rest show their excerpt.    |
-| [`MAX_RESULTS`](#annals.search.MAX_RESULTS)           | the most rows a ranked query returns; the page shows a few dozen at a time           |
-| [`DFLT_WEIGHTS`](#annals.search.DFLT_WEIGHTS)          | column weights for BM25, in the order of `_COLUMNS` (the title matters most)         |
-| [`INDEX_DIR`](#annals.search.INDEX_DIR)             | where index files live, under the data root (`<name>.sqlite`)                        |
-| [`SCHEMA_VERSION`](#annals.search.SCHEMA_VERSION)        | an old index is rebuilt                                                              |
-| [`WINDOW_CHARS`](#annals.search.WINDOW_CHARS)          | characters of the body kept around the match for rows past `snippet_rows`            |
-| [`SYNC_BATCH`](#annals.search.SYNC_BATCH)            | rows indexed per write transaction, so a first build never holds the lock for long   |
-| [`TRIGRAM_MIN`](#annals.search.TRIGRAM_MIN)           | the shortest word the trigram index can look up; a shorter one is a `LIKE` over it   |
-| [`SUBSTRINGS_MIN_SQLITE`](#annals.search.SUBSTRINGS_MIN_SQLITE) | the oldest SQLite whose FTS5 has `contentless_delete` (what the trigram table needs) |
-| [`SQL_VARS`](#annals.search.SQL_VARS)              | bound variables per statement (SQLite's default limit is far above; this stays safe) |
+| [`SNIPPET_CHARS`](#annals.search.SNIPPET_CHARS)         | characters of context on each side of the first match, in a snippet                       |
+|------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`SNIPPET_TOKENS`](#annals.search.SNIPPET_TOKENS)        | tokens in an index snippet (FTS5's own window)                                            |
+| [`SNIPPET_ROWS`](#annals.search.SNIPPET_ROWS)          | the best rows that get a snippet (each costs ~5 ms); the rest show their excerpt.         |
+| [`MAX_RESULTS`](#annals.search.MAX_RESULTS)           | the most rows a ranked query returns; the page shows a few dozen at a time                |
+| [`DFLT_WEIGHTS`](#annals.search.DFLT_WEIGHTS)          | column weights for BM25, in the order of `_COLUMNS` (the title matters most)              |
+| [`INDEX_DIR`](#annals.search.INDEX_DIR)             | where index files live, under the data root (`<name>.sqlite`)                             |
+| [`SCHEMA_VERSION`](#annals.search.SCHEMA_VERSION)        | an old index is rebuilt                                                                   |
+| [`WINDOW_CHARS`](#annals.search.WINDOW_CHARS)          | characters of the body kept around the match for rows past `snippet_rows`                 |
+| [`SYNC_BATCH`](#annals.search.SYNC_BATCH)            | rows indexed per write transaction, so a first build never holds the lock for long        |
+| [`TRIGRAM_MIN`](#annals.search.TRIGRAM_MIN)           | the shortest word the trigram index can look up; a shorter one is a `LIKE` over it        |
+| [`SUBSTRINGS_MIN_SQLITE`](#annals.search.SUBSTRINGS_MIN_SQLITE) | the oldest SQLite whose FTS5 has `contentless_delete` (what the trigram table needs)      |
+| [`SQL_VARS`](#annals.search.SQL_VARS)              | bound variables per statement (SQLite's default limit is far above; this stays safe)      |
+| [`ENV_MEANING_CORPUS`](#annals.search.ENV_MEANING_CORPUS)    | a served annals that sets this to an `ir` corpus name (`annals`) also searches by meaning |
 
 ### Functions
 
@@ -59,6 +60,10 @@ Two ship here:
 ### annals.search.DFLT_WEIGHTS *= (10.0, 5.0, 2.0, 1.0, 1.0)*
 
 column weights for BM25, in the order of `_COLUMNS` (the title matters most)
+
+### annals.search.ENV_MEANING_CORPUS *= 'ANNALS_SEARCH_CORPUS'*
+
+a served annals that sets this to an `ir` corpus name (`annals`) also searches by meaning
 
 ### annals.search.INDEX_DIR *= 'cache/search'*
 
@@ -158,6 +163,9 @@ characters of the body kept around the match for rows past `snippet_rows`
 
 The index `<data root>/cache/search/<name>.sqlite` when the data root is on this
 machine, else the scan.
+
+The owner’s index (`name="index"`) also searches by meaning when `ANNALS_SEARCH_CORPUS`
+names the `ir` corpus built from [`annals.records`](annals.records.html.md#module-annals.records) ([`annals.search_meaning`](annals.search_meaning.html.md#module-annals.search_meaning)).
 
 * **Return type:**
   [`SearchStrategy`](#annals.search.SearchStrategy)

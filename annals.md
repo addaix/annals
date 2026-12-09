@@ -1,4 +1,4 @@
-> built 2026-12-09 23:16 UTC from 52fab62 (main) · annals 0.0.117. Details: build_info.json
+> built 2026-12-09 23:39 UTC from 39e4d8a (main) · annals 0.0.118. Details: build_info.json
 
 # index.html.md
 
@@ -368,6 +368,8 @@ On every list:
 - **Tags**: add or remove them on any item’s page; they save as you go. They are stored apart from the items, in one file under the data root (`tags/tags.json`), so a ledger is never touched; on a published document they replace the tags the publisher gave.
 
 The API behind it: `GET /items?q=&source=&trash=` → `{data, total}`, `GET /items/<source>:<id>`, `PATCH /items/<source>:<id>` with `{"tags": [...]}`, `GET /tags`, `GET /sources`, and `GET /files/<source>/<path>` for a folder’s raw files. The page reaches items through [`@zodal/store-http`](https://www.npmjs.com/package/@zodal/store-http)’s provider (vendored; rebuild with `misc/vendor/build.sh`).
+
+To find a document by meaning (“when does the last bus leave” finds “Evening timetable for the harbour line”), install `annals[meaning]`, register the records for `ir` once (`annals.records`, see its docstring), keep the corpus fresh with `ir maintain`, and start the server with `ANNALS_SEARCH_CORPUS=annals`. Words still match as before; without the corpus, search is by words alone.
 
 ## Python API
 
@@ -3103,6 +3105,7 @@ Move documents to the recycle bin (restorable).
 | [`render`](_autosummary/annals.render.html.md#module-annals.render)                       | Render markdown (and other page-like files) to html and PDF, with their images inside.                                                             |
 | [`requirements`](_autosummary/annals.requirements.html.md#module-annals.requirements)           | Optional dependencies, checked where they are needed and explained when they are missing.                                                          |
 | [`search`](_autosummary/annals.search.html.md#module-annals.search)                       | How the catalog answers a query: the search strategies.                                                                                            |
+| [`search_meaning`](_autosummary/annals.search_meaning.html.md#module-annals.search_meaning)       | Search by meaning: the page's full-text search fused with an `ir` corpus of the documents.                                                         |
 | [`sessions`](_autosummary/annals.sessions.html.md#module-annals.sessions)                   | The sessions that made a document: each one's name and the link that opens it.                                                                     |
 | [`share`](_autosummary/annals.share.html.md#module-annals.share)                         | Share links: one document (or a group) behind a public, unguessable, revocable link.                                                               |
 | [`share_page`](_autosummary/annals.share_page.html.md#module-annals.share_page)               | A share link's page with its text in it, and no script, so every reader can read it.                                                               |
@@ -5449,19 +5452,20 @@ Two ship here:
 
 ### Module Attributes
 
-| [`SNIPPET_CHARS`](_autosummary/annals.search.html.md#annals.search.SNIPPET_CHARS)         | characters of context on each side of the first match, in a snippet                  |
-|------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| [`SNIPPET_TOKENS`](_autosummary/annals.search.html.md#annals.search.SNIPPET_TOKENS)        | tokens in an index snippet (FTS5's own window)                                       |
-| [`SNIPPET_ROWS`](_autosummary/annals.search.html.md#annals.search.SNIPPET_ROWS)          | the best rows that get a snippet (each costs ~5 ms); the rest show their excerpt.    |
-| [`MAX_RESULTS`](_autosummary/annals.search.html.md#annals.search.MAX_RESULTS)           | the most rows a ranked query returns; the page shows a few dozen at a time           |
-| [`DFLT_WEIGHTS`](_autosummary/annals.search.html.md#annals.search.DFLT_WEIGHTS)          | column weights for BM25, in the order of `_COLUMNS` (the title matters most)         |
-| [`INDEX_DIR`](_autosummary/annals.search.html.md#annals.search.INDEX_DIR)             | where index files live, under the data root (`<name>.sqlite`)                        |
-| [`SCHEMA_VERSION`](_autosummary/annals.search.html.md#annals.search.SCHEMA_VERSION)        | an old index is rebuilt                                                              |
-| [`WINDOW_CHARS`](_autosummary/annals.search.html.md#annals.search.WINDOW_CHARS)          | characters of the body kept around the match for rows past `snippet_rows`            |
-| [`SYNC_BATCH`](_autosummary/annals.search.html.md#annals.search.SYNC_BATCH)            | rows indexed per write transaction, so a first build never holds the lock for long   |
-| [`TRIGRAM_MIN`](_autosummary/annals.search.html.md#annals.search.TRIGRAM_MIN)           | the shortest word the trigram index can look up; a shorter one is a `LIKE` over it   |
-| [`SUBSTRINGS_MIN_SQLITE`](_autosummary/annals.search.html.md#annals.search.SUBSTRINGS_MIN_SQLITE) | the oldest SQLite whose FTS5 has `contentless_delete` (what the trigram table needs) |
-| [`SQL_VARS`](_autosummary/annals.search.html.md#annals.search.SQL_VARS)              | bound variables per statement (SQLite's default limit is far above; this stays safe) |
+| [`SNIPPET_CHARS`](_autosummary/annals.search.html.md#annals.search.SNIPPET_CHARS)         | characters of context on each side of the first match, in a snippet                       |
+|------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`SNIPPET_TOKENS`](_autosummary/annals.search.html.md#annals.search.SNIPPET_TOKENS)        | tokens in an index snippet (FTS5's own window)                                            |
+| [`SNIPPET_ROWS`](_autosummary/annals.search.html.md#annals.search.SNIPPET_ROWS)          | the best rows that get a snippet (each costs ~5 ms); the rest show their excerpt.         |
+| [`MAX_RESULTS`](_autosummary/annals.search.html.md#annals.search.MAX_RESULTS)           | the most rows a ranked query returns; the page shows a few dozen at a time                |
+| [`DFLT_WEIGHTS`](_autosummary/annals.search.html.md#annals.search.DFLT_WEIGHTS)          | column weights for BM25, in the order of `_COLUMNS` (the title matters most)              |
+| [`INDEX_DIR`](_autosummary/annals.search.html.md#annals.search.INDEX_DIR)             | where index files live, under the data root (`<name>.sqlite`)                             |
+| [`SCHEMA_VERSION`](_autosummary/annals.search.html.md#annals.search.SCHEMA_VERSION)        | an old index is rebuilt                                                                   |
+| [`WINDOW_CHARS`](_autosummary/annals.search.html.md#annals.search.WINDOW_CHARS)          | characters of the body kept around the match for rows past `snippet_rows`                 |
+| [`SYNC_BATCH`](_autosummary/annals.search.html.md#annals.search.SYNC_BATCH)            | rows indexed per write transaction, so a first build never holds the lock for long        |
+| [`TRIGRAM_MIN`](_autosummary/annals.search.html.md#annals.search.TRIGRAM_MIN)           | the shortest word the trigram index can look up; a shorter one is a `LIKE` over it        |
+| [`SUBSTRINGS_MIN_SQLITE`](_autosummary/annals.search.html.md#annals.search.SUBSTRINGS_MIN_SQLITE) | the oldest SQLite whose FTS5 has `contentless_delete` (what the trigram table needs)      |
+| [`SQL_VARS`](_autosummary/annals.search.html.md#annals.search.SQL_VARS)              | bound variables per statement (SQLite's default limit is far above; this stays safe)      |
+| [`ENV_MEANING_CORPUS`](_autosummary/annals.search.html.md#annals.search.ENV_MEANING_CORPUS)    | a served annals that sets this to an `ir` corpus name (`annals`) also searches by meaning |
 
 ### Functions
 
@@ -5481,6 +5485,10 @@ Two ship here:
 ### annals.search.DFLT_WEIGHTS *= (10.0, 5.0, 2.0, 1.0, 1.0)*
 
 column weights for BM25, in the order of `_COLUMNS` (the title matters most)
+
+### annals.search.ENV_MEANING_CORPUS *= 'ANNALS_SEARCH_CORPUS'*
+
+a served annals that sets this to an `ir` corpus name (`annals`) also searches by meaning
 
 ### annals.search.INDEX_DIR *= 'cache/search'*
 
@@ -5581,6 +5589,9 @@ characters of the body kept around the match for rows past `snippet_rows`
 The index `<data root>/cache/search/<name>.sqlite` when the data root is on this
 machine, else the scan.
 
+The owner’s index (`name="index"`) also searches by meaning when `ANNALS_SEARCH_CORPUS`
+names the `ir` corpus built from [`annals.records`](_autosummary/annals.records.html.md#module-annals.records) ([`annals.search_meaning`](_autosummary/annals.search_meaning.html.md#module-annals.search_meaning)).
+
 * **Return type:**
   [`SearchStrategy`](_autosummary/annals.search.html.md#annals.search.SearchStrategy)
 
@@ -5632,6 +5643,126 @@ The text around the first occurrence of any of `words`, on one line.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
+# _autosummary/annals.search_meaning.html.md
+
+# annals.search_meaning
+
+Search by meaning: the page’s full-text search fused with an `ir` corpus of the documents.
+
+`mk_api(search=IrSearch())` (or `ANNALS_SEARCH_CORPUS=annals` for a served annals, see
+[`annals.search.default_search()`](_autosummary/annals.search.html.md#annals.search.default_search)) answers “when does the last bus leave” with the page
+titled “Evening timetable for the harbour line”. The corpus is built offline, by `ir` from
+[`annals.records`](_autosummary/annals.records.html.md#module-annals.records) (`ir maintain`), never in the web process; this strategy only asks it.
+
+The answer is the full-text hits ([`annals.search.IndexedSearch`](_autosummary/annals.search.html.md#annals.search.IndexedSearch), so a word being typed
+still matches by prefix) and the corpus’ hits fused by reciprocal rank (as `ir.fuse_hits`
+does, in a few lines here, since the rows are annals rows),
+cut to the rows passed in (a strategy never answers with a row it was not given: the bin, a
+room’s hidden documents). It degrades to the full-text answer alone when `ir` is not
+installed, the corpus is missing or fails (then for a minute: `cooloff`), it takes longer
+than `timeout` seconds, another meaning search is still running (one at a time: typing
+never queues work), or the query is a single word (still being typed: `min_words`). Only
+hits with similarity of at least `min_score` count (so a nonsense query does not return its
+nearest strangers). The corpus is reopened every `reopen` seconds, to see `ir maintain`’s
+rebuilds. Documents newer than the last build have no meaning hits yet, and are found by
+their words.
+
+`ir` is an optional dependency (`annals[meaning]`), imported only when a query asks it.
+`searcher` is the seam: any `(query, k) -> [hit]`, a hit having `artifact_id` (a
+document id) and `score`.
+
+```pycon
+>>> fts = lambda q, rows, text_of: [rows[0]]
+>>> rows = [{"key": "published:a", "id": "a"}, {"key": "published:b", "id": "b"}]
+>>> hit = lambda i: type("H", (), {"artifact_id": i, "score": 1.0, "text": "", "metadata": {}, "source": None})()
+>>> s = IrSearch(fallback=fts, searcher=lambda q, k: [hit("b"), hit("zz")], min_words=1)
+>>> [r["id"] for r in s("harbour line", rows, None)]
+['a', 'b']
+```
+
+### Module Attributes
+
+| [`DFLT_CORPUS`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.DFLT_CORPUS)    | the `ir` corpus annals' records are registered as                                                                                        |
+|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_K`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.DFLT_K)         | how many hits to ask the corpus for                                                                                                      |
+| [`DFLT_MIN_WORDS`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.DFLT_MIN_WORDS) | full-text search only                                                                                                                    |
+| [`DFLT_MIN_SCORE`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.DFLT_MIN_SCORE) | the least similarity a meaning hit needs (cosine; a starting guess to calibrate on the owner's documents, with `min_score=` as the dial) |
+| [`DFLT_REOPEN_S`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.DFLT_REOPEN_S)  | seconds before the corpus is opened again, to see what `ir maintain` rebuilt                                                             |
+| [`DFLT_COOLOFF_S`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.DFLT_COOLOFF_S) | seconds of words-only after the corpus failed (no model, no corpus, a crash)                                                             |
+| [`DFLT_TIMEOUT_S`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.DFLT_TIMEOUT_S) | seconds the corpus may take (the first query loads the embedding model) before the full-text answer is given alone                       |
+
+### Functions
+
+| [`ir_searcher`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.ir_searcher)([corpus, mode, reopen])   | A `Searcher` over the `ir` corpus `corpus`, opened on the first query and again every `reopen` seconds.   |
+|----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+
+### Classes
+
+| [`IrSearch`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.IrSearch)([corpus, fallback, searcher, k, ...])   | Full-text search plus the meaning corpus, fused by rank (see the module docstring).   |
+|---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+
+### annals.search_meaning.DFLT_COOLOFF_S *= 60.0*
+
+seconds of words-only after the corpus failed (no model, no corpus, a crash)
+
+### annals.search_meaning.DFLT_CORPUS *= 'annals'*
+
+the `ir` corpus annals’ records are registered as
+
+### annals.search_meaning.DFLT_K *= 10*
+
+how many hits to ask the corpus for
+
+### annals.search_meaning.DFLT_MIN_SCORE *= 0.25*
+
+the least similarity a meaning hit needs (cosine; a starting guess to calibrate on the
+owner’s documents, with `min_score=` as the dial)
+
+### annals.search_meaning.DFLT_MIN_WORDS *= 2*
+
+full-text search only
+
+* **Type:**
+  a query of fewer words than this is a word still being typed
+
+### annals.search_meaning.DFLT_REOPEN_S *= 300.0*
+
+seconds before the corpus is opened again, to see what `ir maintain` rebuilt
+
+### annals.search_meaning.DFLT_TIMEOUT_S *= 3.0*
+
+seconds the corpus may take (the first query loads the embedding model) before the
+full-text answer is given alone
+
+### *class* annals.search_meaning.IrSearch(corpus='annals', , fallback=None, searcher=None, k=10, min_words=2, min_score=0.25, timeout=3.0, cooloff=60.0)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Full-text search plus the meaning corpus, fused by rank (see the module docstring).
+
+#### forget(key)
+
+Pass an item’s removal on to the full-text index.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### sync(rows, text_of)
+
+Bring the full-text index up to date (what `Catalog.warm` asks of a strategy).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+### annals.search_meaning.ir_searcher(corpus='annals', , mode='dense', reopen=300.0)
+
+A `Searcher` over the `ir` corpus `corpus`, opened on the first query and
+again every `reopen` seconds. [`IrSearch`](_autosummary/annals.search_meaning.html.md#annals.search_meaning.IrSearch) calls it one query at a time.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 
 # _autosummary/annals.sessions.html.md
@@ -8663,7 +8794,7 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-09 23:16 UTC** from commit <a href="https://github.com/addaix/annals/commit/52fab626d6032d4c30898513bc46ce23484c9423"><code>52fab62</code></a> on branch <code>main</code>, for **annals 0.0.117** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-09 23:39 UTC** from commit <a href="https://github.com/addaix/annals/commit/39e4d8ae1a45310567c9864cf985b57c3b6ffab8"><code>39e4d8a</code></a> on branch <code>main</code>, for **annals 0.0.118** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -8672,7 +8803,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/52fab626d6032d4c30898513bc46ce23484c9423"><code>52fab626d6032d4c30898513bc46ce23484c9423</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/39e4d8ae1a45310567c9864cf985b57c3b6ffab8"><code>39e4d8ae1a45310567c9864cf985b57c3b6ffab8</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8683,9 +8814,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48427017446">48427017446</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48430859743">48430859743</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>52fab626d6032d4c30898513bc46ce23484c9423</code> (in the history of the built commit) |
+| Event commit | <code>39e4d8ae1a45310567c9864cf985b57c3b6ffab8</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8710,13 +8841,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.117/">0.0.117</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.118/">0.0.118</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 52fab626d6032d4c30898513bc46ce23484c9423
+git checkout 39e4d8ae1a45310567c9864cf985b57c3b6ffab8
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

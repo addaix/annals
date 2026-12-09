@@ -64,6 +64,7 @@
    render
    requirements
    search
+   search_meaning
    sessions
    share
    share_api

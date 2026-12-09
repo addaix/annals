@@ -1,0 +1,30 @@
+annals.search\_meaning
+======================
+
+.. automodule:: annals.search_meaning
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_CORPUS
+      DFLT_K
+      DFLT_MIN_WORDS
+      DFLT_MIN_SCORE
+      DFLT_REOPEN_S
+      DFLT_COOLOFF_S
+      DFLT_TIMEOUT_S
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      ir_searcher
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      IrSearch
+   

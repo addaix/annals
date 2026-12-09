@@ -365,6 +365,8 @@ On every list:
 
 The API behind it: `GET /items?q=&source=&trash=` → `{data, total}`, `GET /items/<source>:<id>`, `PATCH /items/<source>:<id>` with `{"tags": [...]}`, `GET /tags`, `GET /sources`, and `GET /files/<source>/<path>` for a folder’s raw files. The page reaches items through [`@zodal/store-http`](https://www.npmjs.com/package/@zodal/store-http)’s provider (vendored; rebuild with `misc/vendor/build.sh`).
 
+To find a document by meaning (“when does the last bus leave” finds “Evening timetable for the harbour line”), install `annals[meaning]`, register the records for `ir` once (`annals.records`, see its docstring), keep the corpus fresh with `ir maintain`, and start the server with `ANNALS_SEARCH_CORPUS=annals`. Words still match as before; without the corpus, search is by words alone.
+
 ## Python API
 
 ```python

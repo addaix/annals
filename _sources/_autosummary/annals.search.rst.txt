@@ -20,6 +20,7 @@ annals.search
       TRIGRAM_MIN
       SUBSTRINGS_MIN_SQLITE
       SQL_VARS
+      ENV_MEANING_CORPUS
    
    .. rubric:: Functions
 
