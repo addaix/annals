@@ -82,6 +82,7 @@ from annals.config import (
 from annals.catalog import (
     Catalog,
     default_tags,
+    DFLT_LISTING_TTL_S,
     mk_catalog,
     purge_document,
     with_owner_tags,
@@ -431,7 +432,7 @@ def mk_api(
         links=page_link_rows,
     )
     requests = Requests(store.target.root) if offered else None
-    api = build(store, requests=requests)
+    api = build(store, requests=requests, listing_ttl=DFLT_LISTING_TTL_S)
     if offered and offered is not True:
         others = build(HidingStore(store, hide=overview.made_here), requests=None)
         who = reader or reader_of
@@ -439,6 +440,8 @@ def mk_api(
             _ByReader, others=others, admits=lambda request: offered(who(request))
         )  # pure ASGI, never BaseHTTPMiddleware
         api.state.others = others
+        # outside _ByReader: a write answered by `others` also ends the owner's reused listings
+        api.add_middleware(_RefreshAfterWrites, catalog=api.state.catalog)
     if read_tokens:  # outermost: a read token is judged before anything else
         api.add_middleware(
             _BearerGate, store=store, api_prefix="", tags=tags, title=title
@@ -562,11 +565,21 @@ def _mk_api(
     title: str,
     room: bool = False,
     links: Sequence[Mapping[str, str]] = (),
+    listing_ttl: float = 0.0,
 ) -> FastAPI:
-    """The API of :func:`mk_api` over ``store``, every default already resolved."""
+    """The API of :func:`mk_api` over ``store``, every default already resolved.
+
+    ``listing_ttl`` lets its searches reuse a listing that long (:class:`annals.catalog.Catalog`);
+    only the owner's own API asks for it: a room, or a reader with hidden items, would show
+    a just-removed item's title for that long."""
     shares = Shares(store)
-    catalog = mk_catalog(store, sources=sources, tags=tags, search=search)
+    catalog = mk_catalog(
+        store, sources=sources, tags=tags, search=search, listing_ttl=listing_ttl
+    )
     api = FastAPI(title=f"{title} api", docs_url=None, redoc_url=None, openapi_url=None)
+
+    if listing_ttl > 0:
+        api.add_middleware(_RefreshAfterWrites, catalog=catalog)
     # No swagger: its /docs route would shadow ours.
 
     def _owner_tags(meta: dict[str, Any]) -> dict[str, Any]:
@@ -1780,6 +1793,27 @@ def page_html(
 
 def _wants_html(request: Request) -> bool:
     return request.method == "GET" and "text/html" in request.headers.get("accept", "")
+
+
+class _RefreshAfterWrites:
+    """Pure ASGI: after any request that is not a read, the catalog lists afresh (so a write,
+    done or failed half way, shows in the very next search)."""
+
+    def __init__(self, app, *, catalog) -> None:
+        self.app, self.catalog = app, catalog
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
+            return await self.app(scope, receive, send)
+        async def refreshing(message) -> None:
+            if message["type"] == "http.response.start":
+                self.catalog.refresh()  # before the answer goes out: nothing can search ahead of it
+            await send(message)
+
+        try:
+            await self.app(scope, receive, refreshing)
+        finally:
+            self.catalog.refresh()
 
 
 class _ByReader:
