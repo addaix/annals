@@ -25,6 +25,7 @@ annals.tools
       configure
       copy
       export
+      feedback
       group
       groups
       highlight_add

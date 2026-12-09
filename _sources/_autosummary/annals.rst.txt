@@ -45,6 +45,7 @@
    docfilter
    export
    feedback
+   feedback_comments
    highlights
    highlights_api
    jsonstore

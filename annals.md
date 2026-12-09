@@ -1,4 +1,4 @@
-> built 2026-12-09 14:18 UTC from f6e3862 (main) · annals 0.0.115. Details: build_info.json
+> built 2026-12-09 22:44 UTC from b576f0f (main) · annals 0.0.116. Details: build_info.json
 
 # index.html.md
 
@@ -1973,6 +1973,92 @@ b'<p>x</p></body></html>\n<s>\n'
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
 
+# _autosummary/annals.feedback_comments.html.md
+
+# annals.feedback_comments
+
+The owner’s side of feedback shares: what readers commented, counted and printed.
+
+Readers comment through annoquest ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)), which keeps their events beside
+its server. A feedback share’s page is `<share base>/<token>/`, and annoquest derives the
+content request from that URL and its site token, so nothing is stored here: [`comments_of()`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.comments_of)
+derives the same request id and folds the events into threads.
+
+`source` is the seam: any `(page_url) -> list[batch] | None` (annoquest’s event batches for that
+page). The default reads annoquest’s own data directory, so annals and annoquest run on the
+same machine (as the viewer link already requires). A source that cannot read (no annoquest,
+no secret, no data here) answers `None`: unknown, which is not the same as no comments.
+
+```pycon
+>>> evs = lambda *e: {"reader": "r1", "events": list(e)}
+>>> ex = lambda i, c, at, **kw: {"type": "extra", "at": at, "extra": {"id": i, "comment": c, "at": at, **kw}}
+>>> batches = [evs(ex("a", "hm", "2026-01-01", target={"quote": {"exact": "the text"}}),
+...                ex("b", "no", "2026-01-02", parent="a"), ex("c", "bye", "2026-01-03"),
+...                {"type": "remove", "at": "2026-01-04", "extra": "c"})]
+>>> t = fold_threads(batches)
+>>> [(x["quote"], [c["comment"] for c in x["comments"]]) for x in t], count_comments(t)
+([('the text', ['hm', 'no'])], 2)
+```
+
+### Functions
+
+| [`annoquest_source`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.annoquest_source)([data_dir])               | Read comment events from annoquest's data directory, for the page a share is served at.                                    |
+|---------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| [`comments_markdown`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.comments_markdown)(title, threads)          | The threads as Markdown: each comment under its quote, replies indented, resolved marked.                                  |
+| [`comments_of`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.comments_of)(rec, \*, share_base[, source]) | The threads on a feedback share, or `None` when unknown: not a feedback share, no page URL, or comments not readable here. |
+| [`count_comments`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.count_comments)(threads)                    | How many comments (replies included) the threads hold.                                                                     |
+| [`fold_threads`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.fold_threads)(batches)                      | Readers' comments as threads, oldest first: `{id, quote, resolved, comments: [...]}`.                                      |
+
+### annals.feedback_comments.annoquest_source(data_dir=None)
+
+Read comment events from annoquest’s data directory, for the page a share is served at.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
+
+### annals.feedback_comments.comments_markdown(title, threads)
+
+The threads as Markdown: each comment under its quote, replies indented, resolved marked.
+
+```pycon
+>>> t = [{"quote": "q", "resolved": False, "comments": [{"reader": "r", "name": "E\n- **T**",
+...      "at": "1\n> x", "comment": "![](u)", "reply": False}]}]
+>>> print(comments_markdown("D", t).splitlines()[-1])
+- **E - \*\*T\*\*** (1 \> x): \!\[\](u)
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.feedback_comments.comments_of(rec, , share_base, source=None)
+
+The threads on a feedback share, or `None` when unknown: not a feedback share, no page
+URL, or comments not readable here.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.feedback_comments.count_comments(threads)
+
+How many comments (replies included) the threads hold.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+### annals.feedback_comments.fold_threads(batches)
+
+Readers’ comments as threads, oldest first: `{id, quote, resolved, comments: [...]}`.
+
+Each comment is `{id, reader, name, comment, at, reply}`. Like annoquest’s own fold:
+comments are kept per reader (another reader cannot edit or remove yours), the highest
+`rev` of a comment wins, a resolve counts from the comment’s author or the owner (the
+owner wins a tie), the owner’s own comments are not readers’, and a reply whose parent is
+gone starts its own thread. Malformed events are skipped.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+
 # _autosummary/annals.highlights.html.md
 
 # annals.highlights
@@ -2970,45 +3056,46 @@ Move documents to the recycle bin (restorable).
 
 ### Modules
 
-| [`aggregate`](_autosummary/annals.aggregate.html.md#module-annals.aggregate)       | Many markdown files as ONE markdown document: a title, a table of contents, a section per file.                                                    |
-|------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`auth`](_autosummary/annals.auth.html.md#module-annals.auth)                 | The auth seam: who may read the annals.                                                                                                            |
-| [`bulk`](_autosummary/annals.bulk.html.md#module-annals.bulk)                 | Bulk actions: one action over a selection of items, in one request.                                                                                |
-| [`bundle`](_autosummary/annals.bundle.html.md#module-annals.bundle)             | One html file from a built web app, so it renders in the page's sandbox.                                                                           |
-| [`catalog`](_autosummary/annals.catalog.html.md#module-annals.catalog)           | The catalog: every source's items as one list, with search and the owner's tags.                                                                   |
-| [`combine`](_autosummary/annals.combine.html.md#module-annals.combine)           | Many files of many kinds as ONE document: a Markdown, html or PDF file.                                                                            |
-| [`config`](_autosummary/annals.config.html.md#module-annals.config)             | Settings: where documents are published and what link to print.                                                                                    |
-| [`docfilter`](_autosummary/annals.docfilter.html.md#module-annals.docfilter)       | Exact filters over a document's meta, for a caller that polls: since, session, tag, source.                                                        |
-| [`feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)         | Feedback shares: a share link whose readers can highlight and comment, through annoquest.                                                          |
-| [`highlights`](_autosummary/annals.highlights.html.md#module-annals.highlights)     | Each reader's highlights: passages of documents kept with a name, tags and a note.                                                                 |
-| [`jsonstore`](_autosummary/annals.jsonstore.html.md#module-annals.jsonstore)       | A `MutableMapping` kept in one JSON file, safe with several server processes.                                                                      |
-| [`linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)       | Find what a document mentions without linking to it: the owner reads on a phone and clicks through.                                                |
-| [`listening`](_autosummary/annals.listening.html.md#module-annals.listening)       | What each reader has heard of each audio document: percent heard, listens, where they stopped.                                                     |
-| [`mcp`](_autosummary/annals.mcp.html.md#module-annals.mcp)                   | MCP surface: the same operations as the CLI, from [`annals.tools`](_autosummary/annals.tools.html.md#module-annals.tools), via `py2mcp`. |
-| [`media`](_autosummary/annals.media.html.md#module-annals.media)               | The media relay for published html pages: what a framed page plays, told to the page around it.                                                    |
-| [`notebook`](_autosummary/annals.notebook.html.md#module-annals.notebook)         | A share's documents as separate notebook sources: one plain web page per text file.                                                                |
-| [`originals`](_autosummary/annals.originals.html.md#module-annals.originals)       | Originals: a pick's files, exactly as published, as one streamed `.zip`.                                                                           |
-| [`overview`](_autosummary/annals.overview.html.md#module-annals.overview)         | Spoken overviews of a document: the request a page makes, and the worker that fulfils it.                                                          |
-| [`pagepdf`](_autosummary/annals.pagepdf.html.md#module-annals.pagepdf)           | Every published html page carries its own Download PDF button, and the PDF beside it.                                                              |
-| [`prefs`](_autosummary/annals.prefs.html.md#module-annals.prefs)               | Each reader's page preferences: a few named sections of JSON, kept on the server.                                                                  |
-| [`records`](_autosummary/annals.records.html.md#module-annals.records)           | The published documents as records for a retrieval index, so an agent can find one by meaning.                                                     |
-| [`references`](_autosummary/annals.references.html.md#module-annals.references)     | The references of documents, extracted and combined, in three forms.                                                                               |
-| [`remote`](_autosummary/annals.remote.html.md#module-annals.remote)             | Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.                                    |
-| [`render`](_autosummary/annals.render.html.md#module-annals.render)             | Render markdown (and other page-like files) to html and PDF, with their images inside.                                                             |
-| [`requirements`](_autosummary/annals.requirements.html.md#module-annals.requirements) | Optional dependencies, checked where they are needed and explained when they are missing.                                                          |
-| [`search`](_autosummary/annals.search.html.md#module-annals.search)             | How the catalog answers a query: the search strategies.                                                                                            |
-| [`sessions`](_autosummary/annals.sessions.html.md#module-annals.sessions)         | The sessions that made a document: each one's name and the link that opens it.                                                                     |
-| [`share`](_autosummary/annals.share.html.md#module-annals.share)               | Share links: one document (or a group) behind a public, unguessable, revocable link.                                                               |
-| [`share_page`](_autosummary/annals.share_page.html.md#module-annals.share_page)     | A share link's page with its text in it, and no script, so every reader can read it.                                                               |
-| [`sources`](_autosummary/annals.sources.html.md#module-annals.sources)           | Item sources: everything the page lists, wherever it lives, as rows of one shape.                                                                  |
-| [`store`](_autosummary/annals.store.html.md#module-annals.store)               | The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.                                                       |
-| [`tables`](_autosummary/annals.tables.html.md#module-annals.tables)             | Scrolling, zooming tables for published html pages.                                                                                                |
-| [`tags`](_autosummary/annals.tags.html.md#module-annals.tags)                 | The owner's tags: a `MutableMapping` from item key to tag list, kept apart from the items.                                                         |
-| [`target`](_autosummary/annals.target.html.md#module-annals.target)             | The transport seam: a document tree lands in a directory, here or on another machine.                                                              |
-| [`text`](_autosummary/annals.text.html.md#module-annals.text)                 | What a published document says, as plain text: one function the search index and `ir` share.                                                       |
-| [`titles`](_autosummary/annals.titles.html.md#module-annals.titles)             | A title for a file whose name says nothing: `overview.mp3`, `output.html`, `index.md`.                                                             |
-| [`tokens`](_autosummary/annals.tokens.html.md#module-annals.tokens)             | Read tokens: a credential for an agent that cannot reach the store (a cloud session).                                                              |
-| [`tools`](_autosummary/annals.tools.html.md#module-annals.tools)               | The operations, as plain functions: JSON-able arguments in, JSON-able dicts out.                                                                   |
+| [`aggregate`](_autosummary/annals.aggregate.html.md#module-annals.aggregate)                 | Many markdown files as ONE markdown document: a title, a table of contents, a section per file.                                                    |
+|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`auth`](_autosummary/annals.auth.html.md#module-annals.auth)                           | The auth seam: who may read the annals.                                                                                                            |
+| [`bulk`](_autosummary/annals.bulk.html.md#module-annals.bulk)                           | Bulk actions: one action over a selection of items, in one request.                                                                                |
+| [`bundle`](_autosummary/annals.bundle.html.md#module-annals.bundle)                       | One html file from a built web app, so it renders in the page's sandbox.                                                                           |
+| [`catalog`](_autosummary/annals.catalog.html.md#module-annals.catalog)                     | The catalog: every source's items as one list, with search and the owner's tags.                                                                   |
+| [`combine`](_autosummary/annals.combine.html.md#module-annals.combine)                     | Many files of many kinds as ONE document: a Markdown, html or PDF file.                                                                            |
+| [`config`](_autosummary/annals.config.html.md#module-annals.config)                       | Settings: where documents are published and what link to print.                                                                                    |
+| [`docfilter`](_autosummary/annals.docfilter.html.md#module-annals.docfilter)                 | Exact filters over a document's meta, for a caller that polls: since, session, tag, source.                                                        |
+| [`feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)                   | Feedback shares: a share link whose readers can highlight and comment, through annoquest.                                                          |
+| [`feedback_comments`](_autosummary/annals.feedback_comments.html.md#module-annals.feedback_comments) | The owner's side of feedback shares: what readers commented, counted and printed.                                                                  |
+| [`highlights`](_autosummary/annals.highlights.html.md#module-annals.highlights)               | Each reader's highlights: passages of documents kept with a name, tags and a note.                                                                 |
+| [`jsonstore`](_autosummary/annals.jsonstore.html.md#module-annals.jsonstore)                 | A `MutableMapping` kept in one JSON file, safe with several server processes.                                                                      |
+| [`linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)                 | Find what a document mentions without linking to it: the owner reads on a phone and clicks through.                                                |
+| [`listening`](_autosummary/annals.listening.html.md#module-annals.listening)                 | What each reader has heard of each audio document: percent heard, listens, where they stopped.                                                     |
+| [`mcp`](_autosummary/annals.mcp.html.md#module-annals.mcp)                             | MCP surface: the same operations as the CLI, from [`annals.tools`](_autosummary/annals.tools.html.md#module-annals.tools), via `py2mcp`. |
+| [`media`](_autosummary/annals.media.html.md#module-annals.media)                         | The media relay for published html pages: what a framed page plays, told to the page around it.                                                    |
+| [`notebook`](_autosummary/annals.notebook.html.md#module-annals.notebook)                   | A share's documents as separate notebook sources: one plain web page per text file.                                                                |
+| [`originals`](_autosummary/annals.originals.html.md#module-annals.originals)                 | Originals: a pick's files, exactly as published, as one streamed `.zip`.                                                                           |
+| [`overview`](_autosummary/annals.overview.html.md#module-annals.overview)                   | Spoken overviews of a document: the request a page makes, and the worker that fulfils it.                                                          |
+| [`pagepdf`](_autosummary/annals.pagepdf.html.md#module-annals.pagepdf)                     | Every published html page carries its own Download PDF button, and the PDF beside it.                                                              |
+| [`prefs`](_autosummary/annals.prefs.html.md#module-annals.prefs)                         | Each reader's page preferences: a few named sections of JSON, kept on the server.                                                                  |
+| [`records`](_autosummary/annals.records.html.md#module-annals.records)                     | The published documents as records for a retrieval index, so an agent can find one by meaning.                                                     |
+| [`references`](_autosummary/annals.references.html.md#module-annals.references)               | The references of documents, extracted and combined, in three forms.                                                                               |
+| [`remote`](_autosummary/annals.remote.html.md#module-annals.remote)                       | Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.                                    |
+| [`render`](_autosummary/annals.render.html.md#module-annals.render)                       | Render markdown (and other page-like files) to html and PDF, with their images inside.                                                             |
+| [`requirements`](_autosummary/annals.requirements.html.md#module-annals.requirements)           | Optional dependencies, checked where they are needed and explained when they are missing.                                                          |
+| [`search`](_autosummary/annals.search.html.md#module-annals.search)                       | How the catalog answers a query: the search strategies.                                                                                            |
+| [`sessions`](_autosummary/annals.sessions.html.md#module-annals.sessions)                   | The sessions that made a document: each one's name and the link that opens it.                                                                     |
+| [`share`](_autosummary/annals.share.html.md#module-annals.share)                         | Share links: one document (or a group) behind a public, unguessable, revocable link.                                                               |
+| [`share_page`](_autosummary/annals.share_page.html.md#module-annals.share_page)               | A share link's page with its text in it, and no script, so every reader can read it.                                                               |
+| [`sources`](_autosummary/annals.sources.html.md#module-annals.sources)                     | Item sources: everything the page lists, wherever it lives, as rows of one shape.                                                                  |
+| [`store`](_autosummary/annals.store.html.md#module-annals.store)                         | The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.                                                       |
+| [`tables`](_autosummary/annals.tables.html.md#module-annals.tables)                       | Scrolling, zooming tables for published html pages.                                                                                                |
+| [`tags`](_autosummary/annals.tags.html.md#module-annals.tags)                           | The owner's tags: a `MutableMapping` from item key to tag list, kept apart from the items.                                                         |
+| [`target`](_autosummary/annals.target.html.md#module-annals.target)                       | The transport seam: a document tree lands in a directory, here or on another machine.                                                              |
+| [`text`](_autosummary/annals.text.html.md#module-annals.text)                           | What a published document says, as plain text: one function the search index and `ir` share.                                                       |
+| [`titles`](_autosummary/annals.titles.html.md#module-annals.titles)                       | A title for a file whose name says nothing: `overview.mp3`, `output.html`, `index.md`.                                                             |
+| [`tokens`](_autosummary/annals.tokens.html.md#module-annals.tokens)                       | Read tokens: a credential for an agent that cannot reach the store (a cloud session).                                                              |
+| [`tools`](_autosummary/annals.tools.html.md#module-annals.tools)                         | The operations, as plain functions: JSON-able arguments in, JSON-able dicts out.                                                                   |
 
 
 # _autosummary/annals.jsonstore.html.md
@@ -7997,6 +8084,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`configure`](_autosummary/annals.tools.html.md#annals.tools.configure)(\*[, target, base_url, to, outbox, ...]) | Write the publisher config (where to publish, what link to print) and show it.                            |
 | [`copy`](_autosummary/annals.tools.html.md#annals.tools.copy)(refs, \*, to[, source, target, base_url])     | Copy documents or groups to a named target, keeping their ids; print the new link.                        |
 | [`export`](_autosummary/annals.tools.html.md#annals.tools.export)(doc_id, \*[, format, file, output, ...])    | One markdown file of a document as a `.md` or a titled `.pdf`, as the page's Export gives it.             |
+| [`feedback`](_autosummary/annals.tools.html.md#annals.tools.feedback)(ref, \*[, threads, target, base_url, to]) | The comments readers made on a document's feedback shares, as Markdown.                                   |
 | [`group`](_autosummary/annals.tools.html.md#annals.tools.group)(title, doc_ids, \*[, add_to, target, ...])   | Make a group (one URL for a set of documents) from existing document ids.                                 |
 | [`groups`](_autosummary/annals.tools.html.md#annals.tools.groups)(\*[, target, base_url, to])                 | List groups, newest first.                                                                                |
 | [`highlight_add`](_autosummary/annals.tools.html.md#annals.tools.highlight_add)(doc, exact, \*[, file, prefix, ...]) | Keep a passage of a document as a highlight, as selecting it on the page does.                            |
@@ -8031,7 +8119,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 what an agent or a tool is offered unless its host asks for more (MCP reads this)
 
-### annals.tools.EFFECTS *= {'aggregate': 'file', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
+### annals.tools.EFFECTS *= {'aggregate': 'file', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'feedback': 'read', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
 
 a surface serves the levels its caller
 allows. `read` changes nothing; `write` changes the store or a setting and can be undone
@@ -8148,6 +8236,18 @@ One markdown file of a document as a `.md` or a titled `.pdf`, as the page’s E
 (images inside; needs the `annals[pdf]` extra) is a binary file, so name it with
 `--output FILE`; `md` prints the text or writes it to `output`. For several documents
 as one file, with a table of contents, use `annals aggregate`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.tools.feedback(ref, , threads=False, target=None, base_url=None, to=None)
+
+The comments readers made on a document’s feedback shares, as Markdown.
+
+`ref` is a document id or link, or a share’s token or link. Each comment comes with the
+passage it is about, replies under it, resolved threads marked; `threads` returns them
+as data (a program’s form) instead. Needs annoquest’s data where the documents live
+([`annals.feedback_comments`](_autosummary/annals.feedback_comments.html.md#module-annals.feedback_comments)).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -8517,7 +8617,7 @@ The operations whose effect is in `effects`, in the CLI’s order: the list a ca
 
 ```pycon
 >>> [f.__name__ for f in tools_with({"read"})]
-['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'tokens', 'overview_state', 'highlights']
+['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
 ```
 
 * **Return type:**
@@ -8544,18 +8644,16 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-09 14:18 UTC** from commit <a href="https://github.com/addaix/annals/commit/f6e3862a8491802c1af1e2fc913bd1dc5c7d62c4"><code>f6e3862</code></a> on branch <code>main</code>, for **annals 0.0.115** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-09 22:44 UTC** from commit <a href="https://github.com/addaix/annals/commit/b576f0f1e1c758dfeabce57db2b5c0827caf8442"><code>b576f0f</code></a> on branch <code>main</code>, for **annals 0.0.116** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.115) is behind the latest release on PyPI (0.0.116): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/f6e3862a8491802c1af1e2fc913bd1dc5c7d62c4"><code>f6e3862a8491802c1af1e2fc913bd1dc5c7d62c4</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/b576f0f1e1c758dfeabce57db2b5c0827caf8442"><code>b576f0f1e1c758dfeabce57db2b5c0827caf8442</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8566,9 +8664,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48320431674">48320431674</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48421743806">48421743806</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>f6e3862a8491802c1af1e2fc913bd1dc5c7d62c4</code> (in the history of the built commit) |
+| Event commit | <code>b576f0f1e1c758dfeabce57db2b5c0827caf8442</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8593,13 +8691,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.116/">0.0.116</a>, newer than the documented version (0.0.115).
+Latest release: <a href="https://pypi.org/project/annals/0.0.116/">0.0.116</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout f6e3862a8491802c1af1e2fc913bd1dc5c7d62c4
+git checkout b576f0f1e1c758dfeabce57db2b5c0827caf8442
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

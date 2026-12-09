@@ -1,0 +1,16 @@
+annals.feedback\_comments
+=========================
+
+.. automodule:: annals.feedback_comments
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      annoquest_source
+      comments_markdown
+      comments_of
+      count_comments
+      fold_threads
+   

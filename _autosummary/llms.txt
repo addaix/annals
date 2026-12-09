@@ -15,6 +15,7 @@
 - [annals.config](annals.config.html.md): Settings: where documents are published and what link to print.
 - [annals.docfilter](annals.docfilter.html.md): Exact filters over a document’s meta, for a caller that polls: since, session, tag, source.
 - [annals.feedback](annals.feedback.html.md): Feedback shares: a share link whose readers can highlight and comment, through annoquest.
+- [annals.feedback_comments](annals.feedback_comments.html.md): The owner’s side of feedback shares: what readers commented, counted and printed.
 - [annals.highlights](annals.highlights.html.md): Each reader’s highlights: passages of documents kept with a name, tags and a note.
 - [annals.jsonstore](annals.jsonstore.html.md): A &#96;MutableMapping&#96; kept in one JSON file, safe with several server processes.
 - [annals.linkcheck](annals.linkcheck.html.md): Find what a document mentions without linking to it: the owner reads on a phone and clicks through.
