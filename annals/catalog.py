@@ -164,6 +164,21 @@ class Catalog:
             )
         return found
 
+    def warm(self) -> int:
+        """List every item and bring the search index up to date with them, so the first
+        query after a start pays neither; returns how many items are listed.
+
+        A service calls it once, in the background, when it starts (``mk_api(warm=True)``):
+        a cold listing fills the per-file caches (seconds on a big store), and the index
+        catches up with what changed while the service was down.
+        """
+        now = self.sources
+        rows = self.rows()
+        sync = getattr(self.search, "sync", None)
+        if sync is not None:
+            sync(rows, lambda row: now[row["source"]].text(row["id"]))
+        return len(rows)
+
     def _listing(self, name: str, source: Source, trash: bool) -> list[dict[str, Any]]:
         """``source.rows(trash=...)``, shared by the requests that overlap.
 

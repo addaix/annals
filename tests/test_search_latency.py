@@ -102,3 +102,21 @@ def test_listing_every_item_is_most_of_a_query_and_is_fast(catalog):
     listing is named as such rather than hidden in the search."""
     took = _median_s(lambda: catalog.rows(""))
     assert took < WARM_QUERY_S, f"listing took {took:.2f} s (bound {WARM_QUERY_S} s)"
+
+
+def test_warming_fills_the_listing_and_the_index_before_the_first_query(tmp_path):
+    """``mk_api(warm=True)``: the first search after a start costs what the next one does."""
+    from annals.api import _warm_in_background
+
+    root = tmp_path / "store"
+    for i in range(50):
+        meta = _meta(i)
+        doc = root / "docs" / meta["id"]
+        doc.mkdir(parents=True)
+        (doc / "meta.json").write_text(json.dumps(meta))
+        (doc / meta["main"]).write_text(f"# {meta['title']}\n\nbody words")
+    search = IndexedSearch(root / "index.sqlite")
+    cat = mk_catalog(DocStore(LocalTarget(root)), sources={}, search=search)
+    _warm_in_background(cat).join(timeout=60)
+    assert search.sync(cat.rows(), lambda row: "") == 0  # nothing left to index
+    assert [r["id"] for r in cat.rows("oinq")] == [_meta(0)["id"]]

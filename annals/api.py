@@ -30,9 +30,12 @@ import functools
 import hashlib
 import mimetypes
 import ipaddress
+import logging
 import os
 import re
 import tempfile
+import threading
+import time
 import warnings
 from pathlib import Path
 import asyncio
@@ -313,6 +316,7 @@ def mk_api(
     room: bool = False,
     links: Sequence[Mapping[str, str]] | None = None,
     read_tokens: bool = False,
+    warm: bool = False,
 ) -> FastAPI:
     """The JSON API, raw files and page assets, rooted at ``/``, with no auth of its own.
 
@@ -360,6 +364,9 @@ def mk_api(
     :mod:`annals.tokens`) as :func:`mk_app` does: such a request is answered by a read-only
     API over the token's group, and a bad token is a 401 saying so. Off by default, since a
     host must also let those requests through its own login to reach this check.
+    ``warm`` lists every item and brings the search index up to date in the background as
+    soon as the API is made, so the first search after a (re)start is as fast as the next
+    (a service wants it; tests and one-off uses do not). A room is not warmed.
     """
     store = store or DocStore(Path(data_dir) if data_dir else default_data_dir())
     if room and read_tokens:
@@ -435,7 +442,30 @@ def mk_api(
         api.add_middleware(
             _BearerGate, store=store, api_prefix="", tags=tags, title=title
         )
+    if warm:
+        _warm_in_background(api.state.catalog)
     return api
+
+
+def _warm_in_background(catalog) -> threading.Thread:
+    """Run :meth:`annals.catalog.Catalog.warm` on a daemon thread: the service answers
+    from its first moment, and the first search after a start no longer pays a cold
+    listing (or a catch-up of the index). A failure is logged, never raised."""
+
+    def run() -> None:
+        started = time.monotonic()
+        try:
+            n = catalog.warm()
+        except Exception:
+            logging.getLogger(__name__).warning("warming the listing failed", exc_info=True)
+            return
+        logging.getLogger(__name__).info(
+            "warmed the listing: %d items in %.1f s", n, time.monotonic() - started
+        )
+
+    thread = threading.Thread(target=run, name="annals-warm", daemon=True)
+    thread.start()
+    return thread
 
 
 #: the routes a room answers (all ``GET``): reading, finding and downloading documents and
