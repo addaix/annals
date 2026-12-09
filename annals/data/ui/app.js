@@ -989,6 +989,7 @@
     { id: "listen", bar: "Listen", icon: "listen", label: "Listen", applies: "Documents that can be spoken", scope: "set" },
     { id: "tags", bar: "Tags", icon: "tag", label: "Tags", applies: "Picks of documents", scope: "each" },
     { id: "highlights", bar: "Highlights", icon: "highlight", label: "Highlights", applies: "Text you can highlight", scope: "one", why: "one page's passages" },
+    { id: "discuss", bar: "Discuss", icon: "discuss", label: "Discuss with AI", applies: "Any one document", scope: "one", why: "one document is discussed at a time" },
     { id: "pdf", bar: "PDF", icon: "filedown", label: "Download as PDF", applies: "Markdown, and web pages with a ready-made PDF", scope: "one", why: "One file makes one PDF of a pick" },
     { id: "copy-text", bar: "Copy text", icon: "copy", label: "Copy the text or source", applies: "Markdown and text files", scope: "one", why: "One file copies the text of a pick" },
     { id: "open", bar: "Open", icon: "open", label: "Open the file on its own", applies: "Any file", scope: "one", why: "opens one file" },
@@ -1136,7 +1137,9 @@
     /* the gear: path data from Lucide's "settings" (ISC licence, https://lucide.dev) */
     settings: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
     /* the highlighter: path data from Lucide (ISC licence, https://lucide.dev), as in the vendored widget */
-    highlight: "M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"
+    highlight: "M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4",
+    /* Discuss with AI: a speech bubble and a sparkle, the ICON_PATHS of discuss-with-ai (MIT) */
+    discuss: "M10.5 4H5a2 2 0 0 0-2 2v14.5l3.5-3.5H19a2 2 0 0 0 2-2v-1.5M18 1.5Q19.35 4.65 22.5 6Q19.35 7.35 18 10.5Q16.65 7.35 13.5 6Q16.65 4.65 18 1.5Z"
   };
   function svgPath(name) {
     return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONS[name] || ICONS.file) + '"/></svg>';
@@ -1662,6 +1665,71 @@
       });
     }).catch(function () { /* the page reads without highlights */ });
   }
+  /* -------- discuss with AI: this document, taken into the reader's own AI ------------- */
+  /* The panel is discuss-with-ai's <discuss-with-ai no-trigger> (vendored under
+     ui/vendor/discuss-with-ai/, see scripts/vendor-discuss-with-ai.sh), loaded on the first press;
+     one element serves the whole page. What annals adds is only what the package cannot know:
+     a document's address needs the owner's login, so the AI is told how to read it (the bosun
+     connector for claude.ai, `annals aggregate` for a local Claude Code), and a share page's
+     public Markdown twin is read as it is. Custom buttons stay in the package's default store
+     (localStorage) for now. */
+  var DWA_FILE = "vendor/discuss-with-ai/discuss-with-ai.min.js";
+  var DWA_LOCAL = ["claude-code-desktop", "claude-code-command"];   /* targets that run on the owner's own machine */
+  var DWA_FAILED = "If you cannot read it, say which tool failed.";
+  var DWA_PHONE_PX = 641;    /* the same cut as the bar's slots: below it, no local Claude Code to open */
+  var dwaReady, dwaEl = null;
+  function withDiscuss() {
+    dwaReady = dwaReady || loadScript(DWA_FILE).catch(function (e) { dwaReady = null; throw e; });
+    return dwaReady;
+  }
+  function onPhone() { return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < DWA_PHONE_PX; }
+  /* what the AI is told to read, per target (a resolver is synchronous: delivery stays in the click) */
+  function discussSource(m) {
+    return function (env, base) {
+      var D = window.DiscussWithAI;
+      if (SHARE) {   /* a recipient's page: the public Markdown twin, which any AI can fetch */
+        var pub = Object.assign({}, base, { title: m.title || base.title, visibility: "public" });
+        var twin = D.markdownAlternate(env, pub);
+        if (twin.source !== pub.source) return twin;   /* the page advertises one */
+        return Object.assign({}, pub, { source: new URL(BASE + "/d/" + encodeURIComponent(m.id) + ".md", location.href).href });
+      }
+      var link = location.origin + location.pathname, id = env.target.id;
+      var source = id === "claude" ? link + " with the bosun connector's read_document tool"
+        : DWA_LOCAL.indexOf(id) >= 0 ? "the output of `annals aggregate " + link + "`" : link;
+      return Object.assign({}, base, { url: link, title: m.title || base.title, source: source,
+        visibility: "private", reachableBy: ["claude"].concat(DWA_LOCAL) });
+    };
+  }
+  function discussOptions(m) {
+    var D = window.DiscussWithAI;
+    var prompt = D.DEFAULT_PROMPT.replace(/If you cannot open it[^]*$/, DWA_FAILED);
+    var phone = onPhone() && !SHARE;   /* a private page on a phone: only claude.ai can read it */
+    var fixed = [
+      { id: "claude", name: "With Claude AI", target: "claude", prompt: prompt },
+      { id: "claude-code-desktop", name: "With Claude Code", target: "claude-code-desktop", prompt: prompt },
+      { id: "claude-code-command", name: "Copy Claude Code command", target: "claude-code-command", prompt: prompt }
+    ].filter(function (b) { return !phone || b.id === "claude"; });
+    return { targetIds: fixed.map(function (b) { return b.target; }), builtinButtons: fixed, source: discussSource(m),
+      page: { title: m.title } };
+  }
+  function discussPanel(m, anchor) {
+    return withDiscuss().then(function () {
+      if (!dwaEl) {
+        dwaEl = document.createElement("discuss-with-ai");
+        dwaEl.setAttribute("no-trigger", "");
+        dwaEl.addEventListener("discuss-result", function (e) { toast(e.detail.message, 4000); });
+        dwaEl.addEventListener("discuss-error", function (e) { failToast(e.detail.error || "Could not discuss"); });
+        document.body.appendChild(dwaEl);
+      }
+      dwaEl.options = discussOptions(m);
+      /* the element builds its panel on the next microtask; show() after it, still inside the tap's activation */
+      setTimeout(function () { dwaEl.show(anchor); }, 0);
+    }).catch(function (e) { failToast(e); });
+  }
+  var DISCUSS_ACTION = function (m) {
+    return { id: "discuss", section: "do", label: "Discuss with AI", hint: "Open this document in Claude with a prompt about it", icon: "discuss",
+      run: function (returnTo) { return discussPanel(m, returnTo); } };
+  };
   var HIGHLIGHTS_ACTION = { id: "highlights", section: "view", label: "Highlights", hint: "List, show or hide this page's highlights; highlight the page itself", icon: "highlight",
     run: function () {
       if (mountedHl) mountedHl.showPanel();
@@ -1800,6 +1868,7 @@
         /* the neighbours are fetched now, so a step shows its picture at once */
         if (k === "image") [prev, next].forEach(function (f) { if (f) new Image().src = ctx.raw(f); });
       }
+      if (!rel && !READER && !m.in_trash) tools.actions.push(DISCUSS_ACTION(m));   /* the owner's, and a recipient's share page */
       var owner = !(rel || SHARE || m.in_trash);
       /* the document is the pick: the same result buttons as a group's, acting on it */
       var docScope = function () { return { kind: "doc", doc: m, ref: m.id, ctx: docCtx(m), items: [m], total: 1, listen: m.listen ? { choices: m.listen.choices } : null }; };
