@@ -131,6 +131,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.catalog.Catalog.sources"><code class="docutils literal notranslate"><span class="pre">Catalog.sources</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.sources_info"><code class="docutils literal notranslate"><span class="pre">Catalog.sources_info()</span></code></a></li>
 <li><a class="reference internal" href="#annals.catalog.Catalog.tag_counts"><code class="docutils literal notranslate"><span class="pre">Catalog.tag_counts()</span></code></a></li>
+<li><a class="reference internal" href="#annals.catalog.Catalog.warm"><code class="docutils literal notranslate"><span class="pre">Catalog.warm()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.catalog.SLOW_QUERY_S"><code class="docutils literal notranslate"><span class="pre">SLOW_QUERY_S</span></code></a></li>
@@ -362,6 +363,21 @@ and when it was last pushed (<code class="docutils literal notranslate"><span cl
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.catalog.Catalog.warm">
+<span class="sig-name descname"><span class="pre">warm</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#Catalog.warm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.Catalog.warm" title="Link to this definition">#</a></dt>
+<dd><p>List every item and bring the search index up to date with them, so the first
+query after a start pays neither; returns how many items are listed.</p>
+<p>A service calls it once, in the background, when it starts (<code class="docutils literal notranslate"><span class="pre">mk_api(warm=True)</span></code>):
+a cold listing fills the per-file caches (seconds on a big store), and the index
+catches up with what changed while the service was down.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py data">
@@ -479,7 +495,7 @@ The API, and any CLI or agent tool that tags items, build their catalog here.</p
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=5762635e"></script>
+      <script src="../_static/documentation_options.js?v=f31ae747"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

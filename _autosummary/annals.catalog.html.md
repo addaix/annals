@@ -129,6 +129,18 @@ Every tag in use on a listed item, with how many items carry it.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
+#### warm()
+
+List every item and bring the search index up to date with them, so the first
+query after a start pays neither; returns how many items are listed.
+
+A service calls it once, in the background, when it starts (`mk_api(warm=True)`):
+a cold listing fills the per-file caches (seconds on a big store), and the index
+catches up with what changed while the service was down.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
 ### annals.catalog.SLOW_QUERY_S *= 2.0*
 
 a query slower than this is logged, with where its time went (listing or search)
