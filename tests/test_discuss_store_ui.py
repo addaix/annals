@@ -35,8 +35,10 @@ def test_enlace_store_is_vendored_whole_and_its_source_is_named():
 class FakePlatform:
     """The platform's csrf endpoint and per-user store, as far as the client uses them."""
 
-    def __init__(self, *, signed_in=True, fail_writes=False):
-        self.signed_in, self.fail_writes = signed_in, fail_writes
+    def __init__(self, *, signed_in=True, fail_writes=False, list_status=None, fail_put_ids=()):
+        """``list_status``: answer the prefix listing (the widget's probe) with this status; ``fail_put_ids``: ids whose PUT gets a 500 (the set may be emptied mid-test)."""
+        self.signed_in, self.fail_writes, self.list_status = signed_in, fail_writes, list_status
+        self.fail_put_ids = set(fail_put_ids)
         self.data, self.log = {}, []
 
     def etag(self, key):
@@ -53,6 +55,8 @@ class FakePlatform:
             return json_reply(200, {"csrf": "tok-1"})
         key = path[len(STORE_PATH) :].lstrip("/")
         if not key:
+            if self.list_status:
+                return json_reply(self.list_status, {"detail": "boom"})
             prefix = parse_prefix(req.url)
             return json_reply(200, {"items": {k: {"value": v, "etag": self.etag(k)} for k, v in sorted(self.data.items()) if k.startswith(prefix)}, "truncated": False})
         if req.method == "GET":
@@ -61,7 +65,7 @@ class FakePlatform:
             return json_reply(200, {"value": self.data[key], "etag": self.etag(key)})
         if req.headers.get("x-csrf-token") != "tok-1":
             return json_reply(403, {"detail": "csrf_failed"})
-        if self.fail_writes:
+        if self.fail_writes or key.rsplit("/", 1)[-1] in self.fail_put_ids:
             return json_reply(500, {"detail": "boom"})
         have = self.etag(key) if key in self.data else None
         if req.method == "PUT":
@@ -83,6 +87,9 @@ class FakePlatform:
     def writes(self):
         return [(m, p, h) for m, p, h in self.log if m in ("PUT", "DELETE")]
 
+    def puts(self, button_id):
+        return [p for m, p, _ in self.log if m == "PUT" and p.endswith("/" + button_id)]
+
 
 def parse_prefix(url):
     from urllib.parse import parse_qs
@@ -101,12 +108,20 @@ def site(tmp_path_factory, serve):
 def new_context(chromium):
     made = []
 
-    def make(platform, viewport=DESKTOP, *, local_button=False, context=None):
+    def make(platform, viewport=DESKTOP, *, local_button=False, context=None, owner=False):
         ctx = context or chromium.new_context(viewport=viewport, has_touch=viewport is PHONE, is_mobile=viewport is PHONE)
         ctx.add_init_script(GUARD)
         if local_button:
             # only the first page of the context seeds it: a reload must not put it back
-            ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ sessionStorage.setItem('seeded', '1'); localStorage.setItem({STORE_KEY!r}, {OWN_BUTTON!r}); }}")
+            seed = OWN_BUTTON if local_button is True else local_button
+            ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ sessionStorage.setItem('seeded', '1'); localStorage.setItem({STORE_KEY!r}, {seed!r}); }}")
+        if owner:
+            # the vendored enlace-store does not expose its owner yet (i2mint/enlace_auth#144): stand in for it,
+            # reading whose store this is from localStorage 'test-owner' so a test can switch accounts
+            ctx.add_init_script("""
+              let real; Object.defineProperty(window, 'EnlaceStore', { configurable: true, get: () => real, set(v) {
+                real = { ...v, createUserStoreProvider: (o) => Object.assign(v.createUserStoreProvider(o), { owner: () => localStorage.getItem('test-owner') }) };
+              } });""")
         ctx.route(lambda u: urlparse(u).hostname != "127.0.0.1", lambda route: route.abort())   # nothing reaches a real site
         ctx.route(lambda u: urlparse(u).path == "/auth/csrf" or urlparse(u).path.startswith(STORE_PATH), platform.handle)
         made.append(ctx)
@@ -200,3 +215,88 @@ def test_a_phone_counts_the_servers_buttons_for_the_one_tap(new_context, site):
     page = _open(new_context(platform, PHONE), site)
     _press_discuss(page)   # waits for the sheet; there is no "Claude AI" menu row
     assert _calls(page) == []
+
+
+def _button(id_, name):
+    return {"id": id_, "name": name, "target": "claude", "prompt": "Summarise {title}", "createdAt": "2026-01-01T00:00:00Z"}
+
+
+def _copied_records(page):
+    """The page's records of copied ids: {localStorage key: ids}."""
+    return page.evaluate("Object.fromEntries(Object.keys(localStorage).filter(k => k.includes('discuss-copied')).map(k => [k, JSON.parse(localStorage.getItem(k))]))")
+
+
+def test_a_write_failing_midway_is_retried_on_the_next_load_and_only_that_one(new_context, site):
+    two = json.dumps([_button("one", "First"), _button("two", "Second")])
+    platform = FakePlatform(fail_put_ids={"two"})
+    page = _open(new_context(platform, local_button=two), site)
+    _press_discuss(page)
+    page.get_by_role("link", name="First", exact=True).wait_for()
+    assert list(platform.data) == [PREFIX + "one"]
+    assert list(_copied_records(page).values()) == [["one"]]   # only what arrived is recorded
+    platform.fail_put_ids.clear()
+    page.reload()
+    _press_discuss(page)
+    page.get_by_role("link", name="Second", exact=True).wait_for()
+    assert sorted(platform.data) == [PREFIX + "one", PREFIX + "two"]
+    assert len(platform.puts("one")) == 1 and len(platform.puts("two")) == 2   # "one" was not sent again
+    assert list(_copied_records(page).values()) == [["one", "two"]]
+
+
+def test_a_second_browser_with_a_non_empty_server_store_still_copies_its_local_only_buttons(new_context, site):
+    platform = FakePlatform()
+    platform.data[PREFIX + "elsewhere"] = _button("elsewhere", "From another browser")
+    two = json.dumps([_button("elsewhere", "From another browser"), _button("mine", "Mine")])   # one is on the server already
+    page = _open(new_context(platform, local_button=two), site)
+    _press_discuss(page)
+    page.get_by_role("link", name="Mine", exact=True).wait_for()
+    assert sorted(platform.data) == [PREFIX + "elsewhere", PREFIX + "mine"]
+    assert platform.puts("elsewhere") == []   # found there: nothing to send
+    assert list(_copied_records(page).values()) == [["elsewhere", "mine"]]
+
+
+def test_a_server_that_fails_the_probe_with_a_5xx_is_kept_and_the_panel_says_so(new_context, site):
+    platform = FakePlatform(list_status=500)
+    page = _open(new_context(platform, local_button=True), site)
+    _press_discuss(page)
+    panel = page.locator("discuss-with-ai")
+    panel.get_by_text("could not be read").wait_for()
+    assert panel.get_by_role("link", name="Mine", exact=True).count() == 0   # the local copy is not shown in its place
+    assert platform.writes() == [] and _copied_records(page) == {}
+    assert page.evaluate(f"JSON.parse(localStorage.getItem({STORE_KEY!r})).length") == 1   # and not touched
+
+
+def test_switching_accounts_keeps_one_record_per_account_when_the_store_names_its_owner(new_context, site):
+    platform = FakePlatform()
+    page = _open(new_context(platform, local_button=True, owner=True), site)
+    page.evaluate("localStorage.setItem('test-owner', 'a@example.org')")
+    store_a = platform.data
+    page.reload()
+    _press_discuss(page)
+    page.get_by_role("link", name="Mine", exact=True).wait_for()
+    assert list(store_a) == [PREFIX + "mine"]
+    # account B signs in on the same browser (the one fake route now serves B's empty store): B gets its own
+    # record and its own copy, A's store is not written to, and A's record does not stand in for B's
+    store_b = platform.data = {}
+    page.evaluate("localStorage.setItem('test-owner', 'b@example.org')")
+    page.reload()
+    _press_discuss(page)
+    page.get_by_role("link", name="Mine", exact=True).wait_for()
+    assert list(store_b) == [PREFIX + "mine"] and list(store_a) == [PREFIX + "mine"]
+    assert len(platform.puts("mine")) == 2
+    assert sorted(k.rsplit(":", 1)[-1] for k in _copied_records(page)) == ["a@example.org", "b@example.org"]
+
+
+def test_without_an_owner_the_record_is_per_browser_and_a_second_account_inherits_it(new_context, site):
+    """The documented limit until i2mint/enlace_auth#144: the vendored store does not say whose it is."""
+    platform = FakePlatform()
+    page = _open(new_context(platform, local_button=True), site)
+    _press_discuss(page)
+    page.get_by_role("link", name="Mine", exact=True).wait_for()
+    assert list(platform.data) == [PREFIX + "mine"]
+    platform.data.clear()   # another account signs in: an empty store
+    page.reload()
+    _press_discuss(page)
+    page.get_by_role("link", name="With Claude AI").wait_for()
+    assert platform.data == {}   # the known limit: the record is the browser's, so nothing is copied for it
+    assert len(_copied_records(page)) == 1
