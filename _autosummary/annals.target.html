@@ -300,7 +300,8 @@ endpoint) is the declared replacement for the ssh one and is not built yet.</p>
 <p><a class="reference internal" href="#annals.target.LocalTarget.read_metas" title="annals.target.LocalTarget.read_metas"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_metas()</span></code></a> keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
 and size (every write replaces the file, so a new inode), and resolves the root once
 per listing, not twice per file: listing a thousand documents costs a <code class="docutils literal notranslate"><span class="pre">stat</span></code> per
-document, not a parse. It hands back copies, so a caller may change what it gets.</p>
+document and a <code class="docutils literal notranslate"><span class="pre">json.loads</span></code> of kept text, not a read. It hands back fresh objects, so
+a caller may change what it gets.</p>
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
@@ -417,6 +418,9 @@ document, not a parse. It hands back copies, so a caller may change what it gets
 <dt class="sig sig-object py" id="annals.target.LocalTarget.read_metas">
 <span class="sig-name descname"><span class="pre">read_metas</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">pattern</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'*/meta.json'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#LocalTarget.read_metas"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.LocalTarget.read_metas" title="Link to this definition">#</a></dt>
 <dd><p>Every JSON file under <code class="docutils literal notranslate"><span class="pre">rel</span></code> matching <code class="docutils literal notranslate"><span class="pre">pattern</span></code>, parsed, skipping hidden and half-written ones and symlinks out of the root.</p>
+<p>Every search lists every document, so this is on the path of each query: it walks
+with string paths (no <code class="docutils literal notranslate"><span class="pre">pathlib</span></code> per file), resolves a path only when a symlink is
+in it, and parses each kept text afresh (a fresh object, cheaper than a deep copy).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
@@ -901,7 +905,7 @@ directory every call opens its own connection, as plain <code class="docutils li
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=609ae934"></script>
+      <script src="../_static/documentation_options.js?v=5762635e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -60,7 +60,7 @@ replacement twice and nothing is ever deleted.
 | [`check_id`](#annals.store.check_id)(doc_id)                       | Raise `ValueError` on an id that could not have come from [`mk_id()`](#annals.store.mk_id).                                          |
 | [`clean_title`](#annals.store.clean_title)(title)                     | A title as the page shows it: control and invisible format characters dropped, whitespace collapsed.                                                         |
 | [`is_sidecar_of`](#annals.store.is_sidecar_of)(path, media)             | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case. |
-| [`kind_of`](#annals.store.kind_of)(filename)                      | The rendering kind of a file, from its extension.                                                                                                            |
+| [`kind_of`](#annals.store.kind_of)(filename)                      | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                 |
 | [`mk_id`](#annals.store.mk_id)(title, \*[, when])               | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                       |
 | [`mk_pending_id`](#annals.store.mk_pending_id)(doc_id, \*[, when])      | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                            |
 | [`now_iso`](#annals.store.now_iso)()                              | UTC timestamp with second precision, the format every meta.json uses.                                                                                        |
@@ -554,7 +554,7 @@ True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for
 
 ### annals.store.kind_of(filename)
 
-The rendering kind of a file, from its extension.
+The rendering kind of a file (a name or a path to one, not to a folder), from its extension.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

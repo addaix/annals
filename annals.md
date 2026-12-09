@@ -1,4 +1,4 @@
-> built 2026-12-08 16:25 UTC from 6399946 (main) · annals 0.0.111. Details: build_info.json
+> built 2026-12-09 10:52 UTC from 3bd8c74 (main) · annals 0.0.112. Details: build_info.json
 
 # index.html.md
 
@@ -868,6 +868,11 @@ Facets (kind, session, date, tag) are not computed here: the page counts them ov
 it received, so every toggle is instant and the counts are always the ones the current
 query would give.
 
+### Module Attributes
+
+| [`SLOW_QUERY_S`](_autosummary/annals.catalog.html.md#annals.catalog.SLOW_QUERY_S)   | a query slower than this is logged, with where its time went (listing or search)   |
+|-----------------------------------------------------------------|------------------------------------------------------------------------------------|
+
 ### Functions
 
 | [`default_tags`](_autosummary/annals.catalog.html.md#annals.catalog.default_tags)(store)                            | Where the owner's tags live by default: one JSON file under the data root (`tags/tags.json`), or a dict when the data root is not on this machine.   |
@@ -975,6 +980,10 @@ Every tag in use on a listed item, with how many items carry it.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+### annals.catalog.SLOW_QUERY_S *= 2.0*
+
+a query slower than this is logged, with where its time went (listing or search)
 
 ### annals.catalog.default_tags(store)
 
@@ -2534,7 +2543,8 @@ A directory on this machine.
 [`read_metas()`](_autosummary/annals.html.md#annals.LocalTarget.read_metas) keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
 and size (every write replaces the file, so a new inode), and resolves the root once
 per listing, not twice per file: listing a thousand documents costs a `stat` per
-document, not a parse. It hands back copies, so a caller may change what it gets.
+document and a `json.loads` of kept text, not a read. It hands back fresh objects, so
+a caller may change what it gets.
 
 #### describe()
 
@@ -2609,6 +2619,10 @@ Copy `src_dir` to `rel` under the root, replacing what was there.
 #### read_metas(rel, , pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
+
+Every search lists every document, so this is on the path of each query: it walks
+with string paths (no `pathlib` per file), resolves a path only when a symlink is
+in it, and parses each kept text afresh (a fresh object, cheaper than a deep copy).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -6605,7 +6619,7 @@ replacement twice and nothing is ever deleted.
 | [`check_id`](_autosummary/annals.store.html.md#annals.store.check_id)(doc_id)                       | Raise `ValueError` on an id that could not have come from [`mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id).                                          |
 | [`clean_title`](_autosummary/annals.store.html.md#annals.store.clean_title)(title)                     | A title as the page shows it: control and invisible format characters dropped, whitespace collapsed.                                                         |
 | [`is_sidecar_of`](_autosummary/annals.store.html.md#annals.store.is_sidecar_of)(path, media)             | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case. |
-| [`kind_of`](_autosummary/annals.store.html.md#annals.store.kind_of)(filename)                      | The rendering kind of a file, from its extension.                                                                                                            |
+| [`kind_of`](_autosummary/annals.store.html.md#annals.store.kind_of)(filename)                      | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                 |
 | [`mk_id`](_autosummary/annals.store.html.md#annals.store.mk_id)(title, \*[, when])               | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                       |
 | [`mk_pending_id`](_autosummary/annals.store.html.md#annals.store.mk_pending_id)(doc_id, \*[, when])      | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                            |
 | [`now_iso`](_autosummary/annals.store.html.md#annals.store.now_iso)()                              | UTC timestamp with second precision, the format every meta.json uses.                                                                                        |
@@ -7099,7 +7113,7 @@ True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for
 
 ### annals.store.kind_of(filename)
 
-The rendering kind of a file, from its extension.
+The rendering kind of a file (a name or a path to one, not to a folder), from its extension.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -7325,7 +7339,8 @@ A directory on this machine.
 [`read_metas()`](_autosummary/annals.target.html.md#annals.target.LocalTarget.read_metas) keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
 and size (every write replaces the file, so a new inode), and resolves the root once
 per listing, not twice per file: listing a thousand documents costs a `stat` per
-document, not a parse. It hands back copies, so a caller may change what it gets.
+document and a `json.loads` of kept text, not a read. It hands back fresh objects, so
+a caller may change what it gets.
 
 #### describe()
 
@@ -7400,6 +7415,10 @@ Copy `src_dir` to `rel` under the root, replacing what was there.
 #### read_metas(rel, , pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
+
+Every search lists every document, so this is on the path of each query: it walks
+with string paths (no `pathlib` per file), resolves a path only when a symlink is
+in it, and parses each kept text afresh (a fresh object, cheaper than a deep copy).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -8513,16 +8532,18 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-08 16:25 UTC** from commit <a href="https://github.com/addaix/annals/commit/6399946b8b588ab4cb485f75547973f78d7fea47"><code>6399946</code></a> on branch <code>main</code>, for **annals 0.0.111** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-09 10:52 UTC** from commit <a href="https://github.com/addaix/annals/commit/3bd8c74decd3ffc116fbffa59b9c225323d23c0b"><code>3bd8c74</code></a> on branch <code>main</code>, for **annals 0.0.112** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.112) is behind the latest release on PyPI (0.0.113): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/6399946b8b588ab4cb485f75547973f78d7fea47"><code>6399946b8b588ab4cb485f75547973f78d7fea47</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/3bd8c74decd3ffc116fbffa59b9c225323d23c0b"><code>3bd8c74decd3ffc116fbffa59b9c225323d23c0b</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8533,9 +8554,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48103197323">48103197323</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48284304580">48284304580</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>6399946b8b588ab4cb485f75547973f78d7fea47</code> (in the history of the built commit) |
+| Event commit | <code>3bd8c74decd3ffc116fbffa59b9c225323d23c0b</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8560,13 +8581,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.111/">0.0.111</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.113/">0.0.113</a>, newer than the documented version (0.0.112).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 6399946b8b588ab4cb485f75547973f78d7fea47
+git checkout 3bd8c74decd3ffc116fbffa59b9c225323d23c0b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

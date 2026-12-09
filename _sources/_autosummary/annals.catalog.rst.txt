@@ -4,6 +4,12 @@ annals.catalog
 .. automodule:: annals.catalog
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      SLOW_QUERY_S
+   
    .. rubric:: Functions
 
    .. autosummary::

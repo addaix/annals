@@ -236,7 +236,8 @@ A directory on this machine.
 [`read_metas()`](#annals.LocalTarget.read_metas) keeps each meta it parsed, keyed by its file’s inode, mtime, ctime
 and size (every write replaces the file, so a new inode), and resolves the root once
 per listing, not twice per file: listing a thousand documents costs a `stat` per
-document, not a parse. It hands back copies, so a caller may change what it gets.
+document and a `json.loads` of kept text, not a read. It hands back fresh objects, so
+a caller may change what it gets.
 
 #### describe()
 
@@ -311,6 +312,10 @@ Copy `src_dir` to `rel` under the root, replacing what was there.
 #### read_metas(rel, , pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
+
+Every search lists every document, so this is on the path of each query: it walks
+with string paths (no `pathlib` per file), resolves a path only when a symlink is
+in it, and parses each kept text afresh (a fresh object, cheaper than a deep copy).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
