@@ -1492,10 +1492,16 @@ def feedback(
         {
             "share": r["token"],
             "title": r.get("title"),
-            "threads": comments_of(r, share_base=settings.share_base_url) or [],
+            "threads": comments_of(r, share_base=settings.share_base_url),
         }
         for r in recs
     ]
+    if any(o["threads"] is None for o in out):
+        raise RuntimeError(
+            "cannot read the comments here: annoquest's data (ANNOQUEST_SERVER_DATA_DIR) must "
+            "be on this machine, and the share address (`annals configure --share-base-url`) "
+            "the one the share server answers at"
+        )
     if threads:
         return {
             "shares": out,

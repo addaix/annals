@@ -1189,7 +1189,11 @@ def _mk_api(
     def _with_link(rec: dict[str, Any]) -> dict[str, Any]:
         rec["url"] = share_url(share_base, rec["token"])
         if feedback_of(rec) is not None:
-            threads = comments_of(rec, share_base=share_base)
+            try:  # the count is a nicety: never lose the listing for it
+                threads = comments_of(rec, share_base=share_base)
+            except Exception:
+                logging.getLogger(__name__).exception("feedback comments unreadable")
+                threads = None
             rec["comments"] = None if threads is None else count_comments(threads)
         rec["links"] = share_links(
             share_base, rec["token"], feedback=feedback_of(rec) is not None
