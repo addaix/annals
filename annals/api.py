@@ -1805,6 +1805,7 @@ class _RefreshAfterWrites:
     async def __call__(self, scope, receive, send) -> None:
         if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
             return await self.app(scope, receive, send)
+
         async def refreshing(message) -> None:
             if message["type"] == "http.response.start":
                 self.catalog.refresh()  # before the answer goes out: nothing can search ahead of it
