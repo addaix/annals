@@ -1462,6 +1462,50 @@ def shares(
     return {"shares": [_share_out(settings, r) for r in recs]}
 
 
+def feedback(
+    ref: str,
+    *,
+    threads: bool = False,
+    target: str | None = None,
+    base_url: str | None = None,
+    to: str | None = None,
+) -> str | dict[str, Any]:
+    """The comments readers made on a document's feedback shares, as Markdown.
+
+    ``ref`` is a document id or link, or a share's token or link. Each comment comes with the
+    passage it is about, replies under it, resolved threads marked; ``threads`` returns them
+    as data (a program's form) instead. Needs annoquest's data where the documents live
+    (:mod:`annals.feedback_comments`).
+    """
+    from annals.feedback_comments import comments_markdown, comments_of, count_comments
+
+    settings = load_settings(target=target, base_url=base_url, to=to)
+    wanted = ref.strip().rstrip("/").split("/")[-1].split("?")[0]
+    recs = [
+        r
+        for r in _shares(settings).list()
+        if r.get("feedback") and wanted in (r["token"], r["root"].get("id"))
+    ]
+    if not recs:
+        raise ValueError(f"no live feedback share for {ref!r} (see `annals shares`)")
+    out = [
+        {
+            "share": r["token"],
+            "title": r.get("title"),
+            "threads": comments_of(r, share_base=settings.share_base_url) or [],
+        }
+        for r in recs
+    ]
+    if threads:
+        return {
+            "shares": out,
+            "comments": sum(count_comments(o["threads"]) for o in out),
+        }
+    return "\n".join(
+        comments_markdown(o["title"] or o["share"], o["threads"]) for o in out
+    )
+
+
 def unshare(
     links: list[str],
     *,
@@ -2028,6 +2072,7 @@ _dispatch_funcs[:] = [
     copy,
     share,
     shares,
+    feedback,
     unshare,
     token_new,
     tokens,
@@ -2071,6 +2116,7 @@ EFFECTS = {
     "copy": "write",
     "share": "write",
     "shares": "read",
+    "feedback": "read",
     "unshare": "write",
     "token_new": "credential",
     "tokens": "read",
@@ -2095,6 +2141,6 @@ def tools_with(effects: Container[str] = DFLT_EFFECTS) -> list[Any]:
     """The operations whose effect is in ``effects``, in the CLI's order: the list a caller-facing surface serves.
 
     >>> [f.__name__ for f in tools_with({"read"})]
-    ['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'tokens', 'overview_state', 'highlights']
+    ['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
     """
     return [f for f in _dispatch_funcs if EFFECTS[f.__name__] in effects]

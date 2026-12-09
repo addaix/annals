@@ -114,6 +114,7 @@ from annals.references import (
     collect as collect_references,
 )
 from annals.sessions import checked_sessions, merged_sessions, sessions_of
+from annals.feedback_comments import comments_of, count_comments
 from annals.share import (
     DFLT_EXPIRES,
     Shares,
@@ -1187,6 +1188,9 @@ def _mk_api(
 
     def _with_link(rec: dict[str, Any]) -> dict[str, Any]:
         rec["url"] = share_url(share_base, rec["token"])
+        if feedback_of(rec) is not None:
+            threads = comments_of(rec, share_base=share_base)
+            rec["comments"] = None if threads is None else count_comments(threads)
         rec["links"] = share_links(
             share_base, rec["token"], feedback=feedback_of(rec) is not None
         )
