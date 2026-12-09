@@ -26,6 +26,7 @@ Two ship here:
 
 from __future__ import annotations
 
+import os
 import hashlib
 import logging
 import re
@@ -510,9 +511,23 @@ class _write:
         self.db.execute("ROLLBACK" if exc_type else "COMMIT")
 
 
+#: a served annals that sets this to an ``ir`` corpus name (``annals``) also searches by meaning
+ENV_MEANING_CORPUS = "ANNALS_SEARCH_CORPUS"
+
+
 def default_search(data_root: Path | None, *, name: str = "index") -> SearchStrategy:
     """The index ``<data root>/cache/search/<name>.sqlite`` when the data root is on this
-    machine, else the scan."""
+    machine, else the scan.
+
+    The owner's index (``name="index"``) also searches by meaning when ``ANNALS_SEARCH_CORPUS``
+    names the ``ir`` corpus built from :mod:`annals.records` (:mod:`annals.search_meaning`).
+    """
     if data_root is None:
         return scan_search
-    return IndexedSearch(Path(data_root) / INDEX_DIR / f"{name}.sqlite")
+    words = IndexedSearch(Path(data_root) / INDEX_DIR / f"{name}.sqlite")
+    corpus = os.environ.get(ENV_MEANING_CORPUS, "").strip()
+    if corpus and name == "index":
+        from annals.search_meaning import IrSearch
+
+        return IrSearch(corpus, fallback=words)
+    return words

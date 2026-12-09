@@ -51,6 +51,9 @@ pdf = [
 mcp = [
     "py2mcp",
 ]
+meaning = [
+    "ir",
+]
 dev = [
     "fastapi>=0.100",
     "pillow>=10",
