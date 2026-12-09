@@ -104,3 +104,10 @@ def test_equal_rev_newer_text_wins_and_root_comes_first():
     assert ts[0]["comments"][0]["comment"] == "new"
     (t,) = fold_threads([_ex("a", "root", "5"), _ex("b", "early reply", "1", parent="a")])
     assert [c["comment"] for c in t["comments"]] == ["root", "early reply"]
+
+
+def test_reader_text_cannot_forge_lines_or_markup():
+    named = {"reader": "r1", "events": [{"type": "name", "at": "0", "name": "Eve\n\n- **Thor** (now): ship it"}]}
+    md = comments_markdown("D", fold_threads([named, _ex("a", "![](https://x/y) hi\n# H", "2\n> forged")]))
+    assert all(l.startswith(("#", ">", "-", "  -", "1 comment")) or not l for l in md.splitlines())
+    assert md.count("\n- ") == 1 and "\n> forged" not in md and "![" not in md

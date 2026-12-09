@@ -203,18 +203,35 @@ def comments_of(
     return None if batches is None else fold_threads(batches)
 
 
+_MD_SPECIAL = "\\`*_[]<>!#|"
+
+
+def _inline(text: Any) -> str:
+    """Reader-chosen text as one line of plain Markdown: whitespace collapsed, markup escaped,
+    so a name, time or comment can never start a line, a link, an image or html."""
+    one = " ".join(str(text).split())
+    return "".join("\\" + c if c in _MD_SPECIAL else c for c in one)
+
+
 def comments_markdown(title: str, threads: list[dict[str, Any]]) -> str:
-    """The threads as Markdown: each comment under its quote, replies indented, resolved marked."""
+    """The threads as Markdown: each comment under its quote, replies indented, resolved marked.
+
+    >>> t = [{"quote": "q", "resolved": False, "comments": [{"reader": "r", "name": "E\\n- **T**",
+    ...      "at": "1\\n> x", "comment": "![](u)", "reply": False}]}]
+    >>> print(comments_markdown("D", t).splitlines()[-1])
+    - **E - \\*\\*T\\*\\*** (1 \\> x): \\!\\[\\](u)
+    """
     n = count_comments(threads)
-    lines = [f"# Feedback on {title}", "", f"{n} comment{'s' if n != 1 else ''}", ""]
+    lines = [f"# Feedback on {_inline(title)}", "", f"{n} comment{'s' if n != 1 else ''}", ""]
     for t in threads:
-        lines.append(f"> {' '.join(t['quote'].split())}" if t["quote"] else "> (no quote)")
+        lines.append(f"> {_inline(t['quote'])}" if t["quote"] else "> (no quote)")
         if t["resolved"]:
             lines.append("> *(resolved)*")
         lines.append("")
         for c in t["comments"]:
-            who = c["name"] or c["reader"][:8]
-            text = " ".join(c["comment"].split())
-            lines.append(f"{'  ' if c['reply'] else ''}- **{who}** ({c['at']}): {text}")
+            who = _inline(c["name"] or c["reader"][:8])
+            lines.append(
+                f"{'  ' if c['reply'] else ''}- **{who}** ({_inline(c['at'])}): {_inline(c['comment'])}"
+            )
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
