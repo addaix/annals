@@ -156,7 +156,11 @@ class Catalog:
         if (done := time.monotonic()) - started > SLOW_QUERY_S:
             log.warning(
                 "slow search %r: %.1f s (listing %d items %.1f s, search %.1f s)",
-                q, done - started, len(rows), listed - started, done - listed,
+                q,
+                done - started,
+                len(rows),
+                listed - started,
+                done - listed,
             )
         return found
 

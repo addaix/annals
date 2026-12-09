@@ -268,6 +268,7 @@ class LocalTarget:
         base = self._abs(rel)
         if not base.is_dir():
             return []
+
         # scandir's entries know their type without a stat each: reading one document
         # settles it, which lists this folder, so this runs once per document indexed
         def is_dir(entry: os.DirEntry) -> bool:
@@ -317,7 +318,9 @@ class LocalTarget:
             path = os.path.join(real_base, sub)
             try:
                 real = self._unlinked(real_base, parts) and path
-                if not real:  # a symlink on the way: resolve it, and keep it only inside
+                if (
+                    not real
+                ):  # a symlink on the way: resolve it, and keep it only inside
                     real = self._inside(path, root=root)
                     if real is None:
                         continue  # a symlink out of the root: not the reader's problem
@@ -338,7 +341,9 @@ class LocalTarget:
                 continue  # half-written or gone: not the reader's problem
         with self._metas_lock:  # forget what this folder no longer holds
             prefix = real_base + os.sep
-            for gone in [k for k in self._metas if k.startswith(prefix) and k not in seen]:
+            for gone in [
+                k for k in self._metas if k.startswith(prefix) and k not in seen
+            ]:
                 del self._metas[gone]
         return metas
 
