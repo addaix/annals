@@ -1671,25 +1671,77 @@
      one element serves the whole page. What annals adds is only what the package cannot know:
      a document's address needs the owner's login, so the AI is told how to read it (the bosun
      connector for claude.ai, `annals aggregate` for a local Claude Code), and a share page's
-     public Markdown twin is read as it is. Custom buttons stay in the package's default store
-     (localStorage) for now. */
+     public Markdown twin is read as it is. The reader's custom buttons live in the platform's
+     per-user store of the landing app (prefix discuss-with-ai/button/, through the vendored
+     enlace-store), so they follow the reader across apps; when that store does not answer for
+     this page (not on the platform, or signed out) the package's localStorage default stays. */
   var DWA_FILE = "vendor/discuss-with-ai/discuss-with-ai.min.js";
   var DWA_LOCAL = ["claude-code-desktop", "claude-code-command"];   /* targets that run on the owner's own machine */
   var DWA_FAILED = "If you cannot read it, say which tool failed.";
   var DWA_PHONE_PX = 641;    /* the same cut as the bar's slots: below it, no local Claude Code to open */
-  var DWA_STORE_KEY = "discuss-with-ai.buttons";   /* the package's default store (localStorage) */
+  var DWA_ENLACE = "vendor/enlace-store/enlace-store.min.js";
+  /* Where the reader's custom buttons live: the platform's per-user store of the landing app (a store the whole
+     platform shares), under discuss-with-ai's own prefix. The landing app does not own these keys, it lends the
+     store: that tenancy is recorded in tw_platform's apps/landing/app.toml, which also names the planned move
+     to a shared user-store app id. Change this one constant when that lands. */
+  var DWA_USER_STORE = { app: "landing", prefix: "discuss-with-ai/button/" };
+  var DWA_COPIED = "discuss-copied";   /* writePref key: the ids of local buttons already copied up (a JSON array) */
+  var DWA_WAIT_MS = 1500;   /* longest a phone's first view waits to learn which store it has */
   var dwaReady, dwaEl = null;
+  var dwaStoreReady = null, dwaStore = null, dwaCount = null;   /* dwaStore: the server's, or null for the package default; dwaCount: null until known */
   function withDiscuss() {
     dwaReady = dwaReady || loadScript(DWA_FILE).catch(function (e) { dwaReady = null; throw e; });
     return dwaReady;
   }
-  /* One destination and no custom buttons of the reader's: nothing to choose, so a press delivers. Only a phone
-     on a private page gets there (claude.ai is the one destination it can offer). */
-  function hasCustomButtons() {
-    try { var raw = localStorage.getItem(DWA_STORE_KEY); return !!raw && ["[]", "{}", "null"].indexOf(raw.trim()) < 0; }
-    catch (e) { return false; }
+  /* The store, chosen once by the widget's withFallback: the server's when a first read of it answers (the page is
+     on the platform and the reader is signed in), else the package's localStorage default. A network error or a
+     5xx is not "no store": it stays on the server, and the panel says it could not read the buttons. */
+  function discussStore() {
+    dwaStoreReady = dwaStoreReady || withDiscuss().then(function () {
+      var D = window.DiscussWithAI, local = D.createLocalStorageStore();
+      if (SHARE) return (dwaStore = local);   /* a recipient is not the owner: the owner's store is not theirs */
+      return loadScript(DWA_ENLACE).then(function () {
+        var server = window.EnlaceStore.createUserStoreProvider({ app: DWA_USER_STORE.app, prefix: DWA_USER_STORE.prefix, schema: D.buttonChecker() });
+        var store = D.withFallback(server, local);
+        dwaStore = store;
+        return store.active().then(function (which) { return which === "primary" ? copyUp(D, local, server) : null; }).then(function () { return store; });
+      }).catch(function () { return (dwaStore = local); });
+    }).catch(function () { return null; }).then(function (store) {
+      return (store ? store.getList({}) : Promise.reject()).then(function (r) { dwaCount = r.data.length; }, function () { dwaCount = null; });
+    });
+    return dwaStoreReady;
   }
-  function discussOneTap() { return onPhone() && !SHARE && !hasCustomButtons(); }
+  /* Buttons made before the server held them are created there, by id; what is already there counts as done. The ids
+     settled are recorded (a failed one is not, so the next load retries it, and a button the reader then deletes on
+     the server is not brought back). The local copy stays as it was. The record is per account when the store says
+     whose it is, else per browser: then a second account on one browser inherits the first's record, and its
+     local buttons are not copied (a limit until the store exposes its owner). */
+  function copiedKey(server) {
+    // TODO: i2mint/enlace_auth#144 (provider.owner()); until it lands there is no owner to key by
+    var owner = typeof server.owner === "function" ? server.owner() : null;
+    return DWA_COPIED + (owner ? ":" + owner : "");
+  }
+  function copyUp(D, local, server) {
+    var key = copiedKey(server), done = [];
+    try { done = JSON.parse(readPref(key, "[]")); } catch (e) { /* a damaged record: start it again */ }
+    if (!Array.isArray(done)) done = [];
+    return D.copyButtons(local, server, { skipIds: done }).then(function (r) {
+      if (r.copied.length) writePref(key, JSON.stringify(done.concat(r.copied)));
+    }).catch(function () { /* nothing recorded: the next load counts again */ });
+  }
+  /* The count is computed at load and when the panel says the list changed, never inside the click. */
+  function discussRecount() {
+    var s = dwaStore || (window.DiscussWithAI && window.DiscussWithAI.createLocalStorageStore());
+    return s ? s.getList({}).then(function (r) { dwaCount = r.data.length; }, function () { dwaCount = null; }) : Promise.resolve();
+  }
+  /* One destination and no custom buttons of the reader's: nothing to choose, so a press delivers. Only a phone
+     on a private page gets there (claude.ai is the one destination it can offer). Not known yet: the sheet. */
+  function discussOneTap() { return onPhone() && !SHARE && dwaCount === 0; }
+  /* A phone's first view waits (briefly) to learn the count, so its action is drawn as it will behave. */
+  function discussSettled() {
+    if (!onPhone() || SHARE) return Promise.resolve();
+    return Promise.race([discussStore(), new Promise(function (ok) { setTimeout(ok, DWA_WAIT_MS); })]).catch(function () {});
+  }
   function onPhone() { return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < DWA_PHONE_PX; }
   /* what the AI is told to read, per target (a resolver is synchronous: delivery stays in the click) */
   function discussSource(m) {
@@ -1718,7 +1770,7 @@
       { id: "claude-code-command", name: "Copy Claude Code command", target: "claude-code-command", prompt: prompt }
     ].filter(function (b) { return !phone || b.id === "claude"; });
     return { targetIds: fixed.map(function (b) { return b.target; }), builtinButtons: fixed, source: discussSource(m),
-      page: { title: m.title }, labels: { panelTitle: "Discuss this document" },
+      page: { title: m.title }, labels: { panelTitle: "Discuss this document" }, store: dwaStore || undefined,
       notices: phone ? ["Claude Code: on a computer"] : [] };
   }
   /* The one-tap press: the widget's headless discuss(), called inside the tap so the browser lets the new tab open. */
@@ -1729,10 +1781,11 @@
   }
   function discussPanel(m, anchor) {
     if (discussOneTap() && window.DiscussWithAI) return discussNow(m);   /* loaded ahead (see DISCUSS_ACTION): still the tap's own call */
-    return withDiscuss().then(function () {
+    return discussStore().then(function () {
       if (!dwaEl) {
         dwaEl = document.createElement("discuss-with-ai");
         dwaEl.setAttribute("no-trigger", "");
+        dwaEl.addEventListener("discuss-buttons-change", function () { discussRecount(); });
         /* no toast from the panel: its own status line says what happened (a second message would say it twice) */
         document.body.appendChild(dwaEl);
       }
@@ -1743,7 +1796,7 @@
   }
   var DISCUSS_ACTION = function (m) {
     var one = discussOneTap();
-    if (one) withDiscuss().catch(function () { /* a press loads it again and says why it failed */ });
+    if (one) discussStore().catch(function () { /* a press loads it again and says why it failed */ });
     return { id: "discuss", section: "do", label: one ? "Discuss with Claude AI" : "Discuss with AI", hint: "Open this document in Claude with a prompt about it", icon: "discuss",
       run: function (returnTo) { return discussPanel(m, returnTo); } };
   };
@@ -1846,7 +1899,7 @@
   /* -------- one document, or one file of it --------------------------------------- */
   function docView(id, rel) {
     page("Document", mainNav("published"), [h("p", { class: "muted" }, ["Loading…"])]);
-    api("/docs/" + id).then(function (m) {
+    Promise.all([api("/docs/" + id), discussSettled()]).then(function (got) { return got[0]; }).then(function (m) {
       var kinds = m.file_kinds || {};
       if (rel && (m.files || []).indexOf(rel) < 0) rel = null;
       var showRel = rel || (m.kind === "folder" ? null : m.main);

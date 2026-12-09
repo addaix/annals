@@ -1,0 +1,12 @@
+{
+ "package": "enlace-store",
+ "version": "0.1.0",
+ "commit": "679edc7513030f26f7d0b1decdf0856e82546437",
+ "repository": "https://github.com/i2mint/enlace_auth",
+ "licence": "MIT",
+ "sha256": {
+  "LICENSE": "7a4135df2084f5f5961097cfd4d3e750969b67f5b0adce9ca0a255d99671dbbc",
+  "SOURCE_COMMIT": "bc4c77bf7220aa59e2103149bdeeecb06b4a0747f0b2f8b3ff739ee6ecec85fe",
+  "enlace-store.min.js": "28017edf326197a1f7f70cffb1df821790e080086215c8e21a1169f1a8ebfc91"
+ }
+}

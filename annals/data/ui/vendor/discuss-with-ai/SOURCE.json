@@ -1,12 +1,12 @@
 {
  "package": "discuss-with-ai",
  "version": "0.1.0",
- "commit": "ae439e1d9f5d60114ade8c21b48f7c3b5d375bf7",
+ "commit": "41c8fdf8831388d0496ce6593e394efaa9f5bc88",
  "repository": "https://github.com/thorwhalen/discuss-with-ai",
  "licence": "MIT",
  "sha256": {
   "LICENSE": "7a4135df2084f5f5961097cfd4d3e750969b67f5b0adce9ca0a255d99671dbbc",
-  "SOURCE_COMMIT": "93622e56886c44e2dc723722d344eedb628a85bb03edfad1aa455ae72268533d",
-  "discuss-with-ai.min.js": "0b9b522bccd85a148b577416a3f2a69f54279569a6ddd2bbf84db2b47bfe6378"
+  "SOURCE_COMMIT": "417e2f464aa5e2d6c19cada12d6e539f9606a878f62282660180ea358268323b",
+  "discuss-with-ai.min.js": "942fd7d93a0ffa50a88b10c36dc17af19988d4cbe3800be891267021881638aa"
  }
 }
