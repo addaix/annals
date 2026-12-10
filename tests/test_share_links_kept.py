@@ -62,10 +62,15 @@ def test_another_live_share_is_kept():
         f"https://{HOST}{ROOT}/OTHERTOKEN/%2e%2e/%2e%2e/annals/",
         f"https://{HOST}\\annals?{ROOT}/OTHERTOKEN/",
         f"https://{HOST}/elsewhere{ROOT}/OTHERTOKEN/",
+        f"https://{HOST}{ROOT}/OTHERTOKEN/.\t./.\t./annals/",  # a browser deletes tabs
+        f"https://{HOST}{ROOT}/OTHERTOKEN/./../../annals/",
+        f"https://{HOST}{ROOT}/OTHERTOKEN//../annals/",
+        f"https://{HOST}{ROOT}/OTHERTOKEN/?r=/annals/d/20261210-120722-a-doc",
+        f"https://{HOST}{ROOT}/OTHERTOKEN/d/20261210-120722-a-doc",  # its documents: by id
     ],
 )
 def test_anything_else_on_the_owners_host_is_removed(url):
-    assert _filtered(f"[x]({url})") == "x"
+    assert _filtered(f"[x](<{url}>)") == "x"  # the bracketed form takes any url
     assert "href" not in _filtered(f'<a href="{url}">x</a>', "html")
 
 
@@ -119,3 +124,11 @@ def test_a_shared_markdown_page_keeps_links_to_live_shares(shares):
     assert f"http://testserver/{other['token']}/#A10" in body
     md = client.get(f"/{rec['token']}/share.md").text
     assert f"http://testserver/{other['token']}/#A10" in md
+
+
+@pytest.mark.parametrize("ws", ["&#9;", "&#10;", "&#13;"])
+def test_a_dot_segment_split_by_an_entity_is_still_a_dot_segment(ws):
+    url = f"{ROOT}/OTHERTOKEN/.{ws}./.{ws}./annals/"
+    assert "annals/" not in _filtered(f'<a href="{url}">x</a>', "html")
+    refresh = f'<meta http-equiv="refresh" content="0;url={url}">'
+    assert "annals/" not in _filtered(refresh, "html")

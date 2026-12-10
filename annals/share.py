@@ -692,19 +692,30 @@ class ShareRefs:
     live: Callable[[str], bool]
 
     def __call__(self, url: str) -> str | None:
-        """``url`` (or this share's file it names) when it is a live share's, else ``None``."""
+        """``url`` (or this share's file it names) when it is a live share's, else ``None``.
+
+        The url is read as a browser reads it: tabs and newlines deleted, dot segments
+        resolved; the result must still be under ``<root>/<token>/``, and is what is kept.
+        A url naming an annals id is left to the id rule (a share's page, not its documents).
+        """
+        import posixpath
+
+        url = re.sub(r"[\t\r\n]", "", url)
         bare = url[2:] if url.startswith("./") else url
         name = re.split(r"[?#]", bare, maxsplit=1)[0]
         if name in SHARE_ALTERNATES:
             return f"{self.link.rstrip('/')}/{bare}"
         m = _SHARE_URL_RE.match(url)
-        if not m or "\\" in url or "%" in m.group("path"):
-            return None  # read as a browser would, or not at all
-        parts = m.group("path").split("/")
-        if any(p in (".", "..") for p in parts):
-            return None  # a dot segment climbs out of the share
+        if not m or "\\" in url or "%" in m.group("path") or _ANNALS_ID_RE.search(url):
+            return None
+        path = m.group("path")
+        norm = posixpath.normpath(path) + ("/" if path.endswith("/") else "")
+        if norm != path:
+            return (
+                None  # a dot segment, or a doubled slash: read the plain form or none
+            )
         root = [p for p in self.root.strip("/").split("/") if p]
-        rest = parts[1:]
+        rest = path.split("/")[1:]
         if rest[: len(root)] != root or len(rest) <= len(root):
             return None
         token = rest[len(root)]
