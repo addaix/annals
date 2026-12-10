@@ -374,6 +374,11 @@ class SshTarget:
     def _abs(self, rel: str) -> str:
         return f"{self.root}/{check_rel(rel)}"
 
+    def run(self, script: str, *, stdin: str | None = None) -> str:
+        """Run a shell ``script`` on the target's machine; its stdout, or ``RuntimeError``
+        carrying its stderr."""
+        return self._ssh(script, stdin=stdin)
+
     def _ssh(self, script: str, *, stdin: str | None = None) -> str:
         cmd = ["ssh", *ssh_opts(), self.host, script]
         proc = subprocess.run(cmd, input=stdin, capture_output=True, text=True)

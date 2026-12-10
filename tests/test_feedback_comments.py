@@ -1,6 +1,14 @@
 """Feedback comments, owner side: folded from annoquest's events, counted, printed, and listed."""
 
+import json
+import sys
+import types
+
+import pytest
+
 from annals.feedback_comments import (
+    CommentsUnreadable,
+    annoquest_source,
     comments_markdown,
     comments_of,
     count_comments,
@@ -44,7 +52,8 @@ def test_comments_of_uses_the_source_for_the_share_page_only():
     assert count_comments(comments_of(rec, share_base="https://s.example/x", source=source)) == 1
     assert seen == ["https://s.example/x/tok/"]
     assert comments_of({"token": "t"}, share_base="https://s", source=source) is None
-    assert comments_of(rec, share_base=None, source=source) is None
+    with pytest.raises(CommentsUnreadable, match="share-base-url"):
+        comments_of(rec, share_base=None, source=source)
 
 
 def test_markdown_names_quote_and_indents_replies():
@@ -53,11 +62,84 @@ def test_markdown_names_quote_and_indents_replies():
 
 
 def test_no_annoquest_data_is_unknown_not_zero(tmp_path):
-    from annals.feedback_comments import annoquest_source
-
-    assert annoquest_source(tmp_path)("https://s/x/") is None
     rec = {"token": "t", "feedback": {}}
     assert comments_of(rec, share_base="https://s", source=lambda u: None) is None
+
+
+@pytest.fixture
+def fake_annoquest(monkeypatch):
+    """A stand-in for annoquest_server: a request id from the page url, events per id."""
+    seen = {}
+
+    class Store:
+        def __init__(self, root):
+            seen["root"] = root
+
+        def events(self, rid):
+            seen["rid"] = rid
+            return [_ex("a", "hi", "1")]
+
+    content = types.ModuleType("annoquest_server.content")
+    content.load_secret = lambda root: (root / "secret").read_text()
+    content.site_token = lambda secret, url: f"{secret}|{url}"
+    content.content_request_id = lambda url, token: f"rid({url},{token})"
+    store = types.ModuleType("annoquest_server.store")
+    store.Store = Store
+    pkg = types.ModuleType("annoquest_server")
+    for name, mod in [("annoquest_server", pkg), ("annoquest_server.content", content), ("annoquest_server.store", store)]:
+        monkeypatch.setitem(sys.modules, name, mod)
+    return seen
+
+
+def test_the_request_id_comes_from_the_configured_share_base(tmp_path, fake_annoquest):
+    (tmp_path / "secret").write_text("S")
+    rec = {"token": "tok", "feedback": {"discuss": False}}
+    found = comments_of(rec, share_base="https://s.example/api/share", source=annoquest_source(tmp_path))
+    assert count_comments(found) == 1
+    page = "https://s.example/api/share/tok/"
+    assert fake_annoquest["rid"] == f"rid({page},S|{page})"
+
+
+def test_no_secret_names_the_data_directory_it_looked_in(tmp_path, fake_annoquest, monkeypatch):
+    monkeypatch.setenv("ANNOQUEST_SERVER_DATA_DIR", str(tmp_path))
+    with pytest.raises(CommentsUnreadable, match=f"no {tmp_path}/secret .*ANNOQUEST_SERVER_DATA_DIR={tmp_path}"):
+        annoquest_source()("https://s/x/")
+
+
+def test_no_annoquest_package_names_the_python_that_lacks_it(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "annoquest_server", None)  # import fails
+    (tmp_path / "secret").write_text("S")
+    with pytest.raises(CommentsUnreadable, match="not importable by " + sys.executable):
+        annoquest_source(tmp_path)("https://s/x/")
+
+
+def test_over_an_ssh_target_the_targets_annals_reads_the_comments(monkeypatch):
+    from annals import tools
+    from annals.target import SshTarget
+
+    ran = []
+    answer = {"shares": [{"share": "tok", "title": "Doc", "threads": []}], "comments": 0}
+
+    def run(self, script, *, stdin=None):
+        ran.append((self.host, script))
+        return json.dumps(answer)
+
+    monkeypatch.setattr(SshTarget, "run", run)
+    out = tools.feedback("tok", threads=True, target="box:/data/annals", base_url="https://a.example")
+    assert out == answer
+    assert ran == [("box", "annals feedback tok --threads --target /data/annals")]
+
+
+def test_a_failure_on_the_target_is_said_with_the_host(monkeypatch):
+    from annals import tools
+    from annals.target import SshTarget
+
+    def run(self, script, *, stdin=None):
+        raise RuntimeError("ssh box failed (1): annals: CommentsUnreadable: no secret")
+
+    monkeypatch.setattr(SshTarget, "run", run)
+    with pytest.raises(CommentsUnreadable, match="on box: .*no secret"):
+        tools.feedback("tok", target="box:/data/annals", base_url="https://a.example")
 
 
 def test_malformed_events_are_skipped_not_raised():

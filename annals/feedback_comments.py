@@ -8,7 +8,9 @@ derives the same request id and folds the events into threads.
 ``source`` is the seam: any ``(page_url) -> list[batch] | None`` (annoquest's event batches for that
 page). The default reads annoquest's own data directory, so annals and annoquest run on the
 same machine (as the viewer link already requires). A source that cannot read (no annoquest,
-no secret, no data here) answers ``None``: unknown, which is not the same as no comments.
+no secret, no data here) raises :class:`CommentsUnreadable` saying which, which is not the
+same as no comments. Over an ssh target the owner's machine asks the target's own ``annals``
+(:func:`annals.tools.feedback`), so the comments are read where annoquest's data is.
 
 >>> evs = lambda *e: {"reader": "r1", "events": list(e)}
 >>> ex = lambda i, c, at, **kw: {"type": "extra", "at": at, "extra": {"id": i, "comment": c, "at": at, **kw}}
@@ -23,6 +25,7 @@ no secret, no data here) answers ``None``: unknown, which is not the same as no 
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -32,8 +35,17 @@ from annals.feedback import DFLT_ANNOQUEST_DATA, ENV_ANNOQUEST_DATA
 Source = Callable[[str], list[dict] | None]
 
 
+class CommentsUnreadable(RuntimeError):
+    """The comments cannot be read here; the message names the condition that failed and
+    the value it saw (no annoquest, no secret, no data, no share address)."""
+
+
 def annoquest_source(data_dir: Path | str | None = None) -> Source:
-    """Read comment events from annoquest's data directory, for the page a share is served at."""
+    """Read comment events from annoquest's data directory, for the page a share is served at.
+
+    Raises :class:`CommentsUnreadable` saying why when it cannot: annoquest's server package
+    is not importable by this Python, or its data directory has no secret, or cannot be read.
+    """
 
     def read(page_url: str) -> list[dict] | None:
         try:
@@ -43,25 +55,26 @@ def annoquest_source(data_dir: Path | str | None = None) -> Source:
                 site_token,
             )
             from annoquest_server.store import Store
-        except ImportError:
-            return None
-        root = Path(
-            os.path.expanduser(
-                str(
-                    data_dir
-                    or os.environ.get(ENV_ANNOQUEST_DATA)
-                    or DFLT_ANNOQUEST_DATA
-                )
-            )
-        )
+        except ImportError as e:
+            raise CommentsUnreadable(
+                f"annoquest's server package is not importable by {sys.executable} ({e}): "
+                "run this where annoquest-server is installed"
+            ) from e
+        setting = data_dir or os.environ.get(ENV_ANNOQUEST_DATA)
+        root = Path(os.path.expanduser(str(setting or DFLT_ANNOQUEST_DATA)))
         if not (root / "secret").is_file():
-            return None
+            seen = f"{ENV_ANNOQUEST_DATA}={setting}" if setting else "the default"
+            raise CommentsUnreadable(
+                f"annoquest's data is not on this machine: no {root / 'secret'} ({seen})"
+            )
         try:
             secret = load_secret(root)
             rid = content_request_id(page_url, site_token(secret, page_url))
             return Store(root).events(rid)
-        except (OSError, ValueError, KeyError):
-            return None
+        except (OSError, ValueError, KeyError) as e:
+            raise CommentsUnreadable(
+                f"annoquest's data at {root} could not be read for {page_url}: {e}"
+            ) from e
 
     return read
 
@@ -201,13 +214,22 @@ def count_comments(threads: list[dict]) -> int:
 def comments_of(
     rec: dict[str, Any], *, share_base: str | None, source: Source | None = None
 ) -> list[dict[str, Any]] | None:
-    """The threads on a feedback share, or ``None`` when unknown: not a feedback share, no page
-    URL, or comments not readable here."""
+    """The threads on a feedback share, or ``None`` when it is not one.
+
+    The page annoquest knows the comments by is ``<share_base>/<token>/``, so ``share_base``
+    must be where the share server answers. :class:`CommentsUnreadable` says why the
+    comments cannot be read here (no share address, or what ``source`` raised).
+    """
     from annals.share import feedback_of, share_url
 
-    url = share_url(share_base, rec["token"])
-    if feedback_of(rec) is None or not url:
+    if feedback_of(rec) is None:
         return None
+    url = share_url(share_base, rec["token"])
+    if not url:
+        raise CommentsUnreadable(
+            "no share address is configured (`annals configure --share-base-url`): "
+            "the comments are kept under the share's page address"
+        )
     batches = (source or annoquest_source())(url)
     return None if batches is None else fold_threads(batches)
 

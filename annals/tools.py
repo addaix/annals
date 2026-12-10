@@ -1475,33 +1475,38 @@ def feedback(
     ``ref`` is a document id or link, or a share's token or link. Each comment comes with the
     passage it is about, replies under it, resolved threads marked; ``threads`` returns them
     as data (a program's form) instead. Needs annoquest's data where the documents live
-    (:mod:`annals.feedback_comments`).
+    (:mod:`annals.feedback_comments`): over an ssh target (``host:path``) the target's own
+    ``annals`` reads them there. When they cannot be read, the error says which condition
+    failed and the value it saw.
     """
-    from annals.feedback_comments import comments_markdown, comments_of, count_comments
+    from annals.feedback_comments import (
+        CommentsUnreadable,
+        comments_markdown,
+        comments_of,
+        count_comments,
+    )
 
     settings = load_settings(target=target, base_url=base_url, to=to)
-    wanted = ref.strip().rstrip("/").split("/")[-1].split("?")[0]
-    recs = [
-        r
-        for r in _shares(settings).list()
-        if r.get("feedback") and wanted in (r["token"], r["root"].get("id"))
-    ]
-    if not recs:
-        raise ValueError(f"no live feedback share for {ref!r} (see `annals shares`)")
-    out = [
-        {
-            "share": r["token"],
-            "title": r.get("title"),
-            "threads": comments_of(r, share_base=settings.share_base_url),
-        }
-        for r in recs
-    ]
-    if any(o["threads"] is None for o in out):
-        raise RuntimeError(
-            "cannot read the comments here: annoquest's data (ANNOQUEST_SERVER_DATA_DIR) must "
-            "be on this machine, and the share address (`annals configure --share-base-url`) "
-            "the one the share server answers at"
-        )
+    where = parse_target(settings.target)
+    if isinstance(where, SshTarget):
+        out = _remote_feedback(where, ref)  # annoquest's data is there, not here
+    else:
+        wanted = ref.strip().rstrip("/").split("/")[-1].split("?")[0]
+        recs = [
+            r
+            for r in _shares(settings).list()
+            if r.get("feedback") and wanted in (r["token"], r["root"].get("id"))
+        ]
+        if not recs:
+            raise ValueError(
+                f"no live feedback share for {ref!r} (see `annals shares`)"
+            )
+        out = []
+        for r in recs:
+            found = comments_of(r, share_base=settings.share_base_url)
+            if found is None:
+                raise CommentsUnreadable(f"share {r['token']} has no feedback page")
+            out.append({"share": r["token"], "title": r.get("title"), "threads": found})
     if threads:
         return {
             "shares": out,
@@ -1510,6 +1515,28 @@ def feedback(
     return "\n".join(
         comments_markdown(o["title"] or o["share"], o["threads"]) for o in out
     )
+
+
+def _remote_feedback(where: SshTarget, ref: str) -> list[dict[str, Any]]:
+    """The threads of ``ref``'s feedback shares, read by ``annals`` on the target's machine."""
+    import shlex
+
+    from annals.feedback_comments import CommentsUnreadable
+
+    script = " ".join(
+        shlex.quote(a)
+        for a in ("annals", "feedback", ref, "--threads", "--target", where.root)
+    )
+    try:
+        text = where.run(script)
+    except (OSError, RuntimeError) as e:
+        raise CommentsUnreadable(f"on {where.host}: {e}") from e
+    try:
+        return json.loads(text)["shares"]
+    except (ValueError, KeyError, TypeError) as e:
+        raise CommentsUnreadable(
+            f"on {where.host}, `annals feedback` answered no threads: {text[:300]!r}"
+        ) from e
 
 
 def unshare(
