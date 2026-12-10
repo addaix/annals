@@ -115,7 +115,7 @@ from annals.references import (
     collect as collect_references,
 )
 from annals.sessions import checked_sessions, merged_sessions, sessions_of
-from annals.feedback_comments import comments_of, count_comments
+from annals.feedback_comments import CommentsUnreadable, comments_of, count_comments
 from annals.share import (
     DFLT_EXPIRES,
     Shares,
@@ -1204,6 +1204,8 @@ def _mk_api(
         if feedback_of(rec) is not None:
             try:  # the count is a nicety: never lose the listing for it
                 threads = comments_of(rec, share_base=share_base)
+            except CommentsUnreadable:
+                threads = None  # not readable here: unknown, said as no count
             except Exception:
                 logging.getLogger(__name__).exception("feedback comments unreadable")
                 threads = None
