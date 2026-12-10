@@ -1,4 +1,4 @@
-> built 2026-12-10 13:47 UTC from 4b86eb8 (main) · annals 0.0.120. Details: build_info.json
+> built 2026-12-10 14:52 UTC from e2cb9ef (main) · annals 0.0.121. Details: build_info.json
 
 # index.html.md
 
@@ -8870,18 +8870,16 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-10 13:47 UTC** from commit <a href="https://github.com/addaix/annals/commit/4b86eb88602bc010faf3533dd69ff17e817a6960"><code>4b86eb8</code></a> on branch <code>main</code>, for **annals 0.0.120** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 14:52 UTC** from commit <a href="https://github.com/addaix/annals/commit/e2cb9eff302c1c008863a25d33a158e6d58f8382"><code>e2cb9ef</code></a> on branch <code>main</code>, for **annals 0.0.121** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.120) is behind the latest release on PyPI (0.0.121): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/4b86eb88602bc010faf3533dd69ff17e817a6960"><code>4b86eb88602bc010faf3533dd69ff17e817a6960</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/e2cb9eff302c1c008863a25d33a158e6d58f8382"><code>e2cb9eff302c1c008863a25d33a158e6d58f8382</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8892,9 +8890,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48558461276">48558461276</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48571357097">48571357097</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>4b86eb88602bc010faf3533dd69ff17e817a6960</code> (in the history of the built commit) |
+| Event commit | <code>e2cb9eff302c1c008863a25d33a158e6d58f8382</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8919,13 +8917,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.121/">0.0.121</a>, newer than the documented version (0.0.120).
+Latest release: <a href="https://pypi.org/project/annals/0.0.121/">0.0.121</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 4b86eb88602bc010faf3533dd69ff17e817a6960
+git checkout e2cb9eff302c1c008863a25d33a158e6d58f8382
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
