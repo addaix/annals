@@ -298,6 +298,7 @@ def render_source_body(
     shared_ids: tuple[str, ...],
     root_id: str = "",
     private_hosts: tuple[str, ...] = (),
+    share_refs: Callable[[str], str | None] | None = None,
 ) -> str:
     """One markdown file of a share as safe html, links and images made absolute.
 
@@ -320,6 +321,7 @@ def render_source_body(
         shared=shared,
         from_dir=from_dir,
         private_hosts=private_hosts,
+        share_refs=share_refs,
     )
     if len(text.encode("utf-8")) > RENDER_MAX_BYTES:
         body = f"<pre>{html.escape(text)}</pre>"
@@ -329,6 +331,7 @@ def render_source_body(
             files=set(files),
             shared=shared,
             private_hosts=private_hosts,
+            share_refs=share_refs,
         )
         rewrite = source_link_rewriter(
             decide, link=link, doc_id=doc_id, from_dir=from_dir, sources=sources

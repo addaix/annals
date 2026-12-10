@@ -97,6 +97,7 @@ from annals.feedback import (
     with_agent,
 )
 from annals.share import (
+    ShareRefs,
     CODE_KINDS,
     FEEDBACK_PATH,
     MARKUP_KINDS,
@@ -394,6 +395,7 @@ def mk_share_api(
             shared=_shared_to(rec, request),
             from_dir=dir_of(rel),
             private_hosts=_private_hosts(request),
+            share_refs=_share_refs(request, rec["token"]),
         )
 
     def _private_hosts(request: Request) -> set[str]:
@@ -403,6 +405,12 @@ def mk_share_api(
             h.strip() for h in request.headers.get("x-forwarded-host", "").split(",")
         }
         return (hosts | set(private_hosts)) - {""}
+
+    def _share_refs(request: Request, token: str) -> ShareRefs:
+        """The share links this share's text keeps: any live share's, its own files."""
+        return ShareRefs(
+            root=_root(request), link=_link(request, token), live=shares.is_live
+        )
 
     # -- the page --------------------------------------------------------------------
 
@@ -422,6 +430,7 @@ def mk_share_api(
             shared_ids=tuple(rec["docs"]),
             root_id=root.get("id", "") if root.get("kind") == "group" else "",
             private_hosts=tuple(sorted(_private_hosts(request))),
+            share_refs=_share_refs(request, rec["token"]),
         )
         shown = root["id"] if doc_id is None and root.get("kind") == "doc" else doc_id
         if shown is None:
@@ -802,6 +811,7 @@ def mk_share_api(
                 shared_ids=tuple(rec["docs"]),
                 root_id=root.get("id", "") if root.get("kind") == "group" else "",
                 private_hosts=tuple(sorted(_private_hosts(request))),
+                share_refs=_share_refs(request, token),
             ).encode("utf-8")
             csp = SOURCE_CSP
         headers = {"Cache-Control": SHARED_FILE_CACHE, "Content-Security-Policy": csp}

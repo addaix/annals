@@ -33,6 +33,7 @@ password or revoking the link ends every open session.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from collections.abc import Iterator, MutableMapping
 from html import escape as _escape
 from html.parser import HTMLParser
@@ -660,17 +661,70 @@ def resolve_rel(url: str, from_dir: str = "") -> str | None:
     return "/".join(out) or None
 
 
+#: the files every share answers under its link, which a page may name relatively
+SHARE_ALTERNATES = ("share.md", "share.pdf")
+#: a share link: a host (or none), the share server's path, a token, then the rest
+_SHARE_URL_RE = re.compile(
+    r"^(?:https?://[^/?#@\\]+)?(?P<path>/[^?#]*)(?P<rest>[?#].*)?$", re.I | re.S
+)
+
+
+@dataclass(frozen=True)
+class ShareRefs:
+    """The share links a shared text may keep although they are on the owner's host.
+
+    A share link is public by construction (its token is the access), so a link to a live
+    share stays, whichever share it is: the page's own ``share.md`` for agents, another
+    share's page. ``root`` is the share server's path (``"/api/annals_share"``; ``""`` when
+    it answers at the root), ``link`` this share's address (``"<root>/<token>"``) and
+    ``live(token)`` whether a share is live (not revoked, not expired). A relative
+    ``share.md`` or ``share.pdf`` names this share's own, wherever the page is.
+
+    >>> refs = ShareRefs(root="/s", link="/s/OWN", live={"OWN", "OTHER"}.__contains__)
+    >>> refs("https://host.example/s/OTHER/#A10"), refs("share.md"), refs("./share.pdf")
+    ('https://host.example/s/OTHER/#A10', '/s/OWN/share.md', '/s/OWN/share.pdf')
+    >>> refs("/s/GONE/"), refs("/s/OWN/../../annals/d/x"), refs("/annals/")
+    (None, None, None)
+    """
+
+    root: str
+    link: str
+    live: Callable[[str], bool]
+
+    def __call__(self, url: str) -> str | None:
+        """``url`` (or this share's file it names) when it is a live share's, else ``None``."""
+        bare = url[2:] if url.startswith("./") else url
+        name = re.split(r"[?#]", bare, maxsplit=1)[0]
+        if name in SHARE_ALTERNATES:
+            return f"{self.link.rstrip('/')}/{bare}"
+        m = _SHARE_URL_RE.match(url)
+        if not m or "\\" in url or "%" in m.group("path"):
+            return None  # read as a browser would, or not at all
+        parts = m.group("path").split("/")
+        if any(p in (".", "..") for p in parts):
+            return None  # a dot segment climbs out of the share
+        root = [p for p in self.root.strip("/").split("/") if p]
+        rest = parts[1:]
+        if rest[: len(root)] != root or len(rest) <= len(root):
+            return None
+        token = rest[len(root)]
+        return url if token and self.live(token) else None
+
+
 def ref_decider(
     *,
     from_dir: str,
     files: set[str],
     shared: Callable[[str], str | None],
     private_hosts: Iterable[str] = (),
+    share_refs: Callable[[str], str | None] | None = None,
 ) -> Callable[[str], str | None]:
     """``url -> new url`` (often the same) or ``None`` (remove it).
 
     The one rule of what a shared text may point at; :func:`filter_refs` applies it to
     the references it finds in text, :mod:`annals.notebook` to a rendered page's links.
+    ``share_refs`` (a :class:`ShareRefs`) keeps links to live shares, which the owner's
+    host would otherwise remove; without it every link to the owner's host goes.
     """
     from html import unescape
     from urllib.parse import urlsplit
@@ -683,6 +737,9 @@ def ref_decider(
             url = url[1:-1]
         if not url or url.startswith("#"):
             return url
+        if share_refs is not None and resolve_rel(url, from_dir) not in files:
+            if (kept := share_refs(url)) is not None:
+                return kept  # a live share: public, whoever's host it is on
         m = _ID_IN_URL_RE.search(url)
         if m:  # a link to an annals page, any host: in scope, or gone
             return shared(m.group("id"))
@@ -781,6 +838,7 @@ def filter_refs(
     shared: Callable[[str], str | None],
     from_dir: str = "",
     private_hosts: Iterable[str] = (),
+    share_refs: Callable[[str], str | None] | None = None,
 ) -> str:
     """``text`` with every reference outside the share removed (or rewritten).
 
@@ -789,7 +847,8 @@ def filter_refs(
     image out of scope disappears, a link keeps its words; an html attribute goes; a bare
     annals url becomes "(link not shared)" and a bare annals id "(not shared)". The text
     of the page itself is the owner's: only references are touched. An absolute url on
-    one of ``private_hosts`` (the owner's own) goes too, whatever its path. Every kind of
+    one of ``private_hosts`` (the owner's own) goes too, whatever its path, unless
+    ``share_refs`` (:class:`ShareRefs`) keeps it as a live share's link. Every kind of
     text is filtered (markdown, html, plain text, svg): only markdown syntax is markdown's.
 
     Code is the owner's too, and runs as written (#172): the text of an html or svg page's
@@ -801,7 +860,11 @@ def filter_refs(
     for anything outside the share however the text names it.
     """
     decide = ref_decider(
-        from_dir=from_dir, files=set(files), shared=shared, private_hosts=private_hosts
+        from_dir=from_dir,
+        files=set(files),
+        shared=shared,
+        private_hosts=private_hosts,
+        share_refs=share_refs,
     )
     if (
         kind not in CODE_KINDS
@@ -1251,6 +1314,10 @@ class Shares:
         """``("ok" | "expired" | "missing", record)``; a revoked link is ``missing``."""
         state, rec = self.links.status(token)
         return (state, rec) if self._in_sight(rec) else ("missing", None)
+
+    def is_live(self, token: str) -> bool:
+        """Whether ``token`` opens a share now (not revoked, not expired, in sight)."""
+        return self.status(token)[0] == "ok"
 
     def list(self, *, all: bool = False) -> list[dict[str, Any]]:
         """Every share, newest first, without hashes; ``all`` adds revoked and expired."""
