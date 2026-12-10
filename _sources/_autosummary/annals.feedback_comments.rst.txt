@@ -14,3 +14,9 @@ annals.feedback\_comments
       count_comments
       fold_threads
    
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      CommentsUnreadable
+   

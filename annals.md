@@ -1,4 +1,4 @@
-> built 2026-12-10 13:13 UTC from 74c91d6 (main) · annals 0.0.119. Details: build_info.json
+> built 2026-12-10 13:47 UTC from 4b86eb8 (main) · annals 0.0.120. Details: build_info.json
 
 # index.html.md
 
@@ -2008,7 +2008,9 @@ derives the same request id and folds the events into threads.
 `source` is the seam: any `(page_url) -> list[batch] | None` (annoquest’s event batches for that
 page). The default reads annoquest’s own data directory, so annals and annoquest run on the
 same machine (as the viewer link already requires). A source that cannot read (no annoquest,
-no secret, no data here) answers `None`: unknown, which is not the same as no comments.
+no secret, no data here) raises [`CommentsUnreadable`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.CommentsUnreadable) saying which, which is not the
+same as no comments. Over an ssh target the owner’s machine asks the target’s own `annals`
+([`annals.tools.feedback()`](_autosummary/annals.tools.html.md#annals.tools.feedback)), so the comments are read where annoquest’s data is.
 
 ```pycon
 >>> evs = lambda *e: {"reader": "r1", "events": list(e)}
@@ -2023,16 +2025,31 @@ no secret, no data here) answers `None`: unknown, which is not the same as no co
 
 ### Functions
 
-| [`annoquest_source`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.annoquest_source)([data_dir])               | Read comment events from annoquest's data directory, for the page a share is served at.                                    |
-|---------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| [`comments_markdown`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.comments_markdown)(title, threads)          | The threads as Markdown: each comment under its quote, replies indented, resolved marked.                                  |
-| [`comments_of`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.comments_of)(rec, \*, share_base[, source]) | The threads on a feedback share, or `None` when unknown: not a feedback share, no page URL, or comments not readable here. |
-| [`count_comments`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.count_comments)(threads)                    | How many comments (replies included) the threads hold.                                                                     |
-| [`fold_threads`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.fold_threads)(batches)                      | Readers' comments as threads, oldest first: `{id, quote, resolved, comments: [...]}`.                                      |
+| [`annoquest_source`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.annoquest_source)([data_dir])               | Read comment events from annoquest's data directory, for the page a share is served at.   |
+|---------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`comments_markdown`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.comments_markdown)(title, threads)          | The threads as Markdown: each comment under its quote, replies indented, resolved marked. |
+| [`comments_of`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.comments_of)(rec, \*, share_base[, source]) | The threads on a feedback share, or `None` when it is not one.                            |
+| [`count_comments`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.count_comments)(threads)                    | How many comments (replies included) the threads hold.                                    |
+| [`fold_threads`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.fold_threads)(batches)                      | Readers' comments as threads, oldest first: `{id, quote, resolved, comments: [...]}`.     |
+
+### Exceptions
+
+| [`CommentsUnreadable`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.CommentsUnreadable)   | The comments cannot be read here; the message names the condition that failed and the value it saw (no annoquest, no secret, no data, no share address).   |
+|-----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+### *exception* annals.feedback_comments.CommentsUnreadable
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+The comments cannot be read here; the message names the condition that failed and
+the value it saw (no annoquest, no secret, no data, no share address).
 
 ### annals.feedback_comments.annoquest_source(data_dir=None)
 
 Read comment events from annoquest’s data directory, for the page a share is served at.
+
+Raises [`CommentsUnreadable`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.CommentsUnreadable) saying why when it cannot: annoquest’s server package
+is not importable by this Python, or its data directory has no secret, or cannot be read.
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
@@ -2053,8 +2070,11 @@ The threads as Markdown: each comment under its quote, replies indented, resolve
 
 ### annals.feedback_comments.comments_of(rec, , share_base, source=None)
 
-The threads on a feedback share, or `None` when unknown: not a feedback share, no page
-URL, or comments not readable here.
+The threads on a feedback share, or `None` when it is not one.
+
+The page annoquest knows the comments by is `<share_base>/<token>/`, so `share_base`
+must be where the share server answers. [`CommentsUnreadable`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.CommentsUnreadable) says why the
+comments cannot be read here (no share address, or what `source` raised).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -2906,6 +2926,14 @@ Delete the remote folder at `rel` and everything in it.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### run(script, , stdin=None)
+
+Run a shell `script` on the target’s machine; its stdout, or `RuntimeError`
+carrying its stderr.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 #### write_text(rel, text)
 
@@ -7847,6 +7875,14 @@ Delete the remote folder at `rel` and everything in it.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### run(script, , stdin=None)
+
+Run a shell `script` on the target’s machine; its stdout, or `RuntimeError`
+carrying its stderr.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 #### write_text(rel, text)
 
 Replace the remote file at `rel` with `text` through a temporary file and a rename.
@@ -8435,7 +8471,9 @@ The comments readers made on a document’s feedback shares, as Markdown.
 `ref` is a document id or link, or a share’s token or link. Each comment comes with the
 passage it is about, replies under it, resolved threads marked; `threads` returns them
 as data (a program’s form) instead. Needs annoquest’s data where the documents live
-([`annals.feedback_comments`](_autosummary/annals.feedback_comments.html.md#module-annals.feedback_comments)).
+([`annals.feedback_comments`](_autosummary/annals.feedback_comments.html.md#module-annals.feedback_comments)): over an ssh target (`host:path`) the target’s own
+`annals` reads them there. When they cannot be read, the error says which condition
+failed and the value it saw.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -8832,16 +8870,18 @@ Revoke share links (their token or full link): they stop working at once.
 
 # About this build
 
-This documentation was built on **2026-12-10 13:13 UTC** from commit <a href="https://github.com/addaix/annals/commit/74c91d6a7262eba8dc489afb9a68e3140653ad0d"><code>74c91d6</code></a> on branch <code>main</code>, for **annals 0.0.119** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 13:47 UTC** from commit <a href="https://github.com/addaix/annals/commit/4b86eb88602bc010faf3533dd69ff17e817a6960"><code>4b86eb8</code></a> on branch <code>main</code>, for **annals 0.0.120** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.120) is behind the latest release on PyPI (0.0.121): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                      |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/annals/commit/74c91d6a7262eba8dc489afb9a68e3140653ad0d"><code>74c91d6a7262eba8dc489afb9a68e3140653ad0d</code></a> |
+| Commit              | <a href="https://github.com/addaix/annals/commit/4b86eb88602bc010faf3533dd69ff17e817a6960"><code>4b86eb88602bc010faf3533dd69ff17e817a6960</code></a> |
 | Branch              | <code>main</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                 |
 | Working tree        | clean                                                                                                                                                |
@@ -8852,9 +8892,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/annals</code>                                                                 |
-| Run          | <a href="https://github.com/addaix/annals/actions/runs/48552311743">48552311743</a>        |
+| Run          | <a href="https://github.com/addaix/annals/actions/runs/48558461276">48558461276</a>        |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>74c91d6a7262eba8dc489afb9a68e3140653ad0d</code> (in the history of the built commit) |
+| Event commit | <code>4b86eb88602bc010faf3533dd69ff17e817a6960</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -8879,13 +8919,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.119/">0.0.119</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/annals/0.0.121/">0.0.121</a>, newer than the documented version (0.0.120).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 74c91d6a7262eba8dc489afb9a68e3140653ad0d
+git checkout 4b86eb88602bc010faf3533dd69ff17e817a6960
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

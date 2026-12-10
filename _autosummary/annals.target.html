@@ -158,6 +158,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.target.SshTarget.read_metas"><code class="docutils literal notranslate"><span class="pre">SshTarget.read_metas()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.SshTarget.read_text"><code class="docutils literal notranslate"><span class="pre">SshTarget.read_text()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.SshTarget.remove_tree"><code class="docutils literal notranslate"><span class="pre">SshTarget.remove_tree()</span></code></a></li>
+<li><a class="reference internal" href="#annals.target.SshTarget.run"><code class="docutils literal notranslate"><span class="pre">SshTarget.run()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.SshTarget.write_text"><code class="docutils literal notranslate"><span class="pre">SshTarget.write_text()</span></code></a></li>
 </ul>
 </li>
@@ -645,6 +646,18 @@ in it, and parses each kept text afresh (a fresh object, cheaper than a deep cop
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="annals.target.SshTarget.run">
+<span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">script</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stdin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.SshTarget.run" title="Link to this definition">#</a></dt>
+<dd><p>Run a shell <code class="docutils literal notranslate"><span class="pre">script</span></code> on the target’s machine; its stdout, or <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>
+carrying its stderr.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="annals.target.SshTarget.write_text">
 <span class="sig-name descname"><span class="pre">write_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.write_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.SshTarget.write_text" title="Link to this definition">#</a></dt>
 <dd><p>Replace the remote file at <code class="docutils literal notranslate"><span class="pre">rel</span></code> with <code class="docutils literal notranslate"><span class="pre">text</span></code> through a temporary file and a rename.</p>
@@ -907,7 +920,7 @@ directory every call opens its own connection, as plain <code class="docutils li
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=4309da3b"></script>
+      <script src="../_static/documentation_options.js?v=69b21de1"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

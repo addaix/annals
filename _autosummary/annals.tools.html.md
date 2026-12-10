@@ -189,7 +189,9 @@ The comments readers made on a document’s feedback shares, as Markdown.
 `ref` is a document id or link, or a share’s token or link. Each comment comes with the
 passage it is about, replies under it, resolved threads marked; `threads` returns them
 as data (a program’s form) instead. Needs annoquest’s data where the documents live
-([`annals.feedback_comments`](annals.feedback_comments.html.md#module-annals.feedback_comments)).
+([`annals.feedback_comments`](annals.feedback_comments.html.md#module-annals.feedback_comments)): over an ssh target (`host:path`) the target’s own
+`annals` reads them there. When they cannot be read, the error says which condition
+failed and the value it saw.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

@@ -10,7 +10,9 @@ derives the same request id and folds the events into threads.
 `source` is the seam: any `(page_url) -> list[batch] | None` (annoquest’s event batches for that
 page). The default reads annoquest’s own data directory, so annals and annoquest run on the
 same machine (as the viewer link already requires). A source that cannot read (no annoquest,
-no secret, no data here) answers `None`: unknown, which is not the same as no comments.
+no secret, no data here) raises [`CommentsUnreadable`](#annals.feedback_comments.CommentsUnreadable) saying which, which is not the
+same as no comments. Over an ssh target the owner’s machine asks the target’s own `annals`
+([`annals.tools.feedback()`](annals.tools.html.md#annals.tools.feedback)), so the comments are read where annoquest’s data is.
 
 ```pycon
 >>> evs = lambda *e: {"reader": "r1", "events": list(e)}
@@ -25,16 +27,31 @@ no secret, no data here) answers `None`: unknown, which is not the same as no co
 
 ### Functions
 
-| [`annoquest_source`](#annals.feedback_comments.annoquest_source)([data_dir])               | Read comment events from annoquest's data directory, for the page a share is served at.                                    |
-|---------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| [`comments_markdown`](#annals.feedback_comments.comments_markdown)(title, threads)          | The threads as Markdown: each comment under its quote, replies indented, resolved marked.                                  |
-| [`comments_of`](#annals.feedback_comments.comments_of)(rec, \*, share_base[, source]) | The threads on a feedback share, or `None` when unknown: not a feedback share, no page URL, or comments not readable here. |
-| [`count_comments`](#annals.feedback_comments.count_comments)(threads)                    | How many comments (replies included) the threads hold.                                                                     |
-| [`fold_threads`](#annals.feedback_comments.fold_threads)(batches)                      | Readers' comments as threads, oldest first: `{id, quote, resolved, comments: [...]}`.                                      |
+| [`annoquest_source`](#annals.feedback_comments.annoquest_source)([data_dir])               | Read comment events from annoquest's data directory, for the page a share is served at.   |
+|---------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`comments_markdown`](#annals.feedback_comments.comments_markdown)(title, threads)          | The threads as Markdown: each comment under its quote, replies indented, resolved marked. |
+| [`comments_of`](#annals.feedback_comments.comments_of)(rec, \*, share_base[, source]) | The threads on a feedback share, or `None` when it is not one.                            |
+| [`count_comments`](#annals.feedback_comments.count_comments)(threads)                    | How many comments (replies included) the threads hold.                                    |
+| [`fold_threads`](#annals.feedback_comments.fold_threads)(batches)                      | Readers' comments as threads, oldest first: `{id, quote, resolved, comments: [...]}`.     |
+
+### Exceptions
+
+| [`CommentsUnreadable`](#annals.feedback_comments.CommentsUnreadable)   | The comments cannot be read here; the message names the condition that failed and the value it saw (no annoquest, no secret, no data, no share address).   |
+|-----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+### *exception* annals.feedback_comments.CommentsUnreadable
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+The comments cannot be read here; the message names the condition that failed and
+the value it saw (no annoquest, no secret, no data, no share address).
 
 ### annals.feedback_comments.annoquest_source(data_dir=None)
 
 Read comment events from annoquest’s data directory, for the page a share is served at.
+
+Raises [`CommentsUnreadable`](#annals.feedback_comments.CommentsUnreadable) saying why when it cannot: annoquest’s server package
+is not importable by this Python, or its data directory has no secret, or cannot be read.
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
@@ -55,8 +72,11 @@ The threads as Markdown: each comment under its quote, replies indented, resolve
 
 ### annals.feedback_comments.comments_of(rec, , share_base, source=None)
 
-The threads on a feedback share, or `None` when unknown: not a feedback share, no page
-URL, or comments not readable here.
+The threads on a feedback share, or `None` when it is not one.
+
+The page annoquest knows the comments by is `<share_base>/<token>/`, so `share_base`
+must be where the share server answers. [`CommentsUnreadable`](#annals.feedback_comments.CommentsUnreadable) says why the
+comments cannot be read here (no share address, or what `source` raised).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]] | [`None`](https://docs.python.org/3/builtins/constants.html#None)

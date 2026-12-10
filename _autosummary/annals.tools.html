@@ -511,7 +511,9 @@ as one file, with a table of contents, use <code class="docutils literal notrans
 <p><code class="docutils literal notranslate"><span class="pre">ref</span></code> is a document id or link, or a share’s token or link. Each comment comes with the
 passage it is about, replies under it, resolved threads marked; <code class="docutils literal notranslate"><span class="pre">threads</span></code> returns them
 as data (a program’s form) instead. Needs annoquest’s data where the documents live
-(<a class="reference internal" href="annals.feedback_comments.html#module-annals.feedback_comments" title="annals.feedback_comments"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.feedback_comments</span></code></a>).</p>
+(<a class="reference internal" href="annals.feedback_comments.html#module-annals.feedback_comments" title="annals.feedback_comments"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.feedback_comments</span></code></a>): over an ssh target (<code class="docutils literal notranslate"><span class="pre">host:path</span></code>) the target’s own
+<code class="docutils literal notranslate"><span class="pre">annals</span></code> reads them there. When they cannot be read, the error says which condition
+failed and the value it saw.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
@@ -1033,7 +1035,7 @@ is 14 days unless told, 90 at most: <code class="docutils literal notranslate"><
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=4309da3b"></script>
+      <script src="../_static/documentation_options.js?v=69b21de1"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -481,6 +481,14 @@ Delete the remote folder at `rel` and everything in it.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### run(script, , stdin=None)
+
+Run a shell `script` on the target’s machine; its stdout, or `RuntimeError`
+carrying its stderr.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 #### write_text(rel, text)
 
 Replace the remote file at `rel` with `text` through a temporary file and a rename.
