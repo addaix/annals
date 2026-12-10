@@ -129,12 +129,15 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share.FOREIGN_TAGS"><code class="docutils literal notranslate"><span class="pre">FOREIGN_TAGS</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.MARKUP_KINDS"><code class="docutils literal notranslate"><span class="pre">MARKUP_KINDS</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.RAW_TEXT_TAGS"><code class="docutils literal notranslate"><span class="pre">RAW_TEXT_TAGS</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.SHARE_ALTERNATES"><code class="docutils literal notranslate"><span class="pre">SHARE_ALTERNATES</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.SHARE_FILES"><code class="docutils literal notranslate"><span class="pre">SHARE_FILES</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.SVG_HTML_TAGS"><code class="docutils literal notranslate"><span class="pre">SVG_HTML_TAGS</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.ShareRefs"><code class="docutils literal notranslate"><span class="pre">ShareRefs</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares"><code class="docutils literal notranslate"><span class="pre">Shares</span></code></a><ul>
 <li><a class="reference internal" href="#annals.share.Shares.check_password"><code class="docutils literal notranslate"><span class="pre">Shares.check_password()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.create"><code class="docutils literal notranslate"><span class="pre">Shares.create()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.included"><code class="docutils literal notranslate"><span class="pre">Shares.included()</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.Shares.is_live"><code class="docutils literal notranslate"><span class="pre">Shares.is_live()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.list"><code class="docutils literal notranslate"><span class="pre">Shares.list()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.record"><code class="docutils literal notranslate"><span class="pre">Shares.record()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.resources"><code class="docutils literal notranslate"><span class="pre">Shares.resources()</span></code></a></li>
@@ -252,10 +255,13 @@ password or revoking the link ends every open session.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.CODE_KINDS" title="annals.share.CODE_KINDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CODE_KINDS</span></code></a></p></td>
 <td><p>no markup, no css in them</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.FEEDBACK_PATH" title="annals.share.FEEDBACK_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FEEDBACK_PATH</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.SHARE_ALTERNATES" title="annals.share.SHARE_ALTERNATES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SHARE_ALTERNATES</span></code></a></p></td>
+<td><p>the files every share answers under its link, which a page may name relatively</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.FEEDBACK_PATH" title="annals.share.FEEDBACK_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FEEDBACK_PATH</span></code></a></p></td>
 <td><p>the path, under a share's link, of its feedback form (<a class="reference internal" href="annals.feedback.html#module-annals.feedback" title="annals.feedback"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.feedback</span></code></a>)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.SHARE_FILES" title="annals.share.SHARE_FILES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SHARE_FILES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.SHARE_FILES" title="annals.share.SHARE_FILES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SHARE_FILES</span></code></a></p></td>
 <td><p>every file, or only its pages and what they show</p></td>
 </tr>
 </tbody>
@@ -314,7 +320,10 @@ password or revoking the link ends every open session.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.Shares" title="annals.share.Shares"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shares</span></code></a>(store, *[, hasher, clock])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.ShareRefs" title="annals.share.ShareRefs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShareRefs</span></code></a>(root, link, live)</p></td>
+<td><p>The share links a shared text may keep although they are on the owner's host.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.Shares" title="annals.share.Shares"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shares</span></code></a>(store, *[, hasher, clock])</p></td>
 <td><p>Create, read, list and revoke shares of a <code class="xref py py-class docutils literal notranslate"><span class="pre">DocStore</span></code>'s documents.</p></td>
 </tr>
 </tbody>
@@ -373,6 +382,12 @@ their content is still filtered as markup, and a <code class="docutils literal n
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="annals.share.SHARE_ALTERNATES">
+<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">SHARE_ALTERNATES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('share.md',</span> <span class="pre">'share.pdf')</span></span><a class="headerlink" href="#annals.share.SHARE_ALTERNATES" title="Link to this definition">#</a></dt>
+<dd><p>the files every share answers under its link, which a page may name relatively</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="annals.share.SHARE_FILES">
 <span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">SHARE_FILES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('all',</span> <span class="pre">'sources')</span></span><a class="headerlink" href="#annals.share.SHARE_FILES" title="Link to this definition">#</a></dt>
 <dd><p>every file, or only its pages and what they show</p>
@@ -391,6 +406,28 @@ their content is still filtered as markup, and a <code class="docutils literal n
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>html inside svg (an “integration point”)</p>
 </dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.share.ShareRefs">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">ShareRefs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">link</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">live</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#ShareRefs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.ShareRefs" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>The share links a shared text may keep although they are on the owner’s host.</p>
+<p>A share link is public by construction (its token is the access), so a link to a live
+share stays, whichever share it is: the page’s own <code class="docutils literal notranslate"><span class="pre">share.md</span></code> for agents, another
+share’s page. <code class="docutils literal notranslate"><span class="pre">root</span></code> is the share server’s path (<code class="docutils literal notranslate"><span class="pre">&quot;/api/annals_share&quot;</span></code>; <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> when
+it answers at the root), <code class="docutils literal notranslate"><span class="pre">link</span></code> this share’s address (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;root&gt;/&lt;token&gt;&quot;</span></code>) and
+<code class="docutils literal notranslate"><span class="pre">live(token)</span></code> whether a share is live (not revoked, not expired). A relative
+<code class="docutils literal notranslate"><span class="pre">share.md</span></code> or <code class="docutils literal notranslate"><span class="pre">share.pdf</span></code> names this share’s own, wherever the page is.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">refs</span> <span class="o">=</span> <span class="n">ShareRefs</span><span class="p">(</span><span class="n">root</span><span class="o">=</span><span class="s2">"/s"</span><span class="p">,</span> <span class="n">link</span><span class="o">=</span><span class="s2">"/s/OWN"</span><span class="p">,</span> <span class="n">live</span><span class="o">=</span><span class="p">{</span><span class="s2">"OWN"</span><span class="p">,</span> <span class="s2">"OTHER"</span><span class="p">}</span><span class="o">.</span><span class="fm">__contains__</span><span class="p">)</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">refs</span><span class="p">(</span><span class="s2">"https://host.example/s/OTHER/#A10"</span><span class="p">),</span> <span class="n">refs</span><span class="p">(</span><span class="s2">"share.md"</span><span class="p">),</span> <span class="n">refs</span><span class="p">(</span><span class="s2">"./share.pdf"</span><span class="p">)</span>
+</span><span data-line="3"><span class="go">('https://host.example/s/OTHER/#A10', '/s/OWN/share.md', '/s/OWN/share.pdf')</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">refs</span><span class="p">(</span><span class="s2">"/s/GONE/"</span><span class="p">),</span> <span class="n">refs</span><span class="p">(</span><span class="s2">"/s/OWN/../../annals/d/x"</span><span class="p">),</span> <span class="n">refs</span><span class="p">(</span><span class="s2">"/annals/"</span><span class="p">)</span>
+</span><span data-line="5"><span class="go">(None, None, None)</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
 </dl>
 </dd></dl>
 
@@ -447,6 +484,17 @@ the bin since the link was made is left out.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.share.Shares.list" title="annals.share.Shares.list"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>], <a class="reference internal" href="#annals.share.Shares.list" title="annals.share.Shares.list"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.share.Shares.is_live">
+<span class="sig-name descname"><span class="pre">is_live</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">token</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares.is_live"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares.is_live" title="Link to this definition">#</a></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">token</span></code> opens a share now (not revoked, not expired, in sight).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -608,14 +656,15 @@ of a long base64 run (an inline <code class="docutils literal notranslate"><span
 
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.share.filter_refs">
-<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">filter_refs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shared</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">from_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">private_hosts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#filter_refs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.filter_refs" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">filter_refs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shared</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">from_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">private_hosts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">share_refs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#filter_refs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.filter_refs" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">text</span></code> with every reference outside the share removed (or rewritten).</p>
 <p><code class="docutils literal notranslate"><span class="pre">files</span></code> are the document’s files the share includes; <code class="docutils literal notranslate"><span class="pre">shared(id)</span></code> maps an annals
 id to where the recipient opens it (in scope) or <code class="docutils literal notranslate"><span class="pre">None</span></code> (not shared). A markdown
 image out of scope disappears, a link keeps its words; an html attribute goes; a bare
 annals url becomes “(link not shared)” and a bare annals id “(not shared)”. The text
 of the page itself is the owner’s: only references are touched. An absolute url on
-one of <code class="docutils literal notranslate"><span class="pre">private_hosts</span></code> (the owner’s own) goes too, whatever its path. Every kind of
+one of <code class="docutils literal notranslate"><span class="pre">private_hosts</span></code> (the owner’s own) goes too, whatever its path, unless
+<code class="docutils literal notranslate"><span class="pre">share_refs</span></code> (<a class="reference internal" href="#annals.share.ShareRefs" title="annals.share.ShareRefs"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShareRefs</span></code></a>) keeps it as a live share’s link. Every kind of
 text is filtered (markdown, html, plain text, svg): only markdown syntax is markdown’s.</p>
 <p>Code is the owner’s too, and runs as written (#172): the text of an html or svg page’s
 <code class="docutils literal notranslate"><span class="pre">&lt;script&gt;</span></code> elements, and a <code class="docutils literal notranslate"><span class="pre">script</span></code> file (<a class="reference internal" href="#annals.share.text_kind" title="annals.share.text_kind"><code class="xref py py-func docutils literal notranslate"><span class="pre">text_kind()</span></code></a>: <code class="docutils literal notranslate"><span class="pre">.js</span></code>, <code class="docutils literal notranslate"><span class="pre">.json</span></code>, …),
@@ -651,10 +700,12 @@ other’s comments. The other arguments are <a class="reference internal" href="
 
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.share.ref_decider">
-<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">ref_decider</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">from_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shared</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">private_hosts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#ref_decider"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.ref_decider" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">ref_decider</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">from_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shared</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">private_hosts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">share_refs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#ref_decider"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.ref_decider" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">url</span> <span class="pre">-&gt;</span> <span class="pre">new</span> <span class="pre">url</span></code> (often the same) or <code class="docutils literal notranslate"><span class="pre">None</span></code> (remove it).</p>
 <p>The one rule of what a shared text may point at; <a class="reference internal" href="#annals.share.filter_refs" title="annals.share.filter_refs"><code class="xref py py-func docutils literal notranslate"><span class="pre">filter_refs()</span></code></a> applies it to
-the references it finds in text, <a class="reference internal" href="annals.notebook.html#module-annals.notebook" title="annals.notebook"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.notebook</span></code></a> to a rendered page’s links.</p>
+the references it finds in text, <a class="reference internal" href="annals.notebook.html#module-annals.notebook" title="annals.notebook"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.notebook</span></code></a> to a rendered page’s links.
+<code class="docutils literal notranslate"><span class="pre">share_refs</span></code> (a <a class="reference internal" href="#annals.share.ShareRefs" title="annals.share.ShareRefs"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShareRefs</span></code></a>) keeps links to live shares, which the owner’s
+host would otherwise remove; without it every link to the owner’s host goes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span></p>
@@ -804,7 +855,7 @@ kind of <a class="reference internal" href="annals.store.html#annals.store.kind_
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=e7715e22"></script>
+      <script src="../_static/documentation_options.js?v=4309da3b"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

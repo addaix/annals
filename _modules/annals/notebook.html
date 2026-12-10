@@ -479,59 +479,62 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="298">    <span class="n">shared_ids</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
 </span><span data-line="299">    <span class="n">root_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
 </span><span data-line="300">    <span class="n">private_hosts</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span data-line="301"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="302"><span class="w">    </span><span class="sd">"""One markdown file of a share as safe html, links and images made absolute.</span>
-</span><span data-line="303">
-</span><span data-line="304"><span class="sd">    Every argument is hashable, so a body is rendered once per text and scope.</span>
-</span><span data-line="305"><span class="sd">    ``shared_ids`` are the annals ids the share includes (opened at ``&lt;link&gt;/d/&lt;id&gt;``),</span>
-</span><span data-line="306"><span class="sd">    ``root_id`` the shared group's (opened at ``&lt;link&gt;/``).</span>
-</span><span data-line="307"><span class="sd">    """</span>
-</span><span data-line="308">    <span class="n">link</span> <span class="o">=</span> <span class="n">link</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span data-line="309">
-</span><span data-line="310">    <span class="k">def</span><span class="w"> </span><span class="nf">shared</span><span class="p">(</span><span class="n">annals_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="311">        <span class="k">if</span> <span class="n">annals_id</span> <span class="ow">in</span> <span class="n">shared_ids</span><span class="p">:</span>
-</span><span data-line="312">            <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">link</span><span class="si">}</span><span class="s2">/d/</span><span class="si">{</span><span class="n">annals_id</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="313">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">link</span><span class="si">}</span><span class="s2">/"</span> <span class="k">if</span> <span class="n">root_id</span> <span class="ow">and</span> <span class="n">annals_id</span> <span class="o">==</span> <span class="n">root_id</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="314">
-</span><span data-line="315">    <span class="n">from_dir</span> <span class="o">=</span> <span class="n">dir_of</span><span class="p">(</span><span class="n">rel</span><span class="p">)</span>
-</span><span data-line="316">    <span class="n">text</span> <span class="o">=</span> <span class="n">filter_refs</span><span class="p">(</span>
-</span><span data-line="317">        <span class="n">text</span><span class="p">,</span>
-</span><span data-line="318">        <span class="s2">"md"</span><span class="p">,</span>
-</span><span data-line="319">        <span class="n">files</span><span class="o">=</span><span class="n">files</span><span class="p">,</span>
-</span><span data-line="320">        <span class="n">shared</span><span class="o">=</span><span class="n">shared</span><span class="p">,</span>
-</span><span data-line="321">        <span class="n">from_dir</span><span class="o">=</span><span class="n">from_dir</span><span class="p">,</span>
-</span><span data-line="322">        <span class="n">private_hosts</span><span class="o">=</span><span class="n">private_hosts</span><span class="p">,</span>
-</span><span data-line="323">    <span class="p">)</span>
-</span><span data-line="324">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">RENDER_MAX_BYTES</span><span class="p">:</span>
-</span><span data-line="325">        <span class="n">body</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"&lt;pre&gt;</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/pre&gt;"</span>
-</span><span data-line="326">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="327">        <span class="n">decide</span> <span class="o">=</span> <span class="n">ref_decider</span><span class="p">(</span>
-</span><span data-line="328">            <span class="n">from_dir</span><span class="o">=</span><span class="n">from_dir</span><span class="p">,</span>
-</span><span data-line="329">            <span class="n">files</span><span class="o">=</span><span class="nb">set</span><span class="p">(</span><span class="n">files</span><span class="p">),</span>
-</span><span data-line="330">            <span class="n">shared</span><span class="o">=</span><span class="n">shared</span><span class="p">,</span>
-</span><span data-line="331">            <span class="n">private_hosts</span><span class="o">=</span><span class="n">private_hosts</span><span class="p">,</span>
-</span><span data-line="332">        <span class="p">)</span>
-</span><span data-line="333">        <span class="n">rewrite</span> <span class="o">=</span> <span class="n">source_link_rewriter</span><span class="p">(</span>
-</span><span data-line="334">            <span class="n">decide</span><span class="p">,</span> <span class="n">link</span><span class="o">=</span><span class="n">link</span><span class="p">,</span> <span class="n">doc_id</span><span class="o">=</span><span class="n">doc_id</span><span class="p">,</span> <span class="n">from_dir</span><span class="o">=</span><span class="n">from_dir</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="n">sources</span>
+</span><span data-line="301">    <span class="n">share_refs</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="302"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="303"><span class="w">    </span><span class="sd">"""One markdown file of a share as safe html, links and images made absolute.</span>
+</span><span data-line="304">
+</span><span data-line="305"><span class="sd">    Every argument is hashable, so a body is rendered once per text and scope.</span>
+</span><span data-line="306"><span class="sd">    ``shared_ids`` are the annals ids the share includes (opened at ``&lt;link&gt;/d/&lt;id&gt;``),</span>
+</span><span data-line="307"><span class="sd">    ``root_id`` the shared group's (opened at ``&lt;link&gt;/``).</span>
+</span><span data-line="308"><span class="sd">    """</span>
+</span><span data-line="309">    <span class="n">link</span> <span class="o">=</span> <span class="n">link</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="310">
+</span><span data-line="311">    <span class="k">def</span><span class="w"> </span><span class="nf">shared</span><span class="p">(</span><span class="n">annals_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="312">        <span class="k">if</span> <span class="n">annals_id</span> <span class="ow">in</span> <span class="n">shared_ids</span><span class="p">:</span>
+</span><span data-line="313">            <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">link</span><span class="si">}</span><span class="s2">/d/</span><span class="si">{</span><span class="n">annals_id</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="314">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">link</span><span class="si">}</span><span class="s2">/"</span> <span class="k">if</span> <span class="n">root_id</span> <span class="ow">and</span> <span class="n">annals_id</span> <span class="o">==</span> <span class="n">root_id</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="315">
+</span><span data-line="316">    <span class="n">from_dir</span> <span class="o">=</span> <span class="n">dir_of</span><span class="p">(</span><span class="n">rel</span><span class="p">)</span>
+</span><span data-line="317">    <span class="n">text</span> <span class="o">=</span> <span class="n">filter_refs</span><span class="p">(</span>
+</span><span data-line="318">        <span class="n">text</span><span class="p">,</span>
+</span><span data-line="319">        <span class="s2">"md"</span><span class="p">,</span>
+</span><span data-line="320">        <span class="n">files</span><span class="o">=</span><span class="n">files</span><span class="p">,</span>
+</span><span data-line="321">        <span class="n">shared</span><span class="o">=</span><span class="n">shared</span><span class="p">,</span>
+</span><span data-line="322">        <span class="n">from_dir</span><span class="o">=</span><span class="n">from_dir</span><span class="p">,</span>
+</span><span data-line="323">        <span class="n">private_hosts</span><span class="o">=</span><span class="n">private_hosts</span><span class="p">,</span>
+</span><span data-line="324">        <span class="n">share_refs</span><span class="o">=</span><span class="n">share_refs</span><span class="p">,</span>
+</span><span data-line="325">    <span class="p">)</span>
+</span><span data-line="326">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">RENDER_MAX_BYTES</span><span class="p">:</span>
+</span><span data-line="327">        <span class="n">body</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"&lt;pre&gt;</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/pre&gt;"</span>
+</span><span data-line="328">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="329">        <span class="n">decide</span> <span class="o">=</span> <span class="n">ref_decider</span><span class="p">(</span>
+</span><span data-line="330">            <span class="n">from_dir</span><span class="o">=</span><span class="n">from_dir</span><span class="p">,</span>
+</span><span data-line="331">            <span class="n">files</span><span class="o">=</span><span class="nb">set</span><span class="p">(</span><span class="n">files</span><span class="p">),</span>
+</span><span data-line="332">            <span class="n">shared</span><span class="o">=</span><span class="n">shared</span><span class="p">,</span>
+</span><span data-line="333">            <span class="n">private_hosts</span><span class="o">=</span><span class="n">private_hosts</span><span class="p">,</span>
+</span><span data-line="334">            <span class="n">share_refs</span><span class="o">=</span><span class="n">share_refs</span><span class="p">,</span>
 </span><span data-line="335">        <span class="p">)</span>
-</span><span data-line="336">        <span class="n">body</span> <span class="o">=</span> <span class="n">markdown_html</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rewrite_url</span><span class="o">=</span><span class="n">rewrite</span><span class="p">)</span>
-</span><span data-line="337">    <span class="k">return</span> <span class="n">remove_unshared_ids</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">shared</span><span class="p">)</span></div>
+</span><span data-line="336">        <span class="n">rewrite</span> <span class="o">=</span> <span class="n">source_link_rewriter</span><span class="p">(</span>
+</span><span data-line="337">            <span class="n">decide</span><span class="p">,</span> <span class="n">link</span><span class="o">=</span><span class="n">link</span><span class="p">,</span> <span class="n">doc_id</span><span class="o">=</span><span class="n">doc_id</span><span class="p">,</span> <span class="n">from_dir</span><span class="o">=</span><span class="n">from_dir</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="n">sources</span>
+</span><span data-line="338">        <span class="p">)</span>
+</span><span data-line="339">        <span class="n">body</span> <span class="o">=</span> <span class="n">markdown_html</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rewrite_url</span><span class="o">=</span><span class="n">rewrite</span><span class="p">)</span>
+</span><span data-line="340">    <span class="k">return</span> <span class="n">remove_unshared_ids</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">shared</span><span class="p">)</span></div>
 
-</span><span data-line="338">
-</span><span data-line="339">
+</span><span data-line="341">
+</span><span data-line="342">
 <div class="viewcode-block" id="source_page">
 <a class="viewcode-back" href="../../_autosummary/annals.notebook.html#annals.notebook.source_page">[docs]</a>
-</span><span data-line="340"><span class="k">def</span><span class="w"> </span><span class="nf">source_page</span><span class="p">(</span><span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">body_html</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="341"><span class="w">    </span><span class="sd">"""The page a notebook reads: a ``&lt;title&gt;``, the body, plain style, no script."""</span>
-</span><span data-line="342">    <span class="k">return</span> <span class="p">(</span>
-</span><span data-line="343">        <span class="s1">'&lt;!doctype html&gt;</span><span class="se">\n</span><span class="s1">&lt;html lang="en"&gt;</span><span class="se">\n</span><span class="s1">&lt;head&gt;</span><span class="se">\n</span><span class="s1">&lt;meta charset="utf-8"&gt;</span><span class="se">\n</span><span class="s1">'</span>
-</span><span data-line="344">        <span class="s1">'&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</span><span class="se">\n</span><span class="s1">'</span>
-</span><span data-line="345">        <span class="s1">'&lt;meta name="robots" content="noindex, nofollow"&gt;</span><span class="se">\n</span><span class="s1">'</span>
-</span><span data-line="346">        <span class="s1">'&lt;meta name="referrer" content="no-referrer"&gt;</span><span class="se">\n</span><span class="s1">'</span>
-</span><span data-line="347">        <span class="sa">f</span><span class="s2">"&lt;title&gt;</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/title&gt;</span><span class="se">\n</span><span class="s2">"</span>
-</span><span data-line="348">        <span class="sa">f</span><span class="s2">"&lt;style&gt;</span><span class="si">{</span><span class="n">SOURCE_CSS</span><span class="si">}</span><span class="s2">&lt;/style&gt;</span><span class="se">\n</span><span class="s2">&lt;/head&gt;</span><span class="se">\n</span><span class="s2">&lt;body&gt;</span><span class="se">\n</span><span class="s2">&lt;main&gt;</span><span class="se">\n</span><span class="si">{</span><span class="n">body_html</span><span class="si">}</span><span class="se">\n</span><span class="s2">&lt;/main&gt;</span><span class="se">\n</span><span class="s2">"</span>
-</span><span data-line="349">        <span class="s2">"&lt;/body&gt;</span><span class="se">\n</span><span class="s2">&lt;/html&gt;</span><span class="se">\n</span><span class="s2">"</span>
-</span><span data-line="350">    <span class="p">)</span></div>
+</span><span data-line="343"><span class="k">def</span><span class="w"> </span><span class="nf">source_page</span><span class="p">(</span><span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">body_html</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="344"><span class="w">    </span><span class="sd">"""The page a notebook reads: a ``&lt;title&gt;``, the body, plain style, no script."""</span>
+</span><span data-line="345">    <span class="k">return</span> <span class="p">(</span>
+</span><span data-line="346">        <span class="s1">'&lt;!doctype html&gt;</span><span class="se">\n</span><span class="s1">&lt;html lang="en"&gt;</span><span class="se">\n</span><span class="s1">&lt;head&gt;</span><span class="se">\n</span><span class="s1">&lt;meta charset="utf-8"&gt;</span><span class="se">\n</span><span class="s1">'</span>
+</span><span data-line="347">        <span class="s1">'&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</span><span class="se">\n</span><span class="s1">'</span>
+</span><span data-line="348">        <span class="s1">'&lt;meta name="robots" content="noindex, nofollow"&gt;</span><span class="se">\n</span><span class="s1">'</span>
+</span><span data-line="349">        <span class="s1">'&lt;meta name="referrer" content="no-referrer"&gt;</span><span class="se">\n</span><span class="s1">'</span>
+</span><span data-line="350">        <span class="sa">f</span><span class="s2">"&lt;title&gt;</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/title&gt;</span><span class="se">\n</span><span class="s2">"</span>
+</span><span data-line="351">        <span class="sa">f</span><span class="s2">"&lt;style&gt;</span><span class="si">{</span><span class="n">SOURCE_CSS</span><span class="si">}</span><span class="s2">&lt;/style&gt;</span><span class="se">\n</span><span class="s2">&lt;/head&gt;</span><span class="se">\n</span><span class="s2">&lt;body&gt;</span><span class="se">\n</span><span class="s2">&lt;main&gt;</span><span class="se">\n</span><span class="si">{</span><span class="n">body_html</span><span class="si">}</span><span class="se">\n</span><span class="s2">&lt;/main&gt;</span><span class="se">\n</span><span class="s2">"</span>
+</span><span data-line="352">        <span class="s2">"&lt;/body&gt;</span><span class="se">\n</span><span class="s2">&lt;/html&gt;</span><span class="se">\n</span><span class="s2">"</span>
+</span><span data-line="353">    <span class="p">)</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -560,7 +563,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=e7715e22"></script>
+      <script src="../../_static/documentation_options.js?v=4309da3b"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -338,12 +338,13 @@ every request, and anyone holding the link may make one)</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="annals.share_page.ShareScope">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.share_page.</span></span><span class="sig-name descname"><span class="pre">ShareScope</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">link</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shared_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">private_hosts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share_page.html#ShareScope"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share_page.ShareScope" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.share_page.</span></span><span class="sig-name descname"><span class="pre">ShareScope</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">link</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shared_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">private_hosts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">share_refs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share_page.html#ShareScope"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share_page.ShareScope" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>What a page of one share may show and link to.</p>
 <p><code class="docutils literal notranslate"><span class="pre">link</span></code> is the share’s address (root-relative is fine: a fetcher resolves it against
 the page), <code class="docutils literal notranslate"><span class="pre">shared_ids</span></code> the documents it includes, <code class="docutils literal notranslate"><span class="pre">root_id</span></code> its group (<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> for
-a document share), <code class="docutils literal notranslate"><span class="pre">private_hosts</span></code> the owner’s hosts, never linked to.</p>
+a document share), <code class="docutils literal notranslate"><span class="pre">private_hosts</span></code> the owner’s hosts, never linked to, and
+<code class="docutils literal notranslate"><span class="pre">share_refs</span></code> the share links kept although they are on them (<code class="xref py py-class docutils literal notranslate"><span class="pre">ShareRefs</span></code>).</p>
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
@@ -496,7 +497,7 @@ in the head whatever comes later (a <code class="docutils literal notranslate"><
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=e7715e22"></script>
+      <script src="../_static/documentation_options.js?v=4309da3b"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

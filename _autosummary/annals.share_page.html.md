@@ -99,7 +99,7 @@ images shown for a document without text (a gallery folder); the rest are listed
 
 audio and video players in one document’s page; the rest are listed
 
-### *class* annals.share_page.ShareScope(link, shared_ids, root_id='', private_hosts=())
+### *class* annals.share_page.ShareScope(link, shared_ids, root_id='', private_hosts=(), share_refs=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -107,7 +107,8 @@ What a page of one share may show and link to.
 
 `link` is the share’s address (root-relative is fine: a fetcher resolves it against
 the page), `shared_ids` the documents it includes, `root_id` its group (`""` for
-a document share), `private_hosts` the owner’s hosts, never linked to.
+a document share), `private_hosts` the owner’s hosts, never linked to, and
+`share_refs` the share links kept although they are on them (`ShareRefs`).
 
 #### raw_url(doc_id, rel)
 

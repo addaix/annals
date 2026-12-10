@@ -15,6 +15,7 @@ annals.share
       XML_KINDS
       MARKUP_KINDS
       CODE_KINDS
+      SHARE_ALTERNATES
       FEEDBACK_PATH
       SHARE_FILES
    
@@ -41,5 +42,6 @@ annals.share
 
    .. autosummary::
    
+      ShareRefs
       Shares
    

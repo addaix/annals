@@ -134,7 +134,7 @@ One markdown file of a share as its source page (see the module docstring).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.notebook.render_source_body(text, , link, doc_id, rel, files, sources, shared_ids, root_id='', private_hosts=())
+### annals.notebook.render_source_body(text, , link, doc_id, rel, files, sources, shared_ids, root_id='', private_hosts=(), share_refs=None)
 
 One markdown file of a share as safe html, links and images made absolute.
 

@@ -35,16 +35,17 @@ password or revoking the link ends every open session.
 
 ### Module Attributes
 
-| [`ANNALS_ID`](#annals.share.ANNALS_ID)     | an annals id (doc or group) as [`annals.store.mk_id()`](annals.store.html.md#annals.store.mk_id) makes them                                           |
-|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`RAW_TEXT_TAGS`](#annals.share.RAW_TEXT_TAGS) | elements whose content a browser reads as raw text (scripting on, as on a shared page): their content is still filtered as markup, and a `<script>` inside one opens nothing |
-| [`FOREIGN_TAGS`](#annals.share.FOREIGN_TAGS)  | a `<script>` in it is markup to a browser, and `<script/>` is closed                                                                                                         |
-| [`SVG_HTML_TAGS`](#annals.share.SVG_HTML_TAGS) | its scripts are html scripts again                                                                                                                                           |
-| [`XML_KINDS`](#annals.share.XML_KINDS)     | no raw text, no script exemption                                                                                                                                             |
-| [`MARKUP_KINDS`](#annals.share.MARKUP_KINDS)  | a `<script>`'s text is code                                                                                                                                                  |
-| [`CODE_KINDS`](#annals.share.CODE_KINDS)    | no markup, no css in them                                                                                                                                                    |
-| [`FEEDBACK_PATH`](#annals.share.FEEDBACK_PATH) | the path, under a share's link, of its feedback form ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback))                               |
-| [`SHARE_FILES`](#annals.share.SHARE_FILES)   | every file, or only its pages and what they show                                                                                                                             |
+| [`ANNALS_ID`](#annals.share.ANNALS_ID)        | an annals id (doc or group) as [`annals.store.mk_id()`](annals.store.html.md#annals.store.mk_id) makes them                                           |
+|-------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`RAW_TEXT_TAGS`](#annals.share.RAW_TEXT_TAGS)    | elements whose content a browser reads as raw text (scripting on, as on a shared page): their content is still filtered as markup, and a `<script>` inside one opens nothing |
+| [`FOREIGN_TAGS`](#annals.share.FOREIGN_TAGS)     | a `<script>` in it is markup to a browser, and `<script/>` is closed                                                                                                         |
+| [`SVG_HTML_TAGS`](#annals.share.SVG_HTML_TAGS)    | its scripts are html scripts again                                                                                                                                           |
+| [`XML_KINDS`](#annals.share.XML_KINDS)        | no raw text, no script exemption                                                                                                                                             |
+| [`MARKUP_KINDS`](#annals.share.MARKUP_KINDS)     | a `<script>`'s text is code                                                                                                                                                  |
+| [`CODE_KINDS`](#annals.share.CODE_KINDS)       | no markup, no css in them                                                                                                                                                    |
+| [`SHARE_ALTERNATES`](#annals.share.SHARE_ALTERNATES) | the files every share answers under its link, which a page may name relatively                                                                                               |
+| [`FEEDBACK_PATH`](#annals.share.FEEDBACK_PATH)    | the path, under a share's link, of its feedback form ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback))                               |
+| [`SHARE_FILES`](#annals.share.SHARE_FILES)      | every file, or only its pages and what they show                                                                                                                             |
 
 ### Functions
 
@@ -66,8 +67,9 @@ password or revoking the link ends every open session.
 
 ### Classes
 
-| [`Shares`](#annals.share.Shares)(store, \*[, hasher, clock])   | Create, read, list and revoke shares of a `DocStore`'s documents.   |
-|---------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| [`ShareRefs`](#annals.share.ShareRefs)(root, link, live)        | The share links a shared text may keep although they are on the owner's host.   |
+|-------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`Shares`](#annals.share.Shares)(store, \*[, hasher, clock]) | Create, read, list and revoke shares of a `DocStore`'s documents.               |
 
 ### annals.share.ANNALS_ID *= '\\\\d{8}-\\\\d{6}-[a-z0-9]+(?:-[a-z0-9]+)\*'*
 
@@ -103,6 +105,10 @@ a `<script>`’s text is code
 elements whose content a browser reads as raw text (scripting on, as on a shared page):
 their content is still filtered as markup, and a `<script>` inside one opens nothing
 
+### annals.share.SHARE_ALTERNATES *= ('share.md', 'share.pdf')*
+
+the files every share answers under its link, which a page may name relatively
+
 ### annals.share.SHARE_FILES *= ('all', 'sources')*
 
 every file, or only its pages and what they show
@@ -116,6 +122,27 @@ its scripts are html scripts again
 
 * **Type:**
   html inside svg (an “integration point”)
+
+### *class* annals.share.ShareRefs(root, link, live)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The share links a shared text may keep although they are on the owner’s host.
+
+A share link is public by construction (its token is the access), so a link to a live
+share stays, whichever share it is: the page’s own `share.md` for agents, another
+share’s page. `root` is the share server’s path (`"/api/annals_share"`; `""` when
+it answers at the root), `link` this share’s address (`"<root>/<token>"`) and
+`live(token)` whether a share is live (not revoked, not expired). A relative
+`share.md` or `share.pdf` names this share’s own, wherever the page is.
+
+```pycon
+>>> refs = ShareRefs(root="/s", link="/s/OWN", live={"OWN", "OTHER"}.__contains__)
+>>> refs("https://host.example/s/OTHER/#A10"), refs("share.md"), refs("./share.pdf")
+('https://host.example/s/OTHER/#A10', '/s/OWN/share.md', '/s/OWN/share.pdf')
+>>> refs("/s/GONE/"), refs("/s/OWN/../../annals/d/x"), refs("/annals/")
+(None, None, None)
+```
 
 ### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>)
 
@@ -163,6 +190,13 @@ the bin since the link was made is left out.
 
 * **Return type:**
   [`list`](#annals.share.Shares.list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)], [`list`](#annals.share.Shares.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
+
+#### is_live(token)
+
+Whether `token` opens a share now (not revoked, not expired, in sight).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### list(, all=False)
 
@@ -274,7 +308,7 @@ A share’s feedback options (`{"discuss": bool}`), or `None` for a plain share.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.share.filter_refs(text, kind, , files, shared, from_dir='', private_hosts=())
+### annals.share.filter_refs(text, kind, , files, shared, from_dir='', private_hosts=(), share_refs=None)
 
 `text` with every reference outside the share removed (or rewritten).
 
@@ -283,7 +317,8 @@ id to where the recipient opens it (in scope) or `None` (not shared). A markdown
 image out of scope disappears, a link keeps its words; an html attribute goes; a bare
 annals url becomes “(link not shared)” and a bare annals id “(not shared)”. The text
 of the page itself is the owner’s: only references are touched. An absolute url on
-one of `private_hosts` (the owner’s own) goes too, whatever its path. Every kind of
+one of `private_hosts` (the owner’s own) goes too, whatever its path, unless
+`share_refs` ([`ShareRefs`](#annals.share.ShareRefs)) keeps it as a live share’s link. Every kind of
 text is filtered (markdown, html, plain text, svg): only markdown syntax is markdown’s.
 
 Code is the owner’s too, and runs as written (#172): the text of an html or svg page’s
@@ -312,12 +347,14 @@ other’s comments. The other arguments are [`Shares.create()`](#annals.share.Sh
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.share.ref_decider(, from_dir, files, shared, private_hosts=())
+### annals.share.ref_decider(, from_dir, files, shared, private_hosts=(), share_refs=None)
 
 `url -> new url` (often the same) or `None` (remove it).
 
 The one rule of what a shared text may point at; [`filter_refs()`](#annals.share.filter_refs) applies it to
 the references it finds in text, [`annals.notebook`](annals.notebook.html.md#module-annals.notebook) to a rendered page’s links.
+`share_refs` (a [`ShareRefs`](#annals.share.ShareRefs)) keeps links to live shares, which the owner’s
+host would otherwise remove; without it every link to the owner’s host goes.
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
