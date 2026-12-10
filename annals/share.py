@@ -701,6 +701,8 @@ class ShareRefs:
         import posixpath
 
         url = re.sub(r"[\t\r\n]", "", url)
+        if re.search(r"[\x00-\x20\x7f]", url):
+            return None  # a browser strips or reads these: refuse rather than guess
         bare = url[2:] if url.startswith("./") else url
         name = re.split(r"[?#]", bare, maxsplit=1)[0]
         if name in SHARE_ALTERNATES:

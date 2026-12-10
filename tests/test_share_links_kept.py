@@ -64,6 +64,8 @@ def test_another_live_share_is_kept():
         f"https://{HOST}/elsewhere{ROOT}/OTHERTOKEN/",
         f"https://{HOST}{ROOT}/OTHERTOKEN/.\t./.\t./annals/",  # a browser deletes tabs
         f"https://{HOST}{ROOT}/OTHERTOKEN/./../../annals/",
+        f"https://{HOST}{ROOT}/OTHERTOKEN/..\x01",  # a browser strips a trailing control
+        f"https://{HOST}{ROOT}/OTHERTOKEN/.. ",
         f"https://{HOST}{ROOT}/OTHERTOKEN//../annals/",
         f"https://{HOST}{ROOT}/OTHERTOKEN/?r=/annals/d/20261210-120722-a-doc",
         f"https://{HOST}{ROOT}/OTHERTOKEN/d/20261210-120722-a-doc",  # its documents: by id
