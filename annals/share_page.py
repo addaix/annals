@@ -44,7 +44,14 @@ from urllib.parse import quote
 from annals.aggregate import demote_headings
 from annals.combine import html_body
 from annals.notebook import render_source_body, source_files
-from annals.share import dir_of, filter_refs, ref_decider, references, resolve_rel
+from annals.share import (
+    ShareRefs,
+    dir_of,
+    filter_refs,
+    ref_decider,
+    references,
+    resolve_rel,
+)
 from annals.store import kind_of
 
 #: the page's text stops growing past this many bytes of html; later documents are links
@@ -79,13 +86,15 @@ class ShareScope:
 
     ``link`` is the share's address (root-relative is fine: a fetcher resolves it against
     the page), ``shared_ids`` the documents it includes, ``root_id`` its group (``""`` for
-    a document share), ``private_hosts`` the owner's hosts, never linked to.
+    a document share), ``private_hosts`` the owner's hosts, never linked to, and
+    ``share_refs`` the share links kept although they are on them (:class:`ShareRefs`).
     """
 
     link: str
     shared_ids: tuple[str, ...]
     root_id: str = ""
     private_hosts: tuple[str, ...] = ()
+    share_refs: ShareRefs | None = None
 
     def shared(self, annals_id: str) -> str | None:
         """The share's page for an annals id it includes, else ``None``."""
@@ -209,6 +218,7 @@ def _doc_html(
                     shared_ids=scope.shared_ids,
                     root_id=scope.root_id,
                     private_hosts=scope.private_hosts,
+                    share_refs=scope.share_refs,
                 )
             )
         else:
@@ -265,6 +275,7 @@ def _html_doc(
         shared=scope.shared,
         from_dir=dir_of(rel),
         private_hosts=scope.private_hosts,
+        share_refs=scope.share_refs,
     )
     included = set(files)
 
@@ -279,6 +290,7 @@ def _html_doc(
         files=included,
         shared=scope.shared,
         private_hosts=scope.private_hosts,
+        share_refs=scope.share_refs,
     )
     # the link filter read the text as text; the parser here may read an attribute
     # differently, so every link it keeps is decided again
