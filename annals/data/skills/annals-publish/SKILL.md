@@ -1,6 +1,17 @@
 ---
 name: annals-publish
-description: Publish a document or media (a markdown report, an html page, images, video, audio, a PDF, or a whole folder of renders) to the owner's private annals and hand back the link, so they can read it on a phone or tablet away from the terminal. Use whenever the user asks to "publish this", "post it to my annals", "put it where I can read it on my phone", "give me a link to that report", "show me the images", "where can I see the renders", "share the page with me", or whenever you have produced a document longer than a few lines that the user will want to read later or elsewhere. Also covers living pages (one link that stays current: `--replace`), grouping several documents under one link, listing what is in the annals, and moving a document to the recycle bin. Also use whenever you are handed an annals link (`.../annals/d/<id>` or `.../annals/g/<id>`) to read: the page is private, so read it with `annals aggregate <link>`, never by fetching the URL and never by asking for a share link.
+description: >-
+  Publish a document or media (a markdown report, an html page, images, video, audio, a PDF, or a
+  whole folder of renders) to the owner's private annals and hand back the link, so they can read it
+  on a phone or tablet away from the terminal. Use whenever the user asks to "publish this", "post it
+  to my annals", "put it where I can read it on my phone", "give me a link to that report", "show me
+  the images", "where can I see the renders", "share the page with me", "a page for <someone>", or
+  whenever you have produced a document longer than a few lines that the user will want to read later
+  or elsewhere. Also covers living pages (one link that stays current: `--replace`), grouping several
+  documents under one link, listing what is in the annals, and moving a document to the recycle bin.
+  Also use whenever you are handed an annals link (`.../annals/d/<id>` or `.../annals/g/<id>`) to
+  read: the page is private, so read it with `annals aggregate <link>`, never by fetching the URL and
+  never by asking for a share link.
 ---
 
 # annals-publish — one command, one link
@@ -46,9 +57,13 @@ With no shell (a claude.ai conversation), read the link through an MCP connector
 
 The owner reads on a phone and clicks through. So every time a document mentions something that has a URL, the mention is a link, including the second and later mentions: a Slack, WhatsApp, email or chat message → its permalink (`https://<workspace>.slack.com/archives/<channel>/p<ts>`); an issue, PR, discussion or commit → its GitHub URL, never a bare `#12` or `owner/repo#12`; a published page → its link. "Karl asked on 10-29 in #tech-app-test" is incomplete until "asked on 10-29" is a link to that message. When you build a report from a message export, keep each message's permalink next to its line from the start, so linking costs nothing at writing time.
 
-`annals publish` checks markdown and text documents and warns on stderr (`N mentions without a link: line 12 …`) about bare issue references and dated mentions of a message with no link. It publishes anyway. When you see the warning, add the links and republish with `--replace <link>`. `--no-link-check` turns the check off, for a document where those references are not meant to be links.
+`annals publish` checks markdown and text documents and warns on stderr (`N mentions without a link: line 12 …`) about bare issue references and dated mentions of a message with no link. It publishes anyway. When you see the warning, add the links and republish with `--replace <link>`. `--no-link-check` turns the check off, for a document where those references are not meant to be links. On a page for someone else, link only what that reader can open (next section).
 
 A report that leaves the owner something to do names the `manual-task` issue(s) you filed for it, as links, so the page and the tracked task point at each other.
+
+## A page someone else will read
+
+When a page is for someone other than the owner (the owner will forward the link, or asks you to share it), write it to that reader from the first version: speak to them ("you", "your plan", "we"); keep drafts and notes for the owner in your reply or your ledger, never on the page; and link or cite only what that reader can open (their own threads, shared issues, other shared pages), never local paths, ledgers or working folders. Leave the rest unlinked, with `--no-link-check` if the link check complains. A page is read as soon as it is forwarded, so fixing it later is too late.
 
 ## Living pages: one link that stays current
 
