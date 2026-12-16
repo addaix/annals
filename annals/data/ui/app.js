@@ -925,7 +925,9 @@
       raw: function (rel) { return rawUrl(m.id, rel); },
       exportUrl: function (fmt, rel) { return exportUrl(m.id, fmt, rel === m.main ? "" : rel); },
       view: function (rel) { return (m.file_kinds || {})[rel] === "file" ? null : fileUrl(m.id, rel); },
-      known: function (rel) { return files.indexOf(rel) >= 0; }
+      known: function (rel) { return files.indexOf(rel) >= 0; },
+      /* a file published beside this one, in the same call or group, is its own document */
+      sibling: function (rel) { var s = m.siblings || {}; return s.hasOwnProperty(rel) ? s[rel] : s.hasOwnProperty(basename(rel)) ? s[basename(rel)] : null; }
     };
   }
   function itemCtx(it) {
@@ -941,18 +943,27 @@
      url, links to other files open them here. */
   function rebase(article, ctx, fromRel) {
     var dir = dirname(fromRel);
-    function resolve(u) {
+    function relOf(u) {
       if (!u || /^([a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(u)) return null;
       var parts = (dir + u.split("#")[0].split("?")[0]).split("/"), out = [];
       parts.forEach(function (p) { if (p === "..") out.pop(); else if (p && p !== ".") out.push(p); });
-      var rel = decode(out.join("/"));
-      return rel && ctx.known(rel) ? rel : null;
+      return decode(out.join("/")) || null;
     }
+    function resolve(u) { var rel = relOf(u); return rel && ctx.known(rel) ? rel : null; }
     article.querySelectorAll("img[src], video[src], audio[src], source[src]").forEach(function (el) {
       var rel = resolve(el.getAttribute("src")); if (rel) el.setAttribute("src", ctx.raw(rel));
     });
     article.querySelectorAll("a[href]").forEach(function (a) {
-      var rel = resolve(a.getAttribute("href")); if (!rel) return;
+      var href = a.getAttribute("href"), rel = resolve(href);
+      if (!rel) {
+        var sib = ctx.sibling && relOf(href) ? ctx.sibling(relOf(href)) : null;
+        if (!sib) return;
+        var hash = href.indexOf("#") >= 0 ? href.slice(href.indexOf("#")) : "";
+        var doc = BASE + "/d/" + encodeURIComponent(sib) + hash;
+        a.setAttribute("href", doc);
+        a.addEventListener("click", function (e) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(doc); });
+        return;
+      }
       var to = ctx.view(rel);
       if (!to) { a.setAttribute("href", ctx.raw(rel)); return; }
       a.setAttribute("href", to);
