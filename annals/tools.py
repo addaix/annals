@@ -171,6 +171,43 @@ def _link_warning(label: str, text: str) -> str | None:
     return f"{label}: {w}" if w else None
 
 
+def _relative_link_warnings(
+    published: list[tuple[str, dict[str, Any]]], *, grouped: bool
+) -> list[str]:
+    """Warnings for relative links in the published markdown that will lead nowhere.
+
+    Files published in one call become one document each, so a link from one to another
+    opens it only through a group they share (the page resolves it then); a link to a file
+    published nowhere leads nowhere at all (:func:`annals.linkcheck.unresolved_links`).
+    """
+    from annals.linkcheck import unresolved_links
+
+    names = {Path(p).name for p, _ in published if p != "-"}
+    out = []
+    for p, meta in published:
+        if p == "-" or meta.get("kind") != "md" or not meta.get("main"):
+            continue
+        try:
+            text = Path(p).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        problems = unresolved_links(
+            text,
+            rel=meta["main"],
+            files=meta.get("files", []),
+            siblings=names - {Path(p).name},
+            grouped=grouped,
+        )
+        if problems:
+            out.append(
+                f"{Path(p).name}: {len(problems)} relative link"
+                f"{'' if len(problems) == 1 else 's'} the page cannot follow: "
+                + "; ".join(problems[:MAX_LINK_PROBLEMS])
+                + ("; and more" if len(problems) > MAX_LINK_PROBLEMS else "")
+            )
+    return out
+
+
 def _with_sidecars(paths: list[str]) -> list[list[str]]:
     """The paths as documents: an audio or video file takes its timed text along.
 
@@ -222,6 +259,9 @@ def _upsert_lock(store: DocStore, key: str, value: str, *, wait: float = 60):
     finally:
         store._unlock(lock)
 
+
+#: how many unfollowable relative links one warning names
+MAX_LINK_PROBLEMS = 5
 
 #: how long a crashed upsert's lock is honoured before it is recovered
 UPSERT_LOCK_TTL_S = 120
@@ -348,6 +388,7 @@ def publish(
         source, artifact = {}, None
     docs = []
     link_warnings = []
+    published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
     units = _with_sidecars(_as_list(paths))
     replace_id = None
     created = True
@@ -401,6 +442,7 @@ def publish(
                     "url": _doc_url(settings, meta["id"]),
                 }
             )
+            published.append((p, meta))
 
     if (
         upsert is not None
@@ -416,6 +458,12 @@ def publish(
     result: dict[str, Any] = docs[0] if len(docs) == 1 else {"docs": docs}
     if upsert is not None:
         result["created"] = created
+    if not no_link_check:
+        link_warnings.extend(
+            _relative_link_warnings(
+                published, grouped=bool(group or add_to or not created)
+            )
+        )
     warnings = [w for w in link_warnings if w]
     if not settings.configured:
         warnings.insert(

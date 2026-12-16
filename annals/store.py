@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
 import re
 import secrets
 import socket
@@ -1131,6 +1132,33 @@ class DocStore:
             if isinstance(g, dict) and "id" in g and isinstance(g.get("docs"), list)
         ]
         return sorted(groups, key=lambda g: g.get("created", ""), reverse=True)
+
+    def sibling_files(self, doc_id: str) -> dict[str, str]:
+        """The documents that share a group with ``doc_id``, by the file name a link would use.
+
+        Files published together (``annals publish a.md b.md --group T``) become separate
+        documents, so a relative link ``[b](b.md)`` in ``a.md`` names a sibling document,
+        not a file of its own. This maps each sibling's files (its path, and its bare name)
+        to its id, so the page can send such a link to that document. A name two siblings
+        share is ambiguous and left out, as is anything of ``doc_id`` itself.
+        """
+        found: dict[str, set[str]] = {}
+        for g in self.list_groups():
+            if doc_id not in g.get("docs", []):
+                continue
+            for other in g["docs"]:
+                if other == doc_id:
+                    continue
+                try:
+                    meta = self.meta(other, settle=False)
+                except (KeyError, ValueError):
+                    continue
+                if meta.get("in_trash"):
+                    continue
+                for rel in meta.get("files", []):
+                    for name in {rel, posixpath.basename(rel)}:
+                        found.setdefault(name, set()).add(other)
+        return {name: ids.pop() for name, ids in found.items() if len(ids) == 1}
 
     def groups_of(self, doc_id: str) -> list[dict[str, Any]]:
         """The groups a document is in, newest first, each as ``{"id", "title", "n"}``."""

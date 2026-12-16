@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Iterator
+from typing import Iterable, Iterator
 
 #: a web address anywhere on a line
 URL = re.compile(r"https?://\S+")
@@ -143,3 +143,73 @@ def unlinked_warning(text: str, *, max_listed: int = MAX_LISTED) -> str | None:
         f"{listed}{more}. Link each one: an issue or PR to its GitHub URL, "
         f"a Slack/email/chat message to its permalink."
     )
+
+
+#: a markdown link (not an image) ``[text](target)``, its target captured
+MD_HREF = re.compile(r"(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+
+
+def relative_links(text: str) -> list[tuple[int, str]]:
+    """Every relative markdown link target in ``text``, with its line: what needs a file beside it.
+
+    Web, mail and in-page (``#``) links are not relative; code is skipped.
+
+    >>> relative_links('''See [inventory](01-inventory.md#top) and [site](https://x.y).
+    ... [top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`''')
+    [(1, '01-inventory.md#top'), (2, '../notes/a.md')]
+    """
+    found = []
+    for n, line in _prose_lines(text):
+        for m in MD_HREF.finditer(line):
+            href = m.group(1)
+            if re.match(r"[a-z][a-z0-9+.-]*:|//|/|#", href, re.I):
+                continue
+            found.append((n, href))
+    return found
+
+
+def unresolved_links(
+    text: str,
+    *,
+    rel: str,
+    files: Iterable[str],
+    siblings: Iterable[str] = (),
+    grouped: bool = True,
+) -> list[str]:
+    """What is wrong with the relative links of the markdown file ``rel``, one line each.
+
+    ``files`` are the files of its own document, ``siblings`` the names of the files
+    published beside it as documents of their own. A link to a sibling opens it only when
+    they share a group, so without ``grouped`` it is reported too; a link to neither leads
+    nowhere.
+
+    >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
+    >>> unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])
+    ['line 1 missing.md: no such file in this document or among those published with it']
+    >>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
+    ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
+    """
+    import posixpath
+    from urllib.parse import unquote
+
+    own, sibs = set(files), set(siblings)
+    sib_names = sibs | {posixpath.basename(s) for s in sibs}
+    problems = []
+    for n, href in relative_links(text):
+        path = unquote(href.split("#")[0].split("?")[0])
+        if not path:
+            continue
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), path))
+        if target in own:
+            continue
+        if target in sib_names or posixpath.basename(target) in sib_names:
+            if not grouped:
+                problems.append(
+                    f"line {n} {href}: {posixpath.basename(target)} is published as its own "
+                    "document; publish them with --group (or --add-to) so the link opens it"
+                )
+            continue
+        problems.append(
+            f"line {n} {href}: no such file in this document or among those published with it"
+        )
+    return problems
