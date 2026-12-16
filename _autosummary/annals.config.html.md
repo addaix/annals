@@ -157,7 +157,7 @@ range, an unclosed `[`, an escape in the host.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### annals.config.link_target(ref, , config_path=None)
+### annals.config.link_target(ref, `*`, config_path=None)
 
 The configured place a document’s or group’s link lives in: `None` (the default) or a target’s name.
 
@@ -189,7 +189,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.config.load_settings(, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, api_url=None, config_path=None)
+### annals.config.load_settings(`*`, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, api_url=None, config_path=None)
 
 Resolve settings: arguments, then `to`, env, the config file, then local defaults.
 
@@ -199,14 +199,14 @@ and the file’s default target for this call (explicit arguments still win).
 * **Return type:**
   [`Settings`](#annals.config.Settings)
 
-### annals.config.named_targets(, config_path=None)
+### annals.config.named_targets(`*`, config_path=None)
 
 The `[targets.NAME]` tables of the config file: name -> {target, base_url}.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### annals.config.page_links(, config_path=None)
+### annals.config.page_links(`*`, config_path=None)
 
 The links the page shows to the owner’s other pages: the config file’s `[links]`
 table of `label = address` pairs, in file order, as `{"label", "href"}`.
@@ -234,7 +234,7 @@ the text trimmed: the one filter every way of giving the page its links goes thr
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### annals.config.write_config(settings, , to=None, config_path=None)
+### annals.config.write_config(settings, `*`, to=None, config_path=None)
 
 Write the config file (string keys only; no TOML writer dependency needed).
 

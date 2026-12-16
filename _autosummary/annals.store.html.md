@@ -93,7 +93,7 @@ hidden files, caches, compiled python
 * **Type:**
   names never published from a directory
 
-### *class* annals.store.DocStore(target, , settle=True)
+### *class* annals.store.DocStore(target, `*`, settle=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -144,7 +144,7 @@ Whether a document (or a version of one) or a group with this id is here, in the
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### list(, trash=False)
+#### list(`*`, trash=False)
 
 Every document’s meta, last changed first (`updated`, else `created`).
 
@@ -161,7 +161,7 @@ Every group, newest first.
 * **Return type:**
   [`list`](#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### make_group(title, doc_ids, , gid=None, live_only=True)
+#### make_group(title, doc_ids, `*`, gid=None, live_only=True)
 
 Create (or overwrite) a group: a titled, ordered list of documents.
 
@@ -174,7 +174,7 @@ keeps a document later binned). `ValueError` says which rule failed. An explicit
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### meta(doc_id, , settle=True)
+#### meta(doc_id, `*`, settle=True)
 
 One document’s meta; `in_trash` says which side of the bin it is on.
 
@@ -185,7 +185,7 @@ skips applying pending replacements (for a hot path such as a raw file).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### pending(doc_id=None, , names=None)
+#### pending(doc_id=None, `*`, names=None)
 
 Pending replacements (directory names), oldest first; of one document if given.
 
@@ -260,7 +260,7 @@ Move a document out of the bin (idempotent).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### search(query, , trash=False)
+#### search(query, `*`, trash=False)
 
 Case-insensitive match of every query word against title, tags, excerpt, source.
 
@@ -276,6 +276,19 @@ document was purged) stays pending and is listed under its own id.
 
 * **Return type:**
   [`list`](#annals.store.DocStore.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### sibling_files(doc_id)
+
+The documents that share a group with `doc_id`, by the file name a link would use.
+
+Files published together (`annals publish a.md b.md --group T`) become separate
+documents, so a relative link `[b](b.md)` in `a.md` names a sibling document,
+not a file of its own. This maps each sibling’s files (its path, and its bare name)
+to its id, so the page can send such a link to that document. A name two siblings
+share is ambiguous and left out, as is anything of `doc_id` itself.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### trash(doc_id)
 
@@ -331,7 +344,7 @@ Only the scoped group.
 
 how much of a file is read to find its title and excerpt
 
-### *class* annals.store.HidingStore(store, , hide)
+### *class* annals.store.HidingStore(store, `*`, hide)
 
 Bases: [`DocStore`](#annals.store.DocStore)
 
@@ -368,7 +381,7 @@ Whether `doc_id` is a document of the whole store that this one hides.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### list(, trash=False)
+#### list(`*`, trash=False)
 
 The documents that are not hidden.
 
@@ -382,7 +395,7 @@ Every group, each without its hidden documents.
 * **Return type:**
   [`list`](#annals.store.HidingStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### meta(doc_id, , settle=True)
+#### meta(doc_id, `*`, settle=True)
 
 The meta of `doc_id`; `KeyError` if it is hidden.
 
@@ -439,7 +452,7 @@ reader’s page needs, and nothing else, so a field added later stays out until 
 * **Type:**
   the fields of a document’s meta an outside audience may see (a room)
 
-### *class* annals.store.RoomStore(store, , keys=frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'}))
+### *class* annals.store.RoomStore(store, `*`, keys=frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'}))
 
 Bases: [`HidingStore`](#annals.store.HidingStore)
 
@@ -460,7 +473,7 @@ The group `gid`; `KeyError` if none of its documents is visible.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### list(, trash=False)
+#### list(`*`, trash=False)
 
 The documents a room may see, reduced to the room’s meta fields; a room has no bin, so `trash=True` is empty.
 
@@ -474,7 +487,7 @@ The groups with at least one visible document.
 * **Return type:**
   [`list`](#annals.store.RoomStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### meta(doc_id, , settle=True)
+#### meta(doc_id, `*`, settle=True)
 
 The meta of `doc_id` reduced to the room’s fields.
 
@@ -513,7 +526,7 @@ skips hidden names, and a document that carries one anyway is refused)
 
 `<id>@<n>` names version `n` of a document; `@` is not an id character
 
-### annals.store.check_artifact_url(url, , hosts=('claude.ai',))
+### annals.store.check_artifact_url(url, `*`, hosts=('claude.ai',))
 
 `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.
 
@@ -559,14 +572,14 @@ The rendering kind of a file (a name or a path to one, not to a folder), from it
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.store.mk_id(title, , when=None)
+### annals.store.mk_id(title, `*`, when=None)
 
 `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.store.mk_pending_id(doc_id, , when=None)
+### annals.store.mk_pending_id(doc_id, `*`, when=None)
 
 `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.
 
@@ -580,7 +593,7 @@ UTC timestamp with second precision, the format every meta.json uses.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.store.room_meta(meta, , keys=frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'}))
+### annals.store.room_meta(meta, `*`, keys=frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'}))
 
 Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)).
 
@@ -592,7 +605,7 @@ Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](#annals.store.ROOM_ME
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.store.slugify(text, , max_len=48)
+### annals.store.slugify(text, `*`, max_len=48)
 
 Lowercase ascii words joined by hyphens; empty input becomes `doc`.
 
@@ -613,7 +626,7 @@ A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### annals.store.without_provenance(meta, , keys=('source', 'artifact', 'sessions'))
+### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions'))
 
 `meta` without the keys that say where it came from.
 

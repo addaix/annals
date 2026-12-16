@@ -67,7 +67,7 @@ the entry file of a built folder
 
 seconds the page gets to run before the console is read
 
-### annals.bundle.bundle_html(folder, , entry='index.html')
+### annals.bundle.bundle_html(folder, `*`, entry='index.html')
 
 The built `folder`’s `entry` page as ONE html file.
 
@@ -83,7 +83,7 @@ stylesheet that points at a sibling file).
 * **Return type:**
   [`Bundle`](#annals.bundle.Bundle)
 
-### annals.bundle.check_in_sandbox(html, , settle_s=1.5)
+### annals.bundle.check_in_sandbox(html, `*`, settle_s=1.5)
 
 Load `html` as annals serves a raw page (the sandbox policy) and return the browser’s
 console errors and uncaught exceptions; an empty list means it ran clean.

@@ -128,11 +128,14 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.linkcheck.DATE_RANGE"><code class="docutils literal notranslate"><span class="pre">DATE_RANGE</span></code></a></li>
 <li><a class="reference internal" href="#annals.linkcheck.ISSUE_REF"><code class="docutils literal notranslate"><span class="pre">ISSUE_REF</span></code></a></li>
 <li><a class="reference internal" href="#annals.linkcheck.MAX_LISTED"><code class="docutils literal notranslate"><span class="pre">MAX_LISTED</span></code></a></li>
+<li><a class="reference internal" href="#annals.linkcheck.MD_HREF"><code class="docutils literal notranslate"><span class="pre">MD_HREF</span></code></a></li>
 <li><a class="reference internal" href="#annals.linkcheck.MD_LINK"><code class="docutils literal notranslate"><span class="pre">MD_LINK</span></code></a></li>
 <li><a class="reference internal" href="#annals.linkcheck.Mention"><code class="docutils literal notranslate"><span class="pre">Mention</span></code></a></li>
 <li><a class="reference internal" href="#annals.linkcheck.URL"><code class="docutils literal notranslate"><span class="pre">URL</span></code></a></li>
+<li><a class="reference internal" href="#annals.linkcheck.relative_links"><code class="docutils literal notranslate"><span class="pre">relative_links()</span></code></a></li>
 <li><a class="reference internal" href="#annals.linkcheck.unlinked_mentions"><code class="docutils literal notranslate"><span class="pre">unlinked_mentions()</span></code></a></li>
 <li><a class="reference internal" href="#annals.linkcheck.unlinked_warning"><code class="docutils literal notranslate"><span class="pre">unlinked_warning()</span></code></a></li>
+<li><a class="reference internal" href="#annals.linkcheck.unresolved_links"><code class="docutils literal notranslate"><span class="pre">unresolved_links()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -236,6 +239,9 @@ table row.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.linkcheck.MAX_LISTED" title="annals.linkcheck.MAX_LISTED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_LISTED</span></code></a></p></td>
 <td><p>how many mentions a warning lists before it says &quot;and N more&quot;</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.linkcheck.MD_HREF" title="annals.linkcheck.MD_HREF"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MD_HREF</span></code></a></p></td>
+<td><p>a markdown link (not an image) <code class="docutils literal notranslate"><span class="pre">[text](target)</span></code>, its target captured</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -243,11 +249,17 @@ table row.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.linkcheck.unlinked_mentions" title="annals.linkcheck.unlinked_mentions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unlinked_mentions</span></code></a>(text)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.linkcheck.relative_links" title="annals.linkcheck.relative_links"><code class="xref py py-obj docutils literal notranslate"><span class="pre">relative_links</span></code></a>(text)</p></td>
+<td><p>Every relative markdown link target in <code class="docutils literal notranslate"><span class="pre">text</span></code>, with its line: what needs a file beside it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.linkcheck.unlinked_mentions" title="annals.linkcheck.unlinked_mentions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unlinked_mentions</span></code></a>(text)</p></td>
 <td><p>Every issue reference and dated conversation mention in <code class="docutils literal notranslate"><span class="pre">text</span></code> that has no link.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.linkcheck.unlinked_warning" title="annals.linkcheck.unlinked_warning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unlinked_warning</span></code></a>(text, *[, max_listed])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.linkcheck.unlinked_warning" title="annals.linkcheck.unlinked_warning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unlinked_warning</span></code></a>(text, *[, max_listed])</p></td>
 <td><p>A one-paragraph warning naming the unlinked mentions in <code class="docutils literal notranslate"><span class="pre">text</span></code>, or None if there are none.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.linkcheck.unresolved_links" title="annals.linkcheck.unresolved_links"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unresolved_links</span></code></a>(text, *, rel, files[, ...])</p></td>
+<td><p>What is wrong with the relative links of the markdown file <code class="docutils literal notranslate"><span class="pre">rel</span></code>, one line each.</p></td>
 </tr>
 </tbody>
 </table>
@@ -294,6 +306,12 @@ digits (<code class="docutils literal notranslate"><span class="pre">#121212</sp
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="annals.linkcheck.MD_HREF">
+<span class="sig-prename descclassname"><span class="pre">annals.linkcheck.</span></span><span class="sig-name descname"><span class="pre">MD_HREF</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">re.compile('(?&lt;!!)\\[[^\\]]*\\]\\(\\s*&lt;?([^)\\s&gt;]+)&gt;?(?:\\s+\\&quot;[^\\&quot;]*\\&quot;)?\\s*\\)')</span></span><a class="headerlink" href="#annals.linkcheck.MD_HREF" title="Link to this definition">#</a></dt>
+<dd><p>a markdown link (not an image) <code class="docutils literal notranslate"><span class="pre">[text](target)</span></code>, its target captured</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="annals.linkcheck.MD_LINK">
 <span class="sig-prename descclassname"><span class="pre">annals.linkcheck.</span></span><span class="sig-name descname"><span class="pre">MD_LINK</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">re.compile('!?\\[[^\\]]*\\]\\([^)]*\\)|&lt;https?://[^&gt;]+&gt;')</span></span><a class="headerlink" href="#annals.linkcheck.MD_LINK" title="Link to this definition">#</a></dt>
 <dd><p>a markdown link or image <code class="docutils literal notranslate"><span class="pre">[text](url)</span></code>, or an autolink <code class="docutils literal notranslate"><span class="pre">&lt;url&gt;</span></code></p>
@@ -312,6 +330,23 @@ digits (<code class="docutils literal notranslate"><span class="pre">#121212</sp
 <dt class="sig sig-object py" id="annals.linkcheck.URL">
 <span class="sig-prename descclassname"><span class="pre">annals.linkcheck.</span></span><span class="sig-name descname"><span class="pre">URL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">re.compile('https?://\\S+')</span></span><a class="headerlink" href="#annals.linkcheck.URL" title="Link to this definition">#</a></dt>
 <dd><p>a web address anywhere on a line</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.linkcheck.relative_links">
+<span class="sig-prename descclassname"><span class="pre">annals.linkcheck.</span></span><span class="sig-name descname"><span class="pre">relative_links</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/linkcheck.html#relative_links"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.linkcheck.relative_links" title="Link to this definition">#</a></dt>
+<dd><p>Every relative markdown link target in <code class="docutils literal notranslate"><span class="pre">text</span></code>, with its line: what needs a file beside it.</p>
+<p>Web, mail and in-page (<code class="docutils literal notranslate"><span class="pre">#</span></code>) links are not relative; code is skipped.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">relative_links</span><span class="p">(</span><span class="s1">'''See [inventory](01-inventory.md#top) and [site](https://x.y).</span>
+</span><span data-line="2"><span class="gp">... </span><span class="s1">[top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`'''</span><span class="p">)</span>
+</span><span data-line="3"><span class="go">[(1, '01-inventory.md#top'), (2, '../notes/a.md')]</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -338,6 +373,28 @@ digits (<code class="docutils literal notranslate"><span class="pre">#121212</sp
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.linkcheck.unresolved_links">
+<span class="sig-prename descclassname"><span class="pre">annals.linkcheck.</span></span><span class="sig-name descname"><span class="pre">unresolved_links</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">siblings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grouped</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/linkcheck.html#unresolved_links"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.linkcheck.unresolved_links" title="Link to this definition">#</a></dt>
+<dd><p>What is wrong with the relative links of the markdown file <code class="docutils literal notranslate"><span class="pre">rel</span></code>, one line each.</p>
+<p><code class="docutils literal notranslate"><span class="pre">files</span></code> are the files of its own document, <code class="docutils literal notranslate"><span class="pre">siblings</span></code> the names of the files
+published beside it as documents of their own. A link to a sibling opens it only when
+they share a group, so without <code class="docutils literal notranslate"><span class="pre">grouped</span></code> it is reported too; a link to neither leads
+nowhere.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">text</span> <span class="o">=</span> <span class="s2">"[a](a.md) [img](fig.png) [gone](missing.md)"</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">unresolved_links</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="s2">"s.md"</span><span class="p">,</span> <span class="n">files</span><span class="o">=</span><span class="p">[</span><span class="s2">"s.md"</span><span class="p">,</span> <span class="s2">"fig.png"</span><span class="p">],</span> <span class="n">siblings</span><span class="o">=</span><span class="p">[</span><span class="s2">"a.md"</span><span class="p">])</span>
+</span><span data-line="3"><span class="go">['line 1 missing.md: no such file in this document or among those published with it']</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">unresolved_links</span><span class="p">(</span><span class="s2">"[a](a.md)"</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="s2">"s.md"</span><span class="p">,</span> <span class="n">files</span><span class="o">=</span><span class="p">[</span><span class="s2">"s.md"</span><span class="p">],</span> <span class="n">siblings</span><span class="o">=</span><span class="p">[</span><span class="s2">"a.md"</span><span class="p">],</span> <span class="n">grouped</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="5"><span class="go">['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -384,7 +441,7 @@ digits (<code class="docutils literal notranslate"><span class="pre">#121212</sp
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=cdca99f8"></script>
+      <script src="../_static/documentation_options.js?v=fa321392"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

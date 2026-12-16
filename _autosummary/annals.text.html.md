@@ -32,7 +32,7 @@ search index’s reader) and `records` (`ir`’s fetcher) can both use it.
 
 kinds whose text is read straight from the document
 
-### annals.text.document_text(store, meta, , max_bytes=None, max_chars=None)
+### annals.text.document_text(store, meta, `*`, max_bytes=None, max_chars=None)
 
 The text of a document, or `""` when it has none (or cannot be read).
 

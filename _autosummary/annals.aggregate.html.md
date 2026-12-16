@@ -75,7 +75,7 @@ unwrapped); see the module docstring for each choice.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.aggregate.demote_headings(text, levels=1, , max_level=6)
+### annals.aggregate.demote_headings(text, levels=1, `*`, max_level=6)
 
 `text` with every heading `levels` deeper (at most `max_level`); code untouched.
 

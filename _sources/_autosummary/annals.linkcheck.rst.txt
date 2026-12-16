@@ -15,13 +15,16 @@ annals.linkcheck
       CONVERSATION
       DATE_RANGE
       MAX_LISTED
+      MD_HREF
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      relative_links
       unlinked_mentions
       unlinked_warning
+      unresolved_links
    
    .. rubric:: Classes
 

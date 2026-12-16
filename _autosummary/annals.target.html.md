@@ -123,7 +123,7 @@ Copy `src_dir` to `rel` under the root, replacing what was there.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### read_metas(rel, , pattern='\*/meta.json')
+#### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
 
@@ -250,7 +250,7 @@ Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### read_metas(rel, , pattern='\*/meta.json')
+#### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, read in one remote call and parsed.
 
@@ -271,7 +271,7 @@ Delete the remote folder at `rel` and everything in it.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### run(script, , stdin=None)
+#### run(script, `*`, stdin=None)
 
 Run a shell `script` on the target’s machine; its stdout, or `RuntimeError`
 carrying its stderr.
@@ -363,7 +363,7 @@ Copy the folder `src_dir` to `rel`, replacing what was there.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### read_metas(rel, , pattern='\*/meta.json')
+#### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, read in one go (hidden ones skipped).
 
@@ -412,7 +412,7 @@ Refuse anything that could escape the root; the store only ever passes safe path
 * **Return type:**
   [`Target`](#annals.target.Target)
 
-### annals.target.ssh_opts(, share_dir=None)
+### annals.target.ssh_opts(`*`, share_dir=None)
 
 The ssh options: batch mode, and one connection shared by consecutive calls.
 

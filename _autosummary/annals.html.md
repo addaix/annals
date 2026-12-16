@@ -29,7 +29,7 @@ directory as a private page with search, sort, groups and a recycle bin.
 | [`Settings`](#annals.Settings)(target, base_url[, configured, ...]) | Where to publish and what link to print.                                    |
 | [`SshTarget`](#annals.SshTarget)(host, root)                         | `host:path` on another machine, via the system ssh and rsync in batch mode. |
 
-### *class* annals.DocStore(target, , settle=True)
+### *class* annals.DocStore(target, `*`, settle=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -80,7 +80,7 @@ Whether a document (or a version of one) or a group with this id is here, in the
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### list(, trash=False)
+#### list(`*`, trash=False)
 
 Every document’s meta, last changed first (`updated`, else `created`).
 
@@ -97,7 +97,7 @@ Every group, newest first.
 * **Return type:**
   [`list`](#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### make_group(title, doc_ids, , gid=None, live_only=True)
+#### make_group(title, doc_ids, `*`, gid=None, live_only=True)
 
 Create (or overwrite) a group: a titled, ordered list of documents.
 
@@ -110,7 +110,7 @@ keeps a document later binned). `ValueError` says which rule failed. An explicit
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### meta(doc_id, , settle=True)
+#### meta(doc_id, `*`, settle=True)
 
 One document’s meta; `in_trash` says which side of the bin it is on.
 
@@ -121,7 +121,7 @@ skips applying pending replacements (for a hot path such as a raw file).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### pending(doc_id=None, , names=None)
+#### pending(doc_id=None, `*`, names=None)
 
 Pending replacements (directory names), oldest first; of one document if given.
 
@@ -196,7 +196,7 @@ Move a document out of the bin (idempotent).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### search(query, , trash=False)
+#### search(query, `*`, trash=False)
 
 Case-insensitive match of every query word against title, tags, excerpt, source.
 
@@ -212,6 +212,19 @@ document was purged) stays pending and is listed under its own id.
 
 * **Return type:**
   [`list`](#annals.DocStore.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### sibling_files(doc_id)
+
+The documents that share a group with `doc_id`, by the file name a link would use.
+
+Files published together (`annals publish a.md b.md --group T`) become separate
+documents, so a relative link `[b](b.md)` in `a.md` names a sibling document,
+not a file of its own. This maps each sibling’s files (its path, and its bare name)
+to its id, so the page can send such a link to that document. A name two siblings
+share is ambiguous and left out, as is anything of `doc_id` itself.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### trash(doc_id)
 
@@ -309,7 +322,7 @@ Copy `src_dir` to `rel` under the root, replacing what was there.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### read_metas(rel, , pattern='\*/meta.json')
+#### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
 
@@ -460,7 +473,7 @@ Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### read_metas(rel, , pattern='\*/meta.json')
+#### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, read in one remote call and parsed.
 
@@ -481,7 +494,7 @@ Delete the remote folder at `rel` and everything in it.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### run(script, , stdin=None)
+#### run(script, `*`, stdin=None)
 
 Run a shell `script` on the target’s machine; its stdout, or `RuntimeError`
 carrying its stderr.
@@ -496,7 +509,7 @@ Replace the remote file at `rel` with `text` through a temporary file and a rena
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False, api_url=None)
+### annals.configure(`*`, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False, api_url=None)
 
 Write the publisher config (where to publish, what link to print) and show it.
 
@@ -519,7 +532,7 @@ without writing.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.group(title, doc_ids, , add_to=None, target=None, base_url=None, to=None)
+### annals.group(title, doc_ids, `*`, add_to=None, target=None, base_url=None, to=None)
 
 Make a group (one URL for a set of documents) from existing document ids.
 
@@ -530,14 +543,14 @@ is ignored. The documents must exist and not be in the bin; the title is cleaned
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.groups(, target=None, base_url=None, to=None)
+### annals.groups(`*`, target=None, base_url=None, to=None)
 
 List groups, newest first.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.load_settings(, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, api_url=None, config_path=None)
+### annals.load_settings(`*`, target=None, base_url=None, to=None, outbox=None, share_base_url=None, room=None, api_url=None, config_path=None)
 
 Resolve settings: arguments, then `to`, env, the config file, then local defaults.
 
@@ -547,7 +560,7 @@ and the file’s default target for this call (explicit arguments still win).
 * **Return type:**
   [`Settings`](annals.config.html.md#annals.config.Settings)
 
-### annals.ls(q='', , trash=False, limit=50, target=None, base_url=None, to=None, since=None, session=None, tag=None, meta=None)
+### annals.ls(q='', `*`, trash=False, limit=50, target=None, base_url=None, to=None, since=None, session=None, tag=None, meta=None)
 
 List documents (newest first), optionally filtered by words or showing the bin.
 
@@ -569,7 +582,7 @@ several allowed, against the document’s `source`: `corpus=annals`). A row is
 * **Return type:**
   [`Target`](annals.target.html.md#annals.target.Target)
 
-### annals.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None)
+### annals.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -626,14 +639,14 @@ document is new. It takes the place of `replace`; not together.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.restore(doc_ids, , target=None, to=None)
+### annals.restore(doc_ids, `*`, target=None, to=None)
 
 Bring documents back from the recycle bin.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.show(doc_id, , file=None, output=None, target=None, base_url=None, to=None)
+### annals.show(doc_id, `*`, file=None, output=None, target=None, base_url=None, to=None)
 
 A document’s metadata, link, the groups it is in, and the annals links in its text.
 
@@ -650,7 +663,7 @@ is shared, no link is made.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.trash(doc_ids, , target=None, to=None)
+### annals.trash(doc_ids, `*`, target=None, to=None)
 
 Move documents to the recycle bin (restorable).
 

@@ -53,12 +53,15 @@ table row.
 | [`CONVERSATION`](#annals.linkcheck.CONVERSATION) | words that point at one message, and a #channel (letters, not a number) |
 | [`DATE_RANGE`](#annals.linkcheck.DATE_RANGE)   | a period between two dates, which names no single message               |
 | [`MAX_LISTED`](#annals.linkcheck.MAX_LISTED)   | how many mentions a warning lists before it says "and N more"           |
+| [`MD_HREF`](#annals.linkcheck.MD_HREF)      | a markdown link (not an image) `[text](target)`, its target captured    |
 
 ### Functions
 
-| [`unlinked_mentions`](#annals.linkcheck.unlinked_mentions)(text)                  | Every issue reference and dated conversation mention in `text` that has no link.           |
-|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| [`unlinked_warning`](#annals.linkcheck.unlinked_warning)(text, \*[, max_listed]) | A one-paragraph warning naming the unlinked mentions in `text`, or None if there are none. |
+| [`relative_links`](#annals.linkcheck.relative_links)(text)                          | Every relative markdown link target in `text`, with its line: what needs a file beside it.   |
+|------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| [`unlinked_mentions`](#annals.linkcheck.unlinked_mentions)(text)                       | Every issue reference and dated conversation mention in `text` that has no link.             |
+| [`unlinked_warning`](#annals.linkcheck.unlinked_warning)(text, \*[, max_listed])      | A one-paragraph warning naming the unlinked mentions in `text`, or None if there are none.   |
+| [`unresolved_links`](#annals.linkcheck.unresolved_links)(text, \*, rel, files[, ...]) | What is wrong with the relative links of the markdown file `rel`, one line each.             |
 
 ### Classes
 
@@ -86,6 +89,10 @@ digits (`#121212`, `#12121280`) is a colour far more often than an issue
 
 how many mentions a warning lists before it says “and N more”
 
+### annals.linkcheck.MD_HREF *= re.compile('(?<!!)\\\\[[^\\\\]]\*\\\\]\\\\(\\\\s\*<?([^)\\\\s>]+)>?(?:\\\\s+\\\\"[^\\\\"]\*\\\\")?\\\\s\*\\\\)')*
+
+a markdown link (not an image) `[text](target)`, its target captured
+
 ### annals.linkcheck.MD_LINK *= re.compile('!?\\\\[[^\\\\]]\*\\\\]\\\\([^)]\*\\\\)|<https?://[^>]+>')*
 
 a markdown link or image `[text](url)`, or an autolink `<url>`
@@ -100,6 +107,21 @@ One unlinked mention: the 1-based `line`, its `kind` and the `ref` it names.
 
 a web address anywhere on a line
 
+### annals.linkcheck.relative_links(text)
+
+Every relative markdown link target in `text`, with its line: what needs a file beside it.
+
+Web, mail and in-page (`#`) links are not relative; code is skipped.
+
+```pycon
+>>> relative_links('''See [inventory](01-inventory.md#top) and [site](https://x.y).
+... [top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`''')
+[(1, '01-inventory.md#top'), (2, '../notes/a.md')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 ### annals.linkcheck.unlinked_mentions(text)
 
 Every issue reference and dated conversation mention in `text` that has no link.
@@ -107,7 +129,7 @@ Every issue reference and dated conversation mention in `text` that has no link.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Mention`](#annals.linkcheck.Mention)]
 
-### annals.linkcheck.unlinked_warning(text, , max_listed=5)
+### annals.linkcheck.unlinked_warning(text, `*`, max_listed=5)
 
 A one-paragraph warning naming the unlinked mentions in `text`, or None if there are none.
 
@@ -120,3 +142,23 @@ True
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.linkcheck.unresolved_links(text, `*`, rel, files, siblings=(), grouped=True)
+
+What is wrong with the relative links of the markdown file `rel`, one line each.
+
+`files` are the files of its own document, `siblings` the names of the files
+published beside it as documents of their own. A link to a sibling opens it only when
+they share a group, so without `grouped` it is reported too; a link to neither leads
+nowhere.
+
+```pycon
+>>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
+>>> unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])
+['line 1 missing.md: no such file in this document or among those published with it']
+>>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
+['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]

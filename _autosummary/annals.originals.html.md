@@ -76,7 +76,7 @@ A title as a folder name: no separators or control characters, no leading dots, 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.originals.plan(docs, , path_of, max_bytes=None, max_docs=None)
+### annals.originals.plan(docs, `*`, path_of, max_bytes=None, max_docs=None)
 
 The files of `docs` (metas with `id`, `title`, `files`) and their total size.
 
@@ -99,7 +99,7 @@ Bytes as the page says them.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.originals.stream(the_plan, , chunk=262144)
+### annals.originals.stream(the_plan, `*`, chunk=262144)
 
 The zip of `the_plan`, in pieces, a file at a time (nothing is held whole).
 

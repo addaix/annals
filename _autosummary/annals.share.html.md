@@ -162,7 +162,7 @@ Whether `password` opens `record`.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### create(ref, , include=None, exclude=(), password=None, expires='7d', title=None, files_of=None, feedback=None)
+#### create(ref, `*`, include=None, exclude=(), password=None, expires='7d', title=None, files_of=None, feedback=None)
 
 Share a document or a group (`ref` is its id); return the record (no hash).
 
@@ -198,7 +198,7 @@ Whether `token` opens a share now (not revoked, not expired, in sight).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### list(, all=False)
+#### list(`*`, all=False)
 
 Every share, newest first, without hashes; `all` adds revoked and expired.
 
@@ -244,7 +244,7 @@ The cookie value a correct password earns.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### unlocked(record, value, , max_age_s)
+#### unlocked(record, value, `*`, max_age_s)
 
 Whether a cookie value is a live unlock of this record (no password: always).
 
@@ -308,7 +308,7 @@ A share’s feedback options (`{"discuss": bool}`), or `None` for a plain share.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.share.filter_refs(text, kind, , files, shared, from_dir='', private_hosts=(), share_refs=None)
+### annals.share.filter_refs(text, kind, `*`, files, shared, from_dir='', private_hosts=(), share_refs=None)
 
 `text` with every reference outside the share removed (or rewritten).
 
@@ -332,7 +332,7 @@ for anything outside the share however the text names it.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.share.make_share(shares, ref, , base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False)
+### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False)
 
 Make a share link: the one function behind the page’s Share button and `annals share`.
 
@@ -347,7 +347,7 @@ other’s comments. The other arguments are [`Shares.create()`](#annals.share.Sh
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.share.ref_decider(, from_dir, files, shared, private_hosts=(), share_refs=None)
+### annals.share.ref_decider(`*`, from_dir, files, shared, private_hosts=(), share_refs=None)
 
 `url -> new url` (often the same) or `None` (remove it).
 
@@ -359,7 +359,7 @@ host would otherwise remove; without it every link to the owner’s host goes.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
-### annals.share.references(text, kind, , from_dir='')
+### annals.share.references(text, kind, `*`, from_dir='')
 
 What a page points at: files of its document, and annals pages (by id).
 
@@ -390,7 +390,7 @@ A relative url as a file path inside the document, or `None` if it is not one.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.share.script_bodies(text, , xml=False)
+### annals.share.script_bodies(text, `*`, xml=False)
 
 `(start, end)` of the text of each `<script>` element of an html page.
 
@@ -406,7 +406,7 @@ attribute value), and a script’s text runs to the first `</script`, as in a br
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
 
-### annals.share.share_links(base, token, , feedback=False)
+### annals.share.share_links(base, token, `*`, feedback=False)
 
 The forms of one share link: `page` (people, and fetchers that run no script),
 `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an

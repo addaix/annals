@@ -63,14 +63,14 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Make, check, list and revoke the read tokens of a `DocStore`’s groups.
 
-#### create(group, , name, expires='14d')
+#### create(group, `*`, name, expires='14d')
 
 `(token, record)`: the token is shown once, only its hash is kept.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### list(, all=False)
+#### list(`*`, all=False)
 
 The records without their hash, newest first (`all`: revoked and expired too).
 

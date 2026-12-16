@@ -56,7 +56,7 @@ later, a share can use it alike.
 
 section names that hold references (a heading’s text starts with one of them)
 
-### annals.references.collect(docs, , read, title, form='grouped')
+### annals.references.collect(docs, `*`, read, title, form='grouped')
 
 The references of `docs` (their meta) in `form`, with the counts the page shows.
 
@@ -68,7 +68,7 @@ MCP) reads references through here.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.references.combine_references(items, , title, form='grouped')
+### annals.references.combine_references(items, `*`, title, form='grouped')
 
 `items` (a title and the texts of its pages) as their references in `form`.
 

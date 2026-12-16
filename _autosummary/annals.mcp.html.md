@@ -21,7 +21,7 @@ destructive `purge` or `listen`, which spends money.
 
 the environment variable that widens (or narrows) what the server offers
 
-### annals.mcp.mk_server(, effects=None)
+### annals.mcp.mk_server(`*`, effects=None)
 
 Build the MCP server over [`annals.tools`](annals.tools.html.md#module-annals.tools).
 

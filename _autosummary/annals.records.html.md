@@ -80,7 +80,7 @@ Whether a document keeps out of an index or a token’s reach: tagged with one o
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### annals.records.records(, target=None, to=None, skip_tags=frozenset({'noindex', 'private'}), include_derived=False)
+### annals.records.records(`*`, target=None, to=None, skip_tags=frozenset({'noindex', 'private'}), include_derived=False)
 
 One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](#annals.records.METADATA_KEYS).
 

@@ -198,7 +198,7 @@ or when the reader already has [`MAX_HIGHLIGHTS`](#annals.highlights.MAX_HIGHLIG
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.highlights.apply_patch(record, patch, , now=None)
+### annals.highlights.apply_patch(record, patch, `*`, now=None)
 
 `record` with a cleaned patch applied; a `None` colour goes back to the default.
 
@@ -313,7 +313,7 @@ Delete a highlight and return it. `KeyError` when there is none.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.highlights.search(records, q='', , source=None, tag=None)
+### annals.highlights.search(records, q='', `*`, source=None, tag=None)
 
 The highlights matching every word of `q` (case ignored), newest first.
 

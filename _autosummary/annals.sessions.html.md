@@ -86,7 +86,7 @@ The names of the sessions that made `meta`’s document (for `ls --session`).
 * **Return type:**
   [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### annals.sessions.session_url_from_env(env=None, , var='CLAUDE_CODE_BRIDGE_SESSION_ID', template='https://claude.ai/code/{bridge_id}')
+### annals.sessions.session_url_from_env(env=None, `*`, var='CLAUDE_CODE_BRIDGE_SESSION_ID', template='https://claude.ai/code/{bridge_id}')
 
 The claude.ai link of the Claude Code session this process runs in, or `""`.
 

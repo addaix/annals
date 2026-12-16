@@ -168,7 +168,7 @@ How many distinct seconds of the audio were heard.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### annals.listening.merge_spans(spans, , max_spans=200)
+### annals.listening.merge_spans(spans, `*`, max_spans=200)
 
 The union of `spans` as sorted, disjoint `[start, end]` pairs; empty spans dropped.
 

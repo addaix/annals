@@ -41,7 +41,7 @@ one entry there.
 
 the extra of annals that installs everything a conversion may need
 
-### *exception* annals.requirements.MissingDependency(modules, , what, extra='pdf')
+### *exception* annals.requirements.MissingDependency(modules, `*`, what, extra='pdf')
 
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
 
@@ -61,7 +61,7 @@ starts, and fails at once instead of half way.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.requirements.import_lazily(name, , what, extra='pdf')
+### annals.requirements.import_lazily(name, `*`, what, extra='pdf')
 
 The module `name`, imported now; a failure to import it is a [`MissingDependency`](#annals.requirements.MissingDependency).
 

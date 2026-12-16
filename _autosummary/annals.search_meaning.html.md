@@ -87,7 +87,7 @@ seconds before the corpus is opened again, to see what `ir maintain` rebuilt
 seconds the corpus may take (the first query loads the embedding model) before the
 full-text answer is given alone
 
-### *class* annals.search_meaning.IrSearch(corpus='annals', , fallback=None, searcher=None, k=10, min_words=2, min_score=0.25, timeout=3.0, cooloff=60.0)
+### *class* annals.search_meaning.IrSearch(corpus='annals', `*`, fallback=None, searcher=None, k=10, min_words=2, min_score=0.25, timeout=3.0, cooloff=60.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -107,7 +107,7 @@ Bring the full-text index up to date (what `Catalog.warm` asks of a strategy).
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### annals.search_meaning.ir_searcher(corpus='annals', , mode='dense', reopen=300.0)
+### annals.search_meaning.ir_searcher(corpus='annals', `*`, mode='dense', reopen=300.0)
 
 A `Searcher` over the `ir` corpus `corpus`, opened on the first query and
 again every `reopen` seconds. [`IrSearch`](#annals.search_meaning.IrSearch) calls it one query at a time.

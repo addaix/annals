@@ -9,6 +9,7 @@ annals.tools
    .. autosummary::
    
       LINK_CHECKED_SUFFIXES
+      MAX_LINK_PROBLEMS
       UPSERT_LOCK_TTL_S
       LINKS_READ_SUFFIXES
       LINKS_MAX_FILES

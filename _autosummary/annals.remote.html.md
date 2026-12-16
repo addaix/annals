@@ -98,7 +98,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Reads one annals over HTTPS as a read token allows (`GET` only).
 
-#### aggregate(kind, ident, , format='md', demote=1)
+#### aggregate(kind, ident, `*`, format='md', demote=1)
 
 A group’s (or one document’s) files as one file, made by the server; and what it left out.
 
@@ -141,7 +141,7 @@ what the server lists in this header was left out of an aggregate, with why
 
 what annals answers (with a 401) to a token it does not know (`annals.api.TOKEN_REFUSED`)
 
-### annals.remote.aggregate(reader, link, , format='md', output=None, demote=1, warn=None)
+### annals.remote.aggregate(reader, link, `*`, format='md', output=None, demote=1, warn=None)
 
 [`annals.tools.aggregate()`](annals.tools.html.md#annals.tools.aggregate) over HTTPS: the server makes the file, this saves or returns it.
 
@@ -183,7 +183,7 @@ With a token but no `ANNALS_API`, nothing is sent and the answer says how to nam
 * **Return type:**
   [`RemoteReader`](#annals.remote.RemoteReader) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.remote.show(reader, link, , file=None, output=None)
+### annals.remote.show(reader, link, `*`, file=None, output=None)
 
 [`annals.tools.show()`](annals.tools.html.md#annals.tools.show) over HTTPS: the document or group, or one file saved to `output`.
 

@@ -129,6 +129,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.tools.LINKS_MAX_FILE_BYTES"><code class="docutils literal notranslate"><span class="pre">LINKS_MAX_FILE_BYTES</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.LINKS_READ_SUFFIXES"><code class="docutils literal notranslate"><span class="pre">LINKS_READ_SUFFIXES</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.LINK_CHECKED_SUFFIXES"><code class="docutils literal notranslate"><span class="pre">LINK_CHECKED_SUFFIXES</span></code></a></li>
+<li><a class="reference internal" href="#annals.tools.MAX_LINK_PROBLEMS"><code class="docutils literal notranslate"><span class="pre">MAX_LINK_PROBLEMS</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.UPSERT_LOCK_TTL_S"><code class="docutils literal notranslate"><span class="pre">UPSERT_LOCK_TTL_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.aggregate"><code class="docutils literal notranslate"><span class="pre">aggregate()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.bundle_html"><code class="docutils literal notranslate"><span class="pre">bundle_html()</span></code></a></li>
@@ -217,22 +218,25 @@ in parity. Nothing here prints or exits; the surfaces do that.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.LINK_CHECKED_SUFFIXES" title="annals.tools.LINK_CHECKED_SUFFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINK_CHECKED_SUFFIXES</span></code></a></p></td>
 <td><p>the suffixes whose text the link check reads (prose an author writes by hand)</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.UPSERT_LOCK_TTL_S" title="annals.tools.UPSERT_LOCK_TTL_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UPSERT_LOCK_TTL_S</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.MAX_LINK_PROBLEMS" title="annals.tools.MAX_LINK_PROBLEMS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_LINK_PROBLEMS</span></code></a></p></td>
+<td><p>how many unfollowable relative links one warning names</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.UPSERT_LOCK_TTL_S" title="annals.tools.UPSERT_LOCK_TTL_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UPSERT_LOCK_TTL_S</span></code></a></p></td>
 <td><p>how long a crashed upsert's lock is honoured before it is recovered</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.LINKS_READ_SUFFIXES" title="annals.tools.LINKS_READ_SUFFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINKS_READ_SUFFIXES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.LINKS_READ_SUFFIXES" title="annals.tools.LINKS_READ_SUFFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINKS_READ_SUFFIXES</span></code></a></p></td>
 <td><p>the suffixes whose text <a class="reference internal" href="#annals.tools.show" title="annals.tools.show"><code class="xref py py-func docutils literal notranslate"><span class="pre">show()</span></code></a> reads for the annals links a document makes</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.LINKS_MAX_FILES" title="annals.tools.LINKS_MAX_FILES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINKS_MAX_FILES</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.LINKS_MAX_FILES" title="annals.tools.LINKS_MAX_FILES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINKS_MAX_FILES</span></code></a></p></td>
 <td><p><a class="reference internal" href="#annals.tools.show" title="annals.tools.show"><code class="xref py py-func docutils literal notranslate"><span class="pre">show()</span></code></a> reads at most this many of a document's text files for links ...</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.LINKS_MAX_FILE_BYTES" title="annals.tools.LINKS_MAX_FILE_BYTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINKS_MAX_FILE_BYTES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.LINKS_MAX_FILE_BYTES" title="annals.tools.LINKS_MAX_FILE_BYTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINKS_MAX_FILE_BYTES</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.EFFECTS" title="annals.tools.EFFECTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EFFECTS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.EFFECTS" title="annals.tools.EFFECTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EFFECTS</span></code></a></p></td>
 <td><p>a surface serves the levels its caller allows.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.DFLT_EFFECTS" title="annals.tools.DFLT_EFFECTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_EFFECTS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.DFLT_EFFECTS" title="annals.tools.DFLT_EFFECTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_EFFECTS</span></code></a></p></td>
 <td><p>what an agent or a tool is offered unless its host asks for more (MCP reads this)</p></td>
 </tr>
 </tbody>
@@ -394,6 +398,12 @@ timer, never by a caller; <code class="docutils literal notranslate"><span class
 <dt class="sig sig-object py" id="annals.tools.LINK_CHECKED_SUFFIXES">
 <span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">LINK_CHECKED_SUFFIXES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'.markdown',</span> <span class="pre">'.md',</span> <span class="pre">'.txt'})</span></span><a class="headerlink" href="#annals.tools.LINK_CHECKED_SUFFIXES" title="Link to this definition">#</a></dt>
 <dd><p>the suffixes whose text the link check reads (prose an author writes by hand)</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.tools.MAX_LINK_PROBLEMS">
+<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">MAX_LINK_PROBLEMS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></span><a class="headerlink" href="#annals.tools.MAX_LINK_PROBLEMS" title="Link to this definition">#</a></dt>
+<dd><p>how many unfollowable relative links one warning names</p>
 </dd></dl>
 
 <dl class="py data">
@@ -1035,7 +1045,7 @@ is 14 days unless told, 90 at most: <code class="docutils literal notranslate"><
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=cdca99f8"></script>
+      <script src="../_static/documentation_options.js?v=fa321392"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

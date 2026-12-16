@@ -63,7 +63,7 @@ words are only digits and hex (a uuid, a temporary folder’s name).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.titles.is_generic(stem, , generic=frozenset({'audio', 'desktop', 'document', 'documents', 'downloads', 'export', 'file', 'final', 'home', 'index', 'main', 'narration', 'out', 'output', 'overview', 'overviews', 'page', 'player', 'recording', 'render', 'report', 'result', 'root', 'scratchpad', 'speech', 'summary', 'take', 'temp', 'tmp', 'track', 'untitled', 'video', 'voice', 'work'}))
+### annals.titles.is_generic(stem, `*`, generic=frozenset({'audio', 'desktop', 'document', 'documents', 'downloads', 'export', 'file', 'final', 'home', 'index', 'main', 'narration', 'out', 'output', 'overview', 'overviews', 'page', 'player', 'recording', 'render', 'report', 'result', 'root', 'scratchpad', 'speech', 'summary', 'take', 'temp', 'tmp', 'track', 'untitled', 'video', 'voice', 'work'}))
 
 Whether a file name (without extension) says nothing about what it holds: one of
 `generic`, or two of them (“final output”, “audio overview”).

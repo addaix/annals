@@ -55,7 +55,7 @@ Whether `doc` (a meta) passes every filter that was given.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### *classmethod* of(, since=None, session=None, tag=None, meta=None)
+#### *classmethod* of(`*`, since=None, session=None, tag=None, meta=None)
 
 From the CLI’s spelling: `since` text, `meta` as `key=value` strings.
 
@@ -80,7 +80,7 @@ An ISO date or time as an aware datetime; one with no offset is local time.
 * **Return type:**
   [`datetime`](https://docs.python.org/3/library/datetime.html#datetime.datetime)
 
-### annals.docfilter.parse_meta(meta, , reserved=frozenset({'cwd', 'host', 'session', 'session_url'}))
+### annals.docfilter.parse_meta(meta, `*`, reserved=frozenset({'cwd', 'host', 'session', 'session_url'}))
 
 `["corpus=x", "issue=12"]` (or one such string) as `{"corpus": "x", "issue": "12"}`.
 
@@ -105,7 +105,7 @@ ValueError: --meta cannot set 'host': annals records it (use --session for the s
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### annals.docfilter.parse_since(since, , now=None)
+### annals.docfilter.parse_since(since, `*`, now=None)
 
 A moment, as an aware datetime: an ISO date or time (local time when it has no offset), or an age.
 

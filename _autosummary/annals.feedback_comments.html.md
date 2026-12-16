@@ -70,7 +70,7 @@ The threads as Markdown: each comment under its quote, replies indented, resolve
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.feedback_comments.comments_of(rec, , share_base, source=None)
+### annals.feedback_comments.comments_of(rec, `*`, share_base, source=None)
 
 The threads on a feedback share, or `None` when it is not one.
 

@@ -85,14 +85,14 @@ The `<script>` that loads the in-page agent (a classic script, run after parsing
 
 The origin allowed to frame a feedback share’s page (the viewer’s).
 
-#### link(page_url, , group)
+#### link(page_url, `*`, group)
 
 The annoquest link for a shared page, or `None` when none can be made here.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### page_csp(csp, , sandbox=None)
+#### page_csp(csp, `*`, sandbox=None)
 
 `csp` for a feedback share’s page: the viewer may frame it, the agent may load.
 
@@ -127,7 +127,7 @@ that one script, not its whole origin.
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
 
-### annals.feedback.annoquest_linker(data_dir=None, , viewer)
+### annals.feedback.annoquest_linker(data_dir=None, `*`, viewer)
 
 Mint links with annoquest’s own `annoquest_server.content.content_link()`.
 
@@ -152,7 +152,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.feedback.feedback_settings(, viewer=None, agent=None, linker=None)
+### annals.feedback.feedback_settings(`*`, viewer=None, agent=None, linker=None)
 
 The settings from the arguments, else the environment; `None` when no viewer is set
 (feedback shares are then made, but their `/feedback` says it is not available here).

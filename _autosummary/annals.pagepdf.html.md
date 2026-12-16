@@ -53,7 +53,7 @@ again. The page’s bytes are otherwise kept as they were, whatever their encodi
 
 “the default renderer”, told apart from `None` (never print)
 
-### annals.pagepdf.DFLT_PDF_RENDERER(page, , timeout=60)
+### annals.pagepdf.DFLT_PDF_RENDERER(page, `*`, timeout=60)
 
 what [`attach_pdf()`](#annals.pagepdf.attach_pdf) prints with when not told; read at call time, so a test or an
 embedding app can swap it once
@@ -95,7 +95,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.pagepdf.attach_pdf(root, main, files, , pdf_renderer='default')
+### annals.pagepdf.attach_pdf(root, main, files, `*`, pdf_renderer='default')
 
 Give the staged html page `root/main` its PDF button (and its PDF).
 
@@ -137,7 +137,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.pagepdf.print_with_chromium(page, , timeout=60)
+### annals.pagepdf.print_with_chromium(page, `*`, timeout=60)
 
 Print an html file to PDF with headless Chromium (pdfdol), with its print css.
 

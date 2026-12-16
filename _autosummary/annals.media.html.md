@@ -26,7 +26,7 @@ holds such a seek until the element plays or its data arrives.
 
 the seek guard, inlined first (shared pages too) so the relay’s own seek and play go through it
 
-### annals.media.add_media_relay(html, , relay=True)
+### annals.media.add_media_relay(html, `*`, relay=True)
 
 `html` with the seek guard and the media relay injected, unless it plays nothing or
 opts out. `relay=False` (a page nobody records, a share’s) injects the guard alone.

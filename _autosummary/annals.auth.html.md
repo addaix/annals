@@ -62,7 +62,7 @@ The two things an authorizer reads from a request.
 
 The request’s headers, looked up case-insensitively.
 
-### *class* annals.auth.TrustedHeader(header, , allowed_users=None)
+### *class* annals.auth.TrustedHeader(header, `*`, allowed_users=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

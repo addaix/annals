@@ -37,7 +37,7 @@ this module already holds (`Embedded`).
 | [`Embedder`](#annals.render.Embedder)(\*[, max_total])   | The bytes a page may show, under placeholder urls, within a size budget.   |
 |------------------------------------------------------------------------------|----------------------------------------------------------------------------|
 
-### *class* annals.render.Embedder(, max_total=80000000)
+### *class* annals.render.Embedder(`*`, max_total=80000000)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -95,7 +95,7 @@ The MIME type guessed from the file name `rel` (`application/octet-stream` when 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.render.markdown_to_html(text, , rel, files, open_file, file_url, embedder=None, read_bytes=None, list_unreferenced=True)
+### annals.render.markdown_to_html(text, `*`, rel, files, open_file, file_url, embedder=None, read_bytes=None, list_unreferenced=True)
 
 The html body of the markdown `text` (the file `rel` of a document) and its images.
 
@@ -109,14 +109,14 @@ sections of a combined output of their own).
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Embedder`](#annals.render.Embedder)]
 
-### annals.render.markdown_to_pdf(text, , title, rel, files, open_file, file_url, created='')
+### annals.render.markdown_to_pdf(text, `*`, title, rel, files, open_file, file_url, created='')
 
 A titled A4 PDF of the markdown `text` with its images inside (see the module doc).
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
-### annals.render.page_html(title, body, , created='', css='', heading=True)
+### annals.render.page_html(title, body, `*`, created='', css='', heading=True)
 
 A standalone html page: the `title` as the document title, then `body`.
 
@@ -127,7 +127,7 @@ of the body (the text starts with its own).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.render.resolve_ref(href, , rel, files)
+### annals.render.resolve_ref(href, `*`, rel, files)
 
 The document file a relative `href` of the markdown file `rel` names, or `None`.
 

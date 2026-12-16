@@ -327,7 +327,7 @@ The kinds of file that can be put in a `fmt` output, in a stable order.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### annals.combine.register(kind, fmt, , requires=())
+### annals.combine.register(kind, fmt, `*`, requires=())
 
 Decorator: the function turns a file of `kind` into a part of the `fmt` output.
 

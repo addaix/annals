@@ -69,7 +69,7 @@ a served annals that sets this to an `ir` corpus name (`annals`) also searches b
 
 where index files live, under the data root (`<name>.sqlite`)
 
-### *class* annals.search.IndexedSearch(path=':memory:', , weights=(10.0, 5.0, 2.0, 1.0, 1.0), max_results=500, snippet_tokens=24, snippet_rows=60, substrings=True)
+### *class* annals.search.IndexedSearch(path=':memory:', `*`, weights=(10.0, 5.0, 2.0, 1.0, 1.0), max_results=500, snippet_tokens=24, snippet_rows=60, substrings=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -159,7 +159,7 @@ the shortest word the trigram index can look up; a shorter one is a `LIKE` over 
 
 characters of the body kept around the match for rows past `snippet_rows`
 
-### annals.search.default_search(data_root, , name='index')
+### annals.search.default_search(data_root, `*`, name='index')
 
 The index `<data root>/cache/search/<name>.sqlite` when the data root is on this
 machine, else the scan.
@@ -207,7 +207,7 @@ The full text is read only for rows whose fields lack a word.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### annals.search.snippet_around(text, words, , width=90)
+### annals.search.snippet_around(text, words, `*`, width=90)
 
 The text around the first occurrence of any of `words`, on one line.
 

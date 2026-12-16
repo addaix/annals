@@ -42,7 +42,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Named sources plus the owner’s tags, listed, searched and tagged as one collection.
 
-#### edit_tags(key, , add=(), remove=())
+#### edit_tags(key, `*`, add=(), remove=())
 
 Add and remove tags on one item; [`edit_tags_many()`](#annals.catalog.Catalog.edit_tags_many) with one op.
 
@@ -98,7 +98,7 @@ restore, purge) so the next search lists afresh.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### rows(q='', , source=None, trash=False, superseded=None)
+#### rows(q='', `*`, source=None, trash=False, superseded=None)
 
 Items from one source or all: newest first, or, with a query `q`, the ones
 the search strategy matched, best first.
@@ -171,7 +171,7 @@ Where the owner’s tags live by default: one JSON file under the data root
 * **Return type:**
   [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### annals.catalog.mk_catalog(store, , sources=None, tags=None, search=None, listing_ttl=0.0)
+### annals.catalog.mk_catalog(store, `*`, sources=None, tags=None, search=None, listing_ttl=0.0)
 
 The published documents first, then the extra sources; the owner’s tags beside them.
 

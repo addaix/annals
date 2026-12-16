@@ -2,11 +2,10 @@
 
 > Annals for AI agents: publish markdown, html, images, video, audio, PDFs and folders to a private page the owner reads on the phone, and get back a link.
 
-
 ## Pages
 
 - [annals](index.html.md): Annals for AI agents. An agent publishes a document (markdown, html, an image, a video, a PDF, or a ...
-- [API reference](api.html.md): | &#96;annals&#96;   | annals: an in-tray for AI agents.   |
+- [API reference](api.html.md): | annals | annals: an in-tray for AI agents. |
 - [annals](_autosummary/annals.html.md): annals: an in-tray for AI agents. Publish documents and media to a private page; get a link.
 - [annals.aggregate](_autosummary/annals.aggregate.html.md): Many markdown files as ONE markdown document: a title, a table of contents, a section per file.
 - [annals.auth](_autosummary/annals.auth.html.md): The auth seam: who may read the annals.
@@ -19,13 +18,13 @@
 - [annals.feedback](_autosummary/annals.feedback.html.md): Feedback shares: a share link whose readers can highlight and comment, through annoquest.
 - [annals.feedback_comments](_autosummary/annals.feedback_comments.html.md): The owner’s side of feedback shares: what readers commented, counted and printed.
 - [annals.highlights](_autosummary/annals.highlights.html.md): Each reader’s highlights: passages of documents kept with a name, tags and a note.
-- [annals.jsonstore](_autosummary/annals.jsonstore.html.md): A &#96;MutableMapping&#96; kept in one JSON file, safe with several server processes.
+- [annals.jsonstore](_autosummary/annals.jsonstore.html.md): A MutableMapping kept in one JSON file, safe with several server processes.
 - [annals.linkcheck](_autosummary/annals.linkcheck.html.md): Find what a document mentions without linking to it: the owner reads on a phone and clicks through.
 - [annals.listening](_autosummary/annals.listening.html.md): What each reader has heard of each audio document: percent heard, listens, where they stopped.
-- [annals.mcp](_autosummary/annals.mcp.html.md): MCP surface: the same operations as the CLI, from &#96;annals.tools&#96;, via &#96;py2mcp&#96;.
+- [annals.mcp](_autosummary/annals.mcp.html.md): MCP surface: the same operations as the CLI, from annals.tools, via py2mcp.
 - [annals.media](_autosummary/annals.media.html.md): The media relay for published html pages: what a framed page plays, told to the page around it.
 - [annals.notebook](_autosummary/annals.notebook.html.md): A share’s documents as separate notebook sources: one plain web page per text file.
-- [annals.originals](_autosummary/annals.originals.html.md): Originals: a pick’s files, exactly as published, as one streamed &#96;.zip&#96;.
+- [annals.originals](_autosummary/annals.originals.html.md): Originals: a pick’s files, exactly as published, as one streamed .zip.
 - [annals.overview](_autosummary/annals.overview.html.md): Spoken overviews of a document: the request a page makes, and the worker that fulfils it.
 - [annals.pagepdf](_autosummary/annals.pagepdf.html.md): Every published html page carries its own Download PDF button, and the PDF beside it.
 - [annals.prefs](_autosummary/annals.prefs.html.md): Each reader’s page preferences: a few named sections of JSON, kept on the server.
@@ -35,21 +34,21 @@
 - [annals.render](_autosummary/annals.render.html.md): Render markdown (and other page-like files) to html and PDF, with their images inside.
 - [annals.requirements](_autosummary/annals.requirements.html.md): Optional dependencies, checked where they are needed and explained when they are missing.
 - [annals.search](_autosummary/annals.search.html.md): How the catalog answers a query: the search strategies.
-- [annals.search_meaning](_autosummary/annals.search_meaning.html.md): Search by meaning: the page’s full-text search fused with an &#96;ir&#96; corpus of the documents.
+- [annals.search_meaning](_autosummary/annals.search_meaning.html.md): Search by meaning: the page’s full-text search fused with an ir corpus of the documents.
 - [annals.sessions](_autosummary/annals.sessions.html.md): The sessions that made a document: each one’s name and the link that opens it.
 - [annals.share](_autosummary/annals.share.html.md): Share links: one document (or a group) behind a public, unguessable, revocable link.
 - [annals.share_page](_autosummary/annals.share_page.html.md): A share link’s page with its text in it, and no script, so every reader can read it.
 - [annals.sources](_autosummary/annals.sources.html.md): Item sources: everything the page lists, wherever it lives, as rows of one shape.
 - [annals.store](_autosummary/annals.store.html.md): The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.
 - [annals.tables](_autosummary/annals.tables.html.md): Scrolling, zooming tables for published html pages.
-- [annals.tags](_autosummary/annals.tags.html.md): The owner’s tags: a &#96;MutableMapping&#96; from item key to tag list, kept apart from the items.
+- [annals.tags](_autosummary/annals.tags.html.md): The owner’s tags: a MutableMapping from item key to tag list, kept apart from the items.
 - [annals.target](_autosummary/annals.target.html.md): The transport seam: a document tree lands in a directory, here or on another machine.
-- [annals.text](_autosummary/annals.text.html.md): What a published document says, as plain text: one function the search index and &#96;ir&#96; share.
-- [annals.titles](_autosummary/annals.titles.html.md): A title for a file whose name says nothing: &#96;overview.mp3&#96;, &#96;output.html&#96;, &#96;index.md&#96;.
+- [annals.text](_autosummary/annals.text.html.md): What a published document says, as plain text: one function the search index and ir share.
+- [annals.titles](_autosummary/annals.titles.html.md): A title for a file whose name says nothing: overview.mp3, output.html, index.md.
 - [annals.tokens](_autosummary/annals.tokens.html.md): Read tokens: a credential for an agent that cannot reach the store (a cloud session).
 - [annals.tools](_autosummary/annals.tools.html.md): The operations, as plain functions: JSON-able arguments in, JSON-able dicts out.
-- [For AI agents](ai-agents.html.md): &#96;annals&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-10 14:52 UTC&#42;&#42; from commit &lt;a href="https://github.com/add...
+- [For AI agents](ai-agents.html.md): annals ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-16 13:43 UTC from commit c1dfa1a on branch main, for annals ...
 
 ## Optional
 

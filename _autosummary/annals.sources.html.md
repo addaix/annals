@@ -87,7 +87,7 @@ The row of the file `rel`, with its text when it is a small text kind.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### rows(, trash=False)
+#### rows(`*`, trash=False)
 
 One row per file, newest first; the bin is always empty because annals does not own these files.
 
@@ -108,7 +108,7 @@ The file’s text (cached until it changes); `""` for binaries and huge files.
 * **Type:**
   the spelling of a group of host mirrors in `ANNALS_SOURCES`
 
-### *class* annals.sources.HostMirrors(root, , name, title=None)
+### *class* annals.sources.HostMirrors(root, `*`, name, title=None)
 
 Bases: [`SourceGroup`](#annals.sources.SourceGroup)
 
@@ -125,7 +125,7 @@ A hidden folder, a plain file, or a symlink out of `root` is not a machine.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Source`](#annals.sources.Source)]
 
-### *class* annals.sources.MirrorSource(root, , name, machine, base_title, \*\*kw)
+### *class* annals.sources.MirrorSource(root, `*`, name, machine, base_title, \*\*kw)
 
 Bases: [`FolderSource`](#annals.sources.FolderSource)
 
@@ -159,14 +159,14 @@ the file is not a small regular file, or when the time is not valid or is in the
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### rows(, trash=False)
+#### rows(`*`, trash=False)
 
 The rows of the mirror, each tagged with the machine and its last push time.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### *class* annals.sources.PublishedSource(store, , title='Published', max_cached_texts=512)
+### *class* annals.sources.PublishedSource(store, `*`, title='Published', max_cached_texts=512)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -188,7 +188,7 @@ The row of document `item_id` with its files, bin state and, for a small text ki
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### rows(, trash=False)
+#### rows(`*`, trash=False)
 
 One row per document (those in the bin with `trash=True`); also notes which ids are live so the text cache forgets the rest.
 
@@ -223,7 +223,7 @@ One row plus what the page shows (`text` for text kinds). `KeyError` if absent.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### rows(, trash=False)
+#### rows(`*`, trash=False)
 
 Listing rows, newest first.
 

@@ -11,6 +11,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 | [`LINK_CHECKED_SUFFIXES`](#annals.tools.LINK_CHECKED_SUFFIXES)   | the suffixes whose text the link check reads (prose an author writes by hand)                                               |
 |--------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| [`MAX_LINK_PROBLEMS`](#annals.tools.MAX_LINK_PROBLEMS)       | how many unfollowable relative links one warning names                                                                      |
 | [`UPSERT_LOCK_TTL_S`](#annals.tools.UPSERT_LOCK_TTL_S)       | how long a crashed upsert's lock is honoured before it is recovered                                                         |
 | [`LINKS_READ_SUFFIXES`](#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](#annals.tools.show) reads for the annals links a document makes |
 | [`LINKS_MAX_FILES`](#annals.tools.LINKS_MAX_FILES)         | [`show()`](#annals.tools.show) reads at most this many of a document's text files for links ...    |
@@ -89,11 +90,15 @@ the suffixes whose text [`show()`](#annals.tools.show) reads for the annals link
 
 the suffixes whose text the link check reads (prose an author writes by hand)
 
+### annals.tools.MAX_LINK_PROBLEMS *= 5*
+
+how many unfollowable relative links one warning names
+
 ### annals.tools.UPSERT_LOCK_TTL_S *= 120*
 
 how long a crashed upsert’s lock is honoured before it is recovered
 
-### annals.tools.aggregate(group_id, , format='md', output=None, demote=1, order='numbered', no_toc=False, keep_wraps=False, target=None, to=None)
+### annals.tools.aggregate(group_id, `*`, format='md', output=None, demote=1, order='numbered', no_toc=False, keep_wraps=False, target=None, to=None)
 
 The files of a group (or one document) as ONE markdown, html or pdf file (nothing is stored).
 
@@ -118,7 +123,7 @@ not offered there.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.bundle_html(folder, , output=None, entry='index.html', check=False)
+### annals.tools.bundle_html(folder, `*`, output=None, entry='index.html', check=False)
 
 A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.
 
@@ -133,7 +138,7 @@ browser: the `pdf` extra, then `playwright install chromium`).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.tools.configure(, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False, api_url=None)
+### annals.tools.configure(`*`, target=None, base_url=None, to=None, outbox=False, share_base_url=None, room=False, api_url=None)
 
 Write the publisher config (where to publish, what link to print) and show it.
 
@@ -156,7 +161,7 @@ without writing.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.copy(refs, , to, source=None, target=None, base_url=None)
+### annals.tools.copy(refs, `*`, to, source=None, target=None, base_url=None)
 
 Copy documents or groups to a named target, keeping their ids; print the new link.
 
@@ -170,7 +175,7 @@ copy. The source must be readable from this machine (a directory, or `host:/path
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.export(doc_id, , format='pdf', file=None, output=None, target=None, to=None)
+### annals.tools.export(doc_id, `*`, format='pdf', file=None, output=None, target=None, to=None)
 
 One markdown file of a document as a `.md` or a titled `.pdf`, as the page’s Export gives it.
 
@@ -182,7 +187,7 @@ as one file, with a table of contents, use `annals aggregate`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.feedback(ref, , threads=False, target=None, base_url=None, to=None)
+### annals.tools.feedback(ref, `*`, threads=False, target=None, base_url=None, to=None)
 
 The comments readers made on a document’s feedback shares, as Markdown.
 
@@ -196,7 +201,7 @@ failed and the value it saw.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.group(title, doc_ids, , add_to=None, target=None, base_url=None, to=None)
+### annals.tools.group(title, doc_ids, `*`, add_to=None, target=None, base_url=None, to=None)
 
 Make a group (one URL for a set of documents) from existing document ids.
 
@@ -207,14 +212,14 @@ is ignored. The documents must exist and not be in the bin; the title is cleaned
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.groups(, target=None, base_url=None, to=None)
+### annals.tools.groups(`*`, target=None, base_url=None, to=None)
 
 List groups, newest first.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.highlight_add(doc, exact, , file=None, prefix='', suffix='', name=None, comment='', tags='', color=None, whole=False, reader=None, target=None, to=None)
+### annals.tools.highlight_add(doc, exact, `*`, file=None, prefix='', suffix='', name=None, comment='', tags='', color=None, whole=False, reader=None, target=None, to=None)
 
 Keep a passage of a document as a highlight, as selecting it on the page does.
 
@@ -231,7 +236,7 @@ is whose (needed until one reader, and only one, has highlights). Returns
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.highlight_edit(highlight_id, , name=None, comment=None, tags=None, color=None, reader=None, target=None, to=None)
+### annals.tools.highlight_edit(highlight_id, `*`, name=None, comment=None, tags=None, color=None, reader=None, target=None, to=None)
 
 Change a highlight’s name, note, tags or colour; its passage never changes.
 
@@ -242,7 +247,7 @@ kept. Returns `{highlight}`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.highlight_remove(highlight_id, , reader=None, target=None, to=None)
+### annals.tools.highlight_remove(highlight_id, `*`, reader=None, target=None, to=None)
 
 Delete a highlight. Returns `{removed}`, the highlight as it was.
 
@@ -251,7 +256,7 @@ Run where the documents are kept. Nothing brings it back but adding it again.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.highlights(q='', , doc=None, tag=None, reader=None, limit=50, target=None, base_url=None, to=None)
+### annals.tools.highlights(q='', `*`, doc=None, tag=None, reader=None, limit=50, target=None, base_url=None, to=None)
 
 List or search the highlights a reader kept on documents’ pages, newest first.
 
@@ -267,7 +272,7 @@ with); it may be left out when one reader has highlights. Each row has `reader` 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.listen(doc_id, , minutes=5, instructions='', force=False, also=None, target=None, to=None)
+### annals.tools.listen(doc_id, `*`, minutes=5, instructions='', force=False, also=None, target=None, to=None)
 
 Ask for a spoken overview of a document, as its page’s Listen button does. Spends money.
 
@@ -283,7 +288,7 @@ and the same documents at the same versions reuse it. `force` then does not appl
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.listen_down(reason='', , link='', clear=False, target=None, to=None)
+### annals.tools.listen_down(reason='', `*`, link='', clear=False, target=None, to=None)
 
 Say why spoken overviews cannot be made, and where that is being fixed; or clear it.
 
@@ -296,7 +301,7 @@ queues every request that waited.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.listen_work(, command='', target=None, to=None)
+### annals.tools.listen_work(`*`, command='', target=None, to=None)
 
 Fulfil the queued overview requests, one at a time (a timer runs this on the server).
 
@@ -306,7 +311,7 @@ Fulfil the queued overview requests, one at a time (a timer runs this on the ser
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.ls(q='', , trash=False, limit=50, target=None, base_url=None, to=None, since=None, session=None, tag=None, meta=None)
+### annals.tools.ls(q='', `*`, trash=False, limit=50, target=None, base_url=None, to=None, since=None, session=None, tag=None, meta=None)
 
 List documents (newest first), optionally filtered by words or showing the bin.
 
@@ -321,7 +326,7 @@ several allowed, against the document’s `source`: `corpus=annals`). A row is
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.overview_state(doc_id, , target=None, to=None)
+### annals.tools.overview_state(doc_id, `*`, target=None, to=None)
 
 Where a document’s spoken overview stands (not asked for, queued, made, failed), without asking for one.
 
@@ -331,7 +336,7 @@ combined document’s id once the worker has made it; until then `listen` return
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.page_shell(, api='/api/annals', base='/annals', title='annals')
+### annals.tools.page_shell(`*`, api='/api/annals', base='/annals', title='annals')
 
 The page’s html shell, for a host that serves the API under its own prefix.
 
@@ -343,7 +348,7 @@ with the package.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.tools.publish(paths, , title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None)
+### annals.tools.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -400,14 +405,14 @@ document is new. It takes the place of `replace`; not together.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.purge(doc_ids, , target=None, to=None)
+### annals.tools.purge(doc_ids, `*`, target=None, to=None)
 
 Delete documents that are in the bin for good (not restorable). One that is not in the bin is refused.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.references(ref, , form='grouped', also=None, target=None, to=None)
+### annals.tools.references(ref, `*`, form='grouped', also=None, target=None, to=None)
 
 The references of a document or a group, as its page’s References action gives them.
 
@@ -420,7 +425,7 @@ ids) takes the references of those documents together, as a pick on the page doe
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.tools.rename(ref, title, , target=None, to=None)
+### annals.tools.rename(ref, title, `*`, target=None, to=None)
 
 Rename a document or a group (its link or id), as the page’s Rename does.
 
@@ -430,14 +435,14 @@ The document keeps the owner’s title when a new version is published over it
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.restore(doc_ids, , target=None, to=None)
+### annals.tools.restore(doc_ids, `*`, target=None, to=None)
 
 Bring documents back from the recycle bin.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.serve(, host='127.0.0.1', port=8765, data_dir=None, base_path='/annals', allow_open=False, overviews=None)
+### annals.tools.serve(`*`, host='127.0.0.1', port=8765, data_dir=None, base_path='/annals', allow_open=False, overviews=None)
 
 Serve the annals page and API (needs `pip install 'annals[server]'`).
 
@@ -454,7 +459,7 @@ only on this machine.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.tools.share(ref, , password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, target=None, base_url=None, to=None)
+### annals.tools.share(ref, `*`, password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, target=None, base_url=None, to=None)
 
 Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
@@ -483,7 +488,7 @@ it: the two give the same link for the same choices.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.shareable(doc_id, , target=None, to=None)
+### annals.tools.shareable(doc_id, `*`, target=None, to=None)
 
 What the Share dialog offers for a document: its files, and the other annals documents its text links to.
 
@@ -493,14 +498,14 @@ choices `annals share` takes for what a link may show.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.shares(, all=False, target=None, base_url=None, to=None)
+### annals.tools.shares(`*`, all=False, target=None, base_url=None, to=None)
 
 List share links, newest first (`all`: revoked and expired ones too).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.show(doc_id, , file=None, output=None, target=None, base_url=None, to=None)
+### annals.tools.show(doc_id, `*`, file=None, output=None, target=None, base_url=None, to=None)
 
 A document’s metadata, link, the groups it is in, and the annals links in its text.
 
@@ -517,7 +522,7 @@ is shared, no link is made.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.tag(doc_id, tags, , target=None, to=None)
+### annals.tools.tag(doc_id, tags, `*`, target=None, to=None)
 
 Set a document’s tags (comma separated; “” clears them), as the page’s tag editor does.
 
@@ -528,7 +533,7 @@ outbox or a remote target. `doc_id` may be the document’s link. Returns `{id, 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.token_new(group, , name, expires='14d', target=None, to=None)
+### annals.tools.token_new(group, `*`, name, expires='14d', target=None, to=None)
 
 Make a read token for ONE group: for an agent that cannot reach the store.
 
@@ -541,14 +546,14 @@ is 14 days unless told, 90 at most: `7d`, `12h`, a date.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.token_revoke(ids, , target=None, to=None)
+### annals.tools.token_revoke(ids, `*`, target=None, to=None)
 
 Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.tokens(, all=False, target=None, to=None)
+### annals.tools.tokens(`*`, all=False, target=None, to=None)
 
 List read tokens, newest first (`all`: revoked and expired ones too); never the token.
 
@@ -567,14 +572,14 @@ The operations whose effect is in `effects`, in the CLI’s order: the list a ca
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.trash(doc_ids, , target=None, to=None)
+### annals.tools.trash(doc_ids, `*`, target=None, to=None)
 
 Move documents to the recycle bin (restorable).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.unshare(links, , target=None, to=None)
+### annals.tools.unshare(links, `*`, target=None, to=None)
 
 Revoke share links (their token or full link): they stop working at once.
 

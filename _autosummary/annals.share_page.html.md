@@ -142,7 +142,7 @@ The `<link rel="alternate">` tags of [`alternate_urls()`](#annals.share_page.alt
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### annals.share_page.description_of(content, , skip='', n=280)
+### annals.share_page.description_of(content, `*`, skip='', n=280)
 
 The first `n` characters of the page’s words (the title and alternates line left out).
 
@@ -160,7 +160,7 @@ reads it at the top level rather than inside a frame it does not open.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.share_page.page_body(docs, , title, read_text, scope, doc_id=None, viewer_url=None, max_bytes=None)
+### annals.share_page.page_body(docs, `*`, title, read_text, scope, doc_id=None, viewer_url=None, max_bytes=None)
 
 The page’s content and its description: `(html, plain text of ~280 chars)`.
 

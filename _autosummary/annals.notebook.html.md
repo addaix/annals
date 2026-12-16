@@ -104,7 +104,7 @@ takes only as uploads)
 
 the path segment of a source page under a share link
 
-### annals.notebook.markdown_html(text, , rewrite_url=None, render=None)
+### annals.notebook.markdown_html(text, `*`, rewrite_url=None, render=None)
 
 `text` (markdown) as html; every link and image through `rewrite_url`.
 
@@ -114,7 +114,7 @@ the path segment of a source page under a share link
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.notebook.notebook_sources(scope, , link)
+### annals.notebook.notebook_sources(scope, `*`, link)
 
 One row per source file of `scope` (`(meta, files)` pairs, in the share’s order).
 
@@ -125,7 +125,7 @@ link (only images, audio, pdf…), so the page can say why they are missing.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.notebook.render_source(text, , title, \*\*scope)
+### annals.notebook.render_source(text, `*`, title, \*\*scope)
 
 One markdown file of a share as its source page (see the module docstring).
 
@@ -134,7 +134,7 @@ One markdown file of a share as its source page (see the module docstring).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.notebook.render_source_body(text, , link, doc_id, rel, files, sources, shared_ids, root_id='', private_hosts=(), share_refs=None)
+### annals.notebook.render_source_body(text, `*`, link, doc_id, rel, files, sources, shared_ids, root_id='', private_hosts=(), share_refs=None)
 
 One markdown file of a share as safe html, links and images made absolute.
 
@@ -152,7 +152,7 @@ The files of a document (`files`: those a caller may serve) that are sources.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### annals.notebook.source_link_rewriter(decide, , link, doc_id, from_dir, sources)
+### annals.notebook.source_link_rewriter(decide, `*`, link, doc_id, from_dir, sources)
 
 `url -> url | None` for a source page, which has no `<base>`.
 
@@ -180,7 +180,7 @@ The page a notebook reads: a `<title>`, the body, plain style, no script.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### annals.notebook.source_title(meta, rel, , several)
+### annals.notebook.source_title(meta, rel, `*`, several)
 
 The source’s name in the notebook: the document’s title, plus the file if it has several.
 

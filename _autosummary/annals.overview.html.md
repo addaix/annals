@@ -317,7 +317,7 @@ The reader’s instructions, trimmed; `""` for none. Raises `ValueError` if unus
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.overview.combined_document(store, docs, , title, group=None, max_bytes=None)
+### annals.overview.combined_document(store, docs, `*`, title, group=None, max_bytes=None)
 
 One document holding the text of `docs`, so a review of it covers them all.
 
@@ -397,7 +397,7 @@ documents in a row, or by hand with [`mark_down()`](#annals.overview.mark_down);
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.overview.mark_down(requests, reason='', , link=None)
+### annals.overview.mark_down(requests, reason='', `*`, link=None)
 
 Say the maker is down, why, and where it is being fixed; keep what is not given.
 
@@ -415,7 +415,7 @@ The maker works (again): clear the mark and queue what waited; return those ids.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### annals.overview.overview_title(title, , instructions='')
+### annals.overview.overview_title(title, `*`, instructions='')
 
 The title of an overview: what it is of, and what was asked of it, if anything.
 
@@ -452,7 +452,7 @@ never a reader so named). Names are compared without case.
 * **Return type:**
   [`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]
 
-### annals.overview.request(store, requests, doc_id, , minutes=5, instructions='', force=False)
+### annals.overview.request(store, requests, doc_id, `*`, minutes=5, instructions='', force=False)
 
 Ask for an overview of a document. Raises `ValueError` if it cannot be asked for.
 
@@ -468,7 +468,7 @@ answer says so in `ignored`. While the maker is down
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.overview.request_combined(store, requests, docs, , title, group=None, minutes=5, instructions='', max_bytes=None)
+### annals.overview.request_combined(store, requests, docs, `*`, title, group=None, minutes=5, instructions='', max_bytes=None)
 
 Ask for ONE overview of several documents: of the document combining their text.
 
