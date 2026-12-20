@@ -362,6 +362,91 @@
   var knownSources = [{ name: "published", title: "Published" }];
   function sourceTitle(name) { var s = knownSources.filter(function (x) { return x.name === name; })[0]; return s ? s.title : name; }
 
+  /* ```mermaid blocks of a rendered markdown file are drawn as diagrams, with mermaid
+     (vendor/mermaid, rebuilt by misc/vendor/build.sh), loaded only by a page that has one.
+     A document cannot loosen how: its %%{init}%% and frontmatter may not touch the security
+     level, the labels (svg text, never html), the theme, its CSS or fonts (mermaid's
+     `secure` list). A diagram whose text (its CSS escapes read) asks for anything outside
+     the page (a url() not pointing inside the svg, image-set, image(), src()), or longer
+     than MAX_DIAGRAM_LINES / MAX_DIAGRAM_CHARS, is refused before mermaid sees it: mermaid
+     draws in the live page, so a check after it would come after the fetch. Then the svg
+     passes DOMPurify's svg profile, and one whose styles or attributes still reach outside
+     (as above, or an at-rule other than @keyframes or @media, or a CSS escape) is refused
+     too, never rewritten. A refused diagram stays as code under a line saying why, as does
+     one mermaid cannot draw. Diagrams are drawn one at a time, letting the page breathe
+     between them, and stop once the reader has moved on; a page draws at most MAX_DIAGRAMS. Source still shows the text as written. Answers
+     once every diagram is settled. */
+  var mermaidReady, diagramSeq = 0, MAX_DIAGRAMS = 20, MAX_DIAGRAM_LINES = 300, MAX_DIAGRAM_CHARS = 15000;
+  var LOCKED_CONFIG = ["htmlLabels", "flowchart", "theme", "themeCSS", "themeVariables", "fontFamily", "darkMode", "look", "handDrawnSeed", "maxEdges", "arrowMarkerAbsolute"];
+  function withMermaid() {
+    mermaidReady = mermaidReady || loadScript("vendor/mermaid/mermaid.min.js").then(function () {
+      var m = window.mermaid, dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var secure = ((m.mermaidAPI.getConfig() || {}).secure || ["secure", "securityLevel", "startOnLoad", "maxTextSize", "suppressErrorRendering", "maxEdges"]).concat(LOCKED_CONFIG);
+      m.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "default", htmlLabels: false, flowchart: { htmlLabels: false },
+        fontFamily: "inherit", suppressErrorRendering: true, maxEdges: 200, secure: secure });
+      return m;
+    });
+    mermaidReady.catch(function () { mermaidReady = null; });
+    return mermaidReady;
+  }
+  var OUTSIDE_REF = /image-set|image\s*\(|src\s*\(|cross-fade|element\s*\(|url\s*\(\s*(?!['"]?#)/i;
+  var OUTSIDE_STYLE = new RegExp(OUTSIDE_REF.source + "|\\\\|@(?!keyframes\\b|media\\b)", "i");
+  /* why a diagram's source is not drawn, or "" (its CSS escapes and entity codes read first) */
+  var CONFIG_PART = /%%\{[\s\S]*?\}%%|^\s*---\r?\n[\s\S]*?\r?\n\s*---/;
+  function codePoint(hex) { var n = parseInt(hex, 16); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ""; }
+  function refusedSource(src) {
+    if (src.length > MAX_DIAGRAM_CHARS || src.split("\n").length > MAX_DIAGRAM_LINES) return "it is too large to draw here";
+    /* a backslash in the config (%%{init}%%, frontmatter) is an escape its JSON or YAML
+       parser reads: no diagram needs one there */
+    if (/\\/.test((src.match(CONFIG_PART) || [""])[0])) return "it asks for something outside the page";
+    /* read the text as mermaid's parsers and CSS will: JSON/YAML escapes, line joins, CSS
+       escapes, mermaid's #NN; codes */
+    var read = src.replace(/\\(?:x([0-9a-f]{2})|u([0-9a-f]{4})|U([0-9a-f]{8}))/gi, function (m, a, b, c) { return codePoint(a || b || c); })
+      .replace(/\\\r?\n\s*/g, "").replace(/\\([0-9a-f]{1,6})\s?/gi, function (m, hex) { return codePoint(hex); })
+      .replace(/\\(.)/g, "$1").replace(/#(\d+);/g, function (m, d) { return String.fromCharCode(+d % 0x10000); });
+    /* an image shape (A@{ img: ... }) loads while mermaid draws */
+    return /\bimg\b\s*["']?\s*:/i.test(read) || OUTSIDE_REF.test(read) ? "it asks for something outside the page" : "";
+  }
+  function safeSvg(svg) {
+    var clean = window.DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ["foreignObject", "a", "image", "use", "feImage"] });
+    var t = document.createElement("template"); t.innerHTML = clean;
+    var styles = [].map.call(t.content.querySelectorAll("style"), function (el) { return el.textContent; })
+      .concat([].map.call(t.content.querySelectorAll("[style]"), function (el) { return el.getAttribute("style"); }));
+    var attrs = [].concat.apply([], [].map.call(t.content.querySelectorAll("*"), function (el) {
+      return [].map.call(el.attributes, function (a) { return a.name === "style" ? "" : a.value; });
+    }));
+    if (styles.some(function (css) { return OUTSIDE_STYLE.test(css); }) || attrs.some(function (v) { return OUTSIDE_REF.test(v); }))
+      throw new Error("its styles reach outside the page");
+    return clean;
+  }
+  function drawDiagrams(art) {
+    var all = [].slice.call(art.querySelectorAll("pre > code.language-mermaid"));
+    if (!all.length) return Promise.resolve();
+    function failed(code, why) {
+      var pre = code.closest("pre"), at = pre.closest(".code-wrap") || pre;
+      at.parentNode.insertBefore(h("p", { class: "diagram-failed muted" }, ["This diagram could not be drawn: " + why]), at);
+    }
+    all.slice(MAX_DIAGRAMS).forEach(function (code) { failed(code, "a page draws at most " + MAX_DIAGRAMS + " diagrams"); });
+    var codes = all.slice(0, MAX_DIAGRAMS);
+    function breathe() { return new Promise(function (ok) { setTimeout(ok, 0); }); }
+    return withMermaid().then(function (m) {
+      return codes.reduce(function (prev, code) {   /* one at a time: mermaid renders in one shared sandbox */
+        return prev.then(breathe).then(function () {
+          if (!art.isConnected) return;   /* the reader moved on (Source, another page) */
+          var refused = refusedSource(code.textContent);
+          if (refused) return failed(code, refused);
+          var id = "annals-diagram-" + (++diagramSeq);
+          function tidy() { ["d" + id, id].forEach(function (x) { var el = document.getElementById(x); if (el && !el.closest("figure.diagram")) el.remove(); }); }
+          return m.render(id, code.textContent).then(function (r) {
+            tidy();
+            var pre = code.closest("pre"), at = pre.closest(".code-wrap") || pre;
+            var fig = h("figure", { class: "diagram", html: safeSvg(r.svg) });
+            at.parentNode.replaceChild(fig, at);
+          }).catch(function (e) { tidy(); failed(code, String((e && e.message) || e).split("\n")[0]); });
+        });
+      }, Promise.resolve());
+    }, function (e) { codes.forEach(function (code) { failed(code, String(e.message || e)); }); });
+  }
   function safeHtml(html) { return window.DOMPurify.sanitize(html, { ADD_ATTR: ["target"], FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select"], FORBID_ATTR: ["style"] }); }
   function decode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
 
@@ -1450,7 +1535,7 @@
           var art = h("article", { class: "rendered", html: safeHtml(mk.parse(text, { gfm: true, breaks: false })) });
           rebase(art, ctx, rel); withCodeCopy(art); container.innerHTML = ""; container.appendChild(art);
           if (window.annalsTables) window.annalsTables.enhance(art);
-          drawn(ctx);
+          return drawDiagrams(art).then(function () { drawn(ctx); });
         }).catch(function (e) { container.appendChild(h("p", { class: "err" }, [String(e.message || e)])); });
       }
       container.appendChild(h("p", { class: "muted" }, ["Loading…"]));
