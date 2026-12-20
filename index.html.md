@@ -191,6 +191,8 @@ annals listen-down --clear    # it works again: clears the mark and queues what 
 
 The **Audio** tab lists every spoken overview (documents tagged `overview`), newest first, with a search box and a filter by what you have heard: **Not started**, **In progress**, **Done**. Each row shows how much of it you heard and how many times you heard it to the end, and has a **Mark done** button for one you heard elsewhere.
 
+A search worth keeping becomes a **saved view** (**Save view** under the status buttons; **Rename** and **Delete view** when it is the one shown): it sits next to the status buttons and follows you to every device, since it is kept with your other page settings on the server. **Select** picks overviews to act on together, as in the document list: **Mark done** (on the bar) or **Mark not done**, **Share**, **Download originals**, **Add to group**, **Tags** and **Move to bin**, each with one Undo; the picks survive Back and a reload.
+
 An overview you asked for that is not made yet is listed above them, under **Not made yet**: being made (the tab looks again every few seconds and moves it into the list when it is ready), or failed, with when it was last tried, the document’s date, why (behind **Why**) and a **Try again** button. A command that answers in JSON (as `claude -p --output-format json` does) has its reason read out of it, so you see the reason rather than the envelope. A failure stays there for a week, so an overview you asked for never silently fails to appear.
 
 Progress is kept on the server, per reader (the login’s email; `owner` with no login), so it follows you from the phone to the tablet: an overview you stopped halfway picks up where you stopped, on any device, with **Start over** beside it. What counts:

@@ -1,4 +1,4 @@
-> built 2026-12-20 10:49 UTC from 69d6458 (main) · annals 0.0.126. Details: build_info.json
+> built 2026-12-20 11:17 UTC from d4de899 (main) · annals 0.0.127. Details: build_info.json
 
 # index.html.md
 
@@ -194,6 +194,8 @@ annals listen-down --clear    # it works again: clears the mark and queues what 
 ## Audio: what you still have to listen to
 
 The **Audio** tab lists every spoken overview (documents tagged `overview`), newest first, with a search box and a filter by what you have heard: **Not started**, **In progress**, **Done**. Each row shows how much of it you heard and how many times you heard it to the end, and has a **Mark done** button for one you heard elsewhere.
+
+A search worth keeping becomes a **saved view** (**Save view** under the status buttons; **Rename** and **Delete view** when it is the one shown): it sits next to the status buttons and follows you to every device, since it is kept with your other page settings on the server. **Select** picks overviews to act on together, as in the document list: **Mark done** (on the bar) or **Mark not done**, **Share**, **Download originals**, **Add to group**, **Tags** and **Move to bin**, each with one Undo; the picks survive Back and a reload.
 
 An overview you asked for that is not made yet is listed above them, under **Not made yet**: being made (the tab looks again every few seconds and moves it into the list when it is ready), or failed, with when it was last tried, the document’s date, why (behind **Why**) and a **Try again** button. A command that answers in JSON (as `claude -p --output-format json` does) has its reason read out of it, so you see the reason rather than the envelope. A failure stays there for a week, so an overview you asked for never silently fails to appear.
 
@@ -9215,16 +9217,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 10:49 UTC** from commit 69d6458 on branch main, for **annals 0.0.126** (from pyproject.toml).
+This documentation was built on **2026-12-20 11:17 UTC** from commit d4de899 on branch main, for **annals 0.0.127** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.127) is behind the latest release on PyPI (0.0.128): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 69d6458f0608c9151783a195d95b274118ba4b1f |
+| Commit              | d4de899618d315dd98309df80f1664b6d3bcd0e1 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9235,9 +9239,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50614540259                                                                   |
+| Run          | 50617284736                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 69d6458f0608c9151783a195d95b274118ba4b1f (in the history of the built commit) |
+| Event commit | d4de899618d315dd98309df80f1664b6d3bcd0e1 (in the history of the built commit) |
 
 ## Tools
 
@@ -9262,13 +9266,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.126, the same as the documented version.
+Latest release: 0.0.128, newer than the documented version (0.0.127).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 69d6458f0608c9151783a195d95b274118ba4b1f
+git checkout d4de899618d315dd98309df80f1664b6d3bcd0e1
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
