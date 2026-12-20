@@ -48,6 +48,15 @@ def normalize_tags(tags: Iterable[str]) -> list[str]:
     return sorted(out.values(), key=str.lower)
 
 
+def is_tag_list(value: Any) -> bool:
+    """Whether ``value`` is a tag record: a list of text tags.
+
+    >>> is_tag_list(["a", "b"]), is_tag_list("private"), is_tag_list([1])
+    (True, False, False)
+    """
+    return isinstance(value, list) and all(isinstance(t, str) for t in value)
+
+
 class JsonTagStore(JsonFileStore):
     """``{item key: [tags]}`` in one JSON file (see :class:`annals.jsonstore.JsonFileStore`).
 
@@ -58,8 +67,8 @@ class JsonTagStore(JsonFileStore):
     label = "annals tags"
 
     def valid(self, value: Any) -> bool:
-        """A tag record is a list of text tags."""
-        return isinstance(value, list) and all(isinstance(t, str) for t in value)
+        """A tag record is a list of text tags (:func:`is_tag_list`)."""
+        return is_tag_list(value)
 
     def clean(self, value: Iterable[str]) -> list[str]:
         """``value`` normalised as tags."""

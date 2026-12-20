@@ -143,3 +143,23 @@ def test_a_remote_data_root_has_its_owner_tags_read_through_the_target(tmp_path)
     (root / "tags" / "tags.json").write_text("{damaged")
     with pytest.raises(ValueError, match="owner's tags"):  # refused, never passed
         make_share(Shares(remote), plain["id"])
+
+
+def test_a_damaged_local_tag_file_refuses_rather_than_passes(store, docs):
+    _, plain = docs
+    tags = store.target.root / "tags" / "tags.json"
+    tags.parent.mkdir(exist_ok=True)
+    tags.write_text("{damaged")
+    with pytest.raises(ValueError, match="owner's tags"):
+        make_share(Shares(store), plain["id"])
+    tags.write_text(json.dumps({mk_key(PUBLISHED, plain["id"]): ["Private"]}))
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(store), plain["id"])
+
+
+def test_an_entry_that_is_not_a_tag_list_is_skipped_as_the_tag_store_skips_it(store, docs):
+    _, plain = docs
+    tags = store.target.root / "tags" / "tags.json"
+    tags.parent.mkdir(exist_ok=True)
+    tags.write_text(json.dumps({mk_key(PUBLISHED, plain["id"]): 3, "other": "private"}))
+    assert make_share(Shares(store), plain["id"])["private"] == []

@@ -1111,9 +1111,11 @@ def tags_through(target) -> dict[str, list[str]]:
     """The owner's tags under ``target``'s root, read once through the target (over ssh too).
 
     No tag file is no tags; a file that cannot be read or is not a JSON object is a
-    ``ValueError``, so a guard that needs the tags refuses rather than passes.
+    ``ValueError``, so a guard that needs the tags refuses rather than passes (the tag
+    store itself reads a damaged file as empty). An entry that is not a list of text tags
+    is skipped, as the tag store skips it.
     """
-    from annals.tags import TAGS_DIR, TAGS_FILE
+    from annals.tags import TAGS_DIR, TAGS_FILE, is_tag_list
 
     rel = f"{TAGS_DIR}/{TAGS_FILE}"
     if not target.exists(rel):
@@ -1124,7 +1126,7 @@ def tags_through(target) -> dict[str, list[str]]:
         raise ValueError(f"cannot read the owner's tags ({rel}): {e}") from e
     if not isinstance(data, dict):
         raise ValueError(f"cannot read the owner's tags ({rel}): not a JSON object")
-    return data
+    return {str(k): v for k, v in data.items() if is_tag_list(v)}
 
 
 class Shares:
@@ -1133,10 +1135,10 @@ class Shares:
     What a share reaches (its scope) is decided here; the link itself is ``links``, a
     :class:`caplinks.CapabilityLinks` over the records under ``shares/``. ``hasher``
     hashes link passwords (stdlib scrypt by default); ``clock`` returns the current UTC
-    ``datetime`` (tests pin it). ``tags`` is the owner's tag store, read to find documents
-    tagged :data:`PRIVATE_TAG`: by default the one under the data root
-    (:func:`annals.catalog.default_tags`); a data root on another machine has its tag file
-    read through the target as well, at each share (:func:`tags_through`).
+    ``datetime`` (tests pin it). To find documents tagged :data:`PRIVATE_TAG`, each share
+    reads the owner's tag file through the target (:func:`tags_through`: here or over ssh,
+    and a damaged file refuses the share), and ``tags`` as well when given (the API's own
+    store, which may hold tags not written to that file).
     """
 
     def __init__(
@@ -1156,19 +1158,10 @@ class Shares:
         )
 
     def _owner_tags(self) -> list[Mapping[str, list[str]]]:
-        """Every place the owner's tags may be: the store given, else the local one (made on
-        first use: a share server that only reads never needs it), and a remote data root's
-        tag file, read afresh (it changes on the other machine)."""
-        views = []
-        if self._tags is None and self.store.target.local_path(".") is not None:
-            from annals.catalog import default_tags
-
-            self._tags = default_tags(self.store)
-        if self._tags is not None:
-            views.append(self._tags)
-        if self.store.target.local_path(".") is None:
-            views.append(tags_through(self.store.target))
-        return views
+        """Every place the owner's tags may be: the tag file under the data root, read afresh
+        through the target (it may change on another machine), and the store given."""
+        given = [self._tags] if self._tags is not None else []
+        return [tags_through(self.store.target), *given]
 
     def private(self, doc_ids: Iterable[str]) -> list[dict[str, Any]]:
         """The metas of ``doc_ids`` tagged :data:`PRIVATE_TAG` by the owner or the publisher

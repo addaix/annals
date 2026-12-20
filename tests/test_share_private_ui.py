@@ -65,3 +65,17 @@ def test_changing_a_choice_takes_the_override_away(phone, site):
     assert anyway.is_visible()
     phone.get_by_label("Password (optional)").fill("tide-pool-2026")
     assert anyway.count() == 0
+
+
+def test_share_it_anyway_resends_the_request_refused(phone, site):
+    """A choice changed in code (Generate) fires no event: the button still sends what was
+    refused, never what the form holds now."""
+    _open_sheet(phone, site)
+    phone.get_by_role("button", name="Make the link").click()
+    _refused(phone)
+    phone.get_by_role("button", name="Generate").click()
+    assert phone.get_by_label("Password (optional)").input_value()
+    phone.get_by_role("button", name="Share it anyway").click()
+    phone.locator(".share-result .copy-field").first.wait_for()
+    # no password was refused, so none is sent and none is shown
+    assert phone.get_by_role("button", name="Copy the password").count() == 0
