@@ -29,6 +29,7 @@ replacement twice and nothing is ever deleted.
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import posixpath
@@ -247,14 +248,20 @@ def kind_of(filename: str) -> str:
 
 
 def title_and_excerpt(head: str, kind: str) -> tuple[str | None, str]:
-    """A title (markdown ``# h1`` or html ``<title>``) and a plain-text excerpt of ``head``."""
+    """A title (markdown ``# h1`` or html ``<title>``) and a plain-text excerpt of ``head``.
+
+    An html title is text with its character references decoded, as a browser shows it:
+
+    >>> title_and_excerpt("<title>S&#x27;entra&icirc;ner &amp; co&#46;</title>", "html")[0]
+    "S'entraîner & co."
+    """
     title = None
     if kind == "md":
         m = re.search(r"^#\s+(.+?)\s*$", head, re.M)
         title = m.group(1).strip() if m else None
     elif kind == "html":
         m = re.search(r"<title[^>]*>(.*?)</title>", head, re.I | re.S)
-        title = re.sub(r"\s+", " ", m.group(1)).strip() if m else None
+        title = re.sub(r"\s+", " ", html.unescape(m.group(1))).strip() if m else None
     if kind not in TEXT_KINDS:
         return title, ""
     text = re.sub(r"^#+\s.*$", "", head, flags=re.M)  # drop headings

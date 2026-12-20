@@ -43,6 +43,22 @@ def test_publish_markdown_infers_title_and_excerpt(store, tmp_path):
     assert store.read_text(meta["id"]).startswith("# Quarterly")
 
 
+@pytest.mark.parametrize(
+    "raw, title",
+    [
+        ("S&#x27;entra&icirc;ner", "S'entraîner"),  # hexadecimal, named
+        ("Q&amp;A &quot;live&quot;", 'Q&A "live"'),  # named
+        ("Caf&#233;&#10;  notes", "Café notes"),  # decimal; a newline is whitespace
+        ("5 &lt; 6", "5 < 6"),
+        ("no entity", "no entity"),
+    ],
+)
+def test_an_html_title_is_listed_with_its_entities_decoded(store, tmp_path, raw, title):
+    src = tmp_path / "page.html"
+    src.write_text(f"<html><head><title>{raw}</title></head><body>hi</body></html>", encoding="utf-8")
+    assert store.publish(src)["title"] == title
+
+
 def test_publish_html_directory_picks_index(store, tmp_path):
     d = tmp_path / "site"
     d.mkdir()
