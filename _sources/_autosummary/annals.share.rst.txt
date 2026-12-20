@@ -18,6 +18,7 @@ annals.share
       SHARE_ALTERNATES
       FEEDBACK_PATH
       SHARE_FILES
+      PRIVATE_TAG
    
    .. rubric:: Functions
 
@@ -36,6 +37,7 @@ annals.share
       script_bodies
       share_links
       share_url
+      tags_through
       text_kind
    
    .. rubric:: Classes
@@ -44,4 +46,10 @@ annals.share
    
       ShareRefs
       Shares
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      PrivateShareError
    

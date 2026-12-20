@@ -459,7 +459,7 @@ only on this machine.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.tools.share(ref, `*`, password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, target=None, base_url=None, to=None)
+### annals.tools.share(ref, `*`, password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, allow_private=False, target=None, base_url=None, to=None)
 
 Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
@@ -481,6 +481,8 @@ stdin, so it stays out of the shell history). `files`: `all` (the default) or
 `feedback`: the readers can also highlight and comment, and `feedback` (printed
 first) is the link to hand over; each reviewer sees only their own comments unless
 `discuss`, which lets them see and answer each other’s.
+A document tagged `private` (or a group holding one) is refused unless
+`allow_private`; with it, the link is made and a warning names what it reaches.
 
 The link is made by [`annals.share.make_share()`](annals.share.html.md#annals.share.make_share), as the page’s Share button makes
 it: the two give the same link for the same choices.

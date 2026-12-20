@@ -8,6 +8,7 @@ annals.tags
 
    .. autosummary::
    
+      is_tag_list
       normalize_tags
    
    .. rubric:: Classes

@@ -14,8 +14,9 @@ can replace it (`mk_api(tags=...)`), e.g. a table in a database.
 
 ### Functions
 
-| [`normalize_tags`](#annals.tags.normalize_tags)(tags)   | Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.   |
-|-------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| [`is_tag_list`](#annals.tags.is_tag_list)(value)   | Whether `value` is a tag record: a list of text tags.                        |
+|-----------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`normalize_tags`](#annals.tags.normalize_tags)(tags) | Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk. |
 
 ### Classes
 
@@ -40,7 +41,19 @@ kept aside (`tags.json.damaged`) at the next write.
 
 #### valid(value)
 
-A tag record is a list of text tags.
+A tag record is a list of text tags ([`is_tag_list()`](#annals.tags.is_tag_list)).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.tags.is_tag_list(value)
+
+Whether `value` is a tag record: a list of text tags.
+
+```pycon
+>>> is_tag_list(["a", "b"]), is_tag_list("private"), is_tag_list([1])
+(True, False, False)
+```
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)

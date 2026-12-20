@@ -206,29 +206,41 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="49">
 </span><span data-line="50">
+<div class="viewcode-block" id="is_tag_list">
+<a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.is_tag_list">[docs]</a>
+</span><span data-line="51"><span class="k">def</span><span class="w"> </span><span class="nf">is_tag_list</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="52"><span class="w">    </span><span class="sd">"""Whether ``value`` is a tag record: a list of text tags.</span>
+</span><span data-line="53">
+</span><span data-line="54"><span class="sd">    &gt;&gt;&gt; is_tag_list(["a", "b"]), is_tag_list("private"), is_tag_list([1])</span>
+</span><span data-line="55"><span class="sd">    (True, False, False)</span>
+</span><span data-line="56"><span class="sd">    """</span>
+</span><span data-line="57">    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">value</span><span class="p">)</span></div>
+
+</span><span data-line="58">
+</span><span data-line="59">
 <div class="viewcode-block" id="JsonTagStore">
 <a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.JsonTagStore">[docs]</a>
-</span><span data-line="51"><span class="k">class</span><span class="w"> </span><span class="nc">JsonTagStore</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
-</span><span data-line="52"><span class="w">    </span><span class="sd">"""``{item key: [tags]}`` in one JSON file (see :class:`annals.jsonstore.JsonFileStore`).</span>
-</span><span data-line="53">
-</span><span data-line="54"><span class="sd">    Safe with several server processes on one machine; a damaged file reads as empty and is</span>
-</span><span data-line="55"><span class="sd">    kept aside (``tags.json.damaged``) at the next write.</span>
-</span><span data-line="56"><span class="sd">    """</span>
-</span><span data-line="57">
-</span><span data-line="58">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"annals tags"</span>
-</span><span data-line="59">
+</span><span data-line="60"><span class="k">class</span><span class="w"> </span><span class="nc">JsonTagStore</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
+</span><span data-line="61"><span class="w">    </span><span class="sd">"""``{item key: [tags]}`` in one JSON file (see :class:`annals.jsonstore.JsonFileStore`).</span>
+</span><span data-line="62">
+</span><span data-line="63"><span class="sd">    Safe with several server processes on one machine; a damaged file reads as empty and is</span>
+</span><span data-line="64"><span class="sd">    kept aside (``tags.json.damaged``) at the next write.</span>
+</span><span data-line="65"><span class="sd">    """</span>
+</span><span data-line="66">
+</span><span data-line="67">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"annals tags"</span>
+</span><span data-line="68">
 <div class="viewcode-block" id="JsonTagStore.valid">
 <a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.JsonTagStore.valid">[docs]</a>
-</span><span data-line="60">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="61"><span class="w">        </span><span class="sd">"""A tag record is a list of text tags."""</span>
-</span><span data-line="62">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">value</span><span class="p">)</span></div>
+</span><span data-line="69">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="70"><span class="w">        </span><span class="sd">"""A tag record is a list of text tags (:func:`is_tag_list`)."""</span>
+</span><span data-line="71">        <span class="k">return</span> <span class="n">is_tag_list</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
 
-</span><span data-line="63">
+</span><span data-line="72">
 <div class="viewcode-block" id="JsonTagStore.clean">
 <a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.JsonTagStore.clean">[docs]</a>
-</span><span data-line="64">    <span class="k">def</span><span class="w"> </span><span class="nf">clean</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="65"><span class="w">        </span><span class="sd">"""``value`` normalised as tags."""</span>
-</span><span data-line="66">        <span class="k">return</span> <span class="n">normalize_tags</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
+</span><span data-line="73">    <span class="k">def</span><span class="w"> </span><span class="nf">clean</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="74"><span class="w">        </span><span class="sd">"""``value`` normalised as tags."""</span>
+</span><span data-line="75">        <span class="k">return</span> <span class="n">normalize_tags</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
 </div>
 
 </span></pre></div>
@@ -258,7 +270,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=95c30746"></script>
+      <script src="../../_static/documentation_options.js?v=06430935"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

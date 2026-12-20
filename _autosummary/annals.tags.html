@@ -128,6 +128,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.tags.JsonTagStore.valid"><code class="docutils literal notranslate"><span class="pre">JsonTagStore.valid()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#annals.tags.is_tag_list"><code class="docutils literal notranslate"><span class="pre">is_tag_list()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tags.normalize_tags"><code class="docutils literal notranslate"><span class="pre">normalize_tags()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -182,7 +183,10 @@ can replace it (<code class="docutils literal notranslate"><span class="pre">mk_
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tags.normalize_tags" title="annals.tags.normalize_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize_tags</span></code></a>(tags)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tags.is_tag_list" title="annals.tags.is_tag_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_tag_list</span></code></a>(value)</p></td>
+<td><p>Whether <code class="docutils literal notranslate"><span class="pre">value</span></code> is a tag record: a list of text tags.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tags.normalize_tags" title="annals.tags.normalize_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize_tags</span></code></a>(tags)</p></td>
 <td><p>Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.</p></td>
 </tr>
 </tbody>
@@ -221,7 +225,7 @@ kept aside (<code class="docutils literal notranslate"><span class="pre">tags.js
 <dl class="py method">
 <dt class="sig sig-object py" id="annals.tags.JsonTagStore.valid">
 <span class="sig-name descname"><span class="pre">valid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tags.html#JsonTagStore.valid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tags.JsonTagStore.valid" title="Link to this definition">#</a></dt>
-<dd><p>A tag record is a list of text tags.</p>
+<dd><p>A tag record is a list of text tags (<a class="reference internal" href="#annals.tags.is_tag_list" title="annals.tags.is_tag_list"><code class="xref py py-func docutils literal notranslate"><span class="pre">is_tag_list()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
@@ -229,6 +233,21 @@ kept aside (<code class="docutils literal notranslate"><span class="pre">tags.js
 </dl>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.tags.is_tag_list">
+<span class="sig-prename descclassname"><span class="pre">annals.tags.</span></span><span class="sig-name descname"><span class="pre">is_tag_list</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tags.html#is_tag_list"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tags.is_tag_list" title="Link to this definition">#</a></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">value</span></code> is a tag record: a list of text tags.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">is_tag_list</span><span class="p">([</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">]),</span> <span class="n">is_tag_list</span><span class="p">(</span><span class="s2">"private"</span><span class="p">),</span> <span class="n">is_tag_list</span><span class="p">([</span><span class="mi">1</span><span class="p">])</span>
+</span><span data-line="2"><span class="go">(True, False, False)</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -286,7 +305,7 @@ holds control characters, or for more than <code class="docutils literal notrans
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=95c30746"></script>
+      <script src="../_static/documentation_options.js?v=06430935"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
