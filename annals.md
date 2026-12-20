@@ -1,4 +1,4 @@
-> built 2026-12-16 13:43 UTC from c1dfa1a (main) · annals 0.0.122. Details: build_info.json
+> built 2026-12-20 09:55 UTC from faadc42 (main) · annals 0.0.123. Details: build_info.json
 
 # index.html.md
 
@@ -8979,16 +8979,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 13:43 UTC** from commit c1dfa1a on branch main, for **annals 0.0.122** (from pyproject.toml).
+This documentation was built on **2026-12-20 09:55 UTC** from commit faadc42 on branch main, for **annals 0.0.123** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.123) is behind the latest release on PyPI (0.0.124): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c1dfa1afa59f7c07b87b2a911ffa3217b718c824 |
+| Commit              | faadc4202519cc9ca5ccf4b1008035d0a69304f1 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -8999,9 +9001,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 49808998882                                                                   |
+| Run          | 50609377143                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | c1dfa1afa59f7c07b87b2a911ffa3217b718c824 (in the history of the built commit) |
+| Event commit | faadc4202519cc9ca5ccf4b1008035d0a69304f1 (in the history of the built commit) |
 
 ## Tools
 
@@ -9026,13 +9028,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.122, the same as the documented version.
+Latest release: 0.0.124, newer than the documented version (0.0.123).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout c1dfa1afa59f7c07b87b2a911ffa3217b718c824
+git checkout faadc4202519cc9ca5ccf4b1008035d0a69304f1
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
