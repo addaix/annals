@@ -141,7 +141,16 @@ from starlette.routing import Match
 
 UI_DIR = Path(__file__).parent / "data" / "ui"
 DFLT_BASE_PATH = f"/{APP_NAME}"
+#: what every answer of the owner's API and app carries unless it says otherwise: nothing a
+#: browser keeps on disk (another app may share the origin; crowsnest serve mounts this one)
 NO_STORE = {"Cache-Control": "no-store"}
+#: the page shell: never stored, and framed by nothing but its own origin (it frames its
+#: documents, so ``'self'``). Raw files keep their own sandbox policy, never this one.
+SHELL_HEADERS = {
+    **NO_STORE,
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Frame-Options": "SAMEORIGIN",
+}
 # A version of a document never changes once written, so its files can be cached by the
 # reader's browser; "private" keeps shared caches out of it. The current version's files
 # change when the document is replaced, so those are revalidated (cheap: a 304).
@@ -191,6 +200,49 @@ TEXT_TYPE_OVERRIDES = {
     ".md": "text/markdown; charset=utf-8",
     ".markdown": "text/markdown; charset=utf-8",
 }
+
+
+class _DefaultHeaders:
+    """Pure ASGI middleware: each of ``headers`` is added to an answer that does not set it.
+
+    An answer that names its own (a raw file's cache and sandbox, a page asset's
+    ``no-cache``) keeps it; every other answer gets these.
+    """
+
+    def __init__(self, app, *, headers: Mapping[str, str] = NO_STORE) -> None:
+        self.app = app
+        self.headers = [
+            (k.lower().encode("latin-1"), v.encode("latin-1")) for k, v in headers.items()
+        ]
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def defaulting(message) -> None:
+            if message["type"] == "http.response.start":
+                have = {k.lower() for k, _ in message.get("headers", [])}
+                missing = [(k, v) for k, v in self.headers if k not in have]
+                if missing:
+                    message = {
+                        **message,
+                        "headers": [*message.get("headers", []), *missing],
+                    }
+            await send(message)
+
+        await self.app(scope, receive, defaulting)
+
+
+def _no_store_by_default(app: FastAPI) -> FastAPI:
+    """``app`` with :data:`NO_STORE` on every answer that sets no ``Cache-Control``.
+
+    The last step of each factory here, once every gate is in place, so the gates' own
+    refusals and redirects are covered too. Not covered: Starlette's bare 500 ("Internal
+    Server Error", nothing in it), which its server-error handler sends outside every
+    middleware an app adds.
+    """
+    app.add_middleware(_DefaultHeaders, headers=NO_STORE)
+    return app
 
 
 class _RevalidatingStatic(StaticFiles):
@@ -448,7 +500,7 @@ def mk_api(
         )
     if warm:
         _warm_in_background(api.state.catalog)
-    return api
+    return _no_store_by_default(api)
 
 
 def _warm_in_background(catalog) -> threading.Thread:
@@ -546,7 +598,7 @@ def _mk_room(
         room=True,
     )
     api.add_middleware(_RoomGate, routes=api.router.routes, allowed=allowed)
-    return api
+    return _no_store_by_default(api)
 
 
 def _mk_api(
@@ -1785,7 +1837,8 @@ def page_html(
     A host that serves the API under another prefix (enlace: ``/api/annals``) writes this
     once as its frontend: ``annals page-shell --api /api/annals > frontend/index.html``.
     The shell only names the two paths and loads the assets from the API, so the page
-    itself upgrades with the package, never with the shell.
+    itself upgrades with the package, never with the shell. Such a host serves it with
+    :data:`SHELL_HEADERS` (never stored, framed only by its own origin), as :func:`mk_app` does.
     """
     base = "/" + base.strip("/")
     api = "/" + (api or base + "/api").strip("/")
@@ -2027,7 +2080,7 @@ def mk_token_api(
     nothing.add_middleware(
         _BearerGate, store=store, api_prefix="", tags=tags, title=title
     )
-    return nothing
+    return _no_store_by_default(nothing)
 
 
 class _AuthGate:
@@ -2130,7 +2183,7 @@ def mk_app(
     def page(
         doc_id: str = "", gid: str = "", source: str = "", key: str = ""
     ) -> HTMLResponse:
-        return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(shell, headers=SHELL_HEADERS)
 
     @app.get("/", include_in_schema=False)
     @app.get(base, include_in_schema=False)
@@ -2162,7 +2215,7 @@ def mk_app(
     app.add_middleware(
         _BearerGate, store=store, api_prefix=base + "/api", tags=tags, title=title
     )
-    return app
+    return _no_store_by_default(app)
 
 
 def _meta_or_404(

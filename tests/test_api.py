@@ -3,8 +3,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from annals.api import mk_api, mk_app, page_html
+from annals.api import CURRENT_CACHE, mk_api, mk_app, mk_token_api, page_html
 from annals.auth import BasicAuth, CookieWhoami, no_auth
+from annals.share_api import SHARED_FILE_CACHE
 from annals.store import DocStore
 
 
@@ -647,3 +648,81 @@ def test_since_survives_an_unencoded_plus_and_meta_filters(client, store):
     assert a["id"] in got(since="2020-01-01T00:00:00 00:00")  # "+" arrives as a space in a raw query
     assert got(meta=["corpus=c1"]) == [a["id"]] and got(meta=["corpus=zz"]) == []
     assert client.get("/annals/api/docs", params={"meta": "oops"}).status_code == 422
+
+
+def test_the_shell_and_api_answers_are_never_stored_and_the_shell_framed_by_itself_only(
+    client, store
+):
+    """Another app may share the origin (crowsnest serve mounts annals at ``/annals``): the
+    shell and the API answers are ``no-store``, and only the shell's own origin may frame it.
+    Raw files keep their own cache and sandbox, and page assets stay revalidated."""
+    shell = client.get("/annals/d/x")
+    assert shell.headers["cache-control"] == "no-store"
+    assert shell.headers["content-security-policy"] == "frame-ancestors 'self'"
+    assert shell.headers["x-frame-options"] == "SAMEORIGIN"
+    docs = client.get("/annals/api/docs")
+    assert docs.headers["cache-control"] == "no-store"
+    assert "frame-ancestors" not in docs.headers.get("content-security-policy", "")
+    doc = docs.json()["docs"][0]
+    assert client.get(f"/annals/api/docs/{doc['id']}").headers["cache-control"] == "no-store"
+    assert client.get("/annals/api/no/such/route").headers["cache-control"] == "no-store"
+    raw = client.get(f"/annals/api/raw/{doc['id']}/{doc['main']}")
+    assert raw.headers["cache-control"] == CURRENT_CACHE
+    assert raw.headers["content-security-policy"].startswith("sandbox ")
+    assert "frame-ancestors" not in raw.headers["content-security-policy"]
+    asset = client.get("/annals/api/ui/app.js")
+    assert asset.headers["cache-control"] == "no-cache"
+    asset = client.get("/annals/api/ui/app.js", headers={"If-None-Match": asset.headers["etag"]})
+    assert asset.status_code == 304 and asset.headers["cache-control"] == "no-cache"
+    assert client.get("/").headers["cache-control"] == "no-store"  # the redirect
+
+
+def test_a_shared_file_keeps_its_own_cache_under_the_app(client, store):
+    doc = client.get("/annals/api/docs").json()["docs"][0]
+    made = client.post("/annals/api/shares", json={"ref": doc["id"]}).json()
+    page = client.get(made["url"])
+    assert page.status_code == 200 and page.headers["cache-control"] == "no-store"
+    shared = client.get(f"{made['url'].rstrip('/')}/raw/{doc['id']}/{doc['main']}")
+    assert shared.status_code == 200 and shared.headers["cache-control"] == SHARED_FILE_CACHE
+
+
+def test_a_refusal_of_the_gate_is_not_stored(store):
+    c = TestClient(mk_app(store=store, authorizer=BasicAuth("me", "pw")), follow_redirects=False)
+    r = c.get("/annals/api/docs")
+    assert r.status_code == 401 and r.headers["cache-control"] == "no-store"
+
+
+def test_the_api_alone_answers_no_store_too(store):
+    """An enlace host mounts the API alone and serves the shell itself."""
+    c = TestClient(mk_api(store=store, thumbnailer=None))
+    assert c.get("/docs").headers["cache-control"] == "no-store"
+    room = TestClient(mk_api(store=store, room=True, thumbnailer=None))
+    assert room.get("/docs").headers["cache-control"] == "no-store"
+    outside = room.get("/shares")  # refused by the room's own gate
+    assert outside.status_code == 404 and outside.headers["cache-control"] == "no-store"
+    tokened = TestClient(mk_api(store=store, thumbnailer=None, read_tokens=True))
+    refused = tokened.get("/docs", headers={"Authorization": "Bearer annt_nope"})
+    assert refused.status_code == 401 and refused.headers["cache-control"] == "no-store"
+    tokens_only = TestClient(mk_token_api(store=store))
+    for headers in ({}, {"Authorization": "Bearer annt_nope"}):
+        r = tokens_only.get("/docs", headers=headers)
+        assert r.status_code == 401 and r.headers["cache-control"] == "no-store"
+
+
+def test_the_api_of_a_reader_without_overviews_and_a_read_token_answer_no_store_too(store):
+    """The per-reader API (behind ``_ByReader``) and a token's group API carry no wrapper of
+    their own: they are covered by the one their factory adds last."""
+    from annals.tokens import ReadTokens
+
+    who = {"name": "vip@x"}
+    api = mk_api(store=store, thumbnailer=None, overviews={"vip@x"}, reader=lambda r: who["name"])
+    c = TestClient(api)
+    assert c.get("/docs").headers["cache-control"] == "no-store"
+    who["name"] = "someone@else"
+    assert c.get("/docs").headers["cache-control"] == "no-store"  # served by the other API
+    doc = store.list()[0]
+    group = store.make_group("G", [doc["id"]])
+    token, _ = ReadTokens(store).create(group["id"], name="agent")
+    app = TestClient(mk_app(store=store, authorizer=BasicAuth("me", "pw")))
+    r = app.get("/annals/api/docs", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
