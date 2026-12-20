@@ -1126,7 +1126,9 @@ def tags_through(target) -> dict[str, list[str]]:
     except (OSError, RuntimeError, ValueError) as e:
         raise ValueError(f"cannot read the owner's tags ({rel}): {e}{fix}") from e
     if not isinstance(data, dict):
-        raise ValueError(f"cannot read the owner's tags ({rel}): not a JSON object{fix}")
+        raise ValueError(
+            f"cannot read the owner's tags ({rel}): not a JSON object{fix}"
+        )
     return {str(k): v for k, v in data.items() if is_tag_list(v)}
 
 
