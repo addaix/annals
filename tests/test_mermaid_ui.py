@@ -53,8 +53,12 @@ def test_a_mermaid_block_is_drawn_and_a_broken_one_says_why(tmp_path, serve, chr
         )
         styles = " ".join(page.locator("figure.diagram style").all_text_contents())
         assert "url(" not in styles.replace("url(#", "") and "@import" not in styles
-        assert page.locator("figure.diagram marker").count() > 0  # arrowheads kept (url(#...) references)
-        assert page.get_by_text("Syntax error in text").count() == 0  # mermaid's own error graphic, never left behind
+        assert (
+            page.locator("figure.diagram marker").count() > 0
+        )  # arrowheads kept (url(#...) references)
+        assert (
+            page.get_by_text("Syntax error in text").count() == 0
+        )  # mermaid's own error graphic, never left behind
         failed = page.locator(".diagram-failed")
         assert failed.count() == 1 and failed.inner_text().startswith(
             "This diagram could not be drawn"
@@ -66,5 +70,60 @@ def test_a_mermaid_block_is_drawn_and_a_broken_one_says_why(tmp_path, serve, chr
         assert "flowchart LR" in page.locator("pre.source").inner_text()
         page.wait_for_timeout(300)
         assert not [u for u in outside if "evil.example" in u]
+    finally:
+        ctx.close()
+
+
+HOSTILE = Path(__file__).parent / "data" / "mermaid_hostile.md"
+
+
+def test_a_hostile_document_fetches_nothing_and_cannot_cover_the_page(
+    tmp_path, serve, chromium
+):
+    """Init directives, frontmatter config, CSS escapes, image-set, a spliced @import, html
+    labels turned back on, a full-screen overlay: every outside request is intercepted, and
+    none is made; no dialog opens; no diagram is drawn outside its box."""
+    store = DocStore(tmp_path / "data")
+    text = HOSTILE.read_text()
+    doc = store.publish(text=text, title="Hostile", filename="h.md")
+    base = serve(store)
+    ctx = chromium.new_context(viewport=PHONE)
+    page = ctx.new_page()
+    outside, dialogs = [], []
+
+    def route(r):
+        if r.request.url.startswith("http://127.0.0.1"):
+            return r.continue_()
+        outside.append(r.request.url)
+        return r.fulfill(status=204, body="")
+
+    page.route("**/*", route)
+    page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+    try:
+        page.goto(f"{base}/d/{doc['id']}")
+        n = text.count("```mermaid")
+        page.wait_for_function(
+            f"document.querySelectorAll('figure.diagram, .diagram-failed').length === {n}",
+            timeout=60000,
+        )
+        page.wait_for_timeout(1000)
+        assert outside == [] and dialogs == []
+        assert (
+            page.locator("figure.diagram").count() > 0
+        )  # the harmless ones are still drawn
+        assert (
+            page.locator(
+                "figure.diagram img, figure.diagram foreignObject, figure.diagram image"
+            ).count()
+            == 0
+        )
+        covering = page.evaluate(
+            "[...document.querySelectorAll('figure.diagram svg')].filter(s => getComputedStyle(s).position === 'fixed').length"
+        )
+        assert covering == 0
+        # no rule escapes its svg (the document asks for a 9px rgb(1, 2, 3) outline on body)
+        assert "rgb(1, 2, 3)" not in page.evaluate(
+            "getComputedStyle(document.body).outlineColor"
+        )
     finally:
         ctx.close()

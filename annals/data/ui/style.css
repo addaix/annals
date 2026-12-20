@@ -519,6 +519,6 @@ discuss-with-ai {
 }
 
 /* a ```mermaid block drawn as a diagram: as wide as the text, scrolled sideways when wider */
-.rendered figure.diagram { margin: 1em 0; overflow-x: auto; text-align: center; }
+.rendered figure.diagram { margin: 1em 0; overflow-x: auto; text-align: center; contain: paint; }   /* never drawn outside its box */
 .rendered figure.diagram svg { max-width: 100%; height: auto; }
 .rendered .diagram-failed { margin-bottom: 4px; font-size: .9em; }

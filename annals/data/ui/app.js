@@ -364,40 +364,57 @@
 
   /* ```mermaid blocks of a rendered markdown file are drawn as diagrams, with mermaid
      (vendor/mermaid, rebuilt by misc/vendor/build.sh), loaded only by a page that has one.
-     Its strict mode keeps a diagram's text as text; the svg it makes passes DOMPurify's
-     svg profile, and every url() but a reference inside the svg (its arrowheads) and every
-     @import is taken out, so a diagram fetches nothing. One that cannot be drawn stays as code, under a line saying why. The Source
-     toggle still shows the text as written. Answers once every diagram is settled. */
-  var mermaidReady, diagramSeq = 0;
+     A document cannot loosen how: its %%{init}%% and frontmatter may not touch the security
+     level, the labels (svg text, never html), the theme, its CSS or fonts (mermaid's
+     `secure` list). The svg passes DOMPurify's svg profile, and a diagram whose styles still
+     reach outside it (a url() not pointing inside the svg, image-set, src(), an at-rule
+     other than @keyframes or @media, a CSS escape) is refused, never rewritten: it stays as
+     code under a line saying why, as does one mermaid cannot draw. Diagrams are drawn one
+     at a time, letting the page breathe between them, and stop once the reader has moved
+     on; a page draws at most MAX_DIAGRAMS. Source still shows the text as written. Answers
+     once every diagram is settled. */
+  var mermaidReady, diagramSeq = 0, MAX_DIAGRAMS = 20;
+  var LOCKED_CONFIG = ["htmlLabels", "flowchart", "theme", "themeCSS", "themeVariables", "fontFamily", "darkMode", "look", "handDrawnSeed", "maxEdges"];
   function withMermaid() {
     mermaidReady = mermaidReady || loadScript("vendor/mermaid/mermaid.min.js").then(function () {
-      var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "default", htmlLabels: false, flowchart: { htmlLabels: false }, fontFamily: "inherit", suppressErrorRendering: true });   /* labels as svg text: no foreignObject (html) to sanitize */
-      return window.mermaid;
+      var m = window.mermaid, dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var secure = ((m.mermaidAPI.getConfig() || {}).secure || ["secure", "securityLevel", "startOnLoad", "maxTextSize", "suppressErrorRendering", "maxEdges"]).concat(LOCKED_CONFIG);
+      m.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "default", htmlLabels: false, flowchart: { htmlLabels: false },
+        fontFamily: "inherit", suppressErrorRendering: true, maxEdges: 200, secure: secure });
+      return m;
     });
     mermaidReady.catch(function () { mermaidReady = null; });
     return mermaidReady;
   }
+  var OUTSIDE_STYLE = /\\|image-set|image\s*\(|src\s*\(|url\s*\(\s*(?!['"]?#)|@(?!keyframes\b|media\b)/i;
   function safeSvg(svg) {
-    var clean = window.DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ["foreignObject", "a", "image", "use"] });
-    return clean.replace(/url\s*\(\s*(?!['"]?#)/gi, "none(").replace(/@import/gi, "");
+    var clean = window.DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ["foreignObject", "a", "image", "use", "feImage"] });
+    var t = document.createElement("template"); t.innerHTML = clean;
+    var styles = [].map.call(t.content.querySelectorAll("style"), function (el) { return el.textContent; })
+      .concat([].map.call(t.content.querySelectorAll("[style]"), function (el) { return el.getAttribute("style"); }));
+    if (styles.some(function (css) { return OUTSIDE_STYLE.test(css); })) throw new Error("its styles reach outside the page");
+    return clean;
   }
   function drawDiagrams(art) {
-    var codes = [].slice.call(art.querySelectorAll("pre > code.language-mermaid"));
-    if (!codes.length) return Promise.resolve();
+    var all = [].slice.call(art.querySelectorAll("pre > code.language-mermaid"));
+    if (!all.length) return Promise.resolve();
     function failed(code, why) {
       var pre = code.closest("pre"), at = pre.closest(".code-wrap") || pre;
       at.parentNode.insertBefore(h("p", { class: "diagram-failed muted" }, ["This diagram could not be drawn: " + why]), at);
     }
+    all.slice(MAX_DIAGRAMS).forEach(function (code) { failed(code, "a page draws at most " + MAX_DIAGRAMS + " diagrams"); });
+    var codes = all.slice(0, MAX_DIAGRAMS);
+    function breathe() { return new Promise(function (ok) { setTimeout(ok, 0); }); }
     return withMermaid().then(function (m) {
       return codes.reduce(function (prev, code) {   /* one at a time: mermaid renders in one shared sandbox */
-        return prev.then(function () {
+        return prev.then(breathe).then(function () {
+          if (!art.isConnected) return;   /* the reader moved on (Source, another page) */
           var id = "annals-diagram-" + (++diagramSeq);
           function tidy() { ["d" + id, id].forEach(function (x) { var el = document.getElementById(x); if (el && !el.closest("figure.diagram")) el.remove(); }); }
           return m.render(id, code.textContent).then(function (r) {
             tidy();
             var pre = code.closest("pre"), at = pre.closest(".code-wrap") || pre;
-            var fig = h("figure", { class: "diagram", role: "img", "aria-label": "Diagram", html: safeSvg(r.svg) });
+            var fig = h("figure", { class: "diagram", html: safeSvg(r.svg) });
             at.parentNode.replaceChild(fig, at);
           }).catch(function (e) { tidy(); failed(code, String((e && e.message) || e).split("\n")[0]); });
         });
