@@ -141,7 +141,16 @@ from starlette.routing import Match
 
 UI_DIR = Path(__file__).parent / "data" / "ui"
 DFLT_BASE_PATH = f"/{APP_NAME}"
+#: what every answer of the owner's API and app carries unless it says otherwise: nothing a
+#: browser keeps on disk (another app may share the origin; crowsnest serve mounts this one)
 NO_STORE = {"Cache-Control": "no-store"}
+#: the page shell: never stored, and framed by nothing but its own origin (it frames its
+#: documents, so ``'self'``). Raw files keep their own sandbox policy, never this one.
+SHELL_HEADERS = {
+    **NO_STORE,
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Frame-Options": "SAMEORIGIN",
+}
 # A version of a document never changes once written, so its files can be cached by the
 # reader's browser; "private" keeps shared caches out of it. The current version's files
 # change when the document is replaced, so those are revalidated (cheap: a 304).
@@ -191,6 +200,37 @@ TEXT_TYPE_OVERRIDES = {
     ".md": "text/markdown; charset=utf-8",
     ".markdown": "text/markdown; charset=utf-8",
 }
+
+
+class _DefaultHeaders:
+    """Pure ASGI middleware: each of ``headers`` is added to an answer that does not set it.
+
+    An answer that names its own (a raw file's cache and sandbox, a page asset's
+    ``no-cache``) keeps it; every other answer gets these.
+    """
+
+    def __init__(self, app, *, headers: Mapping[str, str] = NO_STORE) -> None:
+        self.app = app
+        self.headers = [
+            (k.lower().encode("latin-1"), v.encode("latin-1")) for k, v in headers.items()
+        ]
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def defaulting(message) -> None:
+            if message["type"] == "http.response.start":
+                have = {k.lower() for k, _ in message.get("headers", [])}
+                missing = [(k, v) for k, v in self.headers if k not in have]
+                if missing:
+                    message = {
+                        **message,
+                        "headers": [*message.get("headers", []), *missing],
+                    }
+            await send(message)
+
+        await self.app(scope, receive, defaulting)
 
 
 class _RevalidatingStatic(StaticFiles):
@@ -446,6 +486,7 @@ def mk_api(
         api.add_middleware(
             _BearerGate, store=store, api_prefix="", tags=tags, title=title
         )
+        api.add_middleware(_DefaultHeaders, headers=NO_STORE)  # its refusals too
     if warm:
         _warm_in_background(api.state.catalog)
     return api
@@ -580,6 +621,8 @@ def _mk_api(
 
     if listing_ttl > 0:
         api.add_middleware(_RefreshAfterWrites, catalog=catalog)
+    # every answer of an API is no-store unless it says otherwise (raw files, page assets)
+    api.add_middleware(_DefaultHeaders, headers=NO_STORE)
     # No swagger: its /docs route would shadow ours.
 
     def _owner_tags(meta: dict[str, Any]) -> dict[str, Any]:
@@ -2027,6 +2070,7 @@ def mk_token_api(
     nothing.add_middleware(
         _BearerGate, store=store, api_prefix="", tags=tags, title=title
     )
+    nothing.add_middleware(_DefaultHeaders, headers=NO_STORE)
     return nothing
 
 
@@ -2130,7 +2174,7 @@ def mk_app(
     def page(
         doc_id: str = "", gid: str = "", source: str = "", key: str = ""
     ) -> HTMLResponse:
-        return HTMLResponse(shell, headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(shell, headers=SHELL_HEADERS)
 
     @app.get("/", include_in_schema=False)
     @app.get(base, include_in_schema=False)
@@ -2162,6 +2206,8 @@ def mk_app(
     app.add_middleware(
         _BearerGate, store=store, api_prefix=base + "/api", tags=tags, title=title
     )
+    # outermost of all: the gates' own refusals and redirects are not stored either
+    app.add_middleware(_DefaultHeaders, headers=NO_STORE)
     return app
 
 
