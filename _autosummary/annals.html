@@ -136,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.DocStore.meta"><code class="docutils literal notranslate"><span class="pre">DocStore.meta()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.pending"><code class="docutils literal notranslate"><span class="pre">DocStore.pending()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.publish"><code class="docutils literal notranslate"><span class="pre">DocStore.publish()</span></code></a></li>
+<li><a class="reference internal" href="#annals.DocStore.published_from"><code class="docutils literal notranslate"><span class="pre">DocStore.published_from()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.purge"><code class="docutils literal notranslate"><span class="pre">DocStore.purge()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.read_text"><code class="docutils literal notranslate"><span class="pre">DocStore.read_text()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.rename"><code class="docutils literal notranslate"><span class="pre">DocStore.rename()</span></code></a></li>
@@ -453,6 +454,24 @@ page declares or opts out). <code class="docutils literal notranslate"><span cla
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.DocStore.published_from">
+<span class="sig-name descname"><span class="pre">published_from</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">host</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">paths</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#DocStore.published_from"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.DocStore.published_from" title="Link to this definition">#</a></dt>
+<dd><p>For each of <code class="docutils literal notranslate"><span class="pre">paths</span></code> (absolute, on <code class="docutils literal notranslate"><span class="pre">host</span></code>), the newest live document one of whose
+files was published from it: <code class="docutils literal notranslate"><span class="pre">{&quot;id&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;file&quot;:</span> <span class="pre">...}</span></code> (<code class="docutils literal notranslate"><span class="pre">file</span></code> only when it is
+not the document’s main file); paths no document came from are left out.</p>
+<p>Only documents whose <code class="docutils literal notranslate"><span class="pre">source</span></code> records <code class="docutils literal notranslate"><span class="pre">host</span></code> and their <code class="docutils literal notranslate"><span class="pre">path</span></code> take part (those
+published before paths were recorded do not), so a path on another machine never
+matches; a folder known by two names (<code class="xref py py-func docutils literal notranslate"><span class="pre">source_dirs()</span></code>) matches by either. A
+pending replacement stands for the document it replaces. Reads through <a class="reference internal" href="#annals.DocStore.list" title="annals.DocStore.list"><code class="xref py py-meth docutils literal notranslate"><span class="pre">list()</span></code></a>,
+so a store that hides documents never names one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span></p>
 </dd>
 </dl>
 </dd></dl>

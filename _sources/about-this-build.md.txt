@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-20 10:25 UTC** from commit <a href="https://github.com/addaix/annals/commit/21d8b9dbcdd9cb80a101b8d0c301c8ea553e1020"><code>21d8b9d</code></a> on branch <code>main</code>, for **annals 0.0.126** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-20 10:49 UTC** from commit <a href="https://github.com/addaix/annals/commit/69d6458f0608c9151783a195d95b274118ba4b1f"><code>69d6458</code></a> on branch <code>main</code>, for **annals 0.0.126** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/annals/commit/21d8b9dbcdd9cb80a101b8d0c301c8ea553e1020"><code>21d8b9dbcdd9cb80a101b8d0c301c8ea553e1020</code></a> |
+| Commit | <a href="https://github.com/addaix/annals/commit/69d6458f0608c9151783a195d95b274118ba4b1f"><code>69d6458f0608c9151783a195d95b274118ba4b1f</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.0.126</code> |
+| Tags at this commit | none |
 | Working tree | clean |
 | Remote | <code>https://github.com/addaix/annals</code> |
 
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>addaix/annals</code> |
-| Run | <a href="https://github.com/addaix/annals/actions/runs/50612382681">50612382681</a> |
+| Run | <a href="https://github.com/addaix/annals/actions/runs/50614540259">50614540259</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>9d9af640e8826bc87cac8ba4c95253899d468eb3</code> (in the history of the built commit) |
+| Event commit | <code>69d6458f0608c9151783a195d95b274118ba4b1f</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -59,7 +59,7 @@ Latest release: <a href="https://pypi.org/project/annals/0.0.126/">0.0.126</a>, 
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 21d8b9dbcdd9cb80a101b8d0c301c8ea553e1020
+git checkout 69d6458f0608c9151783a195d95b274118ba4b1f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

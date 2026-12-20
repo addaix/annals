@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-20T10:25:56Z",
+  "built_at": "2026-12-20T10:49:25Z",
   "package": {
     "name": "annals",
     "version": "0.0.126",
@@ -9,26 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "21d8b9dbcdd9cb80a101b8d0c301c8ea553e1020",
-    "short_commit": "21d8b9d",
+    "commit": "69d6458f0608c9151783a195d95b274118ba4b1f",
+    "short_commit": "69d6458",
     "branch": "main",
-    "tags": [
-      "0.0.126"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/21d8b9dbcdd9cb80a101b8d0c301c8ea553e1020",
+    "commit_url": "https://github.com/addaix/annals/commit/69d6458f0608c9151783a195d95b274118ba4b1f",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "9d9af640e8826bc87cac8ba4c95253899d468eb3",
+    "sha": "69d6458f0608c9151783a195d95b274118ba4b1f",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50612382681",
-    "run_url": "https://github.com/addaix/annals/actions/runs/50612382681",
+    "run_id": "50614540259",
+    "run_url": "https://github.com/addaix/annals/actions/runs/50614540259",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -58,7 +56,7 @@
   },
   "site": {
     "modules_documented": 41,
-    "objects_documented": 767
+    "objects_documented": 775
   },
   "pypi": {
     "checked": true,
@@ -66,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 21d8b9dbcdd9cb80a101b8d0c301c8ea553e1020\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 69d6458f0608c9151783a195d95b274118ba4b1f\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

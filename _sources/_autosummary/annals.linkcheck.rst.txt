@@ -16,11 +16,15 @@ annals.linkcheck
       DATE_RANGE
       MAX_LISTED
       MD_HREF
+      PATH_LINK_MAX_FILES
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      link_paths
+      link_targets
+      path_links
       relative_links
       unlinked_mentions
       unlinked_warning

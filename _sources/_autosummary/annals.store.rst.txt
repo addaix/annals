@@ -43,6 +43,8 @@ annals.store
       now_iso
       room_meta
       slugify
+      source_dir
+      source_dirs
       split_version
       title_and_excerpt
       visible_text

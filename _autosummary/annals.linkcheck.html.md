@@ -45,23 +45,27 @@ table row.
 
 ### Module Attributes
 
-| [`URL`](#annals.linkcheck.URL)          | a web address anywhere on a line                                        |
-|---------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`MD_LINK`](#annals.linkcheck.MD_LINK)      | a markdown link or image `[text](url)`, or an autolink `<url>`          |
-| [`CODE_SPAN`](#annals.linkcheck.CODE_SPAN)    | an inline code span                                                     |
-| [`ISSUE_REF`](#annals.linkcheck.ISSUE_REF)    | a GitHub-style issue or PR reference, qualified or bare.                |
-| [`CONVERSATION`](#annals.linkcheck.CONVERSATION) | words that point at one message, and a #channel (letters, not a number) |
-| [`DATE_RANGE`](#annals.linkcheck.DATE_RANGE)   | a period between two dates, which names no single message               |
-| [`MAX_LISTED`](#annals.linkcheck.MAX_LISTED)   | how many mentions a warning lists before it says "and N more"           |
-| [`MD_HREF`](#annals.linkcheck.MD_HREF)      | a markdown link (not an image) `[text](target)`, its target captured    |
+| [`URL`](#annals.linkcheck.URL)                 | a web address anywhere on a line                                                                                                                                              |
+|----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`MD_LINK`](#annals.linkcheck.MD_LINK)             | a markdown link or image `[text](url)`, or an autolink `<url>`                                                                                                                |
+| [`CODE_SPAN`](#annals.linkcheck.CODE_SPAN)           | an inline code span                                                                                                                                                           |
+| [`ISSUE_REF`](#annals.linkcheck.ISSUE_REF)           | a GitHub-style issue or PR reference, qualified or bare.                                                                                                                      |
+| [`CONVERSATION`](#annals.linkcheck.CONVERSATION)        | words that point at one message, and a #channel (letters, not a number)                                                                                                       |
+| [`DATE_RANGE`](#annals.linkcheck.DATE_RANGE)          | a period between two dates, which names no single message                                                                                                                     |
+| [`MAX_LISTED`](#annals.linkcheck.MAX_LISTED)          | how many mentions a warning lists before it says "and N more"                                                                                                                 |
+| [`MD_HREF`](#annals.linkcheck.MD_HREF)             | a markdown link (not an image) `[text](target)`, its target captured                                                                                                          |
+| [`PATH_LINK_MAX_FILES`](#annals.linkcheck.PATH_LINK_MAX_FILES) | at most this many markdown files of a document, and this many bytes of them, are read for links to other documents on each view (a 13 MB folder took half a second otherwise) |
 
 ### Functions
 
-| [`relative_links`](#annals.linkcheck.relative_links)(text)                          | Every relative markdown link target in `text`, with its line: what needs a file beside it.   |
-|------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
-| [`unlinked_mentions`](#annals.linkcheck.unlinked_mentions)(text)                       | Every issue reference and dated conversation mention in `text` that has no link.             |
-| [`unlinked_warning`](#annals.linkcheck.unlinked_warning)(text, \*[, max_listed])      | A one-paragraph warning naming the unlinked mentions in `text`, or None if there are none.   |
-| [`unresolved_links`](#annals.linkcheck.unresolved_links)(text, \*, rel, files[, ...]) | What is wrong with the relative links of the markdown file `rel`, one line each.             |
+| [`link_paths`](#annals.linkcheck.link_paths)(texts, \*, folders[, own, skip])   | `{target: [absolute path, ...]}` for the relative links of a document's markdown files.                                                                                  |
+|------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`link_targets`](#annals.linkcheck.link_targets)(text, \*, rel)                   | `(line, href, target)` for each relative link of the markdown file `rel`: `target` is the path it names, relative to the document's root (`..` kept where it leaves it). |
+| [`path_links`](#annals.linkcheck.path_links)(store, meta, \*[, skip, ...])      | The documents the relative links of `meta`'s markdown name by where they were published.                                                                                 |
+| [`relative_links`](#annals.linkcheck.relative_links)(text)                          | Every relative markdown link target in `text`, with its line: what needs a file beside it.                                                                               |
+| [`unlinked_mentions`](#annals.linkcheck.unlinked_mentions)(text)                       | Every issue reference and dated conversation mention in `text` that has no link.                                                                                         |
+| [`unlinked_warning`](#annals.linkcheck.unlinked_warning)(text, \*[, max_listed])      | A one-paragraph warning naming the unlinked mentions in `text`, or None if there are none.                                                                               |
+| [`unresolved_links`](#annals.linkcheck.unresolved_links)(text, \*, rel, files[, ...]) | What is wrong with the relative links of the markdown file `rel`, one line each.                                                                                         |
 
 ### Classes
 
@@ -103,9 +107,64 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One unlinked mention: the 1-based `line`, its `kind` and the `ref` it names.
 
+### annals.linkcheck.PATH_LINK_MAX_FILES *= 20*
+
+at most this many markdown files of a document, and this many bytes of them, are read
+for links to other documents on each view (a 13 MB folder took half a second otherwise)
+
 ### annals.linkcheck.URL *= re.compile('https?://\\\\S+')*
 
 a web address anywhere on a line
+
+### annals.linkcheck.link_paths(texts, `*`, folders, own=(), skip=())
+
+`{target: [absolute path, ...]}` for the relative links of a document’s markdown files.
+
+`texts` maps each file (relative to the document’s root) to its text, `folders` are
+the names of where that root was on the publishing machine
+([`annals.store.source_dirs()`](annals.store.html.md#annals.store.source_dirs): one path for each). A target that is a file of the
+document itself (`own`) or in `skip` is left out.
+
+```pycon
+>>> link_paths({"sub/a.md": "[b](b.md) [c](../../notes/c.md) [me](a.md)"},
+...            folders=["/w"], own=["sub/a.md"])
+{'sub/b.md': ['/w/sub/b.md'], '../notes/c.md': ['/notes/c.md']}
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.linkcheck.link_targets(text, `*`, rel)
+
+`(line, href, target)` for each relative link of the markdown file `rel`: `target`
+is the path it names, relative to the document’s root (`..` kept where it leaves it).
+
+```pycon
+>>> link_targets("[b](b.md#x) [c](../notes/c%20d.md) [top](#top)", rel="sub/a.md")
+[(1, 'b.md#x', 'sub/b.md'), (1, '../notes/c%20d.md', 'notes/c d.md')]
+>>> link_targets("[up](../../up.md)", rel="a.md")
+[(1, '../../up.md', '../../up.md')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.linkcheck.path_links(store, meta, `*`, skip=(), max_files=20, max_bytes=1000000)
+
+The documents the relative links of `meta`’s markdown name by where they were published.
+
+A link in `a.md` to `b.md` or `../notes/c.md` names a file beside it on the
+publishing machine. When that file was published as a document of its own (another
+call, no shared group), this maps the link’s target (relative to the document’s root,
+`..` kept; [`link_targets()`](#annals.linkcheck.link_targets)) to `{"id", "file"?}`
+([`annals.store.DocStore.published_from()`](annals.store.html.md#annals.store.DocStore.published_from), same host only), so the page can open
+it. Targets that are the document’s own files or in `skip` (already resolved) are not
+looked up, and the store is listed only when one is left. At most `max_files` markdown
+files and `max_bytes` of them are read (by the sizes `meta` records). `store` is a
+[`DocStore`](annals.store.html.md#annals.store.DocStore) (any that hides documents never names one).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 ### annals.linkcheck.relative_links(text)
 
@@ -143,19 +202,20 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.linkcheck.unresolved_links(text, `*`, rel, files, siblings=(), grouped=True)
+### annals.linkcheck.unresolved_links(text, `*`, rel, files, siblings=(), grouped=True, elsewhere=())
 
 What is wrong with the relative links of the markdown file `rel`, one line each.
 
 `files` are the files of its own document, `siblings` the names of the files
 published beside it as documents of their own. A link to a sibling opens it only when
 they share a group, so without `grouped` it is reported too; a link to neither leads
-nowhere.
+nowhere, unless its target (as [`link_targets()`](#annals.linkcheck.link_targets) gives it) is in `elsewhere`: a
+document published from that very file, which the page opens whatever the groups.
 
 ```pycon
 >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
 >>> unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])
-['line 1 missing.md: no such file in this document or among those published with it']
+['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']
 >>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
 ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
 ```

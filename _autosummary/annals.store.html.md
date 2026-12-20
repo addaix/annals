@@ -56,21 +56,23 @@ replacement twice and nothing is ever deleted.
 
 ### Functions
 
-| [`check_artifact_url`](#annals.store.check_artifact_url)(url, \*[, hosts])   | `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.                                                                               |
-|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`check_id`](#annals.store.check_id)(doc_id)                       | Raise `ValueError` on an id that could not have come from [`mk_id()`](#annals.store.mk_id).                                          |
-| [`clean_title`](#annals.store.clean_title)(title)                     | A title as the page shows it ([`visible_text()`](#annals.store.visible_text)).                                                              |
-| [`is_sidecar_of`](#annals.store.is_sidecar_of)(path, media)             | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case. |
-| [`kind_of`](#annals.store.kind_of)(filename)                      | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                 |
-| [`mk_id`](#annals.store.mk_id)(title, \*[, when])               | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                       |
-| [`mk_pending_id`](#annals.store.mk_pending_id)(doc_id, \*[, when])      | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                            |
-| [`now_iso`](#annals.store.now_iso)()                              | UTC timestamp with second precision, the format every meta.json uses.                                                                                        |
-| [`room_meta`](#annals.store.room_meta)(meta, \*[, keys])            | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)).                                                    |
-| [`slugify`](#annals.store.slugify)(text, \*[, max_len])           | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                          |
-| [`split_version`](#annals.store.split_version)(doc_id)                  | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                    |
-| [`title_and_excerpt`](#annals.store.title_and_excerpt)(head, kind)          | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                              |
-| [`visible_text`](#annals.store.visible_text)(text)                     | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                           |
-| [`without_provenance`](#annals.store.without_provenance)(meta, \*[, keys])   | `meta` without the keys that say where it came from.                                                                                                         |
+| [`check_artifact_url`](#annals.store.check_artifact_url)(url, \*[, hosts])   | `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.                                                                                                                                                                   |
+|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`check_id`](#annals.store.check_id)(doc_id)                       | Raise `ValueError` on an id that could not have come from [`mk_id()`](#annals.store.mk_id).                                                                                                                              |
+| [`clean_title`](#annals.store.clean_title)(title)                     | A title as the page shows it ([`visible_text()`](#annals.store.visible_text)).                                                                                                                                                  |
+| [`is_sidecar_of`](#annals.store.is_sidecar_of)(path, media)             | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
+| [`kind_of`](#annals.store.kind_of)(filename)                      | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
+| [`mk_id`](#annals.store.mk_id)(title, \*[, when])               | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
+| [`mk_pending_id`](#annals.store.mk_pending_id)(doc_id, \*[, when])      | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
+| [`now_iso`](#annals.store.now_iso)()                              | UTC timestamp with second precision, the format every meta.json uses.                                                                                                                                                                            |
+| [`room_meta`](#annals.store.room_meta)(meta, \*[, keys])            | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)).                                                                                                                                        |
+| [`slugify`](#annals.store.slugify)(text, \*[, max_len])           | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                                                                                                              |
+| [`source_dir`](#annals.store.source_dir)(meta)                       | The folder a document's files were in when published (`source.path`), or `None`.                                                                                                                                                                 |
+| [`source_dirs`](#annals.store.source_dirs)(meta)                      | Every name of the folder a document was published from: [`source_dir()`](#annals.store.source_dir), then the same folder with its symlinks resolved (`source.real`) when that differs, so a link written either way finds it. |
+| [`split_version`](#annals.store.split_version)(doc_id)                  | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                                                                                                        |
+| [`title_and_excerpt`](#annals.store.title_and_excerpt)(head, kind)          | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                                                                                                                  |
+| [`visible_text`](#annals.store.visible_text)(text)                     | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                                                                                                               |
+| [`without_provenance`](#annals.store.without_provenance)(meta, \*[, keys])   | `meta` without the keys that say where it came from.                                                                                                                                                                                             |
 
 ### Classes
 
@@ -220,6 +222,21 @@ page declares or opts out). `pdf=False` leaves the page as it is.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### published_from(host, paths)
+
+For each of `paths` (absolute, on `host`), the newest live document one of whose
+files was published from it: `{"id": ..., "file": ...}` (`file` only when it is
+not the document’s main file); paths no document came from are left out.
+
+Only documents whose `source` records `host` and their `path` take part (those
+published before paths were recorded do not), so a path on another machine never
+matches; a folder known by two names ([`source_dirs()`](#annals.store.source_dirs)) matches by either. A
+pending replacement stands for the document it replaces. Reads through [`list()`](#annals.store.DocStore.list),
+so a store that hides documents never names one.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 #### purge(doc_id)
 
@@ -621,6 +638,41 @@ Lowercase ascii words joined by hyphens; empty input becomes `doc`.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.store.source_dir(meta)
+
+The folder a document’s files were in when published (`source.path`), or `None`.
+
+`source.path` is where `annals publish` read the document: a folder ends with
+`/`, a file does not (its folder holds it and its sidecars).
+
+```pycon
+>>> source_dir({"source": {"path": "/w/notes/a.md"}})
+'/w/notes'
+>>> source_dir({"source": {"path": "/w/site/"}})
+'/w/site'
+>>> source_dir({"source": {"cwd": "/w"}}) is None
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.store.source_dirs(meta)
+
+Every name of the folder a document was published from: [`source_dir()`](#annals.store.source_dir), then the
+same folder with its symlinks resolved (`source.real`) when that differs, so a link
+written either way finds it.
+
+```pycon
+>>> source_dirs({"source": {"path": "/link/a.md", "real": "/real/a.md"}})
+['/link', '/real']
+>>> source_dirs({"source": {"cwd": "/w"}})
+[]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### annals.store.split_version(doc_id)
 

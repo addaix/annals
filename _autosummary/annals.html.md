@@ -155,6 +155,21 @@ page declares or opts out). `pdf=False` leaves the page as it is.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+#### published_from(host, paths)
+
+For each of `paths` (absolute, on `host`), the newest live document one of whose
+files was published from it: `{"id": ..., "file": ...}` (`file` only when it is
+not the document’s main file); paths no document came from are left out.
+
+Only documents whose `source` records `host` and their `path` take part (those
+published before paths were recorded do not), so a path on another machine never
+matches; a folder known by two names (`source_dirs()`) matches by either. A
+pending replacement stands for the document it replaces. Reads through [`list()`](#annals.DocStore.list),
+so a store that hides documents never names one.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 #### purge(doc_id)
 
 Delete a document that is in the bin. Refuses one that is not.

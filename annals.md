@@ -1,4 +1,4 @@
-> built 2026-12-20 10:25 UTC from 21d8b9d (main) · annals 0.0.126. Details: build_info.json
+> built 2026-12-20 10:49 UTC from 69d6458 (main) · annals 0.0.126. Details: build_info.json
 
 # index.html.md
 
@@ -559,6 +559,21 @@ page declares or opts out). `pdf=False` leaves the page as it is.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### published_from(host, paths)
+
+For each of `paths` (absolute, on `host`), the newest live document one of whose
+files was published from it: `{"id": ..., "file": ...}` (`file` only when it is
+not the document’s main file); paths no document came from are left out.
+
+Only documents whose `source` records `host` and their `path` take part (those
+published before paths were recorded do not), so a path on another machine never
+matches; a folder known by two names (`source_dirs()`) matches by either. A
+pending replacement stands for the document it replaces. Reads through [`list()`](_autosummary/annals.html.md#annals.DocStore.list),
+so a store that hides documents never names one.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 #### purge(doc_id)
 
@@ -2479,7 +2494,7 @@ From the CLI’s spelling: `since` text, `meta` as `key=value` strings.
 * **Return type:**
   [`DocFilter`](_autosummary/annals.docfilter.html.md#annals.docfilter.DocFilter)
 
-### annals.docfilter.RESERVED_META *= frozenset({'cwd', 'host', 'session', 'session_url'})*
+### annals.docfilter.RESERVED_META *= frozenset({'cwd', 'host', 'path', 'real', 'session', 'session_url'})*
 
 provenance annals fills in itself; `--meta` cannot overwrite it
 
@@ -2497,7 +2512,7 @@ An ISO date or time as an aware datetime; one with no offset is local time.
 * **Return type:**
   [`datetime`](https://docs.python.org/3/library/datetime.html#datetime.datetime)
 
-### annals.docfilter.parse_meta(meta, `*`, reserved=frozenset({'cwd', 'host', 'session', 'session_url'}))
+### annals.docfilter.parse_meta(meta, `*`, reserved=frozenset({'cwd', 'host', 'path', 'real', 'session', 'session_url'}))
 
 `["corpus=x", "issue=12"]` (or one such string) as `{"corpus": "x", "issue": "12"}`.
 
@@ -3308,23 +3323,27 @@ table row.
 
 ### Module Attributes
 
-| [`URL`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.URL)          | a web address anywhere on a line                                        |
-|---------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`MD_LINK`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.MD_LINK)      | a markdown link or image `[text](url)`, or an autolink `<url>`          |
-| [`CODE_SPAN`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.CODE_SPAN)    | an inline code span                                                     |
-| [`ISSUE_REF`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.ISSUE_REF)    | a GitHub-style issue or PR reference, qualified or bare.                |
-| [`CONVERSATION`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.CONVERSATION) | words that point at one message, and a #channel (letters, not a number) |
-| [`DATE_RANGE`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.DATE_RANGE)   | a period between two dates, which names no single message               |
-| [`MAX_LISTED`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.MAX_LISTED)   | how many mentions a warning lists before it says "and N more"           |
-| [`MD_HREF`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.MD_HREF)      | a markdown link (not an image) `[text](target)`, its target captured    |
+| [`URL`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.URL)                 | a web address anywhere on a line                                                                                                                                              |
+|----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`MD_LINK`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.MD_LINK)             | a markdown link or image `[text](url)`, or an autolink `<url>`                                                                                                                |
+| [`CODE_SPAN`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.CODE_SPAN)           | an inline code span                                                                                                                                                           |
+| [`ISSUE_REF`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.ISSUE_REF)           | a GitHub-style issue or PR reference, qualified or bare.                                                                                                                      |
+| [`CONVERSATION`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.CONVERSATION)        | words that point at one message, and a #channel (letters, not a number)                                                                                                       |
+| [`DATE_RANGE`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.DATE_RANGE)          | a period between two dates, which names no single message                                                                                                                     |
+| [`MAX_LISTED`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.MAX_LISTED)          | how many mentions a warning lists before it says "and N more"                                                                                                                 |
+| [`MD_HREF`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.MD_HREF)             | a markdown link (not an image) `[text](target)`, its target captured                                                                                                          |
+| [`PATH_LINK_MAX_FILES`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.PATH_LINK_MAX_FILES) | at most this many markdown files of a document, and this many bytes of them, are read for links to other documents on each view (a 13 MB folder took half a second otherwise) |
 
 ### Functions
 
-| [`relative_links`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.relative_links)(text)                          | Every relative markdown link target in `text`, with its line: what needs a file beside it.   |
-|------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
-| [`unlinked_mentions`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.unlinked_mentions)(text)                       | Every issue reference and dated conversation mention in `text` that has no link.             |
-| [`unlinked_warning`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.unlinked_warning)(text, \*[, max_listed])      | A one-paragraph warning naming the unlinked mentions in `text`, or None if there are none.   |
-| [`unresolved_links`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.unresolved_links)(text, \*, rel, files[, ...]) | What is wrong with the relative links of the markdown file `rel`, one line each.             |
+| [`link_paths`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.link_paths)(texts, \*, folders[, own, skip])   | `{target: [absolute path, ...]}` for the relative links of a document's markdown files.                                                                                  |
+|------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`link_targets`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.link_targets)(text, \*, rel)                   | `(line, href, target)` for each relative link of the markdown file `rel`: `target` is the path it names, relative to the document's root (`..` kept where it leaves it). |
+| [`path_links`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.path_links)(store, meta, \*[, skip, ...])      | The documents the relative links of `meta`'s markdown name by where they were published.                                                                                 |
+| [`relative_links`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.relative_links)(text)                          | Every relative markdown link target in `text`, with its line: what needs a file beside it.                                                                               |
+| [`unlinked_mentions`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.unlinked_mentions)(text)                       | Every issue reference and dated conversation mention in `text` that has no link.                                                                                         |
+| [`unlinked_warning`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.unlinked_warning)(text, \*[, max_listed])      | A one-paragraph warning naming the unlinked mentions in `text`, or None if there are none.                                                                               |
+| [`unresolved_links`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.unresolved_links)(text, \*, rel, files[, ...]) | What is wrong with the relative links of the markdown file `rel`, one line each.                                                                                         |
 
 ### Classes
 
@@ -3366,9 +3385,64 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One unlinked mention: the 1-based `line`, its `kind` and the `ref` it names.
 
+### annals.linkcheck.PATH_LINK_MAX_FILES *= 20*
+
+at most this many markdown files of a document, and this many bytes of them, are read
+for links to other documents on each view (a 13 MB folder took half a second otherwise)
+
 ### annals.linkcheck.URL *= re.compile('https?://\\\\S+')*
 
 a web address anywhere on a line
+
+### annals.linkcheck.link_paths(texts, `*`, folders, own=(), skip=())
+
+`{target: [absolute path, ...]}` for the relative links of a document’s markdown files.
+
+`texts` maps each file (relative to the document’s root) to its text, `folders` are
+the names of where that root was on the publishing machine
+([`annals.store.source_dirs()`](_autosummary/annals.store.html.md#annals.store.source_dirs): one path for each). A target that is a file of the
+document itself (`own`) or in `skip` is left out.
+
+```pycon
+>>> link_paths({"sub/a.md": "[b](b.md) [c](../../notes/c.md) [me](a.md)"},
+...            folders=["/w"], own=["sub/a.md"])
+{'sub/b.md': ['/w/sub/b.md'], '../notes/c.md': ['/notes/c.md']}
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.linkcheck.link_targets(text, `*`, rel)
+
+`(line, href, target)` for each relative link of the markdown file `rel`: `target`
+is the path it names, relative to the document’s root (`..` kept where it leaves it).
+
+```pycon
+>>> link_targets("[b](b.md#x) [c](../notes/c%20d.md) [top](#top)", rel="sub/a.md")
+[(1, 'b.md#x', 'sub/b.md'), (1, '../notes/c%20d.md', 'notes/c d.md')]
+>>> link_targets("[up](../../up.md)", rel="a.md")
+[(1, '../../up.md', '../../up.md')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.linkcheck.path_links(store, meta, `*`, skip=(), max_files=20, max_bytes=1000000)
+
+The documents the relative links of `meta`’s markdown name by where they were published.
+
+A link in `a.md` to `b.md` or `../notes/c.md` names a file beside it on the
+publishing machine. When that file was published as a document of its own (another
+call, no shared group), this maps the link’s target (relative to the document’s root,
+`..` kept; [`link_targets()`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.link_targets)) to `{"id", "file"?}`
+([`annals.store.DocStore.published_from()`](_autosummary/annals.store.html.md#annals.store.DocStore.published_from), same host only), so the page can open
+it. Targets that are the document’s own files or in `skip` (already resolved) are not
+looked up, and the store is listed only when one is left. At most `max_files` markdown
+files and `max_bytes` of them are read (by the sizes `meta` records). `store` is a
+[`DocStore`](_autosummary/annals.store.html.md#annals.store.DocStore) (any that hides documents never names one).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 ### annals.linkcheck.relative_links(text)
 
@@ -3406,19 +3480,20 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.linkcheck.unresolved_links(text, `*`, rel, files, siblings=(), grouped=True)
+### annals.linkcheck.unresolved_links(text, `*`, rel, files, siblings=(), grouped=True, elsewhere=())
 
 What is wrong with the relative links of the markdown file `rel`, one line each.
 
 `files` are the files of its own document, `siblings` the names of the files
 published beside it as documents of their own. A link to a sibling opens it only when
 they share a group, so without `grouped` it is reported too; a link to neither leads
-nowhere.
+nowhere, unless its target (as [`link_targets()`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.link_targets) gives it) is in `elsewhere`: a
+document published from that very file, which the page opens whatever the groups.
 
 ```pycon
 >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
 >>> unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])
-['line 1 missing.md: no such file in this document or among those published with it']
+['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']
 >>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
 ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
 ```
@@ -7042,21 +7117,23 @@ replacement twice and nothing is ever deleted.
 
 ### Functions
 
-| [`check_artifact_url`](_autosummary/annals.store.html.md#annals.store.check_artifact_url)(url, \*[, hosts])   | `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.                                                                               |
-|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`check_id`](_autosummary/annals.store.html.md#annals.store.check_id)(doc_id)                       | Raise `ValueError` on an id that could not have come from [`mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id).                                          |
-| [`clean_title`](_autosummary/annals.store.html.md#annals.store.clean_title)(title)                     | A title as the page shows it ([`visible_text()`](_autosummary/annals.store.html.md#annals.store.visible_text)).                                                              |
-| [`is_sidecar_of`](_autosummary/annals.store.html.md#annals.store.is_sidecar_of)(path, media)             | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case. |
-| [`kind_of`](_autosummary/annals.store.html.md#annals.store.kind_of)(filename)                      | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                 |
-| [`mk_id`](_autosummary/annals.store.html.md#annals.store.mk_id)(title, \*[, when])               | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                       |
-| [`mk_pending_id`](_autosummary/annals.store.html.md#annals.store.mk_pending_id)(doc_id, \*[, when])      | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                            |
-| [`now_iso`](_autosummary/annals.store.html.md#annals.store.now_iso)()                              | UTC timestamp with second precision, the format every meta.json uses.                                                                                        |
-| [`room_meta`](_autosummary/annals.store.html.md#annals.store.room_meta)(meta, \*[, keys])            | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS)).                                                    |
-| [`slugify`](_autosummary/annals.store.html.md#annals.store.slugify)(text, \*[, max_len])           | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                          |
-| [`split_version`](_autosummary/annals.store.html.md#annals.store.split_version)(doc_id)                  | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                    |
-| [`title_and_excerpt`](_autosummary/annals.store.html.md#annals.store.title_and_excerpt)(head, kind)          | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                              |
-| [`visible_text`](_autosummary/annals.store.html.md#annals.store.visible_text)(text)                     | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                           |
-| [`without_provenance`](_autosummary/annals.store.html.md#annals.store.without_provenance)(meta, \*[, keys])   | `meta` without the keys that say where it came from.                                                                                                         |
+| [`check_artifact_url`](_autosummary/annals.store.html.md#annals.store.check_artifact_url)(url, \*[, hosts])   | `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.                                                                                                                                                                   |
+|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`check_id`](_autosummary/annals.store.html.md#annals.store.check_id)(doc_id)                       | Raise `ValueError` on an id that could not have come from [`mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id).                                                                                                                              |
+| [`clean_title`](_autosummary/annals.store.html.md#annals.store.clean_title)(title)                     | A title as the page shows it ([`visible_text()`](_autosummary/annals.store.html.md#annals.store.visible_text)).                                                                                                                                                  |
+| [`is_sidecar_of`](_autosummary/annals.store.html.md#annals.store.is_sidecar_of)(path, media)             | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
+| [`kind_of`](_autosummary/annals.store.html.md#annals.store.kind_of)(filename)                      | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
+| [`mk_id`](_autosummary/annals.store.html.md#annals.store.mk_id)(title, \*[, when])               | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
+| [`mk_pending_id`](_autosummary/annals.store.html.md#annals.store.mk_pending_id)(doc_id, \*[, when])      | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
+| [`now_iso`](_autosummary/annals.store.html.md#annals.store.now_iso)()                              | UTC timestamp with second precision, the format every meta.json uses.                                                                                                                                                                            |
+| [`room_meta`](_autosummary/annals.store.html.md#annals.store.room_meta)(meta, \*[, keys])            | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS)).                                                                                                                                        |
+| [`slugify`](_autosummary/annals.store.html.md#annals.store.slugify)(text, \*[, max_len])           | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                                                                                                              |
+| [`source_dir`](_autosummary/annals.store.html.md#annals.store.source_dir)(meta)                       | The folder a document's files were in when published (`source.path`), or `None`.                                                                                                                                                                 |
+| [`source_dirs`](_autosummary/annals.store.html.md#annals.store.source_dirs)(meta)                      | Every name of the folder a document was published from: [`source_dir()`](_autosummary/annals.store.html.md#annals.store.source_dir), then the same folder with its symlinks resolved (`source.real`) when that differs, so a link written either way finds it. |
+| [`split_version`](_autosummary/annals.store.html.md#annals.store.split_version)(doc_id)                  | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                                                                                                        |
+| [`title_and_excerpt`](_autosummary/annals.store.html.md#annals.store.title_and_excerpt)(head, kind)          | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                                                                                                                  |
+| [`visible_text`](_autosummary/annals.store.html.md#annals.store.visible_text)(text)                     | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                                                                                                               |
+| [`without_provenance`](_autosummary/annals.store.html.md#annals.store.without_provenance)(meta, \*[, keys])   | `meta` without the keys that say where it came from.                                                                                                                                                                                             |
 
 ### Classes
 
@@ -7206,6 +7283,21 @@ page declares or opts out). `pdf=False` leaves the page as it is.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### published_from(host, paths)
+
+For each of `paths` (absolute, on `host`), the newest live document one of whose
+files was published from it: `{"id": ..., "file": ...}` (`file` only when it is
+not the document’s main file); paths no document came from are left out.
+
+Only documents whose `source` records `host` and their `path` take part (those
+published before paths were recorded do not), so a path on another machine never
+matches; a folder known by two names ([`source_dirs()`](_autosummary/annals.store.html.md#annals.store.source_dirs)) matches by either. A
+pending replacement stands for the document it replaces. Reads through [`list()`](_autosummary/annals.store.html.md#annals.store.DocStore.list),
+so a store that hides documents never names one.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 #### purge(doc_id)
 
@@ -7607,6 +7699,41 @@ Lowercase ascii words joined by hyphens; empty input becomes `doc`.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.store.source_dir(meta)
+
+The folder a document’s files were in when published (`source.path`), or `None`.
+
+`source.path` is where `annals publish` read the document: a folder ends with
+`/`, a file does not (its folder holds it and its sidecars).
+
+```pycon
+>>> source_dir({"source": {"path": "/w/notes/a.md"}})
+'/w/notes'
+>>> source_dir({"source": {"path": "/w/site/"}})
+'/w/site'
+>>> source_dir({"source": {"cwd": "/w"}}) is None
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.store.source_dirs(meta)
+
+Every name of the folder a document was published from: [`source_dir()`](_autosummary/annals.store.html.md#annals.store.source_dir), then the
+same folder with its symlinks resolved (`source.real`) when that differs, so a link
+written either way finds it.
+
+```pycon
+>>> source_dirs({"source": {"path": "/link/a.md", "real": "/real/a.md"}})
+['/link', '/real']
+>>> source_dirs({"source": {"cwd": "/w"}})
+[]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### annals.store.split_version(doc_id)
 
@@ -9088,7 +9215,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 10:25 UTC** from commit 21d8b9d on branch main, for **annals 0.0.126** (from pyproject.toml).
+This documentation was built on **2026-12-20 10:49 UTC** from commit 69d6458 on branch main, for **annals 0.0.126** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9097,9 +9224,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 21d8b9dbcdd9cb80a101b8d0c301c8ea553e1020 |
+| Commit              | 69d6458f0608c9151783a195d95b274118ba4b1f |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.126                                  |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/annals         |
 
@@ -9108,9 +9235,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50612382681                                                                   |
+| Run          | 50614540259                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 9d9af640e8826bc87cac8ba4c95253899d468eb3 (in the history of the built commit) |
+| Event commit | 69d6458f0608c9151783a195d95b274118ba4b1f (in the history of the built commit) |
 
 ## Tools
 
@@ -9141,7 +9268,7 @@ Latest release: 0.0.126, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 21d8b9dbcdd9cb80a101b8d0c301c8ea553e1020
+git checkout 69d6458f0608c9151783a195d95b274118ba4b1f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
