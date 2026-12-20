@@ -150,18 +150,29 @@ def mk_id(title: str, *, when: datetime | None = None) -> str:
     return f"{when.strftime('%Y%m%d-%H%M%S')}-{slugify(title)}-{secrets.token_hex(2)}"
 
 
+#: format characters that shape the text around them and cannot reorder it: the zero-width
+#: non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)
+JOINERS = frozenset("\u200c\u200d")
+
+
 def visible_text(text: str) -> str:
-    """``text`` with control and invisible format characters dropped, whitespace collapsed.
+    """``text`` with control and invisible format characters dropped (the joiners kept),
+    whitespace collapsed; nothing but joiners is nothing.
 
     >>> visible_text(" a" + chr(0x200B) + chr(0x202E) + " b" + chr(10) + " c ")
     'a b c'
+    >>> visible_text(chr(0x1F469) + chr(0x200D) + chr(0x1F4BB)) == chr(0x1F469) + chr(0x200D) + chr(0x1F4BB)
+    True
+    >>> visible_text(chr(0x200D))
+    ''
     """
     kept = "".join(
         " " if c.isspace() else c
         for c in text
-        if c.isspace() or unicodedata.category(c) not in ("Cc", "Cf")
+        if c.isspace() or c in JOINERS or unicodedata.category(c) not in ("Cc", "Cf")
     )
-    return " ".join(kept.split())
+    kept = " ".join(kept.split())
+    return kept if kept.strip("".join(JOINERS)) else ""
 
 
 def clean_title(title: str) -> str:

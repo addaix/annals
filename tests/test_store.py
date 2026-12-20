@@ -52,6 +52,7 @@ def test_publish_markdown_infers_title_and_excerpt(store, tmp_path):
         ("5 &lt; 6", "5 < 6"),
         ("no entity", "no entity"),
         ("&#8203;Hidden&#x202E; mark", "Hidden mark"),  # invisible and bidi controls dropped
+        ("\U0001f469\u200d\U0001f4bb Notes", "\U0001f469\u200d\U0001f4bb Notes"),  # a joiner stays
     ],
 )
 def test_an_html_title_is_listed_with_its_entities_decoded(store, tmp_path, raw, title):
@@ -188,4 +189,4 @@ def test_which_files_are_timed_text_of_an_audio_file(tmp_path, names, kind):
 def test_an_invisible_html_title_falls_back_to_the_file_name(store, tmp_path):
     src = tmp_path / "blank-page.html"
     src.write_text("<html><head><title>&#8203;</title></head><body>hi</body></html>", encoding="utf-8")
-    assert store.publish(src)["title"] != "\u200b"
+    assert store.publish(src)["title"] == "blank-page"
