@@ -212,7 +212,8 @@ class _DefaultHeaders:
     def __init__(self, app, *, headers: Mapping[str, str] = NO_STORE) -> None:
         self.app = app
         self.headers = [
-            (k.lower().encode("latin-1"), v.encode("latin-1")) for k, v in headers.items()
+            (k.lower().encode("latin-1"), v.encode("latin-1"))
+            for k, v in headers.items()
         ]
 
     async def __call__(self, scope, receive, send) -> None:
