@@ -866,7 +866,9 @@ def _mk_api(
         records nothing: what changed since is still unread. Answers the record."""
         records = _opened(request)
         meta = _meta_or_404(store, doc_id, settle=False)
-        if meta.get("version_of"):  # an older version: the document as it is now is not read
+        if meta.get(
+            "version_of"
+        ):  # an older version: the document as it is now is not read
             return records.get(meta["version_of"]) or {}
         return records.modify(meta["id"], lambda r: opened_log.record_open(r))
 
@@ -1913,7 +1915,13 @@ def _wants_html(request: Request) -> bool:
 
 #: the routes that write only a reader's own records (what they opened, heard, chose): no
 #: source changes, so the catalog's listings stay (a page view records an open)
-_READER_RECORD_PATH = re.compile(r"/(?:opened|listening|prefs)(?:/[^/]+)?$")
+_READER_RECORD_PATH = re.compile(r"^/(?:opened|listening|prefs)(?:/[^/]+)?$")
+
+
+def _route_path(scope) -> str:
+    """The request's path within the app it reached (its mount prefix, ``root_path``, removed)."""
+    path, root = scope.get("path", ""), scope.get("root_path", "")
+    return path[len(root) :] if root and path.startswith(root) else path
 
 
 class _RefreshAfterWrites:
@@ -1928,7 +1936,7 @@ class _RefreshAfterWrites:
         if (
             scope["type"] != "http"
             or scope["method"] in ("GET", "HEAD", "OPTIONS")
-            or _READER_RECORD_PATH.search(scope.get("path", ""))
+            or _READER_RECORD_PATH.match(_route_path(scope))
         ):
             return await self.app(scope, receive, send)
 

@@ -568,19 +568,26 @@
      again with each listing; null until then, or where nothing is recorded. readState is
      annals.opened.read_state: never opened and published since the reader's first open,
      or changed (a new version) after their last open, is unread; anything older is read. */
-  var openedRec = null, openedAt = 0, OPENED_REUSE_MS = 60000;
+  var openedRec = null, openedAt = 0, OPENED_REUSE_MS = 60000, openedMine = {};
   /* read at most once a minute (a search types many listings): this page's own opens are
      kept current by noteOpened, another device's show within the minute */
   function loadOpened() {
     if (!OPENED || SHARE) return Promise.resolve(null);
     if (openedRec && Date.now() - openedAt < OPENED_REUSE_MS) return Promise.resolve(openedRec);
-    return api("/opened").then(function (b) { openedRec = { since: b.since || null, docs: b.docs || {} }; openedAt = Date.now(); return openedRec; }, function () { return openedRec; });
+    return api("/opened").then(function (b) {
+      var docs = b.docs || {};
+      /* an open of this page's own may be newer than the answer (its POST still on its way) */
+      Object.keys(openedMine).forEach(function (k) { if (!docs[k] || docs[k].last < openedMine[k].last) docs[k] = openedMine[k]; });
+      openedRec = { since: b.since || null, docs: docs }; openedAt = Date.now(); return openedRec;
+    }, function () { return openedRec; });
   }
   /* an older version is not the document as it is now: opening it records nothing */
   function noteOpened(m) {
     if (!OPENED || SHARE || m.version_of) return;
     api("/opened/" + encodeURIComponent(m.id), { method: "POST" }).then(function (rec) {
-      if (openedRec && rec && rec.last) { openedRec.docs[m.id] = rec; if (!openedRec.since) openedRec.since = rec.first; }
+      if (!rec || !rec.last) return;
+      openedMine[m.id] = rec;
+      if (openedRec) { openedRec.docs[m.id] = rec; if (!openedRec.since) openedRec.since = rec.first; }
     }).catch(function () { /* the list may call it unread once more */ });
   }
   /* null where it does not apply: nothing recorded here, a row in the bin, another source */

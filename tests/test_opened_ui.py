@@ -76,6 +76,6 @@ def test_the_list_marks_what_is_unread_and_filters_it(tmp_path, serve, chromium)
         page.goto(f"{base}/trash")
         _card(page, "Binned").wait_for()
         assert page.locator(".tag.unread").count() == 0
-        assert page.get_by_role("button", name="Read").count() == 0
+        assert page.get_by_role("button", name="Read", exact=True).count() == 0
     finally:
         ctx.close()

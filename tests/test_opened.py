@@ -67,6 +67,24 @@ def test_an_open_keeps_the_listings_a_publish_refreshes(store, monkeypatch):
     assert refreshed
 
 
+def test_only_the_reader_record_routes_keep_the_listings():
+    from annals.api import _READER_RECORD_PATH, _route_path
+
+    def kept(path, root=""):
+        return bool(
+            _READER_RECORD_PATH.match(
+                _route_path({"path": root + path, "root_path": root})
+            )
+        )
+
+    assert kept("/opened/x") and kept("/prefs/bar") and kept("/listening/x")
+    assert kept("/opened/x", root="/annals/api")
+    assert not kept(
+        "/items/notes:a/opened"
+    )  # a path that merely ends so still refreshes
+    assert not kept("/docs/x/trash")
+
+
 def test_an_unknown_document_is_404_and_nothing_is_kept(store):
     me = _client(store)
     assert me.post("/opened/20261220-100000-nope-0000").status_code == 404
