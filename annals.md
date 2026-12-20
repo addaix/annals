@@ -1,4 +1,4 @@
-> built 2026-12-20 11:30 UTC from 17cd135 (main) · annals 0.0.129. Details: build_info.json
+> built 2026-12-20 12:37 UTC from 4eac473 (main) · annals 0.0.129. Details: build_info.json
 
 # index.html.md
 
@@ -282,6 +282,8 @@ The link is `<share_base_url>/<token>/`: 128 random bits, `noindex`, `no-referre
 The page names the other two in `<link rel="alternate">`, `annals share` prints all three, and the Share sheet offers them under “Same link as Markdown or PDF”.
 
 **Links that collect feedback.** `annals share <id> --feedback` (the Share sheet’s *Collect feedback*) makes a link whose readers can highlight passages and comment, with no account: hand over `<link>/feedback` (what `annals share` prints first). It sends them to an [annoquest](https://github.com/i2mint/annoquest) viewer that frames the shared page; their comments are saved as they type and sent to the viewer’s server, so a closed tab or a dropped connection loses nothing. Each reviewer sees only their own comments unless the link is made with `--discuss` (*Reviewers see each other’s comments*), which puts every reader of the link in one discussion. The page itself is the same page: same filter, password, expiry and revocation; it also loads the viewer’s small in-page agent, which highlights and reports the reader’s selection, and may be framed by the viewer, and nothing else. A script-free page (markdown) runs that agent sandboxed, never as the share’s host. The share server needs to know the viewer and its own public address: `mk_share_api(feedback=feedback_settings(viewer="https://.../annoquest/"), public_base="https://.../shared")`, or `ANNALS_FEEDBACK_VIEWER` and `ANNALS_SHARE_BASE_URL` (never the request’s Host, which a client chooses); the viewer’s link is signed with its own secret, so the share server must be able to read the viewer’s data directory (`ANNOQUEST_SERVER_DATA_DIR`) and import `annoquest_server`. Without them, `/feedback` says comments are not available and the page still opens. Two limits, for now: a feedback link has no password (the viewer frames the page from its own site, where a sandboxed page’s requests do not carry the unlock cookie); and comments are the viewer’s, so revoking the link ends the page but not a discussion already under way, and the viewer’s token covers the share host rather than this one page (i2mint/annoquest#42).
+
+**A notice when readers comment.** Set `ANNALS_NOTIFY=notices` where the server runs, with the [notices](https://github.com/thorwhalen/notices) package installed and set up for the server’s user: it holds the channel and its secret (an ntfy topic in `NTFY_TOPIC`, a macOS banner, …) and keeps its record of what it sent under that user’s home. The server then checks the feedback shares every five minutes (`ANNALS_NOTIFY_EVERY`, in seconds) and sends one line, *3 new comments on a feedback share*, at most once per share an hour; comments that arrive within the hour are told in the next one, and a comment deleted while another is written still leaves the new one told. The notice leads to your Shares page (`base_url`) and never carries a title, a comment or the link’s token. The comments are kept under the share page’s public address, so the server needs it (`ANNALS_SHARE_BASE_URL`, `annals configure --share-base-url`, or a public `base_url`); with only this machine’s address, notices stay off and the log says why. What was told is kept in `feedback-seen.json` under the data root, so a restart repeats nothing; a share made before notices were switched on is counted from what it had then. Only live links are checked: once a link is revoked or expired, comments made in the viewer afterwards are not told. `mk_api(notify=...)` takes any `(key, title, message, url)` callable instead (`False`: none), and `annals.feedback_notice.check` is the one check, for a timer of your own.
 
 Where the links are served:
 
@@ -1106,6 +1108,7 @@ Move documents to the recycle bin (restorable).
 | [`docfilter`](_autosummary/annals.docfilter.html.md#module-annals.docfilter)                 | Exact filters over a document's meta, for a caller that polls: since, session, tag, source.                                                        |
 | [`feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)                   | Feedback shares: a share link whose readers can highlight and comment, through annoquest.                                                          |
 | [`feedback_comments`](_autosummary/annals.feedback_comments.html.md#module-annals.feedback_comments) | The owner's side of feedback shares: what readers commented, counted and printed.                                                                  |
+| [`feedback_notice`](_autosummary/annals.feedback_notice.html.md#module-annals.feedback_notice)     | A notice to the owner when readers comment through a feedback link.                                                                                |
 | [`highlights`](_autosummary/annals.highlights.html.md#module-annals.highlights)               | Each reader's highlights: passages of documents kept with a name, tags and a note.                                                                 |
 | [`jsonstore`](_autosummary/annals.jsonstore.html.md#module-annals.jsonstore)                 | A `MutableMapping` kept in one JSON file, safe with several server processes.                                                                      |
 | [`linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)                 | Find what a document mentions without linking to it: the owner reads on a phone and clicks through.                                                |
@@ -2841,6 +2844,192 @@ gone starts its own thread. Malformed events are skipped.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+
+# _autosummary/annals.feedback_notice.html.md
+
+# annals.feedback_notice
+
+A notice to the owner when readers comment through a feedback link.
+
+A feedback share ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)) lets its readers comment; the owner sees the count
+on the Shares page and the comments with `annals feedback <id>`. [`check()`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.check) adds the
+push: for each live feedback share it reads the comments ([`annals.feedback_comments.comments_of()`](_autosummary/annals.feedback_comments.html.md#annals.feedback_comments.comments_of)),
+compares them with the ones already told, and sends one notice when there are new ones, at
+most one per share per `min_interval_s` (an hour). Comments that arrive within the hour are
+told in the next notice, so none is lost, and a reader writing ten comments in a row makes
+one notice. Comments are told by identity, not by count: a comment deleted while another is
+written still leaves the new one to tell.
+
+What was told lives beside the share records, in `feedback-seen.json` under the data root
+([`SeenComments`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.SeenComments), one entry per share token, comments kept as short hashes), so a
+restart neither repeats a notice nor loses one. A share made before notices began here is
+counted from what it has the first time it is checked; one made after starts from nothing,
+so a comment made in the minutes before the first check is still told.
+
+`notify` is the seam: any `(key, title, message, url) -> None` that raises when it could
+not deliver (nothing is then recorded, and the next check tries again). `key` is stable
+per share (a hash, never its token), so a channel that can update a notice in place does.
+[`notices_notifier()`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notices_notifier) sends through the [notices](https://github.com/thorwhalen/notices)
+package (its channels, routing and secrets: an ntfy topic, macOS, …). A notice says how many
+comments and where to read them (the owner’s Shares page, behind the login), never a title,
+a comment or a link token.
+
+[`notice_in_background()`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notice_in_background) runs the check on a timer in the server process;
+`annals.api.mk_api()` starts it when `ANNALS_NOTIFY=notices` (`ANNALS_NOTIFY_EVERY`:
+seconds between checks).
+
+```pycon
+>>> import tempfile, pathlib
+>>> class Shares:
+...     def list(self): return [{"token": "t1", "feedback": {}, "created": "2026-01-02T00:00:00+00:00"}]
+>>> ids = []
+>>> extra = lambda i: {"type": "extra", "at": "2026-01-02", "extra": {"id": i, "comment": "hm", "at": "2026-01-02"}}
+>>> source = lambda url: [{"reader": "r", "events": [extra(i) for i in ids]}]
+>>> sent = []
+>>> seen = SeenComments(pathlib.Path(tempfile.mkdtemp()) / "feedback-seen.json", since="2026-01-01T00:00:00+00:00")
+>>> go = lambda now: [n["new"] for n in check(Shares(), share_base="https://x/shared", seen=seen,
+...     source=source, notify=lambda *a: sent.append(a), now=now)]
+>>> go("2026-01-02T00:00:00+00:00"), sent
+([], [])
+>>> ids[:] = ["a", "b"]; go("2026-01-02T00:05:00+00:00"), sent[-1][2]
+([2], '2 new comments on a feedback share')
+>>> ids[:] = ["a", "c"]; go("2026-01-02T00:10:00+00:00")   # b deleted, c new: told after the hour
+[]
+>>> go("2026-01-02T01:06:00+00:00")
+[1]
+```
+
+### Module Attributes
+
+| [`ENV_NOTIFY`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.ENV_NOTIFY)           | the server tells the owner of new feedback comments through that package   |
+|-----------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`ENV_NOTIFY_EVERY`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.ENV_NOTIFY_EVERY)     | seconds between two checks of the feedback shares in the server process    |
+| [`CHECK_EVERY_BOUNDS_S`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.CHECK_EVERY_BOUNDS_S) | a check a minute at most, a day at least                                   |
+| [`DFLT_MIN_INTERVAL_S`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.DFLT_MIN_INTERVAL_S)  | at most one notice per share in this many seconds                          |
+| [`SEEN_FILE`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.SEEN_FILE)            | the file, under the data root, that keeps what was told                    |
+
+### Functions
+
+| [`check`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.check)(shares, \*, share_base, seen, notify[, ...])   | Tell the owner of new comments on live feedback shares; answers the notices sent.                                                                                         |
+|-------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`check_every_from_env`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.check_every_from_env)()                               | `ANNALS_NOTIFY_EVERY` seconds, within [`CHECK_EVERY_BOUNDS_S`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.CHECK_EVERY_BOUNDS_S), else `DFLT_CHECK_EVERY_S`.                                   |
+| [`notice_in_background`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notice_in_background)(run, \*[, every_s])             | Call `run` now and then every `every_s` seconds on a daemon thread, until the returned event is set.                                                                      |
+| [`notices_notifier`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notices_notifier)(\*[, send, clock])                  | A notifier that sends through the `notices` package (`pip install notices`): its routing picks the channels (an ntfy topic, a macOS banner, ...) and holds their secrets. |
+| [`notifier_from_env`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notifier_from_env)()                                  | The notifier `ANNALS_NOTIFY` names (`notices`), or `None` when it is not set.                                                                                             |
+| [`seen_at`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.seen_at)(root)                                        | What was told, for the data root `root`.                                                                                                                                  |
+
+### Classes
+
+| [`SeenComments`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.SeenComments)(path, \*[, since])   | `{token: {"told": [comment hash, ...], "noticed": iso | None}}`, plus `_since`: `{"at": iso}`, when notices began here (shares made after it start from nothing).   |
+|------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+### annals.feedback_notice.CHECK_EVERY_BOUNDS_S *= (30.0, 86400.0)*
+
+a check a minute at most, a day at least
+
+* **Type:**
+  the bounds of `ANNALS_NOTIFY_EVERY`
+
+### annals.feedback_notice.DFLT_MIN_INTERVAL_S *= 3600*
+
+at most one notice per share in this many seconds
+
+### annals.feedback_notice.ENV_NOTIFY *= 'ANNALS_NOTIFY'*
+
+the server tells the owner of new feedback comments through that package
+
+* **Type:**
+  `notices`
+
+### annals.feedback_notice.ENV_NOTIFY_EVERY *= 'ANNALS_NOTIFY_EVERY'*
+
+seconds between two checks of the feedback shares in the server process
+
+### annals.feedback_notice.SEEN_FILE *= 'feedback-seen.json'*
+
+the file, under the data root, that keeps what was told
+
+### *class* annals.feedback_notice.SeenComments(path, `*`, since=None)
+
+Bases: [`JsonFileStore`](_autosummary/annals.jsonstore.html.md#annals.jsonstore.JsonFileStore)
+
+`{token: {"told": [comment hash, ...], "noticed": iso | None}}`, plus `_since`:
+`{"at": iso}`, when notices began here (shares made after it start from nothing).
+
+`_since` is written the first time the file is made (`since` given, else now). What
+was told but could not be written (a full disk) is kept in memory too, so a notice is
+not sent again at every check.
+
+#### *property* since *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+When notices began here (an ISO time).
+
+#### valid(value)
+
+An entry is the hashes told with the time of the last notice, or the `_since` stamp.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.feedback_notice.check(shares, `*`, share_base, seen, notify, source=None, click=None, now=None, min_interval_s=3600)
+
+Tell the owner of new comments on live feedback shares; answers the notices sent.
+
+Each notice is `{"token", "new", "comments"}`. A share whose comments cannot be read
+here is skipped, with one log line per reason and check (the link token left out); a
+notice that `notify` could not deliver is logged and tried again at the next check.
+`click` is where the notice leads (the owner’s Shares page).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.feedback_notice.check_every_from_env()
+
+`ANNALS_NOTIFY_EVERY` seconds, within [`CHECK_EVERY_BOUNDS_S`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.CHECK_EVERY_BOUNDS_S), else
+`DFLT_CHECK_EVERY_S`.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### annals.feedback_notice.notice_in_background(run, `*`, every_s=300)
+
+Call `run` now and then every `every_s` seconds on a daemon thread, until the
+returned event is set. A failure is logged, never raised.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Thread`](https://docs.python.org/3/library/threading.html#threading.Thread), [`Event`](https://docs.python.org/3/library/threading.html#threading.Event)]
+
+### annals.feedback_notice.notices_notifier(`*`, send=None, clock=None)
+
+A notifier that sends through the `notices` package (`pip install notices`): its
+routing picks the channels (an ntfy topic, a macOS banner, …) and holds their secrets.
+It keeps its record of what it sent under the server user’s home and reads its channel
+settings (`NTFY_TOPIC`, …) from the server’s environment.
+
+Each notice is a new one (its id carries the time): `notices` treats a notice it has
+already sent, same id and same text, as delivered, and “1 new comment” is often said
+twice. Raises `ImportError` when the package is not installed, and the returned
+notifier raises `RuntimeError` when no channel took the notice. `send` replaces
+`notices.send` and `clock` the current time (tests).
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]
+
+### annals.feedback_notice.notifier_from_env()
+
+The notifier `ANNALS_NOTIFY` names (`notices`), or `None` when it is not set.
+Raises `ValueError` for another value and `ImportError` when its package is missing.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)], [`None`](https://docs.python.org/3/builtins/constants.html#None)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.feedback_notice.seen_at(root)
+
+What was told, for the data root `root`.
+
+* **Return type:**
+  [`SeenComments`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.SeenComments)
 
 
 # _autosummary/annals.highlights.html.md
@@ -9326,7 +9515,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 11:30 UTC** from commit 17cd135 on branch main, for **annals 0.0.129** (from pyproject.toml).
+This documentation was built on **2026-12-20 12:37 UTC** from commit 4eac473 on branch main, for **annals 0.0.129** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9335,9 +9524,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 17cd135499774cbcb8b1b8ac65561b924287c83b |
+| Commit              | 4eac473cfd1977e00f66c762bc6565caa8c73cb5 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.129                                  |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/annals         |
 
@@ -9346,9 +9535,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50618532208                                                                   |
+| Run          | 50621353827                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 104c87dca49c4c6c56a5476ffe427cffab6170d9 (in the history of the built commit) |
+| Event commit | 4eac473cfd1977e00f66c762bc6565caa8c73cb5 (in the history of the built commit) |
 
 ## Tools
 
@@ -9379,7 +9568,7 @@ Latest release: 0.0.129, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 17cd135499774cbcb8b1b8ac65561b924287c83b
+git checkout 4eac473cfd1977e00f66c762bc6565caa8c73cb5
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

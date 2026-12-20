@@ -15,6 +15,7 @@
 - [annals.docfilter](annals.docfilter.html.md): Exact filters over a document’s meta, for a caller that polls: since, session, tag, source.
 - [annals.feedback](annals.feedback.html.md): Feedback shares: a share link whose readers can highlight and comment, through annoquest.
 - [annals.feedback_comments](annals.feedback_comments.html.md): The owner’s side of feedback shares: what readers commented, counted and printed.
+- [annals.feedback_notice](annals.feedback_notice.html.md): A notice to the owner when readers comment through a feedback link.
 - [annals.highlights](annals.highlights.html.md): Each reader’s highlights: passages of documents kept with a name, tags and a note.
 - [annals.jsonstore](annals.jsonstore.html.md): A MutableMapping kept in one JSON file, safe with several server processes.
 - [annals.linkcheck](annals.linkcheck.html.md): Find what a document mentions without linking to it: the owner reads on a phone and clicks through.

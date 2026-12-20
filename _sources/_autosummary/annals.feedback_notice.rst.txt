@@ -1,0 +1,33 @@
+annals.feedback\_notice
+=======================
+
+.. automodule:: annals.feedback_notice
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      ENV_NOTIFY
+      ENV_NOTIFY_EVERY
+      CHECK_EVERY_BOUNDS_S
+      DFLT_MIN_INTERVAL_S
+      SEEN_FILE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check
+      check_every_from_env
+      notice_in_background
+      notices_notifier
+      notifier_from_env
+      seen_at
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      SeenComments
+   

@@ -46,6 +46,7 @@
    export
    feedback
    feedback_comments
+   feedback_notice
    highlights
    highlights_api
    jsonstore

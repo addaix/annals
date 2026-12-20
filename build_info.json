@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-20T11:30:52Z",
+  "built_at": "2026-12-20T12:37:15Z",
   "package": {
     "name": "annals",
     "version": "0.0.129",
@@ -9,26 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "17cd135499774cbcb8b1b8ac65561b924287c83b",
-    "short_commit": "17cd135",
+    "commit": "4eac473cfd1977e00f66c762bc6565caa8c73cb5",
+    "short_commit": "4eac473",
     "branch": "main",
-    "tags": [
-      "0.0.129"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/17cd135499774cbcb8b1b8ac65561b924287c83b",
+    "commit_url": "https://github.com/addaix/annals/commit/4eac473cfd1977e00f66c762bc6565caa8c73cb5",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "104c87dca49c4c6c56a5476ffe427cffab6170d9",
+    "sha": "4eac473cfd1977e00f66c762bc6565caa8c73cb5",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50618532208",
-    "run_url": "https://github.com/addaix/annals/actions/runs/50618532208",
+    "run_id": "50621353827",
+    "run_url": "https://github.com/addaix/annals/actions/runs/50621353827",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -57,8 +55,8 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 42,
-    "objects_documented": 782
+    "modules_documented": 43,
+    "objects_documented": 796
   },
   "pypi": {
     "checked": true,
@@ -66,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 17cd135499774cbcb8b1b8ac65561b924287c83b\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 4eac473cfd1977e00f66c762bc6565caa8c73cb5\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
