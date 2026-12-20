@@ -1,4 +1,4 @@
-> built 2026-12-20 11:17 UTC from d4de899 (main) · annals 0.0.127. Details: build_info.json
+> built 2026-12-20 11:30 UTC from 17cd135 (main) · annals 0.0.129. Details: build_info.json
 
 # index.html.md
 
@@ -365,7 +365,8 @@ or, with no code, `ANNALS_SOURCES="ledgers=~/.local/share/crowsnest/ledger"` (se
 On every list:
 
 - **Search** matches every word, case-insensitively, against titles, tags, sessions, excerpts and the full text of markdown and text files (on the server; the matching passage shows under the title).
-- **Filters** are one button per family (source, kind, session, date, tag). Checked values within a family are alternatives (“any of”), families combine (“and”), the counts are what each choice would give now, and the active filters show as removable chips. The filters and the search are in the URL, so Back undoes a filter and a link reproduces the view.
+- **Filters** are one button per family (source, kind, session, date, tag, read). Checked values within a family are alternatives (“any of”), families combine (“and”), the counts are what each choice would give now, and the active filters show as removable chips. The filters and the search are in the URL, so Back undoes a filter and a link reproduces the view.
+- **Unread.** Opening a document’s page records it for you (one file per reader on the server, `annals.opened`; `mk_api(opened=None)` keeps none). A document you have not opened since it was published is marked **unread**, one with a new version since you last opened it **changed since read**, and the **Read** filter shows either kind. Documents published before your first open count as read, so turning this on does not mark every older report.
 - **Tags**: add or remove them on any item’s page; they save as you go. They are stored apart from the items, in one file under the data root (`tags/tags.json`), so a ledger is never touched; on a published document they replace the tags the publisher gave.
 
 The API behind it: `GET /items?q=&source=&trash=` → `{data, total}`, `GET /items/<source>:<id>`, `PATCH /items/<source>:<id>` with `{"tags": [...]}`, `GET /tags`, `GET /sources`, and `GET /files/<source>/<path>` for a folder’s raw files. The page reaches items through [`@zodal/store-http`](https://www.npmjs.com/package/@zodal/store-http)’s provider (vendored; rebuild with `misc/vendor/build.sh`).
@@ -1112,6 +1113,7 @@ Move documents to the recycle bin (restorable).
 | [`mcp`](_autosummary/annals.mcp.html.md#module-annals.mcp)                             | MCP surface: the same operations as the CLI, from [`annals.tools`](_autosummary/annals.tools.html.md#module-annals.tools), via `py2mcp`. |
 | [`media`](_autosummary/annals.media.html.md#module-annals.media)                         | The media relay for published html pages: what a framed page plays, told to the page around it.                                                    |
 | [`notebook`](_autosummary/annals.notebook.html.md#module-annals.notebook)                   | A share's documents as separate notebook sources: one plain web page per text file.                                                                |
+| [`opened`](_autosummary/annals.opened.html.md#module-annals.opened)                       | Which documents each reader has opened, and when: so the list can show what is unread.                                                             |
 | [`originals`](_autosummary/annals.originals.html.md#module-annals.originals)                 | Originals: a pick's files, exactly as published, as one streamed `.zip`.                                                                           |
 | [`overview`](_autosummary/annals.overview.html.md#module-annals.overview)                   | Spoken overviews of a document: the request a page makes, and the worker that fulfils it.                                                          |
 | [`pagepdf`](_autosummary/annals.pagepdf.html.md#module-annals.pagepdf)                     | Every published html page carries its own Download PDF button, and the PDF beside it.                                                              |
@@ -4007,6 +4009,113 @@ The source’s name in the notebook: the document’s title, plus the file if it
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
+# _autosummary/annals.opened.html.md
+
+# annals.opened
+
+Which documents each reader has opened, and when: so the list can show what is unread.
+
+The page records an open each time a reader’s document page loads. A record, per reader
+and document:
+
+```default
+{"first": "2026-12-20T10:00:00+00:00", "last": "2026-12-21T08:30:00+00:00", "n": 3}
+```
+
+A document is **unread** for a reader ([`read_state()`](_autosummary/annals.opened.html.md#annals.opened.read_state)) when they never opened it, or
+when it changed (a new version: its `updated`) after they last did. Documents published
+before the reader’s first open anywhere count as read: before that, nothing was recorded,
+and calling every older document unread would bury the new ones.
+
+Records live under the data root, one JSON file per reader (`opened/<reader>.json`),
+through [`annals.jsonstore.JsonFileStore`](_autosummary/annals.jsonstore.html.md#annals.jsonstore.JsonFileStore), as the listening records do.
+[`for_reader()`](_autosummary/annals.opened.html.md#annals.opened.for_reader) is the seam: any `(reader) -> store` callable whose stores are
+[`annals.listening.Records`](_autosummary/annals.listening.html.md#annals.listening.Records) can replace it (`mk_api(opened=...)`).
+
+```pycon
+>>> rec = record_open(None, now="2026-12-20T10:00:00+00:00")
+>>> rec = record_open(rec, now="2026-12-21T08:30:00+00:00")
+>>> rec
+{'first': '2026-12-20T10:00:00+00:00', 'last': '2026-12-21T08:30:00+00:00', 'n': 2}
+>>> since = "2026-12-01T00:00:00+00:00"
+>>> read_state({"created": "2026-12-19T00:00:00+00:00"}, rec, since=since)
+'read'
+>>> read_state({"created": "2026-12-19T00:00:00+00:00", "updated": "2026-12-22T00:00:00+00:00"}, rec, since=since)
+'updated'
+>>> read_state({"created": "2026-12-19T00:00:00+00:00"}, None, since=since)
+'unread'
+>>> read_state({"created": "2026-11-19T00:00:00+00:00"}, None, since=since)  # before tracking began
+'read'
+```
+
+### Module Attributes
+
+| [`STATES`](_autosummary/annals.opened.html.md#annals.opened.STATES)   | what a document reads as, in the order the page offers them as filters   |
+|-----------------------------------------------------------|--------------------------------------------------------------------------|
+
+### Functions
+
+| [`for_reader`](_autosummary/annals.opened.html.md#annals.opened.for_reader)(root)                    | The default seam: each reader's records in `<root>/opened/<reader>.json`.                                                      |
+|--------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| [`read_state`](_autosummary/annals.opened.html.md#annals.opened.read_state)(meta, record, \*, since) | `unread`, `updated` or `read` ([`STATES`](_autosummary/annals.opened.html.md#annals.opened.STATES)) for a document's `meta`.               |
+| [`record_open`](_autosummary/annals.opened.html.md#annals.opened.record_open)(record, \*[, now])      | `record` with one more open, at `now` (default: this moment, in the format every meta.json uses, so times compare as strings). |
+| [`since`](_autosummary/annals.opened.html.md#annals.opened.since)(records)                      | When this reader's opens began to be recorded: their first open, or `None`.                                                    |
+
+### Classes
+
+| [`OpenedStore`](_autosummary/annals.opened.html.md#annals.opened.OpenedStore)(path)   | One reader's open records: `{doc_id: {"first", "last", "n"}}` in one JSON file.   |
+|----------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+
+### *class* annals.opened.OpenedStore(path)
+
+Bases: [`JsonFileStore`](_autosummary/annals.jsonstore.html.md#annals.jsonstore.JsonFileStore)
+
+One reader’s open records: `{doc_id: {"first", "last", "n"}}` in one JSON file.
+
+#### valid(value)
+
+An open record is a dict with a `last` time.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.opened.STATES *= ('unread', 'updated', 'read')*
+
+what a document reads as, in the order the page offers them as filters
+
+### annals.opened.for_reader(root)
+
+The default seam: each reader’s records in `<root>/opened/<reader>.json`.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Records`](_autosummary/annals.listening.html.md#annals.listening.Records)]
+
+### annals.opened.read_state(meta, record, `*`, since)
+
+`unread`, `updated` or `read` ([`STATES`](_autosummary/annals.opened.html.md#annals.opened.STATES)) for a document’s `meta`.
+
+`record` is the reader’s open record of it (or `None`), `since` when their opens
+began to be recorded ([`since()`](_autosummary/annals.opened.html.md#annals.opened.since); `None`: nothing recorded yet, so nothing is unread).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.opened.record_open(record, `*`, now=None)
+
+`record` with one more open, at `now` (default: this moment, in the format every
+meta.json uses, so times compare as strings).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.opened.since(records)
+
+When this reader’s opens began to be recorded: their first open, or `None`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
 # _autosummary/annals.originals.html.md
@@ -9217,20 +9326,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 11:17 UTC** from commit d4de899 on branch main, for **annals 0.0.127** (from pyproject.toml).
+This documentation was built on **2026-12-20 11:30 UTC** from commit 17cd135 on branch main, for **annals 0.0.129** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.127) is behind the latest release on PyPI (0.0.128): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d4de899618d315dd98309df80f1664b6d3bcd0e1 |
+| Commit              | 17cd135499774cbcb8b1b8ac65561b924287c83b |
 | Branch              | main                                     |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.0.129                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/annals         |
 
@@ -9239,9 +9346,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50617284736                                                                   |
+| Run          | 50618532208                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d4de899618d315dd98309df80f1664b6d3bcd0e1 (in the history of the built commit) |
+| Event commit | 104c87dca49c4c6c56a5476ffe427cffab6170d9 (in the history of the built commit) |
 
 ## Tools
 
@@ -9266,13 +9373,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.128, newer than the documented version (0.0.127).
+Latest release: 0.0.129, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout d4de899618d315dd98309df80f1664b6d3bcd0e1
+git checkout 17cd135499774cbcb8b1b8ac65561b924287c83b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

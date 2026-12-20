@@ -1,0 +1,27 @@
+annals.opened
+=============
+
+.. automodule:: annals.opened
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      STATES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      for_reader
+      read_state
+      record_open
+      since
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      OpenedStore
+   

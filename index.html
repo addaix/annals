@@ -83,6 +83,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.mcp.html">annals.mcp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.media.html">annals.media</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.notebook.html">annals.notebook</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.opened.html">annals.opened</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.originals.html">annals.originals</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.overview.html">annals.overview</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.pagepdf.html">annals.pagepdf</a></li>
@@ -555,7 +556,8 @@ data-aria-dark="Switch to auto color mode">
 <p>On every list:</p>
 <ul class="simple">
 <li><p><strong>Search</strong> matches every word, case-insensitively, against titles, tags, sessions, excerpts and the full text of markdown and text files (on the server; the matching passage shows under the title).</p></li>
-<li><p><strong>Filters</strong> are one button per family (source, kind, session, date, tag). Checked values within a family are alternatives (“any of”), families combine (“and”), the counts are what each choice would give now, and the active filters show as removable chips. The filters and the search are in the URL, so Back undoes a filter and a link reproduces the view.</p></li>
+<li><p><strong>Filters</strong> are one button per family (source, kind, session, date, tag, read). Checked values within a family are alternatives (“any of”), families combine (“and”), the counts are what each choice would give now, and the active filters show as removable chips. The filters and the search are in the URL, so Back undoes a filter and a link reproduces the view.</p></li>
+<li><p><strong>Unread.</strong> Opening a document’s page records it for you (one file per reader on the server, <code class="docutils literal notranslate"><span class="pre">annals.opened</span></code>; <code class="docutils literal notranslate"><span class="pre">mk_api(opened=None)</span></code> keeps none). A document you have not opened since it was published is marked <strong>unread</strong>, one with a new version since you last opened it <strong>changed since read</strong>, and the <strong>Read</strong> filter shows either kind. Documents published before your first open count as read, so turning this on does not mark every older report.</p></li>
 <li><p><strong>Tags</strong>: add or remove them on any item’s page; they save as you go. They are stored apart from the items, in one file under the data root (<code class="docutils literal notranslate"><span class="pre">tags/tags.json</span></code>), so a ledger is never touched; on a published document they replace the tags the publisher gave.</p></li>
 </ul>
 <p>The API behind it: <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/items?q=&amp;source=&amp;trash=</span></code> → <code class="docutils literal notranslate"><span class="pre">{data,</span> <span class="pre">total}</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/items/&lt;source&gt;:&lt;id&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">PATCH</span> <span class="pre">/items/&lt;source&gt;:&lt;id&gt;</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;tags&quot;:</span> <span class="pre">[...]}</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/tags</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/sources</span></code>, and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/files/&lt;source&gt;/&lt;path&gt;</span></code> for a folder’s raw files. The page reaches items through <a class="reference external" href="https://www.npmjs.com/package/&#64;zodal/store-http"><code class="docutils literal notranslate"><span class="pre">&#64;zodal/store-http</span></code></a>’s provider (vendored; rebuild with <code class="docutils literal notranslate"><span class="pre">misc/vendor/build.sh</span></code>).</p>
@@ -586,7 +588,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-20 11:17 UTC from <a href="https://github.com/addaix/annals/commit/d4de899618d315dd98309df80f1664b6d3bcd0e1">d4de899</a> (main) · annals 0.0.127 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-20 11:30 UTC from <a href="https://github.com/addaix/annals/commit/17cd135499774cbcb8b1b8ac65561b924287c83b">17cd135</a> (main) · annals 0.0.129 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -621,7 +623,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=a23b8d2c"></script>
+      <script src="_static/documentation_options.js?v=ee59aaf7"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

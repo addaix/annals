@@ -54,6 +54,7 @@
    mcp
    media
    notebook
+   opened
    originals
    overview
    pagepdf

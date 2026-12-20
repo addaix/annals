@@ -22,6 +22,7 @@
 - [annals.mcp](annals.mcp.html.md): MCP surface: the same operations as the CLI, from annals.tools, via py2mcp.
 - [annals.media](annals.media.html.md): The media relay for published html pages: what a framed page plays, told to the page around it.
 - [annals.notebook](annals.notebook.html.md): A share’s documents as separate notebook sources: one plain web page per text file.
+- [annals.opened](annals.opened.html.md): Which documents each reader has opened, and when: so the list can show what is unread.
 - [annals.originals](annals.originals.html.md): Originals: a pick’s files, exactly as published, as one streamed .zip.
 - [annals.overview](annals.overview.html.md): Spoken overviews of a document: the request a page makes, and the worker that fulfils it.
 - [annals.pagepdf](annals.pagepdf.html.md): Every published html page carries its own Download PDF button, and the PDF beside it.

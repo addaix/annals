@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="violet" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.opened - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="annals.originals" href="annals.originals.html" /><link rel="prev" title="annals.notebook" href="annals.notebook.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="annals.opened"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="annals.opened.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>annals</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/annals" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="annals.html">annals</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="annals.aggregate.html">annals.aggregate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.auth.html">annals.auth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.bulk.html">annals.bulk</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.bundle.html">annals.bundle</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.catalog.html">annals.catalog</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.combine.html">annals.combine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.config.html">annals.config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.docfilter.html">annals.docfilter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.feedback.html">annals.feedback</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.feedback_comments.html">annals.feedback_comments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.highlights.html">annals.highlights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.jsonstore.html">annals.jsonstore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.linkcheck.html">annals.linkcheck</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.listening.html">annals.listening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.mcp.html">annals.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.media.html">annals.media</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.notebook.html">annals.notebook</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">annals.opened</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.originals.html">annals.originals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.overview.html">annals.overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.pagepdf.html">annals.pagepdf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.prefs.html">annals.prefs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.records.html">annals.records</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.references.html">annals.references</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.remote.html">annals.remote</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.render.html">annals.render</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.requirements.html">annals.requirements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.search.html">annals.search</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.search_meaning.html">annals.search_meaning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.sessions.html">annals.sessions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share.html">annals.share</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share_page.html">annals.share_page</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.sources.html">annals.sources</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.store.html">annals.store</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tables.html">annals.tables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tags.html">annals.tags</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.target.html">annals.target</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.text.html">annals.text</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.titles.html">annals.titles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tokens.html">annals.tokens</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tools.html">annals.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#annals.opened.OpenedStore"><code class="docutils literal notranslate"><span class="pre">OpenedStore</span></code></a><ul>
+<li><a class="reference internal" href="#annals.opened.OpenedStore.valid"><code class="docutils literal notranslate"><span class="pre">OpenedStore.valid()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#annals.opened.STATES"><code class="docutils literal notranslate"><span class="pre">STATES</span></code></a></li>
+<li><a class="reference internal" href="#annals.opened.for_reader"><code class="docutils literal notranslate"><span class="pre">for_reader()</span></code></a></li>
+<li><a class="reference internal" href="#annals.opened.read_state"><code class="docutils literal notranslate"><span class="pre">read_state()</span></code></a></li>
+<li><a class="reference internal" href="#annals.opened.record_open"><code class="docutils literal notranslate"><span class="pre">record_open()</span></code></a></li>
+<li><a class="reference internal" href="#annals.opened.since"><code class="docutils literal notranslate"><span class="pre">since()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">annals</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="annals.html"><span itemprop="name">annals</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">annals.opened</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-annals.opened">
+<span id="annals-opened"></span><h1>annals.opened<a class="headerlink" href="#module-annals.opened" title="Link to this heading">#</a></h1>
+<p>Which documents each reader has opened, and when: so the list can show what is unread.</p>
+<p>The page records an open each time a reader’s document page loads. A record, per reader
+and document:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span><span class="s2">"first"</span><span class="p">:</span> <span class="s2">"2026-12-20T10:00:00+00:00"</span><span class="p">,</span> <span class="s2">"last"</span><span class="p">:</span> <span class="s2">"2026-12-21T08:30:00+00:00"</span><span class="p">,</span> <span class="s2">"n"</span><span class="p">:</span> <span class="mi">3</span><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>A document is <strong>unread</strong> for a reader (<a class="reference internal" href="#annals.opened.read_state" title="annals.opened.read_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_state()</span></code></a>) when they never opened it, or
+when it changed (a new version: its <code class="docutils literal notranslate"><span class="pre">updated</span></code>) after they last did. Documents published
+before the reader’s first open anywhere count as read: before that, nothing was recorded,
+and calling every older document unread would bury the new ones.</p>
+<p>Records live under the data root, one JSON file per reader (<code class="docutils literal notranslate"><span class="pre">opened/&lt;reader&gt;.json</span></code>),
+through <a class="reference internal" href="annals.jsonstore.html#annals.jsonstore.JsonFileStore" title="annals.jsonstore.JsonFileStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">annals.jsonstore.JsonFileStore</span></code></a>, as the listening records do.
+<a class="reference internal" href="#annals.opened.for_reader" title="annals.opened.for_reader"><code class="xref py py-func docutils literal notranslate"><span class="pre">for_reader()</span></code></a> is the seam: any <code class="docutils literal notranslate"><span class="pre">(reader)</span> <span class="pre">-&gt;</span> <span class="pre">store</span></code> callable whose stores are
+<a class="reference internal" href="annals.listening.html#annals.listening.Records" title="annals.listening.Records"><code class="xref py py-class docutils literal notranslate"><span class="pre">annals.listening.Records</span></code></a> can replace it (<code class="docutils literal notranslate"><span class="pre">mk_api(opened=...)</span></code>).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">rec</span> <span class="o">=</span> <span class="n">record_open</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="s2">"2026-12-20T10:00:00+00:00"</span><span class="p">)</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">rec</span> <span class="o">=</span> <span class="n">record_open</span><span class="p">(</span><span class="n">rec</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="s2">"2026-12-21T08:30:00+00:00"</span><span class="p">)</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">rec</span>
+</span><span data-line="4"><span class="go">{'first': '2026-12-20T10:00:00+00:00', 'last': '2026-12-21T08:30:00+00:00', 'n': 2}</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">since</span> <span class="o">=</span> <span class="s2">"2026-12-01T00:00:00+00:00"</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">({</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-12-19T00:00:00+00:00"</span><span class="p">},</span> <span class="n">rec</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>
+</span><span data-line="7"><span class="go">'read'</span>
+</span><span data-line="8"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">({</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-12-19T00:00:00+00:00"</span><span class="p">,</span> <span class="s2">"updated"</span><span class="p">:</span> <span class="s2">"2026-12-22T00:00:00+00:00"</span><span class="p">},</span> <span class="n">rec</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>
+</span><span data-line="9"><span class="go">'updated'</span>
+</span><span data-line="10"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">({</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-12-19T00:00:00+00:00"</span><span class="p">},</span> <span class="kc">None</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>
+</span><span data-line="11"><span class="go">'unread'</span>
+</span><span data-line="12"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">({</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-11-19T00:00:00+00:00"</span><span class="p">},</span> <span class="kc">None</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>  <span class="c1"># before tracking began</span>
+</span><span data-line="13"><span class="go">'read'</span>
+</span></pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.opened.STATES" title="annals.opened.STATES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">STATES</span></code></a></p></td>
+<td><p>what a document reads as, in the order the page offers them as filters</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.opened.for_reader" title="annals.opened.for_reader"><code class="xref py py-obj docutils literal notranslate"><span class="pre">for_reader</span></code></a>(root)</p></td>
+<td><p>The default seam: each reader's records in <code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/opened/&lt;reader&gt;.json</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.opened.read_state" title="annals.opened.read_state"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_state</span></code></a>(meta, record, *, since)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">unread</span></code>, <code class="docutils literal notranslate"><span class="pre">updated</span></code> or <code class="docutils literal notranslate"><span class="pre">read</span></code> (<a class="reference internal" href="#annals.opened.STATES" title="annals.opened.STATES"><code class="xref py py-data docutils literal notranslate"><span class="pre">STATES</span></code></a>) for a document's <code class="docutils literal notranslate"><span class="pre">meta</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.opened.record_open" title="annals.opened.record_open"><code class="xref py py-obj docutils literal notranslate"><span class="pre">record_open</span></code></a>(record, *[, now])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">record</span></code> with one more open, at <code class="docutils literal notranslate"><span class="pre">now</span></code> (default: this moment, in the format every meta.json uses, so times compare as strings).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.opened.since" title="annals.opened.since"><code class="xref py py-obj docutils literal notranslate"><span class="pre">since</span></code></a>(records)</p></td>
+<td><p>When this reader's opens began to be recorded: their first open, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.opened.OpenedStore" title="annals.opened.OpenedStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OpenedStore</span></code></a>(path)</p></td>
+<td><p>One reader's open records: <code class="docutils literal notranslate"><span class="pre">{doc_id:</span> <span class="pre">{&quot;first&quot;,</span> <span class="pre">&quot;last&quot;,</span> <span class="pre">&quot;n&quot;}}</span></code> in one JSON file.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.opened.OpenedStore">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.opened.</span></span><span class="sig-name descname"><span class="pre">OpenedStore</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/opened.html#OpenedStore"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.opened.OpenedStore" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="annals.jsonstore.html#annals.jsonstore.JsonFileStore" title="annals.jsonstore.JsonFileStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">JsonFileStore</span></code></a></p>
+<p>One reader’s open records: <code class="docutils literal notranslate"><span class="pre">{doc_id:</span> <span class="pre">{&quot;first&quot;,</span> <span class="pre">&quot;last&quot;,</span> <span class="pre">&quot;n&quot;}}</span></code> in one JSON file.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.opened.OpenedStore.valid">
+<span class="sig-name descname"><span class="pre">valid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/opened.html#OpenedStore.valid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.opened.OpenedStore.valid" title="Link to this definition">#</a></dt>
+<dd><p>An open record is a dict with a <code class="docutils literal notranslate"><span class="pre">last</span></code> time.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.opened.STATES">
+<span class="sig-prename descclassname"><span class="pre">annals.opened.</span></span><span class="sig-name descname"><span class="pre">STATES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('unread',</span> <span class="pre">'updated',</span> <span class="pre">'read')</span></span><a class="headerlink" href="#annals.opened.STATES" title="Link to this definition">#</a></dt>
+<dd><p>what a document reads as, in the order the page offers them as filters</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.opened.for_reader">
+<span class="sig-prename descclassname"><span class="pre">annals.opened.</span></span><span class="sig-name descname"><span class="pre">for_reader</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/opened.html#for_reader"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.opened.for_reader" title="Link to this definition">#</a></dt>
+<dd><p>The default seam: each reader’s records in <code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/opened/&lt;reader&gt;.json</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference internal" href="annals.listening.html#annals.listening.Records" title="annals.listening.Records"><code class="xref py py-class docutils literal notranslate"><span class="pre">Records</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.opened.read_state">
+<span class="sig-prename descclassname"><span class="pre">annals.opened.</span></span><span class="sig-name descname"><span class="pre">read_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">record</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">since</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/opened.html#read_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.opened.read_state" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">unread</span></code>, <code class="docutils literal notranslate"><span class="pre">updated</span></code> or <code class="docutils literal notranslate"><span class="pre">read</span></code> (<a class="reference internal" href="#annals.opened.STATES" title="annals.opened.STATES"><code class="xref py py-data docutils literal notranslate"><span class="pre">STATES</span></code></a>) for a document’s <code class="docutils literal notranslate"><span class="pre">meta</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">record</span></code> is the reader’s open record of it (or <code class="docutils literal notranslate"><span class="pre">None</span></code>), <code class="docutils literal notranslate"><span class="pre">since</span></code> when their opens
+began to be recorded (<a class="reference internal" href="#annals.opened.since" title="annals.opened.since"><code class="xref py py-func docutils literal notranslate"><span class="pre">since()</span></code></a>; <code class="docutils literal notranslate"><span class="pre">None</span></code>: nothing recorded yet, so nothing is unread).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.opened.record_open">
+<span class="sig-prename descclassname"><span class="pre">annals.opened.</span></span><span class="sig-name descname"><span class="pre">record_open</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/opened.html#record_open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.opened.record_open" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">record</span></code> with one more open, at <code class="docutils literal notranslate"><span class="pre">now</span></code> (default: this moment, in the format every
+meta.json uses, so times compare as strings).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.opened.since">
+<span class="sig-prename descclassname"><span class="pre">annals.opened.</span></span><span class="sig-name descname"><span class="pre">since</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">records</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/opened.html#since"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.opened.since" title="Link to this definition">#</a></dt>
+<dd><p>When this reader’s opens began to be recorded: their first open, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="annals.notebook.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">annals.notebook</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="annals.originals.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">annals.originals</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/annals" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=ee59aaf7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>
