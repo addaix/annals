@@ -3242,6 +3242,7 @@
     resumeMinS: 5      /* a stop earlier than this is not worth picking up from */
   };
   var STATUS_LABEL = { not_started: "Not started", started: "In progress", done: "Done" };
+  var MARK_AT_ONCE = 6;   /* Mark done on a pick: this many requests at a time */
   var listener = null;   /* the tracker of the document on screen, or null */
 
   function clock(s) { s = Math.max(0, Math.round(s || 0)); var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
@@ -3393,9 +3394,14 @@
      The store is @zodal/ui's createViewStateStore (vendor/zodal-view-state.min.js, rebuilt by
      misc/vendor/build.sh), over a provider that keeps only the saved views: the search and
      filter on screen are the page's address (the URL), so writing them on every change would
-     keep nothing a reload does not already have. `fields(z)` is the list's schema (the
-     columns a view filters on). Resolves to the hydrated store; rejects when the script cannot
-     load (the list then simply has no saved views). */
+     keep nothing a reload does not already have.
+     Every change reads the server's list first and is made on a store hydrated from it, then
+     written whole: so a tab left open since yesterday adds to what another device saved
+     instead of writing its old list over it, and a write the server refuses rejects (and the
+     list drawn is the server's again). `fields(z)` is the list's schema (the columns a view
+     filters on). Resolves to {list(), change(fn)}: fn(store) makes the change on the store
+     (it may throw: nothing is written then); change resolves once the server has it. Rejects
+     when the script cannot load (the list then simply has no saved views). */
   var viewStateReady = null;
   function savedViewStore(section, fields) {
     viewStateReady = viewStateReady || (window.ZodalViewState ? Promise.resolve() : loadScript("vendor/zodal-view-state.min.js"));
@@ -3405,26 +3411,48 @@
       var collection = Z.defineCollection(Z.z.object(fields(Z.z)));
       /* only what a saved view needs: the section has a size cap (annals.prefs) */
       function slim(v) { return { id: v.id, name: v.name, globalFilter: v.globalFilter || "", columnFilters: v.columnFilters || [] }; }
-      function kept() { return JSON.stringify(((prefsCache[section] || {}).savedViews) || []); }
-      function upsert(rec) {
-        var views = (rec.savedViews || []).map(slim);
-        if (JSON.stringify(views) === kept()) return Promise.resolve();
-        return saveSetting(section, views.length ? { savedViews: views } : null);
+      function read() { return api("/prefs").then(function (all) { keepPrefs(all); return ((all[section] || {}).savedViews) || []; }); }
+      /* a store over `list` as the server has it; its writes go to the server, each only
+         when the list changed, and written() waits for all of them */
+      function over(list) {
+        var sent = JSON.stringify(list.map(slim)), writes = [];
+        function upsert(rec) {
+          var views = (rec.savedViews || []).map(slim), json = JSON.stringify(views);
+          if (json === sent) return Promise.resolve();
+          sent = json;
+          var w = (views.length
+            ? api("/prefs/" + section, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ savedViews: views }) })
+            : api("/prefs/" + section, { method: "DELETE" })).then(keepPrefs);
+          writes.push(w);
+          return w;
+        }
+        var provider = {
+          getOne: function (key) { return list.length ? Promise.resolve({ id: key, savedViews: list }) : Promise.reject(new Error("no saved views yet")); },
+          upsert: upsert, create: upsert, update: function (key, rec) { return upsert(rec); }
+        };
+        var store = Z.createViewStateStore(collection, provider, { key: section, onError: function () { /* written() says */ } });
+        return store.hydrate().then(function () { return { store: store, written: function () { return Promise.all(writes); } }; });
       }
-      var provider = {
-        getOne: function (key) {
-          return api("/prefs").then(function (all) { return all[section]; }, function () { return prefsCache[section]; })
-            .then(function (v) {
-              if (!v) throw new Error("no saved views yet");   /* a first visit: the defaults */
-              return Object.assign({}, v, { id: key });
+      function friendly(e) {
+        if (e.status === 422) return new Error("Too many saved views, or one with a very long search: delete one first");
+        return new Error("The view was not saved: " + (e.message || e));
+      }
+      var current = null;
+      return read().then(over).then(function (first) {
+        current = first.store;
+        return {
+          list: function () { return current.get().savedViews; },
+          change: function (fn) {
+            return read().then(over).then(function (f) {
+              fn(f.store);
+              return f.written().then(function () { current = f.store; }, function (e) {
+                /* refused: draw the server's list again, not the one that was not kept */
+                return read().then(over).then(function (back) { current = back.store; }, function () {}).then(function () { throw friendly(e); });
+              });
             });
-        },
-        upsert: upsert,
-        create: upsert,
-        update: function (key, rec) { return upsert(rec); }
-      };
-      var store = Z.createViewStateStore(collection, provider, { key: section });
-      return store.hydrate().then(function () { return store; });
+          }
+        };
+      });
     });
   }
 
@@ -3434,7 +3462,7 @@
      a reload and a filter change). */
   function audioView() {
     var params = new URLSearchParams(location.search);
-    var state = { q: params.get("q") || "", status: params.get("status") || "" };
+    var state = { q: params.get("q") || "", status: STATUS_LABEL[params.get("status")] ? params.get("status") : "" };
     var rows = null, tracked = true, failed = null, unmade = [], down = null, poll = null;
     var back = history.state || {}, canSelect = !READER;
     /* the picks: id -> {id, title, kind, tags}, in sessionStorage under a key the history
@@ -3447,9 +3475,8 @@
       saveSel(selKey, { on: selecting, picked: picked });
       if ((history.state || {}).selKey !== selKey) history.replaceState(Object.assign({}, history.state, { selKey: selKey }), "");
     }
-    var views = null;   /* the saved views' store, once loaded (prefs kept on this server only) */
-    var viewsEl = h("div", { class: "seg saved-views", role: "group", "aria-label": "Saved views", hidden: "" });
-    var viewTools = h("span", { class: "view-tools" });
+    var views = null;   /* the saved views (savedViewStore), once loaded (prefs kept on this server only) */
+    var viewTools = h("div", { class: "view-tools" });
     var downEl = h("div", { "aria-live": "polite" });
     var seg = h("div", { class: "seg status-filter", role: "group", "aria-label": "Show" });
     var unmadeEl = h("section", { class: "unmade", "aria-label": "Asked for, not made yet", "aria-live": "polite" });
@@ -3470,7 +3497,7 @@
       shownRows = [];
       dropGonePicks();
       renderList();
-      renderViews();
+      renderViews();   /* after renderList: the saved views follow its status buttons in `seg` */
       if (bar) { bar.el.hidden = !selecting; bar.update(); }
     }
     /* a full listing is every overview there is: picks of ones since binned go */
@@ -3505,10 +3532,12 @@
     }
 
     /* -- saved views: what is on screen is the search and the status (the URL); a saved view
-       is pressed when it is exactly that, so a change by hand simply leaves it */
-    function current() { return { globalFilter: state.q, columnFilters: state.status ? [{ id: "status", value: state.status }] : [] }; }
-    function isShown(v) { var c = current(); return (v.globalFilter || "") === c.globalFilter && JSON.stringify(v.columnFilters || []) === JSON.stringify(c.columnFilters); }
-    function savedList() { return views ? views.get().savedViews : []; }
+       is pressed when it is exactly that (the search in any case, as it matches), so a change
+       by hand simply leaves it */
+    function statusOf(v) { var f = (v.columnFilters || []).filter(function (c) { return c.id === "status"; })[0]; return f && STATUS_LABEL[f.value] ? String(f.value) : ""; }
+    function fieldsOf(q, status) { return { globalFilter: q, columnFilters: status ? [{ id: "status", value: status }] : [] }; }
+    function isShown(v) { return (v.globalFilter || "").toLowerCase() === state.q.toLowerCase() && statusOf(v) === state.status; }
+    function savedList() { return views ? views.list() : []; }
     function shownView() { return savedList().filter(isShown)[0] || null; }
     function showView(q, status, push) {
       state.q = q; state.status = STATUS_LABEL[status] ? status : "";
@@ -3516,47 +3545,64 @@
       if (push) history.pushState(history.state, "", urlFor()); else history.replaceState(history.state, "", urlFor());
       render();
     }
-    function applyView(v) {
-      /* applied, then left: the store would otherwise write each later change into it */
-      views.applySavedView(v.id); views.leaveSavedView();
-      var st = views.get(), f = (st.columnFilters || []).filter(function (c) { return c.id === "status"; })[0];
-      showView(st.globalFilter || "", f ? String(f.value) : "", true);
-    }
+    function applyView(v) { showView(v.globalFilter || "", statusOf(v), true); }
+    /* the saved views, after the status buttons in the same group, and what can be done to
+       the one shown (or Save view) just under them */
     function renderViews() {
-      viewsEl.innerHTML = ""; viewTools.innerHTML = "";
+      viewTools.innerHTML = "";
+      Array.prototype.slice.call(seg.querySelectorAll(".saved")).forEach(function (b) { b.remove(); });   /* drawn again below */
       var list = savedList(), on = shownView();
-      viewsEl.hidden = !list.length;
-      list.forEach(function (v) {
-        viewsEl.appendChild(h("button", { class: "btn", type: "button", "aria-pressed": String(v === on), onclick: function () { if (v !== on) applyView(v); } }, [v.name]));
+      seg.classList.toggle("view-on", !!on);
+      seg.classList.toggle("untracked", !tracked);   /* no status buttons where nothing is heard */
+      if (list.length) seg.hidden = false;
+      list.forEach(function (v, i) {
+        seg.appendChild(h("button", { class: "btn saved" + (i ? "" : " first-saved"), type: "button", "aria-pressed": String(v === on), title: "Saved view", onclick: function () { if (v !== on) applyView(v); } }, [v.name]));
       });
       if (!views) return;
       if (on) {
-        viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function (e) { nameSheet("Rename the view", on.name, e.currentTarget, function (name) { views.renameSavedView(on.id, name); }); } }, ["Rename"]));
+        viewTools.appendChild(h("span", { class: "muted" }, ["“" + on.name + "”:"]));
+        viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function (e) {
+          var id = on.id;
+          nameSheet("Rename the view", on.name, e.currentTarget, function (s, name) { s.renameSavedView(id, name); });
+        } }, ["Rename"]));
         viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function () { deleteView(on); } }, ["Delete view"]));
       } else if (state.q) {   /* a status alone is a system view already */
         viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function (e) {
-          nameSheet("Save this view", state.q, e.currentTarget, function (name) { views.set(current()); views.saveView(name); views.leaveSavedView(); });
+          var fields = fieldsOf(state.q, state.status);
+          nameSheet("Save this view", state.q, e.currentTarget, function (s, name) { s.set(fields); s.saveView(name); s.leaveSavedView(); });
         } }, ["Save view"]));
       }
+      viewTools.hidden = !viewTools.childNodes.length;
     }
     function deleteView(v) {
-      views.deleteSavedView(v.id); render();
-      offerUndo("Deleted the view “" + v.name + "”", function () {
-        views.set({ globalFilter: v.globalFilter || "", columnFilters: v.columnFilters || [] });
-        views.saveView(v.name, { id: v.id }); views.leaveSavedView();
+      views.change(function (s) { s.deleteSavedView(v.id); }).then(function () {
         if (listEl.isConnected) render();
-      }, "remove-item");
+        offerUndo("Deleted the view “" + v.name + "”", function () {
+          return views.change(function (s) {
+            var taken = s.get().savedViews.some(function (x) { return x.id === v.id; });   /* saved again meanwhile */
+            s.set({ globalFilter: v.globalFilter || "", columnFilters: v.columnFilters || [] });
+            s.saveView(v.name, taken ? {} : { id: v.id }); s.leaveSavedView();
+          }).then(function () { if (listEl.isConnected) render(); });
+        }, "remove-item");
+      }, function (e) { toast(String(e.message || e), ERROR_TOAST_MS); if (listEl.isConnected) render(); });
     }
-    /* a sheet asking for a name: `done(name)` keeps it, and the list is drawn again */
+    /* a sheet asking for a name: `done(store, name)` makes the change (views.change), and the
+       list is drawn again once the server has it; a refusal says why and keeps the sheet */
     function nameSheet(title, value, returnTo, done) {
       var input = h("input", { type: "text", maxlength: "60", autocomplete: "off", "aria-label": "Name of the view", value: value, class: "add-title", enterkeyhint: "done" });
+      var save = h("button", { class: "btn primary", type: "submit" }, ["Save"]);
       var form = h("form", { class: "add-new", onsubmit: function (e) {
         e.preventDefault();
         var name = input.value.trim();
         if (!name) { input.focus(); return; }
-        try { done(name); } catch (err) { toast(String(err.message || err), ERROR_TOAST_MS); return; }
-        closeSheet(); render();
-      } }, [h("label", { class: "add-label" }, ["Name ", input]), h("button", { class: "btn primary", type: "submit" }, ["Save"])]);
+        if (isPending(save)) return;
+        pending(save, true);
+        views.change(function (s) { done(s, name); }).then(function () {
+          closeSheet(); if (listEl.isConnected) render();
+        }, function (err) {
+          pending(save, false); toast(String(err.message || err), ERROR_TOAST_MS); if (listEl.isConnected) render();
+        });
+      } }, [h("label", { class: "add-label" }, ["Name ", input]), save]);
       taskSheet({ title: title, scope: "Audio", body: form, returnTo: returnTo });
       input.focus(); input.select();
     }
@@ -3580,7 +3626,8 @@
        one Undo that puts back the mark of those it changed */
     function markAction(done) {
       return { id: done ? "heard" : "unheard", section: "manage", icon: done ? "check" : "restore",
-        label: done ? "Mark as heard" : "Mark as not heard", hint: done ? "Mark each as heard to the end" : "Clear the mark: what you heard stays", run: function () {
+        label: done ? "Mark done" : "Mark not done", hint: done ? "Mark each as heard" : "Mark each as not heard yet: what you heard stays", run: function () {
+          if (!tracked) return toast("Listening progress is not kept here");
           var sc = audioScope();
           if (!sc.items.length) return toast("Pick at least one overview");
           if (tooMany(sc.items.length)) return;
@@ -3590,12 +3637,19 @@
           if (!ids.length) return toast(done ? "All of them are marked as heard already" : "None of them is marked as heard");
           var before = {};
           ids.forEach(function (id) { before[id] = byId[id].listening.done; });
+          /* a few at a time: each one rewrites the reader's listening file on the server */
           function mark(list, value) {
-            return Promise.all(list.map(function (id) {
+            var out = [], i = 0;
+            function one(id) {
               var v = typeof value === "function" ? value(id) : value;
               return listeningCall(id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ done: v }) })
-                .then(function (rec) { if (byId[id]) byId[id].listening = rec; return id; }, function () { return null; });
-            })).then(function (out) { return out.filter(Boolean); });
+                .then(function (rec) { if (byId[id]) byId[id].listening = rec; out.push(id); }, function () { /* counted as not saved */ });
+            }
+            function next() {
+              var batch = list.slice(i, i + MARK_AT_ONCE); i += MARK_AT_ONCE;
+              return batch.length ? Promise.all(batch.map(one)).then(next) : Promise.resolve(out);
+            }
+            return next();
           }
           return mark(ids, done).then(function (changed) {
             if (listEl.isConnected) render();
@@ -3611,9 +3665,17 @@
           });
         } };
     }
+    /* Share, One file and the rest need what a listing row lacks: fetched when pressed */
+    function resolvePick(sc) {
+      return Promise.all(sc.items.map(function (m) { return api("/docs/" + m.id); })).then(function (metas) {
+        return { kind: "list", items: metas, total: metas.length, listen: null };
+      });
+    }
+    /* Mark done is this tab's own action: on the bar, as the bin pins Restore */
     var bar = canSelect ? pickBar({
-      scope: audioScope, results: false, allLabel: "Pick all shown overviews",
-      actions: [markAction(true), markAction(false), addToGroupAction(audioScope, { onDone: afterGroup })]
+      scope: audioScope, resolve: resolvePick, allLabel: "Pick all shown overviews",
+      pinned: [markAction(true)],
+      actions: [markAction(false), originalsAction(audioScope), addToGroupAction(audioScope, { onDone: afterGroup })]
         .concat(bulkActions(audioScope, { tagsOf: tagsOf, unseen: unseenPicks, onDone: reload, afterRemove: afterRemove })),
       onAll: function (on) { shownRows.forEach(function (r) { if (on) picked[r.id] = slimRow(r); else delete picked[r.id]; }); keepSel(); render(); },
       onClear: function () { picked = {}; keepSel(); render(); },
@@ -3734,8 +3796,8 @@
       h("div", { class: "controls" }, [search, selectBtn]),
       unmadeEl,
       seg,
-      viewsEl,
-      h("div", { class: "row", style: "margin-bottom:8px" }, [countEl, viewTools]),
+      viewTools,
+      h("div", { class: "row", style: "margin-bottom:8px" }, [countEl]),
       listEl,
       bar ? bar.el : null
     ]);

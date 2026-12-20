@@ -421,12 +421,18 @@ html.sheet-open { overflow: hidden; }
 .heard { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; margin-top: 8px; }
 .heard-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s; }
 @media (prefers-reduced-motion: reduce) { .heard-fill { transition: none; } }
-.status-filter { display: flex; flex-wrap: wrap; margin: 4px 0 10px; width: fit-content; max-width: 100%; }
 .status-filter .btn { min-height: 40px; font-variant-numeric: tabular-nums; }
-/* a reader's saved views, beside the status buttons (the system views) */
-.saved-views { display: flex; flex-wrap: wrap; margin: -4px 0 10px; width: fit-content; max-width: 100%; }
-.saved-views .btn { min-height: 40px; }
-.view-tools { display: inline-flex; gap: 4px; margin-left: auto; }
+/* the status buttons (the system views) and a reader's saved views, one row that scrolls
+   sideways on a phone; a double rule between the two kinds */
+.status-filter { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 4px 0 10px; width: fit-content; max-width: 100%; }
+.status-filter::-webkit-scrollbar { display: none; }
+.status-filter .btn { flex: 0 0 auto; white-space: nowrap; }
+.status-filter .btn.first-saved { border-left: 3px double var(--line); }
+.status-filter.untracked .btn:not(.saved) { display: none; }
+.status-filter.untracked .btn.first-saved { border-left: 0; }
+/* while a saved view is shown, its status is part of it: outlined, not filled */
+.status-filter.view-on .btn:not(.saved)[aria-pressed="true"] { background: transparent; color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -6px 0 6px; }
 .unmade { margin: 4px 0 12px; }
 .unmade h3 { font-size: 0.95rem; margin: 0 0 6px; }
 .unmade-row { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 8px 10px; margin-bottom: 8px; }
@@ -449,7 +455,7 @@ html.sheet-open { overflow: hidden; }
 .listening-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .listening-row .meta { margin: 0; }
 .listening-row .meta.grow { min-width: 0; }
-@media (pointer: coarse) { .listening-row .btn, .status-filter .btn, .saved-views .btn { min-height: 44px; } }
+@media (pointer: coarse) { .listening-row .btn, .status-filter .btn, .view-tools .btn { min-height: 44px; } }
 @media (pointer: coarse) { .unmade-row > .btn { min-height: 44px; } .unmade-row .meta .btn.link { min-height: 44px; min-width: 44px; padding: 0 8px; margin: -14px -8px; } }
 
 /* in the Links sheet: the owner's own agents read the private address, no link needed */

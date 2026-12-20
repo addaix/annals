@@ -1,10 +1,13 @@
 """The Audio tab's saved views and picks (#113), at phone size.
 
 Saved views are @zodal/ui's view-state store (vendored), kept in the reader's settings on the
-server, so a view saved on the phone is there on the tablet. Select picks overviews and acts
-on them together, through the same pick bar and bulk actions as the document list, plus Mark
-as heard; every change offers one Undo.
+server, so a view saved on the phone is there on the tablet; a tab left open never writes its
+old list over newer views, and a save the server refuses does not look saved. Select picks
+overviews and acts on them together, through the same pick bar and bulk actions as the
+document list, plus Mark done; every change offers one Undo.
 """
+
+import json
 
 import pytest
 
@@ -43,7 +46,12 @@ def _open(page, url):
 
 
 def _views(page):
-    return page.get_by_role("group", name="Saved views")
+    """The status buttons and the saved views: one group."""
+    return page.get_by_role("group", name="Show")
+
+
+def _saved(page):
+    return page.locator(".status-filter .btn.saved").all_inner_texts()
 
 
 def _save_view(page, name):
@@ -64,7 +72,7 @@ def test_a_saved_view_comes_back_on_another_device(device, site):
     assert view.get_attribute("aria-pressed") == "true"
     # a change by hand leaves it, and a tap brings it back with its search
     phone.get_by_role("searchbox", name="Search the overviews").fill("")
-    phone.wait_for_function("document.querySelector('.saved-views .btn').getAttribute('aria-pressed') === 'false'")
+    phone.wait_for_function("document.querySelector('.status-filter .saved').getAttribute('aria-pressed') === 'false'")
     assert phone.locator(".audio-row").count() == 3
     view.click()
     phone.wait_for_url("**/audio?q=bees")
@@ -87,7 +95,7 @@ def test_a_saved_view_is_renamed_and_deleted_with_undo(device, site):
     field.press("Enter")
     _views(phone).get_by_role("button", name="The sea").wait_for()
     phone.get_by_role("button", name="Delete view").click()
-    phone.wait_for_function("document.querySelector('.saved-views').hidden")
+    phone.wait_for_function("!document.querySelector('.status-filter .saved')")
     phone.locator(".undo-toast-undo").click()
     _views(phone).get_by_role("button", name="The sea").wait_for()
     # and it is on the server again
@@ -107,20 +115,61 @@ def _menu_action(page, name):
     page.get_by_role("menuitem", name=name).click()
 
 
+def _listening(site):
+    path = site["store"].target.root / "listening" / "owner.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def _ids(site):
+    return {m["title"].split(": ", 1)[1]: m["id"] for m in site["store"].list()}
+
+
 def _statuses(page):
     return page.locator(".audio-card .status").all_inner_texts()
 
 
-def test_picked_overviews_are_marked_as_heard_and_back_with_one_undo(device, site):
+def test_picked_overviews_are_marked_done_and_back_with_one_undo(device, site):
+    """Undo puts back each one's own mark: Bees was marked not heard (``done: false``),
+    Wasps never marked (no ``done`` at all)."""
     phone = device()
+    ids = _ids(site)
     _open(phone, f"{site['base']}/audio")
+    phone.evaluate("id => fetch('api/listening/' + id, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({done: false})})", ids["Bees"])
+    assert _listening(site)[ids["Bees"]]["done"] is False
+    _open(phone, f"{site['base']}/audio")  # the list as it now is
     _select(phone, "Bees", "Wasps")
     assert "2 picked" in phone.locator(".selbar .sel-count").inner_text()
-    _menu_action(phone, "Mark as heard")
+    phone.locator(".selbar").get_by_role("button", name="Mark done").click()  # on the bar, not in More
     phone.wait_for_function("[...document.querySelectorAll('.audio-card .status')].filter(e => e.textContent === 'Done').length === 2")
     phone.locator(".undo-toast-undo").click()
     phone.wait_for_function("![...document.querySelectorAll('.audio-card .status')].some(e => e.textContent === 'Done')")
     assert set(_statuses(phone)) == {"Not started"}
+    rec = _listening(site)
+    assert rec[ids["Bees"]]["done"] is False
+    assert "done" not in rec[ids["Wasps"]]
+
+
+def test_a_tab_left_open_adds_to_what_another_saved(device, site):
+    old_tab, other = device(), device()
+    _open(old_tab, f"{site['base']}/audio?q=wasps")  # opened first, then left alone
+    _open(other, f"{site['base']}/audio?q=bees")
+    _save_view(other, "Bees")
+    _views(other).get_by_role("button", name="Bees").wait_for()
+    _save_view(old_tab, "Wasps")
+    _views(old_tab).get_by_role("button", name="Wasps").wait_for()
+    assert _saved(old_tab) == ["Bees", "Wasps"]  # what the other saved meanwhile is kept and drawn
+    prefs = old_tab.evaluate("fetch('api/prefs').then(r => r.json())")
+    assert [v["name"] for v in prefs["audio-views"]["savedViews"]] == ["Bees", "Wasps"]
+
+
+def test_a_save_the_server_refuses_does_not_look_saved(device, site):
+    phone = device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    phone.route("**/api/prefs/audio-views", lambda route: route.fulfill(status=422, content_type="application/json", body='{"detail": "a section is at most 4096 bytes of JSON"}'))
+    _save_view(phone, "Sea")
+    phone.get_by_text("Too many saved views").wait_for()
+    assert _saved(phone) == []
+    assert phone.get_by_role("textbox", name="Name of the view").is_visible()  # the sheet stays, to try again
 
 
 def test_picks_survive_a_reload_and_move_to_the_bin_with_undo(device, site):
