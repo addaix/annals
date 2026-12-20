@@ -72,6 +72,7 @@ from annals.target import LocalTarget
 from annals.config import (
     APP_NAME,
     DFLT_SERVE_PORT,
+    ENV_BASE_URL,
     ENV_DATA_DIR,
     ENV_SHARE_BASE_URL,
     ENV_SOURCES,
@@ -117,6 +118,7 @@ from annals.references import (
     collect as collect_references,
 )
 from annals.sessions import checked_sessions, merged_sessions, sessions_of
+from annals import feedback_notice
 from annals.feedback_comments import CommentsUnreadable, comments_of, count_comments
 from annals.share import (
     DFLT_EXPIRES,
@@ -376,6 +378,7 @@ def mk_api(
     links: Sequence[Mapping[str, str]] | None = None,
     read_tokens: bool = False,
     warm: bool = False,
+    notify: feedback_notice.Notify | bool | None = None,
 ) -> FastAPI:
     """The JSON API, raw files and page assets, rooted at ``/``, with no auth of its own.
 
@@ -427,6 +430,11 @@ def mk_api(
     ``warm`` lists every item and brings the search index up to date in the background as
     soon as the API is made, so the first search after a (re)start is as fast as the next
     (a service wants it; tests and one-off uses do not). A room is not warmed.
+    ``notify`` tells the owner when readers comment through a feedback link
+    (:mod:`annals.feedback_notice`): any ``(title, message, click)`` callable, ``False`` for
+    none, or ``None`` (the default) for an ntfy topic when ``ANNALS_NOTIFY_URL`` names one.
+    The shares are then checked every ``ANNALS_NOTIFY_EVERY`` seconds on a background
+    thread, with at most one notice per share an hour. It needs a local data root.
     """
     store = store or DocStore(Path(data_dir) if data_dir else default_data_dir())
     if room and read_tokens:
@@ -443,6 +451,7 @@ def mk_api(
             "prefs": callable(prefs),
             "opened": callable(opened),
             "reader": reader is not None,
+            "notify": callable(notify),
         }
         # ``search`` is the one thing a room may be given: it answers the room's search box
         if any(asked.values()):
@@ -474,17 +483,18 @@ def mk_api(
         sources = parse_sources_spec(os.environ.get(ENV_SOURCES, ""))
     if search is None:  # one index, whichever API below answers
         search = default_search(store.target.local_path("."))
+    share_base = (
+        share_base_url
+        if share_base_url is not None
+        else os.environ.get(ENV_SHARE_BASE_URL)
+    )
     build = functools.partial(
         _mk_api,
         thumbnailer=thumbnailer,
         sources=sources,
         tags=tags,
         search=search,
-        share_base=(
-            share_base_url
-            if share_base_url is not None
-            else os.environ.get(ENV_SHARE_BASE_URL)
-        ),
+        share_base=share_base,
         listening=listening or None,
         highlights=highlights or None,
         prefs=prefs or None,
@@ -510,7 +520,31 @@ def mk_api(
         )
     if warm:
         _warm_in_background(api.state.catalog)
+    if notify is None:
+        notify = feedback_notice.notifier_from_env()
+    if notify and local:
+        api.state.feedback_notice = _notice_in_background(
+            api.state.shares, share_base=share_base, store=store, notify=notify
+        )
+    elif notify:
+        logging.getLogger(__name__).warning(
+            "feedback notices need a data root on this machine: none will be sent"
+        )
     return _no_store_by_default(api)
+
+
+def _notice_in_background(shares, *, share_base, store, notify):
+    """Check the feedback shares on a timer (:func:`annals.feedback_notice.check`); answers
+    ``(thread, stop)``. The notice leads to the Shares page when ``ANNALS_BASE_URL`` is set."""
+    seen = feedback_notice.seen_at(store.target.root)
+    base = os.environ.get(ENV_BASE_URL, "").rstrip("/")
+    click = f"{base}/shares" if base else None
+    return feedback_notice.notice_in_background(
+        lambda: feedback_notice.check(
+            shares, share_base=share_base, seen=seen, notify=notify, click=click
+        ),
+        every_s=feedback_notice.check_every_from_env(),
+    )
 
 
 def _warm_in_background(catalog) -> threading.Thread:
@@ -2217,12 +2251,13 @@ def mk_app(
     opened: opened_log.ForReader | bool | None = True,
     title: str = APP_NAME,
     links: Sequence[Mapping[str, str]] | None = None,
+    notify: feedback_notice.Notify | bool | None = None,
 ) -> FastAPI:
     """The standalone server: page + API under ``base_path``, behind ``authorizer``.
 
     Every argument has a working default (the local data dir; auth from the environment,
     which is none on a bare machine, so bind to localhost). ``sources``, ``tags`` and
-    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights``, ``prefs``, ``opened`` and ``links`` (the owner's other pages); ``overviews`` defaults to
+    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights``, ``prefs``, ``opened``, ``links`` (the owner's other pages) and ``notify`` (a notice of new feedback comments); ``overviews`` defaults to
     ``ANNALS_OVERVIEWS`` (unset: off; ``*``: every reader; else the readers offered them,
     separated by commas), so a server started from a factory can turn them on. Share links are served, ungated, at ``{base_path}/shared/<token>/``
     (:func:`annals.share_api.mk_share_api`).
@@ -2274,6 +2309,7 @@ def mk_app(
         prefs=prefs,
         opened=opened,
         links=links,
+        notify=notify,
     )
     app.mount(base + "/api", owner_api)
     app.mount(shared, mk_share_api(shares=owner_api.state.shares, title=title))
