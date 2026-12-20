@@ -161,5 +161,6 @@ def test_an_entry_that_is_not_a_tag_list_is_skipped_as_the_tag_store_skips_it(st
     _, plain = docs
     tags = store.target.root / "tags" / "tags.json"
     tags.parent.mkdir(exist_ok=True)
-    tags.write_text(json.dumps({mk_key(PUBLISHED, plain["id"]): 3, "other": "private"}))
-    assert make_share(Shares(store), plain["id"])["private"] == []
+    for bad in (3, "private", {"private": 1}):
+        tags.write_text(json.dumps({mk_key(PUBLISHED, plain["id"]): bad}))
+        assert make_share(Shares(store), plain["id"])["private"] == []

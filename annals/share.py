@@ -1118,14 +1118,15 @@ def tags_through(target) -> dict[str, list[str]]:
     from annals.tags import TAGS_DIR, TAGS_FILE, is_tag_list
 
     rel = f"{TAGS_DIR}/{TAGS_FILE}"
-    if not target.exists(rel):
-        return {}
+    fix = "; repair or move that file (tagging anything on the page rewrites it), then share again"
     try:
+        if not target.exists(rel):
+            return {}
         data = json.loads(target.read_text(rel))
     except (OSError, RuntimeError, ValueError) as e:
-        raise ValueError(f"cannot read the owner's tags ({rel}): {e}") from e
+        raise ValueError(f"cannot read the owner's tags ({rel}): {e}{fix}") from e
     if not isinstance(data, dict):
-        raise ValueError(f"cannot read the owner's tags ({rel}): not a JSON object")
+        raise ValueError(f"cannot read the owner's tags ({rel}): not a JSON object{fix}")
     return {str(k): v for k, v in data.items() if is_tag_list(v)}
 
 
