@@ -171,14 +171,27 @@ def _link_warning(label: str, text: str) -> str | None:
     return f"{label}: {w}" if w else None
 
 
+def _with_path(source: dict[str, Any], path: Path) -> dict[str, Any]:
+    """``source`` with ``path``: where this document was read, absolute, a folder ending
+    with ``/``, so a relative link to it from another document can be followed
+    (:meth:`annals.store.DocStore.path_links`)."""
+    p = path.resolve()
+    return {**source, "path": p.as_posix() + ("/" if p.is_dir() else "")}
+
+
 def _relative_link_warnings(
-    published: list[tuple[str, dict[str, Any]]], *, grouped: bool
+    published: list[tuple[str, dict[str, Any]]],
+    *,
+    grouped: bool,
+    store: DocStore | None = None,
 ) -> list[str]:
     """Warnings for relative links in the published markdown that will lead nowhere.
 
     Files published in one call become one document each, so a link from one to another
-    opens it only through a group they share (the page resolves it then); a link to a file
-    published nowhere leads nowhere at all (:func:`annals.linkcheck.unresolved_links`).
+    opens it through a group they share, or because the document was published from the
+    very file the link names (``store``, where that is looked up: the page resolves both);
+    a link to a file published nowhere leads nowhere at all
+    (:func:`annals.linkcheck.unresolved_links`).
     """
     from annals.linkcheck import unresolved_links
 
@@ -191,13 +204,22 @@ def _relative_link_warnings(
             text = Path(p).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        problems = unresolved_links(
-            text,
-            rel=meta["main"],
-            files=meta.get("files", []),
-            siblings=names - {Path(p).name},
-            grouped=grouped,
-        )
+        def problems_with(elsewhere=()):
+            return unresolved_links(
+                text,
+                rel=meta["main"],
+                files=meta.get("files", []),
+                siblings=names - {Path(p).name},
+                grouped=grouped,
+                elsewhere=elsewhere,
+            )
+
+        problems = problems_with()
+        if problems and store is not None:  # the store is listed only when a link needs it
+            try:
+                problems = problems_with(store.path_links(meta))
+            except (KeyError, OSError, RuntimeError, ValueError):
+                pass  # an unreadable store: the warnings stand as they are
         if problems:
             out.append(
                 f"{Path(p).name}: {len(problems)} relative link"
@@ -429,7 +451,7 @@ def publish(
                     *(Path(q) for q in sidecars),
                     title=title if len(units) == 1 else None,
                     tags=tag_list,
-                    source=source,
+                    source=_with_path(source, Path(p)) if source else source,
                     replace=replace_id,
                     artifact=artifact,
                     pdf=not no_pdf,
@@ -461,7 +483,7 @@ def publish(
     if not no_link_check:
         link_warnings.extend(
             _relative_link_warnings(
-                published, grouped=bool(group or add_to or not created)
+                published, grouped=bool(group or add_to or not created), store=store
             )
         )
     warnings = [w for w in link_warnings if w]

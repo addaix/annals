@@ -946,7 +946,12 @@
     function relOf(u) {
       if (!u || /^([a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(u)) return null;
       var parts = (dir + u.split("#")[0].split("?")[0]).split("/"), out = [];
-      parts.forEach(function (p) { if (p === "..") out.pop(); else if (p && p !== ".") out.push(p); });
+      /* a ".." that leaves the document's root is kept: such a link names a file beside it
+         where it was published, which the server may know as another document (siblings) */
+      parts.forEach(function (p) {
+        if (p === "..") { if (out.length && out[out.length - 1] !== "..") out.pop(); else out.push(".."); }
+        else if (p && p !== ".") out.push(p);
+      });
       return decode(out.join("/")) || null;
     }
     function resolve(u) { var rel = relOf(u); return rel && ctx.known(rel) ? rel : null; }

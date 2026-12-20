@@ -26,7 +26,7 @@ from datetime import datetime, timedelta, timezone
 from annals.sessions import session_names
 
 #: provenance annals fills in itself; ``--meta`` cannot overwrite it
-RESERVED_META = frozenset({"host", "cwd", "session", "session_url"})
+RESERVED_META = frozenset({"host", "cwd", "path", "session", "session_url"})
 
 
 def parse_meta(

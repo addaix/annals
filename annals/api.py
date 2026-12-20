@@ -699,10 +699,16 @@ def _mk_api(
         meta["sessions"] = checked_sessions(sessions_of(meta), check_artifact_url)
         meta["file_kinds"] = {f: kind_of(f) for f in meta.get("files", [])}
         meta["groups"] = store.groups_of(meta.get("version_of") or doc_id)
-        if meta[
-            "groups"
-        ]:  # a relative link to a file published beside it opens that document
-            meta["siblings"] = store.sibling_files(meta.get("version_of") or doc_id)
+        # a relative link to a file published beside it opens that document: a group
+        # sibling, else the document published from the very file it names
+        siblings = (
+            store.sibling_files(meta.get("version_of") or doc_id)
+            if meta["groups"]
+            else {}
+        )
+        by_path = store.path_links(meta, skip=siblings)
+        if siblings or by_path:
+            meta["siblings"] = {**by_path, **siblings}
         if requests and overview.eligible(meta):
             meta["listen"] = overview.state_of(store, requests, meta)
         if meta["kind"] in TEXT_KINDS and meta.get("size", 0) <= MAX_INLINE_TEXT_BYTES:

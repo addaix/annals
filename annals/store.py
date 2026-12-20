@@ -192,6 +192,29 @@ def clean_title(title: str) -> str:
     return kept
 
 
+#: at most this many markdown files of a document are read for links to other documents
+PATH_LINK_MAX_FILES = 20
+
+
+def source_dir(meta: dict[str, Any]) -> str | None:
+    """The folder a document's files were in when published (``source.path``), or ``None``.
+
+    ``source.path`` is where ``annals publish`` read the document: a folder ends with
+    ``/``, a file does not (its folder holds it and its sidecars).
+
+    >>> source_dir({"source": {"path": "/w/notes/a.md"}})
+    '/w/notes'
+    >>> source_dir({"source": {"path": "/w/site/"}})
+    '/w/site'
+    >>> source_dir({"source": {"cwd": "/w"}}) is None
+    True
+    """
+    path = (meta.get("source") or {}).get("path")
+    if not isinstance(path, str) or not path.startswith("/") and ":/" not in path[:3]:
+        return None
+    return path.rstrip("/") if path.endswith("/") else posixpath.dirname(path)
+
+
 def check_id(doc_id: str) -> str:
     """Raise ``ValueError`` on an id that could not have come from :func:`mk_id`."""
     if not isinstance(doc_id, str) or not ID_RE.fullmatch(doc_id):
@@ -1193,6 +1216,70 @@ class DocStore:
                     for name in {rel, posixpath.basename(rel)}:
                         found.setdefault(name, set()).add(other)
         return {name: ids.pop() for name, ids in found.items() if len(ids) == 1}
+
+    def published_from(self, host: str, paths: Iterable[str]) -> dict[str, str]:
+        """For each of ``paths`` (absolute, on ``host``), the newest live document one of whose
+        files was published from it; paths no document came from are left out.
+
+        Only documents whose ``source`` records ``host`` and their ``path`` take part (those
+        published before paths were recorded do not), so a path on another machine never
+        matches. A pending replacement stands for the document it replaces.
+        """
+        wanted, found = set(paths), {}
+        if not wanted or not host:
+            return found
+        for meta in self.list():  # newest first: the first match wins
+            if (meta.get("source") or {}).get("host") != host:
+                continue
+            folder = source_dir(meta)
+            if folder is None:
+                continue
+            doc_id = meta.get("replaces") or meta["id"]
+            for rel in meta.get("files", []):
+                path = posixpath.join(folder, rel)
+                if path in wanted:
+                    found.setdefault(path, doc_id)
+            if len(found) == len(wanted):
+                break
+        return found
+
+    def path_links(
+        self, meta: dict[str, Any], *, skip: Iterable[str] = ()
+    ) -> dict[str, str]:
+        """The documents the relative links of ``meta``'s markdown name by where they were published.
+
+        A link in ``a.md`` to ``b.md`` or ``../notes/c.md`` names a file beside it on the
+        publishing machine. When that file was published as a document of its own (another
+        call, no shared group), this maps the link's target (relative to the document's
+        root, ``..`` kept; :func:`annals.linkcheck.link_targets`) to that document's id, so
+        the page can follow it as it follows a group sibling. Targets that are files of the
+        document itself, or in ``skip`` (already resolved), are not looked up; the store is
+        listed only when some target is left. Same host only (:meth:`published_from`).
+        """
+        from annals.linkcheck import link_targets
+
+        folder, host = source_dir(meta), (meta.get("source") or {}).get("host")
+        if folder is None or not host:
+            return {}
+        files = meta.get("files", [])
+        own, skip = set(files), set(skip)
+        doc_id = meta["id"]
+        targets: dict[str, str] = {}
+        for rel in [f for f in files if kind_of(f) == "md"][:PATH_LINK_MAX_FILES]:
+            try:
+                text = self.read_text(doc_id, rel)
+            except (KeyError, OSError, ValueError):
+                continue
+            for _, _, target in link_targets(text, rel=rel):
+                if target not in own and target not in skip:
+                    targets[target] = posixpath.normpath(posixpath.join(folder, target))
+        if not targets:
+            return {}
+        found = self.published_from(host, set(targets.values()))
+        me = {doc_id, meta.get("version_of")}
+        return {
+            t: found[p] for t, p in targets.items() if p in found and found[p] not in me
+        }
 
     def groups_of(self, doc_id: str) -> list[dict[str, Any]]:
         """The groups a document is in, newest first, each as ``{"id", "title", "n"}``."""

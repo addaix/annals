@@ -168,6 +168,27 @@ def relative_links(text: str) -> list[tuple[int, str]]:
     return found
 
 
+def link_targets(text: str, *, rel: str) -> list[tuple[int, str, str]]:
+    """``(line, href, target)`` for each relative link of the markdown file ``rel``: ``target``
+    is the path it names, relative to the document's root (``..`` kept where it leaves it).
+
+    >>> link_targets("[b](b.md#x) [c](../notes/c%20d.md) [top](#top)", rel="sub/a.md")
+    [(1, 'b.md#x', 'sub/b.md'), (1, '../notes/c%20d.md', 'notes/c d.md')]
+    >>> link_targets("[up](../../up.md)", rel="a.md")
+    [(1, '../../up.md', '../../up.md')]
+    """
+    import posixpath
+    from urllib.parse import unquote
+
+    out = []
+    for n, href in relative_links(text):
+        path = unquote(href.split("#")[0].split("?")[0])
+        if path:
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), path))
+            out.append((n, href, target))
+    return out
+
+
 def unresolved_links(
     text: str,
     *,
@@ -175,13 +196,15 @@ def unresolved_links(
     files: Iterable[str],
     siblings: Iterable[str] = (),
     grouped: bool = True,
+    elsewhere: Iterable[str] = (),
 ) -> list[str]:
     """What is wrong with the relative links of the markdown file ``rel``, one line each.
 
     ``files`` are the files of its own document, ``siblings`` the names of the files
     published beside it as documents of their own. A link to a sibling opens it only when
     they share a group, so without ``grouped`` it is reported too; a link to neither leads
-    nowhere.
+    nowhere, unless its target (as :func:`link_targets` gives it) is in ``elsewhere``: a
+    document published from that very file, which the page opens whatever the groups.
 
     >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
     >>> unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])
@@ -190,17 +213,12 @@ def unresolved_links(
     ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
     """
     import posixpath
-    from urllib.parse import unquote
 
-    own, sibs = set(files), set(siblings)
+    own, sibs, found = set(files), set(siblings), set(elsewhere)
     sib_names = sibs | {posixpath.basename(s) for s in sibs}
     problems = []
-    for n, href in relative_links(text):
-        path = unquote(href.split("#")[0].split("?")[0])
-        if not path:
-            continue
-        target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), path))
-        if target in own:
+    for n, href, target in link_targets(text, rel=rel):
+        if target in own or target in found:
             continue
         if target in sib_names or posixpath.basename(target) in sib_names:
             if not grouped:
