@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Iterable, Iterator
+from typing import Iterable, Iterator, Mapping
 
 #: a web address anywhere on a line
 URL = re.compile(r"https?://\S+")
@@ -187,6 +187,70 @@ def link_targets(text: str, *, rel: str) -> list[tuple[int, str, str]]:
             target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), path))
             out.append((n, href, target))
     return out
+
+
+#: at most this many markdown files of a document are read for links to other documents
+PATH_LINK_MAX_FILES = 20
+
+
+def link_paths(
+    texts: Mapping[str, str], *, folder: str, own: Iterable[str] = (), skip: Iterable[str] = ()
+) -> dict[str, str]:
+    """``{target: absolute path}`` for the relative links of a document's markdown files.
+
+    ``texts`` maps each file (relative to the document's root) to its text, ``folder`` is
+    where that root was on the publishing machine (:func:`annals.store.source_dir`). A
+    target that is a file of the document itself (``own``) or in ``skip`` is left out.
+
+    >>> link_paths({"sub/a.md": "[b](b.md) [c](../../notes/c.md) [me](a.md)"},
+    ...            folder="/w", own=["sub/a.md"])
+    {'sub/b.md': '/w/sub/b.md', '../notes/c.md': '/notes/c.md'}
+    """
+    import posixpath
+
+    own, skip = set(own), set(skip)
+    out = {}
+    for rel, text in texts.items():
+        for _, _, target in link_targets(text, rel=rel):
+            if target not in own and target not in skip:
+                out[target] = posixpath.normpath(posixpath.join(folder, target))
+    return out
+
+
+def path_links(
+    store, meta: dict, *, skip: Iterable[str] = (), max_files: int = PATH_LINK_MAX_FILES
+) -> dict[str, dict[str, str]]:
+    """The documents the relative links of ``meta``'s markdown name by where they were published.
+
+    A link in ``a.md`` to ``b.md`` or ``../notes/c.md`` names a file beside it on the
+    publishing machine. When that file was published as a document of its own (another
+    call, no shared group), this maps the link's target (relative to the document's root,
+    ``..`` kept; :func:`link_targets`) to ``{"id", "file"?}``
+    (:meth:`annals.store.DocStore.published_from`, same host only), so the page can open
+    it. Targets that are the document's own files or in ``skip`` (already resolved) are not
+    looked up, and the store is listed only when one is left. ``store`` is a
+    :class:`~annals.store.DocStore` (any that hides documents never names one).
+    """
+    from annals.store import kind_of, source_dir
+
+    folder, host = source_dir(meta), (meta.get("source") or {}).get("host")
+    if folder is None or not host:
+        return {}
+    files = meta.get("files", [])
+    texts = {}
+    for rel in [f for f in files if kind_of(f) == "md"][:max_files]:
+        try:
+            texts[rel] = store.read_text(meta["id"], rel)
+        except (KeyError, OSError, ValueError):
+            continue
+    wanted = link_paths(texts, folder=folder, own=files, skip=skip)
+    if not wanted:
+        return {}
+    found = store.published_from(host, set(wanted.values()))
+    me = {meta["id"], meta.get("version_of"), meta.get("replaces")}
+    return {
+        t: found[p] for t, p in wanted.items() if p in found and found[p]["id"] not in me
+    }
 
 
 def unresolved_links(

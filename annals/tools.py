@@ -172,10 +172,10 @@ def _link_warning(label: str, text: str) -> str | None:
 
 
 def _with_path(source: dict[str, Any], path: Path) -> dict[str, Any]:
-    """``source`` with ``path``: where this document was read, absolute, a folder ending
-    with ``/``, so a relative link to it from another document can be followed
-    (:meth:`annals.store.DocStore.path_links`)."""
-    p = path.resolve()
+    """``source`` with ``path``: where this document was read, absolute (symlinks kept as
+    named, as a link beside them names them), a folder ending with ``/``, so a relative link
+    to it from another document can be followed (:func:`annals.linkcheck.path_links`)."""
+    p = Path(os.path.abspath(path))
     return {**source, "path": p.as_posix() + ("/" if p.is_dir() else "")}
 
 
@@ -188,15 +188,16 @@ def _relative_link_warnings(
     """Warnings for relative links in the published markdown that will lead nowhere.
 
     Files published in one call become one document each, so a link from one to another
-    opens it through a group they share, or because the document was published from the
-    very file the link names (``store``, where that is looked up: the page resolves both);
-    a link to a file published nowhere leads nowhere at all
-    (:func:`annals.linkcheck.unresolved_links`).
+    opens it through a group they share, or because a document was published from the very
+    file the link names (looked up in ``store``, once for the whole call, from the text
+    read here; the page resolves both). A link to a file published nowhere leads nowhere
+    at all (:func:`annals.linkcheck.unresolved_links`).
     """
-    from annals.linkcheck import unresolved_links
+    from annals.linkcheck import link_paths, unresolved_links
+    from annals.store import source_dir
 
     names = {Path(p).name for p, _ in published if p != "-"}
-    out = []
+    units = []  # (path, meta, text, {target: absolute path} of its unresolved links)
     for p, meta in published:
         if p == "-" or meta.get("kind") != "md" or not meta.get("main"):
             continue
@@ -204,22 +205,31 @@ def _relative_link_warnings(
             text = Path(p).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        def problems_with(elsewhere=()):
-            return unresolved_links(
-                text,
-                rel=meta["main"],
-                files=meta.get("files", []),
-                siblings=names - {Path(p).name},
-                grouped=grouped,
-                elsewhere=elsewhere,
-            )
-
-        problems = problems_with()
-        if problems and store is not None:  # the store is listed only when a link needs it
-            try:
-                problems = problems_with(store.path_links(meta))
-            except (KeyError, OSError, RuntimeError, ValueError):
-                pass  # an unreadable store: the warnings stand as they are
+        folder = source_dir(meta)
+        wanted = (
+            link_paths({meta["main"]: text}, folder=folder, own=meta.get("files", []))
+            if folder
+            else {}
+        )
+        units.append((p, meta, text, wanted))
+    found: dict[str, Any] = {}
+    paths = {a for *_, wanted in units for a in wanted.values()}
+    if paths and store is not None:  # one listing for the whole call
+        host = next(iter(units))[1].get("source", {}).get("host", "")
+        try:
+            found = store.published_from(host, paths)
+        except (KeyError, OSError, RuntimeError, ValueError):
+            found = {}  # an unreadable store: the warnings stand as they are
+    out = []
+    for p, meta, text, wanted in units:
+        problems = unresolved_links(
+            text,
+            rel=meta["main"],
+            files=meta.get("files", []),
+            siblings=names - {Path(p).name},
+            grouped=grouped,
+            elsewhere={t for t, a in wanted.items() if a in found},
+        )
         if problems:
             out.append(
                 f"{Path(p).name}: {len(problems)} relative link"

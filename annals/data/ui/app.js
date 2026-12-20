@@ -926,8 +926,15 @@
       exportUrl: function (fmt, rel) { return exportUrl(m.id, fmt, rel === m.main ? "" : rel); },
       view: function (rel) { return (m.file_kinds || {})[rel] === "file" ? null : fileUrl(m.id, rel); },
       known: function (rel) { return files.indexOf(rel) >= 0; },
-      /* a file published beside this one, in the same call or group, is its own document */
-      sibling: function (rel) { var s = m.siblings || {}; return s.hasOwnProperty(rel) ? s[rel] : s.hasOwnProperty(basename(rel)) ? s[basename(rel)] : null; }
+      /* a file published beside this one is its own document: a group sibling (by path,
+         then by bare name), else the document published from that very file (exact path
+         only: path_links); {id, file?} */
+      sibling: function (rel) {
+        var s = m.siblings || {}, p = m.path_links || {};
+        if (s.hasOwnProperty(rel)) return { id: s[rel] };
+        if (p.hasOwnProperty(rel)) return p[rel];
+        return s.hasOwnProperty(basename(rel)) ? { id: s[basename(rel)] } : null;
+      }
     };
   }
   function itemCtx(it) {
@@ -964,7 +971,7 @@
         var sib = ctx.sibling && relOf(href) ? ctx.sibling(relOf(href)) : null;
         if (!sib) return;
         var hash = href.indexOf("#") >= 0 ? href.slice(href.indexOf("#")) : "";
-        var doc = BASE + "/d/" + encodeURIComponent(sib) + hash;
+        var doc = BASE + "/d/" + encodeURIComponent(sib.id) + (sib.file ? "?f=" + encodeURIComponent(sib.file) : "") + hash;
         a.setAttribute("href", doc);
         a.addEventListener("click", function (e) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(doc); });
         return;

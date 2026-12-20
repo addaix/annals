@@ -17,7 +17,8 @@ from fastapi.testclient import TestClient
 from annals.__main__ import run
 from annals.api import mk_app
 from annals.auth import no_auth
-from annals.store import DocStore, source_dir
+from annals.linkcheck import path_links
+from annals.store import DocStore, HidingStore, source_dir
 
 HOST = socket.gethostname()
 
@@ -38,9 +39,13 @@ def _publish(*args):
     return json.loads(out.getvalue()), err.getvalue()
 
 
-def _siblings(data, doc_id):
+def _doc(data, doc_id):
     client = TestClient(mk_app(store=DocStore(data), authorizer=no_auth))
-    return client.get(f"/annals/api/docs/{doc_id}").json().get("siblings", {})
+    return client.get(f"/annals/api/docs/{doc_id}").json()
+
+
+def _ids(links):
+    return {target: link["id"] for target, link in links.items()}
 
 
 def test_publish_records_where_each_document_was_read(tmp_path, monkeypatch):
@@ -52,8 +57,8 @@ def test_publish_records_where_each_document_was_read(tmp_path, monkeypatch):
     res, _ = _publish(note, tmp_path / "w" / "site")
     store = DocStore(data)
     metas = [store.meta(d["id"]) for d in res["docs"]]
-    assert metas[0]["source"]["path"] == note.resolve().as_posix()
-    assert metas[1]["source"]["path"] == (tmp_path / "w" / "site").resolve().as_posix() + "/"
+    assert metas[0]["source"]["path"] == note.absolute().as_posix()
+    assert metas[1]["source"]["path"] == (tmp_path / "w" / "site").absolute().as_posix() + "/"
     assert source_dir(metas[0]) == source_dir(metas[1]).rsplit("/", 1)[0]
 
 
@@ -79,8 +84,9 @@ def test_a_link_to_a_file_published_alone_opens_it(tmp_path, monkeypatch):
     assert "gone.md: no such file" in err and "b.md" in err  # nothing published yet
     b_res, _ = _publish(w / "sub" / "b.md")
     c_res, _ = _publish(w / "notes" / "c.md")
-    sib = _siblings(data, a_res["id"])
-    assert sib == {"b.md": b_res["id"], "../notes/c.md": c_res["id"]}
+    meta = _doc(data, a_res["id"])
+    assert _ids(meta["path_links"]) == {"b.md": b_res["id"], "../notes/c.md": c_res["id"]}
+    assert "siblings" not in meta  # no group: nothing matched by a bare name
     # published again later, a's links are found at publish time: only the dangling one warns
     _, err = _publish(a)
     assert "gone.md" in err and "b.md:" not in err and "c.md" not in err
@@ -92,9 +98,9 @@ def test_the_newest_live_document_from_that_path_wins(tmp_path):
     a = store.publish(text="[b](b.md)", title="A", filename="a.md", source={**src, "path": "/w/a.md"})
     old = store.publish(text="# B1", title="B1", filename="b.md", source={**src, "path": "/w/b.md"})
     new = store.publish(text="# B2", title="B2", filename="b.md", source={**src, "path": "/w/b.md"})
-    assert store.path_links(store.meta(a["id"])) == {"b.md": new["id"]}
+    assert _ids(path_links(store, store.meta(a["id"]))) == {"b.md": new["id"]}
     store.trash(new["id"])
-    assert store.path_links(store.meta(a["id"])) == {"b.md": old["id"]}
+    assert _ids(path_links(store, store.meta(a["id"]))) == {"b.md": old["id"]}
 
 
 def test_another_host_or_an_unrecorded_path_never_matches(tmp_path):
@@ -102,10 +108,10 @@ def test_another_host_or_an_unrecorded_path_never_matches(tmp_path):
     a = store.publish(text="[b](b.md)", title="A", filename="a.md", source={"host": HOST, "path": "/w/a.md"})
     store.publish(text="# B", title="B", filename="b.md", source={"host": "elsewhere", "path": "/w/b.md"})
     store.publish(text="# B", title="B", filename="b.md", source={"host": HOST, "cwd": "/w"})
-    assert store.path_links(store.meta(a["id"])) == {}
+    assert path_links(store, store.meta(a["id"])) == {}
     # a document with no recorded path links to nothing by path
     old = store.publish(text="[b](b.md)", title="Old", filename="a.md", source={"host": HOST, "cwd": "/w"})
-    assert store.path_links(store.meta(old["id"])) == {}
+    assert path_links(store, store.meta(old["id"])) == {}
 
 
 def test_a_group_sibling_wins_over_a_path_match(tmp_path):
@@ -116,8 +122,10 @@ def test_a_group_sibling_wins_over_a_path_match(tmp_path):
     grouped = store.publish(text="# B", title="B'", filename="b.md", source={**src, "path": "/x/b.md"})
     store.make_group("G", [a["id"], grouped["id"]])
     client = TestClient(mk_app(store=store, authorizer=no_auth))
-    assert client.get(f"/annals/api/docs/{a['id']}").json()["siblings"]["b.md"] == grouped["id"]
-    assert by_path["id"] != grouped["id"]
+    meta = client.get(f"/annals/api/docs/{a['id']}").json()
+    assert meta["siblings"]["b.md"] == grouped["id"]
+    assert "path_links" not in meta  # resolved by the group: not looked up by path
+    assert path_links(store, store.meta(a["id"])) == {"b.md": {"id": by_path["id"]}}
 
 
 def test_a_link_inside_a_folder_document_to_its_own_file_is_not_looked_up(tmp_path):
@@ -128,7 +136,60 @@ def test_a_link_inside_a_folder_document_to_its_own_file_is_not_looked_up(tmp_pa
     (site / "other.md").write_text("# other")
     meta = store.publish(site, source={"host": HOST, "path": site.as_posix() + "/"})
     store.publish(text="# other", title="O", filename="other.md", source={"host": HOST, "path": site.as_posix() + "/other.md"})
-    assert store.path_links(meta) == {}
+    assert path_links(store, meta) == {}
+
+
+def test_a_dangling_link_is_never_matched_by_its_bare_name(tmp_path):
+    """``../other/b.md`` was published nowhere: that ``b.md`` beside the page was is no reason
+    to open it (the bare-name match is for group siblings only)."""
+    store = DocStore(tmp_path / "data")
+    src = {"host": HOST}
+    a = store.publish(text="[mine](b.md) [theirs](../other/b.md)", title="A", filename="a.md", source={**src, "path": "/w/sub/a.md"})
+    b = store.publish(text="# B", title="B", filename="b.md", source={**src, "path": "/w/sub/b.md"})
+    assert _ids(path_links(store, store.meta(a["id"]))) == {"b.md": b["id"]}
+
+
+def test_a_link_to_a_file_of_a_folder_document_opens_that_file(tmp_path):
+    store = DocStore(tmp_path / "data")
+    site = tmp_path / "site"
+    (site / "sub").mkdir(parents=True)
+    (site / "index.md").write_text("# home")
+    (site / "sub" / "x.md").write_text("# x")
+    folder = store.publish(site, source={"host": HOST, "path": "/w/site/"})
+    a = store.publish(text="[x](site/sub/x.md) [home](site/index.md)", title="A", filename="a.md", source={"host": HOST, "path": "/w/a.md"})
+    links = path_links(store, store.meta(a["id"]))
+    assert links["site/sub/x.md"] == {"id": folder["id"], "file": "sub/x.md"}
+    assert links["site/index.md"] == {"id": folder["id"]}  # its main file: the page itself
+
+
+def test_a_hidden_document_is_never_named(tmp_path):
+    store = DocStore(tmp_path / "data")
+    src = {"host": HOST}
+    a = store.publish(text="[b](b.md)", title="A", filename="a.md", source={**src, "path": "/w/a.md"})
+    b = store.publish(text="# B", title="B", filename="b.md", source={**src, "path": "/w/b.md"})
+    hiding = HidingStore(store, hide=lambda m: m["id"] == b["id"])
+    assert path_links(hiding, hiding.meta(a["id"])) == {}
+
+
+def test_a_symlink_is_recorded_as_named(tmp_path, monkeypatch):
+    data = _env(tmp_path, monkeypatch)
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "c.md").write_text("# C\n")
+    notes = tmp_path / "w" / "notes"
+    notes.mkdir(parents=True)
+    (notes / "c.md").symlink_to(real / "c.md")
+    (notes / "a.md").write_text("[c](c.md)\n")
+    c_res, _ = _publish(notes / "c.md")
+    a_res, err = _publish(notes / "a.md")
+    assert "c.md" not in err
+    assert _ids(_doc(data, a_res["id"])["path_links"]) == {"c.md": c_res["id"]}
+
+
+def test_search_does_not_match_where_a_document_was_read(tmp_path):
+    store = DocStore(tmp_path / "data")
+    store.publish(text="# B", title="B", filename="b.md", source={"host": HOST, "path": "/w/zebrafolder/b.md"})
+    assert store.search("zebrafolder") == []
 
 
 @pytest.mark.parametrize("path", ["relative/a.md", "", None, 3])

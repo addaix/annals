@@ -78,15 +78,8 @@ def test_an_ungrouped_link_opens_by_path_and_a_dangling_one_is_a_warning(tmp_pat
     assert "02-prior-art.md: no such file" in err  # published nowhere at all
     client = TestClient(mk_app(store=DocStore(tmp_path / "data"), authorizer=no_auth))
     meta = client.get(f"/annals/api/docs/{res['docs'][0]['id']}").json()
-    assert meta["siblings"] == {"01-inventory.md": res["docs"][1]["id"]}
-
-
-def test_a_sibling_published_without_a_recorded_path_still_asks_for_a_group(tmp_path):
-    """Read from stdin, a document has no path, so only a group lets the page find it."""
-    from annals.linkcheck import unresolved_links
-
-    problems = unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
-    assert problems and "--group" in problems[0]
+    assert meta["path_links"] == {"01-inventory.md": {"id": res["docs"][1]["id"]}}
+    assert "siblings" not in meta
 
 
 def test_an_ambiguous_name_is_left_out(tmp_path):
