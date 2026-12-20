@@ -189,36 +189,50 @@ def link_targets(text: str, *, rel: str) -> list[tuple[int, str, str]]:
     return out
 
 
-#: at most this many markdown files of a document are read for links to other documents
+#: at most this many markdown files of a document, and this many bytes of them, are read
+#: for links to other documents on each view (a 13 MB folder took half a second otherwise)
 PATH_LINK_MAX_FILES = 20
+PATH_LINK_MAX_BYTES = 1_000_000
 
 
 def link_paths(
-    texts: Mapping[str, str], *, folder: str, own: Iterable[str] = (), skip: Iterable[str] = ()
-) -> dict[str, str]:
-    """``{target: absolute path}`` for the relative links of a document's markdown files.
+    texts: Mapping[str, str],
+    *,
+    folders: Iterable[str],
+    own: Iterable[str] = (),
+    skip: Iterable[str] = (),
+) -> dict[str, list[str]]:
+    """``{target: [absolute path, ...]}`` for the relative links of a document's markdown files.
 
-    ``texts`` maps each file (relative to the document's root) to its text, ``folder`` is
-    where that root was on the publishing machine (:func:`annals.store.source_dir`). A
-    target that is a file of the document itself (``own``) or in ``skip`` is left out.
+    ``texts`` maps each file (relative to the document's root) to its text, ``folders`` are
+    the names of where that root was on the publishing machine
+    (:func:`annals.store.source_dirs`: one path for each). A target that is a file of the
+    document itself (``own``) or in ``skip`` is left out.
 
     >>> link_paths({"sub/a.md": "[b](b.md) [c](../../notes/c.md) [me](a.md)"},
-    ...            folder="/w", own=["sub/a.md"])
-    {'sub/b.md': '/w/sub/b.md', '../notes/c.md': '/notes/c.md'}
+    ...            folders=["/w"], own=["sub/a.md"])
+    {'sub/b.md': ['/w/sub/b.md'], '../notes/c.md': ['/notes/c.md']}
     """
     import posixpath
 
-    own, skip = set(own), set(skip)
+    own, skip, folders = set(own), set(skip), list(folders)
     out = {}
     for rel, text in texts.items():
         for _, _, target in link_targets(text, rel=rel):
-            if target not in own and target not in skip:
-                out[target] = posixpath.normpath(posixpath.join(folder, target))
+            if target not in own and target not in skip and target not in out:
+                out[target] = [
+                    posixpath.normpath(posixpath.join(f, target)) for f in folders
+                ]
     return out
 
 
 def path_links(
-    store, meta: dict, *, skip: Iterable[str] = (), max_files: int = PATH_LINK_MAX_FILES
+    store,
+    meta: dict,
+    *,
+    skip: Iterable[str] = (),
+    max_files: int = PATH_LINK_MAX_FILES,
+    max_bytes: int = PATH_LINK_MAX_BYTES,
 ) -> dict[str, dict[str, str]]:
     """The documents the relative links of ``meta``'s markdown name by where they were published.
 
@@ -228,29 +242,36 @@ def path_links(
     ``..`` kept; :func:`link_targets`) to ``{"id", "file"?}``
     (:meth:`annals.store.DocStore.published_from`, same host only), so the page can open
     it. Targets that are the document's own files or in ``skip`` (already resolved) are not
-    looked up, and the store is listed only when one is left. ``store`` is a
+    looked up, and the store is listed only when one is left. At most ``max_files`` markdown
+    files and ``max_bytes`` of them are read (by the sizes ``meta`` records). ``store`` is a
     :class:`~annals.store.DocStore` (any that hides documents never names one).
     """
-    from annals.store import kind_of, source_dir
+    from annals.store import kind_of, source_dirs
 
-    folder, host = source_dir(meta), (meta.get("source") or {}).get("host")
-    if folder is None or not host:
+    folders, host = source_dirs(meta), (meta.get("source") or {}).get("host")
+    if not folders or not host:
         return {}
-    files = meta.get("files", [])
-    texts = {}
+    files, sizes = meta.get("files", []), meta.get("sizes") or {}
+    texts, budget = {}, max_bytes
     for rel in [f for f in files if kind_of(f) == "md"][:max_files]:
+        if sizes.get(rel, 0) > budget:
+            continue
         try:
             texts[rel] = store.read_text(meta["id"], rel)
         except (KeyError, OSError, ValueError):
             continue
-    wanted = link_paths(texts, folder=folder, own=files, skip=skip)
+        budget -= sizes.get(rel, len(texts[rel]))
+    wanted = link_paths(texts, folders=folders, own=files, skip=skip)
     if not wanted:
         return {}
-    found = store.published_from(host, set(wanted.values()))
+    found = store.published_from(host, {p for ps in wanted.values() for p in ps})
     me = {meta["id"], meta.get("version_of"), meta.get("replaces")}
-    return {
-        t: found[p] for t, p in wanted.items() if p in found and found[p]["id"] not in me
-    }
+    out = {}
+    for target, paths in wanted.items():
+        hit = next((found[p] for p in paths if p in found), None)
+        if hit and hit["id"] not in me:
+            out[target] = hit
+    return out
 
 
 def unresolved_links(
@@ -272,7 +293,7 @@ def unresolved_links(
 
     >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
     >>> unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])
-    ['line 1 missing.md: no such file in this document or among those published with it']
+    ['line 1 missing.md: no such file in this document or among those published with it (publish missing.md too, so the link opens it)']
     >>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
     ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
     """
@@ -292,6 +313,7 @@ def unresolved_links(
                 )
             continue
         problems.append(
-            f"line {n} {href}: no such file in this document or among those published with it"
+            f"line {n} {href}: no such file in this document or among those published with it "
+            f"(publish {posixpath.basename(target)} too, so the link opens it)"
         )
     return problems

@@ -942,7 +942,8 @@
       title: it.title, main: it.id, text: it.text, sizes: {},
       raw: function (rel) { return filesUrl(it.source, rel); },
       view: function (rel) { return itemHref({ source: it.source, id: rel }); },
-      known: function () { return true; }   /* the server answers 404 for a missing one */
+      /* the server answers 404 for a missing one; one above the source's root is none of its */
+      known: function (rel) { return rel.indexOf("../") !== 0 && rel !== ".."; }
     };
   }
 

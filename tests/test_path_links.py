@@ -4,11 +4,13 @@
 with ``/``). A relative link in one document's markdown (``[b](b.md)``,
 ``[c](../notes/c.md)``) that is neither its own file nor a group sibling is looked up
 among the documents published from that path on the same host; the doc API returns it in
-``siblings``, which the page follows.
+``path_links`` (``{target: {id, file?}}``, matched by the exact target), which the page
+follows.
 """
 
 import io
 import json
+import os
 import socket
 
 import pytest
@@ -18,7 +20,7 @@ from annals.__main__ import run
 from annals.api import mk_app
 from annals.auth import no_auth
 from annals.linkcheck import path_links
-from annals.store import DocStore, HidingStore, source_dir
+from annals.store import DocStore, HidingStore, source_dir, source_dirs
 
 HOST = socket.gethostname()
 
@@ -186,6 +188,70 @@ def test_a_symlink_is_recorded_as_named(tmp_path, monkeypatch):
     assert _ids(_doc(data, a_res["id"])["path_links"]) == {"c.md": c_res["id"]}
 
 
+def test_a_folder_reached_through_a_symlink_is_matched_by_either_name(tmp_path, monkeypatch):
+    """``~/Dropbox`` is often a symlink: a file published by its absolute path (as named)
+    and one published from inside it by a relative path (the shell's ``$PWD``, not the
+    resolved ``getcwd()``) still link to each other."""
+    data = _env(tmp_path, monkeypatch)
+    real = tmp_path / "real" / "proj"
+    real.mkdir(parents=True)
+    (real / "b.md").write_text("# B\n")
+    (real / "a.md").write_text("[b](b.md)\n")
+    link = tmp_path / "Dropbox"
+    link.symlink_to(tmp_path / "real")
+    b_res, _ = _publish(link / "proj" / "b.md")
+    monkeypatch.chdir(link / "proj")
+    monkeypatch.setenv("PWD", str(link / "proj"))
+    a_res, err = _publish("a.md")
+    assert "b.md" not in err
+    meta = _doc(data, a_res["id"])
+    assert meta["source"]["path"] == f"{link}/proj/a.md"
+    assert meta["source"]["real"] == f"{real.resolve()}/a.md"
+    assert _ids(meta["path_links"]) == {"b.md": b_res["id"]}
+    # and from the resolved side: a document recorded by its real name only
+    store = DocStore(data)
+    c = store.publish(text="[b](b.md)", title="C", filename="c.md", source={"host": HOST, "path": f"{real.resolve()}/c.md"})
+    assert _ids(path_links(store, store.meta(c["id"]))) == {"b.md": b_res["id"]}
+
+
+def test_both_names_of_a_folder_are_its_folders():
+    meta = {"source": {"path": "/link/a.md", "real": "/real/a.md"}}
+    assert source_dirs(meta) == ["/link", "/real"]
+    assert source_dirs({"source": {"path": "/w/a.md", "real": "/w/a.md"}}) == ["/w"]
+
+
+def test_a_large_folder_is_read_for_links_only_up_to_a_budget(tmp_path):
+    store = DocStore(tmp_path / "data")
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "index.md").write_text("[b](../b.md)\n" + "x" * 2000)
+    (site / "huge.md").write_text("[c](../c.md)\n" + "x" * 5000)
+    folder = store.publish(site, source={"host": HOST, "path": "/w/site/"})
+    b = store.publish(text="# B", title="B", filename="b.md", source={"host": HOST, "path": "/w/b.md"})
+    c = store.publish(text="# C", title="C", filename="c.md", source={"host": HOST, "path": "/w/c.md"})
+    meta = store.meta(folder["id"])
+    assert _ids(path_links(store, meta)) == {"../b.md": b["id"], "../c.md": c["id"]}
+    assert _ids(path_links(store, meta, max_bytes=3000)) == {"../b.md": b["id"]}
+
+
+def test_an_outbox_is_not_listed_for_links(tmp_path, monkeypatch):
+    """Publishing through an outbox: the pulling machine empties it, so it is not read (the
+    warning stands, and says to publish the file too)."""
+    _env(tmp_path, monkeypatch)
+    monkeypatch.setenv("ANNALS_OUTBOX", "1")
+    w = tmp_path / "w"
+    w.mkdir()
+    (w / "b.md").write_text("# B\n")
+    (w / "a.md").write_text("[b](b.md)\n")
+    _publish(w / "b.md")
+    listed = []
+    real_list = DocStore.list
+    monkeypatch.setattr(DocStore, "list", lambda self, *a, **k: listed.append(1) or real_list(self, *a, **k))
+    _, err = _publish(w / "a.md")
+    assert not listed
+    assert "publish b.md too" in err
+
+
 def test_search_does_not_match_where_a_document_was_read(tmp_path):
     store = DocStore(tmp_path / "data")
     store.publish(text="# B", title="B", filename="b.md", source={"host": HOST, "path": "/w/zebrafolder/b.md"})
@@ -212,5 +278,26 @@ def test_clicking_a_link_to_a_file_published_alone_opens_it(tmp_path, serve, chr
         link.click()
         page.wait_for_url(f"**/d/{c['id']}#top")
         page.get_by_text("the notes").wait_for()
+    finally:
+        page.close()
+
+
+def test_clicking_a_link_to_a_file_of_a_folder_document_opens_that_file(tmp_path, serve, chromium):
+    """The page puts the file in ``?f=`` (a space and a ``#`` in its name kept) and the hash after."""
+    store = DocStore(tmp_path / "data")
+    site = tmp_path / "site"
+    (site / "sub").mkdir(parents=True)
+    (site / "index.md").write_text("# Home\n")
+    (site / "sub" / "my file#1.md").write_text("# Deep\n\nthe deep file\n")
+    folder = store.publish(site, source={"host": HOST, "path": "/w/site/"})
+    a = store.publish(text="# A\n\n[Deep](site/sub/my%20file%231.md#sec)\n", title="A", filename="a.md", source={"host": HOST, "path": "/w/a.md"})
+    base = serve(store)
+    page = chromium.new_page()
+    try:
+        page.goto(f"{base}/d/{a['id']}")
+        link = page.locator("article.rendered a", has_text="Deep")
+        assert link.get_attribute("href").endswith(f"/d/{folder['id']}?f=sub%2Fmy%20file%231.md#sec")
+        link.click()
+        page.get_by_text("the deep file").wait_for()
     finally:
         page.close()

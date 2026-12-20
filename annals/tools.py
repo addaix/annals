@@ -172,11 +172,31 @@ def _link_warning(label: str, text: str) -> str | None:
 
 
 def _with_path(source: dict[str, Any], path: Path) -> dict[str, Any]:
-    """``source`` with ``path``: where this document was read, absolute (symlinks kept as
-    named, as a link beside them names them), a folder ending with ``/``, so a relative link
-    to it from another document can be followed (:func:`annals.linkcheck.path_links`)."""
-    p = Path(os.path.abspath(path))
-    return {**source, "path": p.as_posix() + ("/" if p.is_dir() else "")}
+    """``source`` with ``path``: where this document was read, absolute and as named (a
+    relative path is taken from the folder as the shell names it, symlinks kept, since a link
+    beside it names it so), a folder ending with ``/``; and ``real``, the same with symlinks
+    resolved, when that differs. A relative link to it from another document is followed
+    either way (:func:`annals.linkcheck.path_links`)."""
+    p = Path(path).expanduser()
+    named = Path(os.path.normpath(p if p.is_absolute() else _shell_cwd() / p))
+    real = Path(os.path.realpath(named))
+    end = "/" if named.is_dir() else ""
+    out = {**source, "path": named.as_posix() + end}
+    if real != named:
+        out["real"] = real.as_posix() + end
+    return out
+
+
+def _shell_cwd() -> Path:
+    """The working folder as the shell names it (``$PWD``, symlinks kept) when that is where
+    the process is, else :func:`os.getcwd` (which resolves them)."""
+    cwd, pwd = os.getcwd(), os.environ.get("PWD", "")
+    try:
+        if os.path.isabs(pwd) and os.path.samefile(pwd, cwd):
+            return Path(pwd)
+    except OSError:
+        pass
+    return Path(cwd)
 
 
 def _relative_link_warnings(
@@ -194,7 +214,7 @@ def _relative_link_warnings(
     at all (:func:`annals.linkcheck.unresolved_links`).
     """
     from annals.linkcheck import link_paths, unresolved_links
-    from annals.store import source_dir
+    from annals.store import source_dirs
 
     names = {Path(p).name for p, _ in published if p != "-"}
     units = []  # (path, meta, text, {target: absolute path} of its unresolved links)
@@ -205,15 +225,15 @@ def _relative_link_warnings(
             text = Path(p).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        folder = source_dir(meta)
+        folders = source_dirs(meta)
         wanted = (
-            link_paths({meta["main"]: text}, folder=folder, own=meta.get("files", []))
-            if folder
+            link_paths({meta["main"]: text}, folders=folders, own=meta.get("files", []))
+            if folders
             else {}
         )
         units.append((p, meta, text, wanted))
     found: dict[str, Any] = {}
-    paths = {a for *_, wanted in units for a in wanted.values()}
+    paths = {a for *_, wanted in units for ps in wanted.values() for a in ps}
     if paths and store is not None:  # one listing for the whole call
         host = next(iter(units))[1].get("source", {}).get("host", "")
         try:
@@ -228,7 +248,7 @@ def _relative_link_warnings(
             files=meta.get("files", []),
             siblings=names - {Path(p).name},
             grouped=grouped,
-            elsewhere={t for t, a in wanted.items() if a in found},
+            elsewhere={t for t, ps in wanted.items() if any(a in found for a in ps)},
         )
         if problems:
             out.append(
@@ -493,7 +513,10 @@ def publish(
     if not no_link_check:
         link_warnings.extend(
             _relative_link_warnings(
-                published, grouped=bool(group or add_to or not created), store=store
+                published,
+                grouped=bool(group or add_to or not created),
+                # an outbox is emptied by the machine that pulls it: nothing to look up there
+                store=None if settings.outbox else store,
             )
         )
     warnings = [w for w in link_warnings if w]

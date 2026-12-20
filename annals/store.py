@@ -205,10 +205,28 @@ def source_dir(meta: dict[str, Any]) -> str | None:
     >>> source_dir({"source": {"cwd": "/w"}}) is None
     True
     """
-    path = (meta.get("source") or {}).get("path")
+    return _folder_of((meta.get("source") or {}).get("path"))
+
+
+def _folder_of(path: Any) -> str | None:
     if not isinstance(path, str) or not path.startswith("/") and ":/" not in path[:3]:
         return None
     return path.rstrip("/") if path.endswith("/") else posixpath.dirname(path)
+
+
+def source_dirs(meta: dict[str, Any]) -> list[str]:
+    """Every name of the folder a document was published from: :func:`source_dir`, then the
+    same folder with its symlinks resolved (``source.real``) when that differs, so a link
+    written either way finds it.
+
+    >>> source_dirs({"source": {"path": "/link/a.md", "real": "/real/a.md"}})
+    ['/link', '/real']
+    >>> source_dirs({"source": {"cwd": "/w"}})
+    []
+    """
+    source = meta.get("source") or {}
+    out = [f for f in map(_folder_of, (source.get("path"), source.get("real"))) if f]
+    return list(dict.fromkeys(out))
 
 
 def check_id(doc_id: str) -> str:
@@ -1225,8 +1243,9 @@ class DocStore:
 
         Only documents whose ``source`` records ``host`` and their ``path`` take part (those
         published before paths were recorded do not), so a path on another machine never
-        matches. A pending replacement stands for the document it replaces. Reads through
-        :meth:`list`, so a store that hides documents never names one.
+        matches; a folder known by two names (:func:`source_dirs`) matches by either. A
+        pending replacement stands for the document it replaces. Reads through :meth:`list`,
+        so a store that hides documents never names one.
         """
         wanted, found = set(paths), {}
         if not wanted or not host:
@@ -1234,16 +1253,14 @@ class DocStore:
         for meta in self.list():  # newest first: the first match wins
             if (meta.get("source") or {}).get("host") != host:
                 continue
-            folder = source_dir(meta)
-            if folder is None:
-                continue
             doc_id = meta.get("replaces") or meta["id"]
-            for rel in meta.get("files", []):
-                path = posixpath.join(folder, rel)
-                if path in wanted and path not in found:
-                    found[path] = {"id": doc_id}
-                    if rel != meta.get("main"):
-                        found[path]["file"] = rel
+            for folder in source_dirs(meta):
+                for rel in meta.get("files", []):
+                    path = posixpath.join(folder, rel)
+                    if path in wanted and path not in found:
+                        found[path] = {"id": doc_id}
+                        if rel != meta.get("main"):
+                            found[path]["file"] = rel
             if len(found) == len(wanted):
                 break
         return found
