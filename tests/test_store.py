@@ -51,6 +51,7 @@ def test_publish_markdown_infers_title_and_excerpt(store, tmp_path):
         ("Caf&#233;&#10;  notes", "Café notes"),  # decimal; a newline is whitespace
         ("5 &lt; 6", "5 < 6"),
         ("no entity", "no entity"),
+        ("&#8203;Hidden&#x202E; mark", "Hidden mark"),  # invisible and bidi controls dropped
     ],
 )
 def test_an_html_title_is_listed_with_its_entities_decoded(store, tmp_path, raw, title):
@@ -182,3 +183,9 @@ def test_which_files_are_timed_text_of_an_audio_file(tmp_path, names, kind):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_bytes(b"x")
     assert store.publish(root, title="Doc")["kind"] == kind
+
+
+def test_an_invisible_html_title_falls_back_to_the_file_name(store, tmp_path):
+    src = tmp_path / "blank-page.html"
+    src.write_text("<html><head><title>&#8203;</title></head><body>hi</body></html>", encoding="utf-8")
+    assert store.publish(src)["title"] != "\u200b"
