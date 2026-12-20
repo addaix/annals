@@ -178,8 +178,15 @@ def _with_path(source: dict[str, Any], path: Path) -> dict[str, Any]:
     resolved, when that differs. A relative link to it from another document is followed
     either way (:func:`annals.linkcheck.path_links`)."""
     p = Path(path).expanduser()
-    named = Path(os.path.normpath(p if p.is_absolute() else _shell_cwd() / p))
-    real = Path(os.path.realpath(named))
+    joined = p if p.is_absolute() else _shell_cwd() / p
+    real = Path(os.path.realpath(joined))
+    named = Path(os.path.normpath(joined))
+    try:  # normpath drops "sub/.." without looking: across a symlink that names another file
+        same = os.path.samefile(named, real)
+    except OSError:
+        same = False
+    if not same:
+        named = real
     end = "/" if named.is_dir() else ""
     out = {**source, "path": named.as_posix() + end}
     if real != named:

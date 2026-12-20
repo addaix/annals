@@ -293,7 +293,7 @@ def unresolved_links(
 
     >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
     >>> unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])
-    ['line 1 missing.md: no such file in this document or among those published with it (publish missing.md too, so the link opens it)']
+    ['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']
     >>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
     ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
     """
@@ -314,6 +314,6 @@ def unresolved_links(
             continue
         problems.append(
             f"line {n} {href}: no such file in this document or among those published with it "
-            f"(publish {posixpath.basename(target)} too, so the link opens it)"
+            f"(if {posixpath.basename(target)} is not published yet, publish it too)"
         )
     return problems

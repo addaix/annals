@@ -1012,7 +1012,11 @@ class DocStore:
                     m.get("excerpt", ""),
                     # where it was read is not what it is about: no path in the match
                     json.dumps(
-                        {k: v for k, v in m.get("source", {}).items() if k != "path"}
+                        {
+                            k: v
+                            for k, v in m.get("source", {}).items()
+                            if k not in ("path", "real")
+                        }
                     ),
                 ]
             ).lower()

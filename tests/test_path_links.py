@@ -214,6 +214,23 @@ def test_a_folder_reached_through_a_symlink_is_matched_by_either_name(tmp_path, 
     assert _ids(path_links(store, store.meta(c["id"]))) == {"b.md": b_res["id"]}
 
 
+def test_a_relative_path_up_through_a_symlinked_folder_records_the_file_read(tmp_path, monkeypatch):
+    """``cd link`` (``link -> real/deep/sub``) then ``publish ../x.md`` reads ``real/deep/x.md``:
+    that is what is recorded, not the lexical ``<tmp>/x.md``."""
+    from annals.tools import _with_path
+
+    sub = tmp_path / "real" / "deep" / "sub"
+    sub.mkdir(parents=True)
+    (tmp_path / "real" / "deep" / "x.md").write_text("# X\n")
+    link = tmp_path / "link"
+    link.symlink_to(sub)
+    monkeypatch.chdir(link)
+    monkeypatch.setenv("PWD", str(link))
+    src = _with_path({}, os.path.join("..", "x.md"))
+    assert src["path"] == f"{(tmp_path / 'real' / 'deep' / 'x.md').resolve()}"
+    assert "real" not in src
+
+
 def test_both_names_of_a_folder_are_its_folders():
     meta = {"source": {"path": "/link/a.md", "real": "/real/a.md"}}
     assert source_dirs(meta) == ["/link", "/real"]
@@ -249,13 +266,14 @@ def test_an_outbox_is_not_listed_for_links(tmp_path, monkeypatch):
     monkeypatch.setattr(DocStore, "list", lambda self, *a, **k: listed.append(1) or real_list(self, *a, **k))
     _, err = _publish(w / "a.md")
     assert not listed
-    assert "publish b.md too" in err
+    assert "if b.md is not published yet, publish it too" in err
 
 
 def test_search_does_not_match_where_a_document_was_read(tmp_path):
     store = DocStore(tmp_path / "data")
-    store.publish(text="# B", title="B", filename="b.md", source={"host": HOST, "path": "/w/zebrafolder/b.md"})
+    store.publish(text="# B", title="B", filename="b.md", source={"host": HOST, "path": "/w/zebrafolder/b.md", "real": "/r/okapifolder/b.md"})
     assert store.search("zebrafolder") == []
+    assert store.search("okapifolder") == []
 
 
 @pytest.mark.parametrize("path", ["relative/a.md", "", None, 3])
