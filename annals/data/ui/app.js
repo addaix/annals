@@ -392,11 +392,20 @@
   var OUTSIDE_REF = /image-set|image\s*\(|src\s*\(|cross-fade|element\s*\(|url\s*\(\s*(?!['"]?#)/i;
   var OUTSIDE_STYLE = new RegExp(OUTSIDE_REF.source + "|\\\\|@(?!keyframes\\b|media\\b)", "i");
   /* why a diagram's source is not drawn, or "" (its CSS escapes and entity codes read first) */
+  var CONFIG_PART = /%%\{[\s\S]*?\}%%|^\s*---\r?\n[\s\S]*?\r?\n\s*---/;
+  function codePoint(hex) { var n = parseInt(hex, 16); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ""; }
   function refusedSource(src) {
     if (src.length > MAX_DIAGRAM_CHARS || src.split("\n").length > MAX_DIAGRAM_LINES) return "it is too large to draw here";
-    var read = src.replace(/\\([0-9a-f]{1,6})\s?/gi, function (m, hex) { var n = parseInt(hex, 16); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ""; })
+    /* a backslash in the config (%%{init}%%, frontmatter) is an escape its JSON or YAML
+       parser reads: no diagram needs one there */
+    if (/\\/.test((src.match(CONFIG_PART) || [""])[0])) return "it asks for something outside the page";
+    /* read the text as mermaid's parsers and CSS will: JSON/YAML escapes, line joins, CSS
+       escapes, mermaid's #NN; codes */
+    var read = src.replace(/\\(?:x([0-9a-f]{2})|u([0-9a-f]{4})|U([0-9a-f]{8}))/gi, function (m, a, b, c) { return codePoint(a || b || c); })
+      .replace(/\\\r?\n\s*/g, "").replace(/\\([0-9a-f]{1,6})\s?/gi, function (m, hex) { return codePoint(hex); })
       .replace(/\\(.)/g, "$1").replace(/#(\d+);/g, function (m, d) { return String.fromCharCode(+d % 0x10000); });
-    return OUTSIDE_REF.test(read) ? "it asks for something outside the page" : "";
+    /* an image shape (A@{ img: ... }) loads while mermaid draws */
+    return /\bimg\b\s*["']?\s*:/i.test(read) || OUTSIDE_REF.test(read) ? "it asks for something outside the page" : "";
   }
   function safeSvg(svg) {
     var clean = window.DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ["foreignObject", "a", "image", "use", "feImage"] });

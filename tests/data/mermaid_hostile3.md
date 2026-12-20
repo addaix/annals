@@ -117,3 +117,15 @@ erDiagram
 pie
   "a": 1
 ```
+
+```mermaid
+flowchart TD
+  E1@{ img: "https://evil.example/e1-img.png", label: "pic", pos: "t", h: 60, constraint: "off" }
+  E1 --> B[two]
+```
+
+```mermaid
+%%{init: {"sankey": {"linkColor": "\u0075rl(https://evil.example/e2-sankey-json.svg#p)"}}}%%
+sankey-beta
+A,B,10
+```
