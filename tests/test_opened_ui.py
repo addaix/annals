@@ -71,11 +71,73 @@ def test_the_list_marks_what_is_unread_and_filters_it(tmp_path, serve, chromium)
         assert _card(page, "Fresh").count() == 0  # filtered out now: read
         assert old["id"] not in json.loads(opened.read_text())
         # the bin: never unread, and no Read filter
-        binned = store.publish(text="# Binned\n\nunread, then binned", title="Binned", filename="binned.md")
+        binned = store.publish(
+            text="# Binned\n\nunread, then binned", title="Binned", filename="binned.md"
+        )
         store.trash(binned["id"])
         page.goto(f"{base}/trash")
         _card(page, "Binned").wait_for()
         assert page.locator(".tag.unread").count() == 0
         assert page.get_by_role("button", name="Read", exact=True).count() == 0
+    finally:
+        ctx.close()
+
+
+def test_an_older_version_and_the_bin_leave_changed_since_read_alone(
+    tmp_path, serve, chromium
+):
+    """The two nits of #219's first review, in a real browser: viewing an older version of a
+    document read and then changed does not clear "changed since read", and the bin never
+    shows a read state."""
+    store = DocStore(tmp_path / "data")
+    doc = store.publish(text="# Plan\n\nfirst draft", title="Plan", filename="plan.md")
+    base = serve(store)
+    ctx = chromium.new_context(viewport=PHONE, has_touch=True, is_mobile=True)
+    page = ctx.new_page()
+    posted = []
+    page.on(
+        "request",
+        lambda r: (
+            posted.append(r.url) if r.method == "POST" and "/opened/" in r.url else None
+        ),
+    )
+    try:
+        page.goto(f"{base}/d/{doc['id']}")
+        page.get_by_text("first draft", exact=True).wait_for()
+        opened = store.target.root / "opened" / "owner.json"
+        rec = json.loads(opened.read_text())
+        rec[doc["id"]].update(
+            first="2021-01-01T00:00:00+00:00", last="2021-01-01T00:00:00+00:00"
+        )
+        opened.write_text(json.dumps(rec))
+        store.publish(
+            text="# Plan\n\nsecond draft",
+            title="Plan",
+            filename="plan.md",
+            replace=doc["id"],
+        )
+        # the older version, as its history links it
+        posted.clear()
+        page.goto(f"{base}/d/{doc['id']}@1")
+        page.get_by_text("first draft", exact=True).wait_for()
+        # long enough for an open to be posted, were one sent
+        page.wait_for_timeout(500)
+        assert posted == []  # the page sends none for an older version
+        assert (
+            json.loads(opened.read_text())[doc["id"]]["last"]
+            == "2021-01-01T00:00:00+00:00"
+        )
+        page.goto(f"{base}/")
+        _card(page, "Plan").wait_for()
+        assert (
+            _card(page, "Plan").locator(".tag.unread").inner_text()
+            == "changed since read"
+        )
+        store.trash(doc["id"])
+        page.goto(f"{base}/trash")
+        _card(page, "Plan").wait_for()
+        assert (
+            page.locator(".tag.unread").count() == 0
+        )  # changed since read, but in the bin
     finally:
         ctx.close()
