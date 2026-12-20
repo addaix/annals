@@ -72,13 +72,13 @@ from annals.target import LocalTarget
 from annals.config import (
     APP_NAME,
     DFLT_SERVE_PORT,
-    ENV_BASE_URL,
     ENV_DATA_DIR,
     ENV_SHARE_BASE_URL,
     ENV_SOURCES,
     MAX_AGGREGATE_BYTES,
     MAX_INLINE_TEXT_BYTES,
     default_data_dir,
+    load_settings,
     page_links,
     safe_page_links,
 )
@@ -431,8 +431,8 @@ def mk_api(
     soon as the API is made, so the first search after a (re)start is as fast as the next
     (a service wants it; tests and one-off uses do not). A room is not warmed.
     ``notify`` tells the owner when readers comment through a feedback link
-    (:mod:`annals.feedback_notice`): any ``(title, message, click)`` callable, ``False`` for
-    none, or ``None`` (the default) for an ntfy topic when ``ANNALS_NOTIFY_URL`` names one.
+    (:mod:`annals.feedback_notice`): any ``(key, title, message, url)`` callable, ``False``
+    for none, or ``None`` (the default) for the ``notices`` package when ``ANNALS_NOTIFY=notices``.
     The shares are then checked every ``ANNALS_NOTIFY_EVERY`` seconds on a background
     thread, with at most one notice per share an hour. It needs a local data root.
     """
@@ -521,7 +521,13 @@ def mk_api(
     if warm:
         _warm_in_background(api.state.catalog)
     if notify is None:
-        notify = feedback_notice.notifier_from_env()
+        try:
+            notify = feedback_notice.notifier_from_env()
+        except (
+            ImportError,
+            ValueError,
+        ) as e:  # an optional feature never stops the API
+            logging.getLogger(__name__).warning("feedback notices are off: %s", e)
     if notify and local:
         api.state.feedback_notice = _notice_in_background(
             api.state.shares, share_base=share_base, store=store, notify=notify
@@ -535,15 +541,50 @@ def mk_api(
 
 def _notice_in_background(shares, *, share_base, store, notify):
     """Check the feedback shares on a timer (:func:`annals.feedback_notice.check`); answers
-    ``(thread, stop)``. The notice leads to the Shares page when ``ANNALS_BASE_URL`` is set."""
-    seen = feedback_notice.seen_at(store.target.root)
-    base = os.environ.get(ENV_BASE_URL, "").rstrip("/")
-    click = f"{base}/shares" if base else None
+    ``(thread, stop)``. Comments are kept under the share page's public address, so the
+    check needs it absolute: ``share_base`` when it is (``mk_app`` passes its own path),
+    else the configured one (:func:`annals.config.load_settings`, which also gives the
+    owner's Shares page the notice leads to). Everything that reads or writes happens on
+    the thread, so nothing here can stop the API from starting."""
+    state: dict[str, Any] = {}
+
+    def run() -> None:
+        if "seen" not in state:
+            settings = load_settings()
+            base = share_base if _is_absolute(share_base) else settings.share_base_url
+            if not _is_absolute(base):
+                logging.getLogger(__name__).warning(
+                    "feedback notices are off: no public share address "
+                    "(ANNALS_SHARE_BASE_URL or `annals configure --share-base-url`)"
+                )
+                state["seen"] = None
+                return
+            state.update(
+                seen=feedback_notice.seen_at(store.target.root),
+                base=base,
+                click=settings.base_url.rstrip("/") + "/shares",
+            )
+        if state["seen"] is None:
+            return
+        feedback_notice.check(
+            shares,
+            share_base=state["base"],
+            seen=state["seen"],
+            notify=notify,
+            click=state["click"],
+        )
+
     return feedback_notice.notice_in_background(
-        lambda: feedback_notice.check(
-            shares, share_base=share_base, seen=seen, notify=notify, click=click
-        ),
-        every_s=feedback_notice.check_every_from_env(),
+        run, every_s=feedback_notice.check_every_from_env()
+    )
+
+
+def _is_absolute(url: str | None) -> bool:
+    """Whether ``url`` is an absolute http(s) address."""
+    return (
+        bool(url)
+        and urlsplit(url).scheme in ("http", "https")
+        and bool(urlsplit(url).netloc)
     )
 
 

@@ -2,55 +2,57 @@
 
 A feedback share (:mod:`annals.feedback`) lets its readers comment; the owner sees the count
 on the Shares page and the comments with ``annals feedback <id>``. :func:`check` adds the
-push: for each live feedback share it counts the comments (:func:`annals.feedback_comments.comments_of`),
-compares with the count already seen, and sends one notice when there are new ones, at most
-one per share per ``min_interval_s`` (an hour). Comments that arrive within the hour are
+push: for each live feedback share it reads the comments (:func:`annals.feedback_comments.comments_of`),
+compares them with the ones already told, and sends one notice when there are new ones, at
+most one per share per ``min_interval_s`` (an hour). Comments that arrive within the hour are
 told in the next notice, so none is lost, and a reader writing ten comments in a row makes
-one notice.
+one notice. Comments are told by identity, not by count: a comment deleted while another is
+written still leaves the new one to tell.
 
-The counts seen live beside the share records, in ``feedback-seen.json`` under the data
-root (:class:`SeenComments`, one entry per share token), so a restart neither repeats a
-notice nor loses one. A share made before notices were on (before the file's ``since``) is
-counted from what it has the first time it is checked; one made after starts from zero, so
-a comment made in the minutes before the first check is still told.
+What was told lives beside the share records, in ``feedback-seen.json`` under the data root
+(:class:`SeenComments`, one entry per share token, comments kept as short hashes), so a
+restart neither repeats a notice nor loses one. A share made before notices began here is
+counted from what it has the first time it is checked; one made after starts from nothing,
+so a comment made in the minutes before the first check is still told.
 
-``notify`` is the seam: any ``(title, message, click) -> None`` that raises when it could
-not deliver (the count is then kept, and the next check tries again). :func:`ntfy` posts to
-an `ntfy <https://ntfy.sh>`_ topic URL with the standard library. A public relay reads what
-it carries, so the notice says how many comments and where to read them (the owner's own
-Shares page, behind the login), never a title or a comment.
+``notify`` is the seam: any ``(key, title, message, url) -> None`` that raises when it could
+not deliver (nothing is then recorded, and the next check tries again). ``key`` is stable
+per share (a hash, never its token), so a channel that can update a notice in place does.
+:func:`notices_notifier` sends through the `notices <https://github.com/thorwhalen/notices>`_
+package (its channels, routing and secrets: an ntfy topic, macOS, ...). A notice says how many
+comments and where to read them (the owner's Shares page, behind the login), never a title,
+a comment or a link token.
 
-:func:`notice_in_background` runs the check on a timer in the server process; :func:`annals.api.mk_api`
-starts it when ``ANNALS_NOTIFY_URL`` names a topic (``ANNALS_NOTIFY_EVERY``: seconds between
-checks).
+:func:`notice_in_background` runs the check on a timer in the server process;
+:func:`annals.api.mk_api` starts it when ``ANNALS_NOTIFY=notices`` (``ANNALS_NOTIFY_EVERY``:
+seconds between checks).
 
 >>> import tempfile, pathlib
 >>> class Shares:
-...     def list(self): return [{"token": "t1", "feedback": {}, "created": "2026-01-01T00:00:00+00:00"}]
->>> comments = {"n": 0}
->>> source = lambda url: [{"reader": "r", "events": [
-...     {"type": "extra", "at": "2026-01-02", "extra": {"id": str(i), "comment": "hm", "at": "2026-01-02"}}
-...     for i in range(comments["n"])]}]
+...     def list(self): return [{"token": "t1", "feedback": {}, "created": "2026-01-02T00:00:00+00:00"}]
+>>> ids = []
+>>> extra = lambda i: {"type": "extra", "at": "2026-01-02", "extra": {"id": i, "comment": "hm", "at": "2026-01-02"}}
+>>> source = lambda url: [{"reader": "r", "events": [extra(i) for i in ids]}]
 >>> sent = []
->>> seen = SeenComments(pathlib.Path(tempfile.mkdtemp()) / "feedback-seen.json", since="2025-12-31T00:00:00+00:00")
->>> go = lambda now: check(Shares(), share_base="https://x/shared", seen=seen, source=source,
-...     notify=lambda *a: sent.append(a), now=now)
+>>> seen = SeenComments(pathlib.Path(tempfile.mkdtemp()) / "feedback-seen.json", since="2026-01-01T00:00:00+00:00")
+>>> go = lambda now: [n["new"] for n in check(Shares(), share_base="https://x/shared", seen=seen,
+...     source=source, notify=lambda *a: sent.append(a), now=now)]
 >>> go("2026-01-02T00:00:00+00:00"), sent
 ([], [])
->>> comments["n"] = 2; [n["new"] for n in go("2026-01-02T00:05:00+00:00")], sent[-1][1]
+>>> ids[:] = ["a", "b"]; go("2026-01-02T00:05:00+00:00"), sent[-1][2]
 ([2], '2 new comments on a feedback share')
->>> comments["n"] = 3; go("2026-01-02T00:10:00+00:00")   # within the hour: told later
+>>> ids[:] = ["a", "c"]; go("2026-01-02T00:10:00+00:00")   # b deleted, c new: told after the hour
 []
->>> [n["new"] for n in go("2026-01-02T01:06:00+00:00")]
+>>> go("2026-01-02T01:06:00+00:00")
 [1]
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import threading
-import urllib.request
 from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -60,7 +62,6 @@ from annals.feedback_comments import (
     CommentsUnreadable,
     Source,
     comments_of,
-    count_comments,
 )
 from annals.jsonstore import JsonFileStore
 from annals.share import feedback_of
@@ -68,55 +69,68 @@ from annals.store import now_iso
 
 log: logging.Logger = logging.getLogger(__name__)
 
-#: an ntfy topic URL (``https://ntfy.sh/<topic>``): set, the server tells the owner of new comments
-ENV_NOTIFY_URL = "ANNALS_NOTIFY_URL"
+#: ``notices``: the server tells the owner of new feedback comments through that package
+ENV_NOTIFY = "ANNALS_NOTIFY"
 #: seconds between two checks of the feedback shares in the server process
 ENV_NOTIFY_EVERY = "ANNALS_NOTIFY_EVERY"
 DFLT_CHECK_EVERY_S = 300
+#: the bounds of ``ANNALS_NOTIFY_EVERY``: a check a minute at most, a day at least
+CHECK_EVERY_BOUNDS_S = (30.0, 86400.0)
 #: at most one notice per share in this many seconds
 DFLT_MIN_INTERVAL_S = 3600
-#: the file, under the data root, that keeps the counts seen
+#: the file, under the data root, that keeps what was told
 SEEN_FILE = "feedback-seen.json"
-#: how long :func:`ntfy` waits for the relay
-DFLT_NOTIFY_TIMEOUT_S = 10
+NOTICE_TITLE = "annals feedback"
 
-Notify = Callable[[str, str, "str | None"], None]
-_SINCE = "since"
+Notify = Callable[[str, str, str, "str | None"], None]
+#: the entry holding when notices began here
+_SINCE = "_since"
 
 
 class _Listing(Protocol):
     def list(self) -> Iterable[Mapping[str, Any]]: ...
 
 
-class SeenComments(JsonFileStore):
-    """``{token: {"seen": n, "noticed": iso | None}}`` plus ``since``: when notices began.
+def _short(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
-    ``since`` is written the first time the file is made (``since`` given, else now): shares
-    made after it count from zero.
+
+class SeenComments(JsonFileStore):
+    """``{token: {"told": [comment hash, ...], "noticed": iso | None}}``, plus ``_since``:
+    ``{"at": iso}``, when notices began here (shares made after it start from nothing).
+
+    ``_since`` is written the first time the file is made (``since`` given, else now). What
+    was told but could not be written (a full disk) is kept in memory too, so a notice is
+    not sent again at every check.
     """
 
     label = "feedback notices"
 
     def __init__(self, path: Path | str, *, since: str | None = None):
-        """Keep the counts in ``path``; ``since`` stamps a new file (tests pin it)."""
+        """Keep what was told in ``path``; ``since`` stamps a new file (tests pin it)."""
         super().__init__(path)
-        if self.get(_SINCE) is None:
-            self.modify(_SINCE, lambda v: v or since or now_iso())
+        self.unsaved: dict[str, dict[str, Any]] = {}
+        if not isinstance(self.get(_SINCE), dict):
+            self.modify(
+                _SINCE,
+                lambda v: v if isinstance(v, dict) else {"at": since or now_iso()},
+            )
 
     def valid(self, value: Any) -> bool:
-        """An entry is a count with the time of its last notice, or the ``since`` stamp."""
-        return isinstance(value, str) or (
-            isinstance(value, dict) and isinstance(value.get("seen"), int)
+        """An entry is the hashes told with the time of the last notice, or the ``_since`` stamp."""
+        return isinstance(value, dict) and (
+            isinstance(value.get("told"), list) or isinstance(value.get("at"), str)
         )
 
     @property
     def since(self) -> str:
         """When notices began here (an ISO time)."""
-        return self.get(_SINCE) or ""
+        v = self.get(_SINCE)
+        return v.get("at", "") if isinstance(v, dict) else ""
 
 
 def seen_at(root: Path | str) -> SeenComments:
-    """The counts seen for the data root ``root``."""
+    """What was told, for the data root ``root``."""
     return SeenComments(Path(root) / SEEN_FILE)
 
 
@@ -136,6 +150,14 @@ def _older(at: str | None, now: str, seconds: float) -> bool:
         return True
 
 
+def _comment_hashes(threads: list[dict[str, Any]]) -> set[str]:
+    return {
+        _short(f"{c.get('reader', '')}\x1f{c.get('id', '')}")
+        for t in threads
+        for c in t.get("comments", [])
+    }
+
+
 def check(
     shares: _Listing,
     *,
@@ -150,78 +172,137 @@ def check(
     """Tell the owner of new comments on live feedback shares; answers the notices sent.
 
     Each notice is ``{"token", "new", "comments"}``. A share whose comments cannot be read
-    here is skipped (logged once per check); a notice that ``notify`` could not deliver is
-    logged and tried again at the next check. ``click`` is where the notice leads (the
-    owner's Shares page).
+    here is skipped, with one log line per reason and check (the link token left out); a
+    notice that ``notify`` could not deliver is logged and tried again at the next check.
+    ``click`` is where the notice leads (the owner's Shares page).
     """
     now = now or now_iso()
     since = seen.since
     sent: list[dict[str, Any]] = []
+    reasons: set[str] = set()
     for rec in shares.list():
-        if feedback_of(dict(rec)) is None or not rec.get("token"):
+        token = rec.get("token")
+        if not token or feedback_of(dict(rec)) is None:
             continue
-        token = rec["token"]
         try:
             threads = comments_of(dict(rec), share_base=share_base, source=source)
         except CommentsUnreadable as e:
-            log.warning("feedback notices: comments not readable here: %s", e)
-            return sent  # the same reason for every share: say it once
-        except Exception:
-            log.exception("feedback notices: reading the comments of a share failed")
+            reasons.add(str(e).replace(str(token), "<token>"))
+            continue
+        except Exception as e:
+            reasons.add(f"{type(e).__name__} reading a share's comments")
             continue
         if threads is None:
             continue
-        count = count_comments(threads)
+        now_told = _comment_hashes(threads)
+        prev = seen.unsaved.get(token) or seen.get(token)
+        if prev and now_told <= set(prev.get("told") or []):
+            continue  # nothing new: no write
+        delivered: dict[str, Any] = {}
 
-        def decide(prev: Any, count: int = count, rec: Mapping = rec) -> Any:
-            if prev is None:  # first sight: made before notices began, or from zero
-                if str(rec.get("created") or "") < since:
-                    return {"seen": count, "noticed": None}
-                prev = {"seen": 0, "noticed": None}
-            new = count - prev["seen"]
-            if new <= 0:  # nothing new (or some removed): the count follows
-                return {**prev, "seen": count}
+        def decide(prev: Any, now_told=now_told, rec=rec, token=token) -> Any:
+            prev = seen.unsaved.get(token) or prev
+            if not isinstance(prev, dict) or not isinstance(prev.get("told"), list):
+                if prev is None and str(rec.get("created") or "") < since:
+                    # made before notices began here: what it has is not news
+                    return {"told": sorted(now_told), "noticed": None}
+                prev = {"told": [], "noticed": None}
+            told = set(prev["told"])
+            new = now_told - told
+            if not new:
+                return prev
             if not _older(prev.get("noticed"), now, min_interval_s):
                 return prev  # told within the hour: these wait for the next notice
-            notify("annals feedback", f"{_plural(new)} on a feedback share", click)
-            sent.append({"token": token, "new": new, "comments": count})
-            return {"seen": count, "noticed": now}
+            notify(
+                _short(token),
+                NOTICE_TITLE,
+                f"{_plural(len(new))} on a feedback share",
+                click,
+            )
+            out = {"told": sorted(told | now_told), "noticed": now}
+            delivered.update(out)
+            sent.append({"token": token, "new": len(new), "comments": len(now_told)})
+            return out
 
         try:  # under the file's lock: two server processes never both notify
             seen.modify(token, decide)
+            seen.unsaved.pop(token, None)
         except Exception:
-            log.warning("feedback notices: a notice was not delivered", exc_info=True)
+            if (
+                delivered
+            ):  # sent, but not written: remember it here so it is not sent again
+                seen.unsaved[token] = delivered
+                log.warning(
+                    "feedback notices: a notice was sent but could not be recorded",
+                    exc_info=True,
+                )
+            else:
+                log.warning(
+                    "feedback notices: a notice was not delivered", exc_info=True
+                )
+    for reason in sorted(reasons):
+        log.warning("feedback notices: comments not readable here: %s", reason)
     return sent
 
 
-def ntfy(url: str, *, timeout: float = DFLT_NOTIFY_TIMEOUT_S) -> Notify:
-    """A notifier that posts to the ntfy topic ``url``; raises when the relay refuses."""
+def notices_notifier(*, send: Callable[[Any], Any] | None = None) -> Notify:
+    """A notifier that sends through the ``notices`` package (``pip install notices``): its
+    routing picks the channels (an ntfy topic, a macOS banner, ...) and holds their secrets.
 
-    def send(title: str, message: str, click: str | None = None) -> None:
-        headers = {"Title": title, "Tags": "speech_balloon"}
-        if click:
-            headers["Click"] = click
-        req = urllib.request.Request(
-            url, data=message.encode("utf-8"), headers=headers, method="POST"
+    Raises ``ImportError`` when the package is not installed, and the returned notifier
+    raises ``RuntimeError`` when no channel took the notice. ``send`` replaces
+    ``notices.send`` (tests).
+    """
+    from notices import Notice
+
+    if send is None:
+        from notices import send
+
+    def notify(key: str, title: str, message: str, url: str | None = None) -> None:
+        notice = Notice(
+            id=f"annals-feedback-{key}",
+            title=title,
+            description=message,
+            url=url,
+            kind="feedback",
+            project="annals",
+            redacted_title=message,  # a count: nothing to hide from a public relay
         )
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (the owner's URL)
-            resp.read()
+        receipts = send(notice) or []
+        if not any(getattr(r, "live", False) for r in receipts):
+            errors = "; ".join(
+                str(getattr(r, "error", None) or getattr(r, "status", r))
+                for r in receipts
+            )
+            raise RuntimeError(
+                f"no channel took the notice ({errors or 'no channel routed'})"
+            )
 
-    return send
+    return notify
 
 
 def notifier_from_env() -> Notify | None:
-    """:func:`ntfy` over ``ANNALS_NOTIFY_URL``, or ``None`` when it is not set."""
-    url = os.environ.get(ENV_NOTIFY_URL, "").strip()
-    return ntfy(url) if url else None
+    """The notifier ``ANNALS_NOTIFY`` names (``notices``), or ``None`` when it is not set.
+    Raises ``ValueError`` for another value and ``ImportError`` when its package is missing."""
+    name = os.environ.get(ENV_NOTIFY, "").strip().lower()
+    if not name:
+        return None
+    if name != "notices":
+        raise ValueError(
+            f"{ENV_NOTIFY}={name!r}: the one notifier offered is 'notices'"
+        )
+    return notices_notifier()
 
 
 def check_every_from_env() -> float:
-    """``ANNALS_NOTIFY_EVERY`` seconds (at least 30), else :data:`DFLT_CHECK_EVERY_S`."""
+    """``ANNALS_NOTIFY_EVERY`` seconds, within :data:`CHECK_EVERY_BOUNDS_S`, else
+    :data:`DFLT_CHECK_EVERY_S`."""
+    lo, hi = CHECK_EVERY_BOUNDS_S
     try:
-        return max(30.0, float(os.environ.get(ENV_NOTIFY_EVERY, "")))
+        value = float(os.environ.get(ENV_NOTIFY_EVERY, ""))
     except ValueError:
         return float(DFLT_CHECK_EVERY_S)
+    return min(hi, max(lo, value)) if value == value else float(DFLT_CHECK_EVERY_S)
 
 
 def notice_in_background(
