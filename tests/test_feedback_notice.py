@@ -5,6 +5,7 @@ the owner was already told; a share made before notices began is not told about 
 """
 
 import json
+from datetime import datetime, timezone
 import sys
 import time
 import types
@@ -242,8 +243,8 @@ def test_notices_carries_the_line_and_refuses_when_no_channel_took_it(notices_pk
     )
     ok("k1", "annals feedback", "2 new comments on a feedback share", SHARES_PAGE)
     notice = got[0]
-    assert (notice.id, notice.description, notice.url) == (
-        "annals-feedback-k1",
+    assert notice.id.startswith("annals-feedback-k1-")
+    assert (notice.description, notice.url) == (
         "2 new comments on a feedback share",
         SHARES_PAGE,
     )
@@ -254,6 +255,31 @@ def test_notices_carries_the_line_and_refuses_when_no_channel_took_it(notices_pk
     )
     with pytest.raises(RuntimeError, match="relay down"):
         down("k1", "t", "m", None)
+
+
+def test_the_same_line_twice_reaches_the_channel_twice():
+    """notices keeps a notice it already sent (same id, same text) as delivered: each of
+    annals' notices is a new one, so a second "1 new comment" is not lost."""
+    pytest.importorskip("notices")
+    from notices.base import Notifier
+    from notices.channels.recording import RecordingChannel
+
+    rec = RecordingChannel("rec")
+    notifier = Notifier({}, ledger={}, channels={"rec": rec})
+    times = iter(
+        [
+            datetime(2026, 1, 2, 0, 0, tzinfo=timezone.utc),
+            datetime(2026, 1, 2, 1, 0, tzinfo=timezone.utc),
+        ]
+    )
+    notify = fn.notices_notifier(
+        send=lambda n: notifier.send(n, channels=["rec"]), clock=lambda: next(times)
+    )
+    notify("k1", "annals feedback", "1 new comment on a feedback share", None)
+    notify("k1", "annals feedback", "1 new comment on a feedback share", None)
+    assert [m["notice"].description for m in rec.outbox if m["op"] == "send"] == [
+        "1 new comment on a feedback share"
+    ] * 2
 
 
 def test_an_unknown_notifier_is_refused(monkeypatch):
@@ -325,6 +351,41 @@ def test_the_server_checks_on_its_own_at_the_public_share_address(
         assert f"{BASE}/{token}/" in w.urls
     finally:
         owner.state.feedback_notice[1].set()
+
+
+def test_with_only_this_machines_address_notices_stay_off(
+    server_world, monkeypatch, caplog
+):
+    from annals.api import mk_app
+
+    w = server_world
+    monkeypatch.delenv("ANNALS_SHARE_BASE_URL")
+    monkeypatch.setenv("ANNALS_BASE_URL", "http://127.0.0.1:8765/annals")
+    app = mk_app(store=w.store, notify=w.notify)
+    owner = next(r.app for r in app.routes if getattr(r, "path", "") == "/annals/api")
+    try:
+        deadline = time.monotonic() + 5
+        while (
+            "no public share address" not in caplog.text and time.monotonic() < deadline
+        ):
+            time.sleep(0.02)
+        assert "no public share address" in caplog.text and w.urls == []
+    finally:
+        owner.state.feedback_notice[1].set()
+
+
+def test_a_record_held_in_memory_is_written_once_the_disk_takes_it(world, monkeypatch):
+    comments, sent, seen, go = world
+    shares = _Shares(_rec())
+    comments["t1"] = ["a"]
+    real = seen._save
+    monkeypatch.setattr(
+        seen, "_save", lambda data: (_ for _ in ()).throw(OSError("disk full"))
+    )
+    assert go(shares, "2026-01-02T00:00:00+00:00") == [1]
+    monkeypatch.setattr(seen, "_save", real)
+    assert go(shares, "2026-01-02T00:05:00+00:00") == []
+    assert "t1" in seen and not seen.unsaved
 
 
 def test_no_notifier_no_thread_and_a_room_refuses_one(tmp_path):

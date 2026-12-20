@@ -542,8 +542,8 @@ def mk_api(
 def _notice_in_background(shares, *, share_base, store, notify):
     """Check the feedback shares on a timer (:func:`annals.feedback_notice.check`); answers
     ``(thread, stop)``. Comments are kept under the share page's public address, so the
-    check needs it absolute: ``share_base`` when it is (``mk_app`` passes its own path),
-    else the configured one (:func:`annals.config.load_settings`, which also gives the
+    check needs it absolute and beyond this machine: ``share_base`` when it is (``mk_app``
+    passes its own path), else the configured one (:func:`annals.config.load_settings`, which also gives the
     owner's Shares page the notice leads to). Everything that reads or writes happens on
     the thread, so nothing here can stop the API from starting."""
     state: dict[str, Any] = {}
@@ -551,8 +551,8 @@ def _notice_in_background(shares, *, share_base, store, notify):
     def run() -> None:
         if "seen" not in state:
             settings = load_settings()
-            base = share_base if _is_absolute(share_base) else settings.share_base_url
-            if not _is_absolute(base):
+            base = share_base if _is_public(share_base) else settings.share_base_url
+            if not _is_public(base):
                 logging.getLogger(__name__).warning(
                     "feedback notices are off: no public share address "
                     "(ANNALS_SHARE_BASE_URL or `annals configure --share-base-url`)"
@@ -562,7 +562,11 @@ def _notice_in_background(shares, *, share_base, store, notify):
             state.update(
                 seen=feedback_notice.seen_at(store.target.root),
                 base=base,
-                click=settings.base_url.rstrip("/") + "/shares",
+                click=(
+                    settings.base_url.rstrip("/") + "/shares"
+                    if _is_public(settings.base_url)
+                    else None
+                ),
             )
         if state["seen"] is None:
             return
@@ -579,12 +583,15 @@ def _notice_in_background(shares, *, share_base, store, notify):
     )
 
 
-def _is_absolute(url: str | None) -> bool:
-    """Whether ``url`` is an absolute http(s) address."""
+def _is_public(url: str | None) -> bool:
+    """Whether ``url`` is an absolute http(s) address beyond this machine (not loopback)."""
+    if not url:
+        return False
+    parts = urlsplit(url)
     return (
-        bool(url)
-        and urlsplit(url).scheme in ("http", "https")
-        and bool(urlsplit(url).netloc)
+        parts.scheme in ("http", "https")
+        and bool(parts.hostname)
+        and not _is_loopback(parts.hostname)
     )
 
 

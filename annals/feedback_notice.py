@@ -54,7 +54,7 @@ import logging
 import os
 import threading
 from collections.abc import Callable, Iterable, Mapping
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -196,8 +196,12 @@ def check(
             continue
         now_told = _comment_hashes(threads)
         prev = seen.unsaved.get(token) or seen.get(token)
-        if prev and now_told <= set(prev.get("told") or []):
-            continue  # nothing new: no write
+        if (
+            prev
+            and token not in seen.unsaved
+            and now_told <= set(prev.get("told") or [])
+        ):
+            continue  # nothing new, nothing held in memory: no write
         delivered: dict[str, Any] = {}
 
         def decide(prev: Any, now_told=now_told, rec=rec, token=token) -> Any:
@@ -245,13 +249,21 @@ def check(
     return sent
 
 
-def notices_notifier(*, send: Callable[[Any], Any] | None = None) -> Notify:
+def notices_notifier(
+    *,
+    send: Callable[[Any], Any] | None = None,
+    clock: Callable[[], datetime] | None = None,
+) -> Notify:
     """A notifier that sends through the ``notices`` package (``pip install notices``): its
     routing picks the channels (an ntfy topic, a macOS banner, ...) and holds their secrets.
+    It keeps its record of what it sent under the server user's home and reads its channel
+    settings (``NTFY_TOPIC``, ...) from the server's environment.
 
-    Raises ``ImportError`` when the package is not installed, and the returned notifier
-    raises ``RuntimeError`` when no channel took the notice. ``send`` replaces
-    ``notices.send`` (tests).
+    Each notice is a new one (its id carries the time): ``notices`` treats a notice it has
+    already sent, same id and same text, as delivered, and "1 new comment" is often said
+    twice. Raises ``ImportError`` when the package is not installed, and the returned
+    notifier raises ``RuntimeError`` when no channel took the notice. ``send`` replaces
+    ``notices.send`` and ``clock`` the current time (tests).
     """
     from notices import Notice
 
@@ -259,8 +271,11 @@ def notices_notifier(*, send: Callable[[Any], Any] | None = None) -> Notify:
         from notices import send
 
     def notify(key: str, title: str, message: str, url: str | None = None) -> None:
+        stamp = (clock() if clock else datetime.now(timezone.utc)).strftime(
+            "%Y%m%dT%H%M%S%f"
+        )
         notice = Notice(
-            id=f"annals-feedback-{key}",
+            id=f"annals-feedback-{key}-{stamp}",
             title=title,
             description=message,
             url=url,
