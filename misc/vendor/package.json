@@ -7,6 +7,7 @@
     "@zodal/store": "0.2.0",
     "@zodal/store-http": "0.1.0",
     "@zodal/ui": "0.2.7",
+    "mermaid": "11.12.2",
     "zod": "4.1.13"
   },
   "devDependencies": {

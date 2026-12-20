@@ -362,6 +362,48 @@
   var knownSources = [{ name: "published", title: "Published" }];
   function sourceTitle(name) { var s = knownSources.filter(function (x) { return x.name === name; })[0]; return s ? s.title : name; }
 
+  /* ```mermaid blocks of a rendered markdown file are drawn as diagrams, with mermaid
+     (vendor/mermaid, rebuilt by misc/vendor/build.sh), loaded only by a page that has one.
+     Its strict mode keeps a diagram's text as text; the svg it makes passes DOMPurify's
+     svg profile, and every url() but a reference inside the svg (its arrowheads) and every
+     @import is taken out, so a diagram fetches nothing. One that cannot be drawn stays as code, under a line saying why. The Source
+     toggle still shows the text as written. Answers once every diagram is settled. */
+  var mermaidReady, diagramSeq = 0;
+  function withMermaid() {
+    mermaidReady = mermaidReady || loadScript("vendor/mermaid/mermaid.min.js").then(function () {
+      var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "default", htmlLabels: false, flowchart: { htmlLabels: false }, fontFamily: "inherit", suppressErrorRendering: true });   /* labels as svg text: no foreignObject (html) to sanitize */
+      return window.mermaid;
+    });
+    mermaidReady.catch(function () { mermaidReady = null; });
+    return mermaidReady;
+  }
+  function safeSvg(svg) {
+    var clean = window.DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ["foreignObject", "a", "image", "use"] });
+    return clean.replace(/url\s*\(\s*(?!['"]?#)/gi, "none(").replace(/@import/gi, "");
+  }
+  function drawDiagrams(art) {
+    var codes = [].slice.call(art.querySelectorAll("pre > code.language-mermaid"));
+    if (!codes.length) return Promise.resolve();
+    function failed(code, why) {
+      var pre = code.closest("pre"), at = pre.closest(".code-wrap") || pre;
+      at.parentNode.insertBefore(h("p", { class: "diagram-failed muted" }, ["This diagram could not be drawn: " + why]), at);
+    }
+    return withMermaid().then(function (m) {
+      return codes.reduce(function (prev, code) {   /* one at a time: mermaid renders in one shared sandbox */
+        return prev.then(function () {
+          var id = "annals-diagram-" + (++diagramSeq);
+          function tidy() { ["d" + id, id].forEach(function (x) { var el = document.getElementById(x); if (el && !el.closest("figure.diagram")) el.remove(); }); }
+          return m.render(id, code.textContent).then(function (r) {
+            tidy();
+            var pre = code.closest("pre"), at = pre.closest(".code-wrap") || pre;
+            var fig = h("figure", { class: "diagram", role: "img", "aria-label": "Diagram", html: safeSvg(r.svg) });
+            at.parentNode.replaceChild(fig, at);
+          }).catch(function (e) { tidy(); failed(code, String((e && e.message) || e).split("\n")[0]); });
+        });
+      }, Promise.resolve());
+    }, function (e) { codes.forEach(function (code) { failed(code, String(e.message || e)); }); });
+  }
   function safeHtml(html) { return window.DOMPurify.sanitize(html, { ADD_ATTR: ["target"], FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select"], FORBID_ATTR: ["style"] }); }
   function decode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
 
@@ -1450,7 +1492,7 @@
           var art = h("article", { class: "rendered", html: safeHtml(mk.parse(text, { gfm: true, breaks: false })) });
           rebase(art, ctx, rel); withCodeCopy(art); container.innerHTML = ""; container.appendChild(art);
           if (window.annalsTables) window.annalsTables.enhance(art);
-          drawn(ctx);
+          return drawDiagrams(art).then(function () { drawn(ctx); });
         }).catch(function (e) { container.appendChild(h("p", { class: "err" }, [String(e.message || e)])); });
       }
       container.appendChild(h("p", { class: "muted" }, ["Loading…"]));

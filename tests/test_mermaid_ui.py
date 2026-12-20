@@ -1,0 +1,70 @@
+"""In a real browser: a ```mermaid block of a markdown document is drawn as a diagram (#205).
+
+The diagram fetches nothing (its styles lose every url()), one that cannot be drawn stays as
+code under a line saying why, and the Source toggle still shows the text as written. A page
+with no diagram never loads mermaid.
+"""
+
+from pathlib import Path
+
+from annals.store import DocStore
+
+PHONE = {"width": 390, "height": 844}
+DOC = Path(__file__).parent / "data" / "mermaid_doc.md"
+
+
+def test_a_mermaid_block_is_drawn_and_a_broken_one_says_why(tmp_path, serve, chromium):
+    store = DocStore(tmp_path / "data")
+    doc = store.publish(text=DOC.read_text(), title="Flow", filename="flow.md")
+    plain = store.publish(
+        text="# Plain\n\n```python\nprint(1)\n```\n", title="Plain", filename="plain.md"
+    )
+    base = serve(store)
+    ctx = chromium.new_context(viewport=PHONE)
+    page = ctx.new_page()
+    outside, scripts = [], []
+    page.on(
+        "request",
+        lambda r: (
+            outside.append(r.url)
+            if not r.url.startswith(base.rsplit("/", 1)[0])
+            else None
+        ),
+    )
+    page.on("request", lambda r: scripts.append(r.url) if "mermaid" in r.url else None)
+    try:
+        page.goto(f"{base}/d/{plain['id']}")
+        page.get_by_text("print(1)").wait_for()
+        assert scripts == []  # no diagram: mermaid is never loaded
+
+        page.goto(f"{base}/d/{doc['id']}")
+        page.wait_for_function(
+            "document.querySelectorAll('figure.diagram, .diagram-failed').length === 4"
+        )
+        assert page.locator("figure.diagram svg").count() == 3
+        drawn = page.locator("figure.diagram").first.inner_text()
+        assert "Publish" in drawn and "Read on the phone" in drawn
+        # the label written as html is text, not markup
+        assert (
+            page.locator(
+                "figure.diagram img, figure.diagram script, figure.diagram foreignObject"
+            ).count()
+            == 0
+        )
+        styles = " ".join(page.locator("figure.diagram style").all_text_contents())
+        assert "url(" not in styles.replace("url(#", "") and "@import" not in styles
+        assert page.locator("figure.diagram marker").count() > 0  # arrowheads kept (url(#...) references)
+        assert page.get_by_text("Syntax error in text").count() == 0  # mermaid's own error graphic, never left behind
+        failed = page.locator(".diagram-failed")
+        assert failed.count() == 1 and failed.inner_text().startswith(
+            "This diagram could not be drawn"
+        )
+        assert (
+            page.locator("pre code.language-mermaid").count() == 1
+        )  # the broken one, as code
+        page.get_by_role("button", name="Source", exact=True).click()
+        assert "flowchart LR" in page.locator("pre.source").inner_text()
+        page.wait_for_timeout(300)
+        assert not [u for u in outside if "evil.example" in u]
+    finally:
+        ctx.close()

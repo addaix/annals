@@ -517,3 +517,8 @@ discuss-with-ai {
   --dwa-bg: var(--card); --dwa-fg: var(--fg); --dwa-border: color-mix(in srgb, var(--fg) 18%, var(--card));
   --dwa-accent: var(--accent); --dwa-radius: var(--radius); --dwa-control-radius: 9px; --dwa-font: inherit;
 }
+
+/* a ```mermaid block drawn as a diagram: as wide as the text, scrolled sideways when wider */
+.rendered figure.diagram { margin: 1em 0; overflow-x: auto; text-align: center; }
+.rendered figure.diagram svg { max-width: 100%; height: auto; }
+.rendered .diagram-failed { margin-bottom: 4px; font-size: .9em; }

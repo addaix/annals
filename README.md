@@ -63,6 +63,10 @@ A folder skips hidden files and caches (`.*`, `__pycache__`, `*.pyc`); `--all-fi
 
 A published html page runs in a sandbox that refuses module scripts and sibling files, so a stock Vite build loads blank. `annals bundle-html dist/ -o page.html --check` makes one html file from the built folder (styles inline, the script inline and classic after the root element, icon links and a Content-Security-Policy meta dropped), refuses an ES module with imports and says to build an IIFE, and with `--check` loads the result under the same sandbox policy and lists the console errors (needs Playwright and a browser). Then `annals publish page.html`. The code is `annals.bundle`.
 
+### Diagrams written as Mermaid
+
+A ` ```mermaid ` block in a markdown document is drawn as a diagram on its page, as GitHub draws it, so a flowchart or a sequence written as text needs no rendering step. The page loads [mermaid](https://mermaid.js.org) (vendored, MIT) only when a document has a diagram. A diagram fetches nothing: its text stays text, and its styles keep no outside `url()` or `@import`. One that cannot be drawn stays as code under a line saying why, and **Source** still shows what was written. Share pages and downloads (Markdown, PDF, one file) keep the block as code for now.
+
 ### Links to what a document mentions
 
 The owner reads on a phone and clicks through, so a document that mentions an issue or a message should link to it. `annals publish` reads markdown and text documents before publishing and warns on stderr about bare issue references (`#12`, `owner/repo#12`) and dated mentions of a message ("Karl asked on 10-29 in #tech-app-test") that have no link (`annals.linkcheck`). It is a warning, not a gate: the document is published either way. `--no-link-check` turns it off.
