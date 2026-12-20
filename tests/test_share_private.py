@@ -6,6 +6,7 @@ and the page's Share button (which offers "Share it anyway" on that 409).
 """
 
 import io
+import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,6 +16,7 @@ from annals.auth import no_auth
 from annals.share import PRIVATE_TAG, PrivateShareError, Shares, make_share
 from annals.sources import PUBLISHED, mk_key
 from annals.store import DocStore
+from annals.target import LocalTarget
 
 
 @pytest.fixture
@@ -115,3 +117,29 @@ def test_the_cli_refuses_then_shares_with_allow_private_and_warns(tmp_path, monk
     assert run(["share", secret["id"], "--allow-private"], out=out, err=err) == 0, err.getvalue()
     assert "/shared/" in out.getvalue()
     assert "warning" in err.getvalue() and secret["id"] in err.getvalue()
+
+
+class _Elsewhere(LocalTarget):
+    """A data root as an ssh target looks to annals: its root is no path on this machine
+    (the files are still read through the target, as over ssh)."""
+
+    def local_path(self, rel):
+        return None if rel in (".", "") else super().local_path(rel)
+
+
+def test_a_remote_data_root_has_its_owner_tags_read_through_the_target(tmp_path):
+    root = tmp_path / "data"
+    local = DocStore(root)
+    plain = local.publish(text="# Report", title="Report")
+    remote = DocStore(_Elsewhere(root))
+    assert make_share(Shares(remote), plain["id"])["private"] == []  # no tag file: no tags
+    (root / "tags").mkdir(exist_ok=True)
+    (root / "tags" / "tags.json").write_text(json.dumps({mk_key(PUBLISHED, plain["id"]): ["private"]}))
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(remote), plain["id"])
+    # the API's own (in-memory) store does not hide the remote file
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(remote, tags={}), plain["id"])
+    (root / "tags" / "tags.json").write_text("{damaged")
+    with pytest.raises(ValueError, match="owner's tags"):  # refused, never passed
+        make_share(Shares(remote), plain["id"])

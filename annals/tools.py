@@ -1489,6 +1489,8 @@ def share(
         "title": out["title"],
         "note": ", ".join(notes),
     }
+    if rec.get("private"):
+        result["private"] = rec["private"]
     from urllib.parse import urlsplit
 
     warnings = []

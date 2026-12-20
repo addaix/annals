@@ -36,6 +36,7 @@ password or revoking the link ends every open session.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from collections.abc import Iterator, Mapping, MutableMapping
@@ -1031,10 +1032,8 @@ def make_share(
         feedback={"discuss": bool(discuss)} if feedback else None,
         allow_private=allow_private,
     )
-    private = [m["id"] for m in shares.private(rec["docs"])] if allow_private else []
     return {
         **rec,
-        "private": private,
         "url": share_url(base, rec["token"]),
         "links": share_links(base, rec["token"], feedback=feedback),
     }
@@ -1086,18 +1085,46 @@ PRIVATE_TAG = "private"
 
 
 class PrivateShareError(ValueError):
-    """A share would reach documents tagged :data:`PRIVATE_TAG` and was not made with ``allow_private``."""
+    """A share would reach documents tagged :data:`PRIVATE_TAG` and was not made with ``allow_private``.
+
+    ``reason`` says what was refused and why; each surface words the way past it (the
+    message adds the command line's and the API's).
+    """
 
     def __init__(self, titles: list[str]):
         self.titles = titles
         named = ", ".join(repr(t) for t in titles[:3]) + (
             f" and {len(titles) - 3} more" if len(titles) > 3 else ""
         )
-        super().__init__(
+        self.reason = (
             f"refused: {named} {'is' if len(titles) == 1 else 'are'} tagged "
-            f"'{PRIVATE_TAG}', and a share hands out everything it reaches. To share "
-            "anyway, pass allow_private (--allow-private on the command line)."
+            f"'{PRIVATE_TAG}' (by the owner, or by the publisher: that tag still counts "
+            "after a retag), and a share hands out everything it reaches."
         )
+        super().__init__(
+            f"{self.reason} To share anyway: --allow-private (command line), "
+            "allow_private (API, MCP)."
+        )
+
+
+def tags_through(target) -> dict[str, list[str]]:
+    """The owner's tags under ``target``'s root, read once through the target (over ssh too).
+
+    No tag file is no tags; a file that cannot be read or is not a JSON object is a
+    ``ValueError``, so a guard that needs the tags refuses rather than passes.
+    """
+    from annals.tags import TAGS_DIR, TAGS_FILE
+
+    rel = f"{TAGS_DIR}/{TAGS_FILE}"
+    if not target.exists(rel):
+        return {}
+    try:
+        data = json.loads(target.read_text(rel))
+    except (OSError, RuntimeError, ValueError) as e:
+        raise ValueError(f"cannot read the owner's tags ({rel}): {e}") from e
+    if not isinstance(data, dict):
+        raise ValueError(f"cannot read the owner's tags ({rel}): not a JSON object")
+    return data
 
 
 class Shares:
@@ -1107,8 +1134,9 @@ class Shares:
     :class:`caplinks.CapabilityLinks` over the records under ``shares/``. ``hasher``
     hashes link passwords (stdlib scrypt by default); ``clock`` returns the current UTC
     ``datetime`` (tests pin it). ``tags`` is the owner's tag store, read to find documents
-    tagged :data:`PRIVATE_TAG` (by default the one under the data root,
-    :func:`annals.catalog.default_tags`).
+    tagged :data:`PRIVATE_TAG`: by default the one under the data root
+    (:func:`annals.catalog.default_tags`); a data root on another machine has its tag file
+    read through the target as well, at each share (:func:`tags_through`).
     """
 
     def __init__(
@@ -1127,27 +1155,34 @@ class Shares:
             _share_records(store.target), hasher=hasher, clock=clock
         )
 
-    @property
-    def tags(self) -> Mapping[str, list[str]]:
-        """The owner's tags (made on first use: a share server that only reads never needs them)."""
-        if self._tags is None:
+    def _owner_tags(self) -> list[Mapping[str, list[str]]]:
+        """Every place the owner's tags may be: the store given, else the local one (made on
+        first use: a share server that only reads never needs it), and a remote data root's
+        tag file, read afresh (it changes on the other machine)."""
+        views = []
+        if self._tags is None and self.store.target.local_path(".") is not None:
             from annals.catalog import default_tags
 
             self._tags = default_tags(self.store)
-        return self._tags
+        if self._tags is not None:
+            views.append(self._tags)
+        if self.store.target.local_path(".") is None:
+            views.append(tags_through(self.store.target))
+        return views
 
     def private(self, doc_ids: Iterable[str]) -> list[dict[str, Any]]:
         """The metas of ``doc_ids`` tagged :data:`PRIVATE_TAG` by the owner or the publisher
         (as an index or a read token judges it, :func:`annals.records.is_withheld`)."""
         from annals.records import is_withheld
 
+        owners = self._owner_tags()
         out = []
         for doc_id in doc_ids:
             try:
                 meta = self.store.meta(doc_id)
             except (KeyError, ValueError):
                 continue
-            if is_withheld(meta, self.tags, (PRIVATE_TAG,)):
+            if any(is_withheld(meta, o, (PRIVATE_TAG,)) for o in owners):
                 out.append(meta)
         return out
 
@@ -1316,7 +1351,8 @@ class Shares:
         what they show). ``feedback`` (``{"discuss": bool}``) makes it a feedback share
         (:mod:`annals.feedback`). A share reaching any document tagged :data:`PRIVATE_TAG`
         is refused (:class:`PrivateShareError`, before anything is written) unless
-        ``allow_private``.
+        ``allow_private``; the record returned then lists their ids in ``private`` (it is
+        not stored).
         """
         check_id(ref)
         include = None if include is None else [x for x in include if x]
@@ -1332,7 +1368,8 @@ class Shares:
         else:
             docs = self._group_scope(ref, include, exclude, files_of)
             default_title = self.store.group(ref).get("title")
-        if not allow_private and (private := self.private(docs)):
+        private = self.private(docs)
+        if private and not allow_private:
             raise PrivateShareError([m.get("title") or m["id"] for m in private])
         fields = {
             "title": title or default_title or ref,
@@ -1341,11 +1378,12 @@ class Shares:
         }
         if feedback is not None:
             fields["feedback"] = dict(feedback)
-        return self.links.create(
+        rec = self.links.create(
             fields,
             password=password,
             expires=expires,
         )
+        return {**rec, "private": [m["id"] for m in private]}
 
     def included(
         self, record: dict[str, Any]

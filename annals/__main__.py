@@ -23,6 +23,7 @@ PUBLISH_KEYS = frozenset(
         "markdown",
         "pdf",
         "page",
+        "private",
     }
 )
 #: a share's other forms, said on stderr beside the bare link: (key, what it is for)

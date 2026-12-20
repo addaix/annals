@@ -1336,7 +1336,9 @@ def _mk_api(
         except KeyError:
             raise HTTPException(404, "no such document or group")
         except PrivateShareError as e:  # 409: the page offers to share anyway
-            raise HTTPException(409, str(e))
+            raise HTTPException(
+                409, f"{e.reason} Send allow_private: true to share it anyway."
+            )
         except ValueError as e:
             raise HTTPException(422, str(e))
 

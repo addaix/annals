@@ -2684,8 +2684,13 @@
       var n = usable().length;
       make.lastChild.textContent = mode === "one" ? "Make the link" : "Make " + n + (n === 1 ? " link" : " links");
     }
-    var allowPrivate = false;   /* set by "Share it anyway" after the server refused a private document */
-    function makeLinks() {
+    /* "Share it anyway" answers one refusal of a document tagged private: any change to the
+       choices takes it away, since what it would share is no longer what was refused */
+    function dropAnyway() { var b = result.querySelector(".share-anyway"); if (b) b.remove(); }
+    opts.addEventListener("change", dropAnyway);
+    opts.addEventListener("input", dropAnyway);
+    /* `anyway` is true only from that button (the Make button passes its click event) */
+    function makeLinks(anyway) {
       if (isPending(make)) return;
       if (!usable().length) return toast("None of these is a page a notebook can read");
       var exp = expSel.value === "date" ? expDate.value : expSel.value;
@@ -2696,8 +2701,7 @@
       var sentPw = pw ? pw.value : "";   /* what the share is locked with, whatever the field holds later */
       if (sentPw) body.password = sentPw;
       if (fbBox && fbBox.checked) { body.feedback = true; body.discuss = !!discussBox.checked; }
-      if (allowPrivate) body.allow_private = true;
-      allowPrivate = false;   /* one tap overrides one attempt, never the next */
+      if (anyway === true) body.allow_private = true;   /* one tap overrides one attempt, never the next */
       var forNotebook = mode === "each";
       if (forNotebook) { body.files = "sources"; body.title = (sc.kind === "doc" ? sc.doc.title : sc.group.title) + " (a link per document)"; }
       pending(make, true);
@@ -2712,7 +2716,7 @@
           result.innerHTML = "";
           result.appendChild(h("p", { class: "err", role: "alert" }, ["Could not make " + (forNotebook ? "the links" : "the link") + ": " + (e.message || e)]));
           if (e.status === 409 && !body.allow_private) {   /* tagged private: sharing it takes a deliberate tap */
-            result.appendChild(h("button", { type: "button", class: "btn", onclick: function () { allowPrivate = true; makeLinks(); } }, ["Share it anyway"]));
+            result.appendChild(h("button", { type: "button", class: "btn share-anyway", onclick: function () { makeLinks(true); } }, ["Share it anyway"]));
           }
         })
         .then(function () { pending(make, false); });
