@@ -190,3 +190,10 @@ def test_an_invisible_html_title_falls_back_to_the_file_name(store, tmp_path):
     src = tmp_path / "blank-page.html"
     src.write_text("<html><head><title>&#8203;</title></head><body>hi</body></html>", encoding="utf-8")
     assert store.publish(src)["title"] == "blank-page"
+
+
+def test_a_title_of_only_joiners_and_spaces_is_blank():
+    from annals.store import clean_title
+
+    with pytest.raises(ValueError, match="blank"):
+        clean_title("\u200c \u200d")

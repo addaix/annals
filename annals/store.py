@@ -156,28 +156,32 @@ JOINERS = frozenset("\u200c\u200d")
 
 
 def visible_text(text: str) -> str:
-    """``text`` with control and invisible format characters dropped (the joiners kept),
-    whitespace collapsed; nothing but joiners is nothing.
+    """``text`` with control and invisible format characters dropped, whitespace collapsed.
+
+    The joiners are kept inside a word, where they shape it, and dropped at its ends,
+    where they show nothing: text of only joiners and spaces is blank.
 
     >>> visible_text(" a" + chr(0x200B) + chr(0x202E) + " b" + chr(10) + " c ")
     'a b c'
     >>> visible_text(chr(0x1F469) + chr(0x200D) + chr(0x1F4BB)) == chr(0x1F469) + chr(0x200D) + chr(0x1F4BB)
     True
-    >>> visible_text(chr(0x200D))
-    ''
+    >>> visible_text(chr(0x200D)), visible_text(chr(0x200D) + " " + chr(0x200C) + chr(10) + chr(0x200D))
+    ('', '')
+    >>> visible_text(chr(0x200D) + "Hello")
+    'Hello'
     """
     kept = "".join(
         " " if c.isspace() else c
         for c in text
         if c.isspace() or c in JOINERS or unicodedata.category(c) not in ("Cc", "Cf")
     )
-    kept = " ".join(kept.split())
-    return kept if kept.strip("".join(JOINERS)) else ""
+    words = (w.strip("".join(JOINERS)) for w in kept.split())
+    return " ".join(w for w in words if w)
 
 
 def clean_title(title: str) -> str:
-    """A title as the page shows it: control and invisible format characters dropped,
-    whitespace collapsed. ``ValueError`` when blank or longer than ``MAX_GROUP_TITLE``."""
+    """A title as the page shows it (:func:`visible_text`). ``ValueError`` when blank or
+    longer than ``MAX_GROUP_TITLE``."""
     if not isinstance(title, str):
         raise ValueError("the title must be text")
     kept = visible_text(title)
