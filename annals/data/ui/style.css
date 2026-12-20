@@ -69,6 +69,8 @@ header.bar nav a { margin-left: 12px; font-size: .95rem; }
 .kind.group { color: var(--accent); }
 .kind.image, .kind.video, .kind.audio, .kind.pdf { color: var(--media); } .kind.folder { color: var(--accent); }
 .tag { display: inline-block; background: var(--chip); color: var(--muted); border-radius: 6px; padding: 0 6px; font-size: .78rem; }
+/* not opened yet, or changed since: the accent, so a new report stands out in the list */
+.tag.unread { background: var(--accent); color: var(--accent-fg, #fff); font-weight: 600; }
 .empty { text-align: center; padding: 40px 10px; color: var(--muted); }
 .empty code { background: var(--code); padding: 2px 6px; border-radius: 6px; }
 
