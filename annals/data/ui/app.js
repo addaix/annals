@@ -561,25 +561,29 @@
       name: function (v) { var d = DATES.filter(function (x) { return x.v === v; })[0]; return d ? d.label : v; } },
     { key: "tag", label: "Tag", of: function (r) { return r.tags || []; } },
     /* a changed one counts as unread: there is something new in it to read */
-    { key: "read", label: "Read", of: function (r) { var st = readState(r); return st ? [st === "read" ? "read" : "unread"] : []; },
+    { key: "read", label: "Read", of: function (r) { var st = openedRec && openedRec.since ? readState(r) : null; return st ? [st === "read" ? "read" : "unread"] : []; },
       order: ["unread", "read"], name: function (v) { return READ_NAMES[v] || v; } }
   ];
   /* What this reader has opened (GET /opened: {since, docs: {id: {first, last, n}}}), read
      again with each listing; null until then, or where nothing is recorded. readState is
      annals.opened.read_state: never opened and published since the reader's first open,
      or changed (a new version) after their last open, is unread; anything older is read. */
-  var openedRec = null;
+  var openedRec = null, openedAt = 0, OPENED_REUSE_MS = 60000;
+  /* read at most once a minute (a search types many listings): this page's own opens are
+     kept current by noteOpened, another device's show within the minute */
   function loadOpened() {
     if (!OPENED || SHARE) return Promise.resolve(null);
-    return api("/opened").then(function (b) { openedRec = { since: b.since || null, docs: b.docs || {} }; return openedRec; }, function () { return openedRec; });
+    if (openedRec && Date.now() - openedAt < OPENED_REUSE_MS) return Promise.resolve(openedRec);
+    return api("/opened").then(function (b) { openedRec = { since: b.since || null, docs: b.docs || {} }; openedAt = Date.now(); return openedRec; }, function () { return openedRec; });
   }
+  /* an older version is not the document as it is now: opening it records nothing */
   function noteOpened(m) {
-    if (!OPENED || SHARE) return;
-    var key = m.version_of || m.id;
+    if (!OPENED || SHARE || m.version_of) return;
     api("/opened/" + encodeURIComponent(m.id), { method: "POST" }).then(function (rec) {
-      if (openedRec) { openedRec.docs[key] = rec; if (!openedRec.since) openedRec.since = rec.first; }
+      if (openedRec && rec && rec.last) { openedRec.docs[m.id] = rec; if (!openedRec.since) openedRec.since = rec.first; }
     }).catch(function () { /* the list may call it unread once more */ });
   }
+  /* null where it does not apply: nothing recorded here, a row in the bin, another source */
   function readState(r) {
     if (!openedRec || r.in_trash || (typeof r.source === "string" && r.source !== "published")) return null;
     var rec = openedRec.docs[r.id];
@@ -895,6 +899,7 @@
         if (my !== seq) return;  /* a newer search is on its way */
         res.pop();   /* the opens: kept in openedRec */
         rows = res[0].data || []; groups = res.length > 2 ? (res[1].groups || []) : []; hls = res[res.length - 1];
+        if (trash) rows.forEach(function (r) { r.in_trash = true; });   /* the bin's rows: never unread */
         lastList = { sig: sig, rows: rows, groups: groups, hls: hls, at: Date.now() };
         loading = false; render();
       }).catch(function (e) { if (my !== seq) return; loading = false; failed = String(e.message || e); render(); });

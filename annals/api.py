@@ -855,17 +855,20 @@ def _mk_api(
     def get_opened(request: Request) -> dict[str, Any]:
         """This reader's opens: ``{"since", "docs": {id: {"first", "last", "n"}}}`` (``since``:
         their first open, before which every document counts as read; ``None`` until then).
-        The page reads a document's state with the rule of :func:`annals.opened.read_state`."""
+        The page reads a document's state with the rule of :func:`annals.opened.read_state`
+        (the reference its ``readState`` follows)."""
         docs = _opened(request).snapshot()
-        return {"since": opened_log.since(docs), "docs": docs, "states": list(opened_log.STATES)}
+        return {"since": opened_log.since(docs), "docs": docs}
 
     @api.post("/opened/{doc_id}", dependencies=[Depends(_require_same_origin)])
     def record_opened(doc_id: str, request: Request) -> dict[str, Any]:
-        """Record that this reader opened the document (a version counts for its document)."""
+        """Record that this reader opened the document. Opening an older version (``<id>@n``)
+        records nothing: what changed since is still unread. Answers the record."""
         records = _opened(request)
         meta = _meta_or_404(store, doc_id, settle=False)
-        key = meta.get("version_of") or meta["id"]
-        return records.modify(key, lambda r: opened_log.record_open(r))
+        if meta.get("version_of"):  # an older version: the document as it is now is not read
+            return records.get(meta["version_of"]) or {}
+        return records.modify(meta["id"], lambda r: opened_log.record_open(r))
 
     # -- preferences: each reader's page settings, kept for all their devices ----------
     def _prefs(request: Request):
@@ -1908,15 +1911,25 @@ def _wants_html(request: Request) -> bool:
     return request.method == "GET" and "text/html" in request.headers.get("accept", "")
 
 
+#: the routes that write only a reader's own records (what they opened, heard, chose): no
+#: source changes, so the catalog's listings stay (a page view records an open)
+_READER_RECORD_PATH = re.compile(r"/(?:opened|listening|prefs)(?:/[^/]+)?$")
+
+
 class _RefreshAfterWrites:
     """Pure ASGI: after any request that is not a read, the catalog lists afresh (so a write,
-    done or failed half way, shows in the very next search)."""
+    done or failed half way, shows in the very next search). A write to a reader's own
+    records (:data:`_READER_RECORD_PATH`) changes no source and keeps the listings."""
 
     def __init__(self, app, *, catalog) -> None:
         self.app, self.catalog = app, catalog
 
     async def __call__(self, scope, receive, send) -> None:
-        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
+        if (
+            scope["type"] != "http"
+            or scope["method"] in ("GET", "HEAD", "OPTIONS")
+            or _READER_RECORD_PATH.search(scope.get("path", ""))
+        ):
             return await self.app(scope, receive, send)
 
         async def refreshing(message) -> None:

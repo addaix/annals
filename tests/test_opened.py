@@ -32,11 +32,7 @@ def _client(store, who="me@example.com", **kw):
 def test_an_open_is_recorded_per_reader_and_counted(store):
     doc = store.publish(text="# A", title="A", filename="a.md")
     me, you = _client(store), _client(store, who="you@example.com")
-    assert me.get("/opened").json() == {
-        "since": None,
-        "docs": {},
-        "states": list(O.STATES),
-    }
+    assert me.get("/opened").json() == {"since": None, "docs": {}}
     first = me.post(f"/opened/{doc['id']}").json()
     assert first["n"] == 1 and first["first"] == first["last"]
     assert me.post(f"/opened/{doc['id']}").json()["n"] == 2
@@ -45,12 +41,30 @@ def test_an_open_is_recorded_per_reader_and_counted(store):
     assert you.get("/opened").json()["docs"] == {}
 
 
-def test_a_version_counts_for_its_document(store, tmp_path):
+def test_opening_an_older_version_records_nothing(store):
+    """What changed since is still unread: only the document as it is now counts."""
     doc = store.publish(text="# A1", title="A", filename="a.md")
     store.publish(text="# A2", title="A", filename="a.md", replace=doc["id"])
     me = _client(store)
-    assert me.post(f"/opened/{doc['id']}@1").status_code == 200
-    assert list(me.get("/opened").json()["docs"]) == [doc["id"]]
+    assert me.post(f"/opened/{doc['id']}@1").json() == {}
+    assert me.get("/opened").json()["docs"] == {}
+    rec = me.post(f"/opened/{doc['id']}").json()
+    assert me.post(f"/opened/{doc['id']}@1").json() == rec  # the record, untouched
+
+
+def test_an_open_keeps_the_listings_a_publish_refreshes(store, monkeypatch):
+    """A page view records an open: that changes no source, so searches reuse their listing."""
+    from annals.catalog import Catalog
+
+    doc = store.publish(text="# A", title="A", filename="a.md")
+    refreshed = []
+    monkeypatch.setattr(Catalog, "refresh", lambda self: refreshed.append(1))
+    me = _client(store)
+    me.post(f"/opened/{doc['id']}")
+    me.put("/prefs/bar", json={"order": []})
+    assert refreshed == []
+    me.post(f"/docs/{doc['id']}/trash")
+    assert refreshed
 
 
 def test_an_unknown_document_is_404_and_nothing_is_kept(store):

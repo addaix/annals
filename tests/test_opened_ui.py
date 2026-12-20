@@ -70,5 +70,12 @@ def test_the_list_marks_what_is_unread_and_filters_it(tmp_path, serve, chromium)
         _card(page, "Seen").wait_for()
         assert _card(page, "Fresh").count() == 0  # filtered out now: read
         assert old["id"] not in json.loads(opened.read_text())
+        # the bin: never unread, and no Read filter
+        binned = store.publish(text="# Binned\n\nunread, then binned", title="Binned", filename="binned.md")
+        store.trash(binned["id"])
+        page.goto(f"{base}/trash")
+        _card(page, "Binned").wait_for()
+        assert page.locator(".tag.unread").count() == 0
+        assert page.get_by_role("button", name="Read").count() == 0
     finally:
         ctx.close()
