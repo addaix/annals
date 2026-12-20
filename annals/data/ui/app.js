@@ -2076,7 +2076,8 @@
   /* -------- the bar under a pick: one for a group and for the main list -------------------- */
   /* Its nodes last as long as the page, and update() changes them in place, so a screen reader
      hears the count change and a focused button keeps focus. o: scope() the pick, resolve(sc)
-     (see resultActions), results (false: no Share, One file, Listen, as in the bin), pinned
+     (see resultActions), results (false: no Share, One file, Listen, as in the bin; or the
+     ids of those to offer), pinned
      (always on the bar, first: the bin's Restore, its most used and undoable), actions
      (the reader's order decides bar or More), onAll(on), onClear(), allLabel, and state() -> {n, checked, indeterminate, text}. */
   function pickBar(o) {
@@ -2087,7 +2088,8 @@
       h("div", { class: "sel-row" }, [h("label", { class: "sel-all" }, [allBox, " All"]), count, clear]),
       h("div", { class: "sel-actions" })
     ]);
-    var acts = el.querySelector(".sel-actions"), cands = (o.results === false ? [] : resultActions(o.scope, o.resolve)).concat(o.actions || []);
+    var offered = o.results === false ? [] : resultActions(o.scope, o.resolve).filter(function (a) { return !Array.isArray(o.results) || o.results.indexOf(a.id) >= 0; });
+    var acts = el.querySelector(".sel-actions"), cands = offered.concat(o.actions || []);
     var pinned = o.pinned || [];
     function draw() {
       var split = splitBar(cands, pinned.length);
@@ -3411,7 +3413,8 @@
       var collection = Z.defineCollection(Z.z.object(fields(Z.z)));
       /* only what a saved view needs: the section has a size cap (annals.prefs) */
       function slim(v) { return { id: v.id, name: v.name, globalFilter: v.globalFilter || "", columnFilters: v.columnFilters || [] }; }
-      function read() { return api("/prefs").then(function (all) { keepPrefs(all); return ((all[section] || {}).savedViews) || []; }); }
+      /* this section only: the page's other settings keep their own copy (saveSetting) */
+      function read() { return api("/prefs").then(function (all) { return ((all[section] || {}).savedViews) || []; }); }
       /* a store over `list` as the server has it; its writes go to the server, each only
          when the list changed, and written() waits for all of them */
       function over(list) {
@@ -3422,7 +3425,7 @@
           sent = json;
           var w = (views.length
             ? api("/prefs/" + section, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ savedViews: views }) })
-            : api("/prefs/" + section, { method: "DELETE" })).then(keepPrefs);
+            : api("/prefs/" + section, { method: "DELETE" }));
           writes.push(w);
           return w;
         }
@@ -3437,19 +3440,29 @@
         if (e.status === 422) return new Error("Too many saved views, or one with a very long search: delete one first");
         return new Error("The view was not saved: " + (e.message || e));
       }
-      var current = null;
+      var current = null, queue = Promise.resolve();
       return read().then(over).then(function (first) {
         current = first.store;
         return {
           list: function () { return current.get().savedViews; },
+          /* one change at a time, so two close together (an Undo while a rename saves) both land */
           change: function (fn) {
-            return read().then(over).then(function (f) {
-              fn(f.store);
-              return f.written().then(function () { current = f.store; }, function (e) {
-                /* refused: draw the server's list again, not the one that was not kept */
-                return read().then(over).then(function (back) { current = back.store; }, function () {}).then(function () { throw friendly(e); });
+            var done = queue.then(function () {
+              return read().then(over).then(function (f) {
+                try { fn(f.store); } catch (e) {
+                  /* the change no longer applies (the view was deleted on another device):
+                     draw the list as the server has it */
+                  current = f.store;
+                  throw new Error("That view was changed on another device: the list is as it is there now");
+                }
+                return f.written().then(function () { current = f.store; }, function (e) {
+                  /* refused: draw the server's list again, not the one that was not kept */
+                  return read().then(over).then(function (back) { current = back.store; }, function () {}).then(function () { throw friendly(e); });
+                });
               });
             });
+            queue = done.catch(function () {});
+            return done;
           }
         };
       });
@@ -3476,6 +3489,7 @@
       if ((history.state || {}).selKey !== selKey) history.replaceState(Object.assign({}, history.state, { selKey: selKey }), "");
     }
     var views = null;   /* the saved views (savedViewStore), once loaded (prefs kept on this server only) */
+    var viewsEl = h("div", { class: "saved-views", role: "group", "aria-label": "Saved views", hidden: "" });
     var viewTools = h("div", { class: "view-tools" });
     var downEl = h("div", { "aria-live": "polite" });
     var seg = h("div", { class: "seg status-filter", role: "group", "aria-label": "Show" });
@@ -3546,19 +3560,18 @@
       render();
     }
     function applyView(v) { showView(v.globalFilter || "", statusOf(v), true); }
-    /* the saved views, after the status buttons in the same group, and what can be done to
-       the one shown (or Save view) just under them */
+    /* the saved views, a wrapping row right under the status buttons (so none is ever out of
+       sight), and what can be done to the one shown (or Save view) under them; while one is
+       shown, the status it holds is outlined, not filled. Drawn once the list is there. */
     function renderViews() {
-      viewTools.innerHTML = "";
-      Array.prototype.slice.call(seg.querySelectorAll(".saved")).forEach(function (b) { b.remove(); });   /* drawn again below */
-      var list = savedList(), on = shownView();
+      viewTools.innerHTML = ""; viewsEl.innerHTML = "";
+      var ready = rows !== null && !failed, list = ready ? savedList() : [], on = ready ? shownView() : null;
       seg.classList.toggle("view-on", !!on);
-      seg.classList.toggle("untracked", !tracked);   /* no status buttons where nothing is heard */
-      if (list.length) seg.hidden = false;
-      list.forEach(function (v, i) {
-        seg.appendChild(h("button", { class: "btn saved" + (i ? "" : " first-saved"), type: "button", "aria-pressed": String(v === on), title: "Saved view", onclick: function () { if (v !== on) applyView(v); } }, [v.name]));
+      viewsEl.hidden = !list.length;
+      list.forEach(function (v) {
+        viewsEl.appendChild(h("button", { class: "btn chip-btn", type: "button", "aria-pressed": String(v === on), onclick: function () { if (v !== on) applyView(v); } }, [v.name]));
       });
-      if (!views) return;
+      if (!views || !ready) { viewTools.hidden = true; return; }
       if (on) {
         viewTools.appendChild(h("span", { class: "muted" }, ["“" + on.name + "”:"]));
         viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function (e) {
@@ -3672,9 +3685,10 @@
       });
     }
     /* Mark done is this tab's own action: on the bar, as the bin pins Restore */
+    var pinnedMark = [markAction(true)];
     var bar = canSelect ? pickBar({
-      scope: audioScope, resolve: resolvePick, allLabel: "Pick all shown overviews",
-      pinned: [markAction(true)],
+      scope: audioScope, resolve: resolvePick, results: ["share", "file"], allLabel: "Pick all shown overviews",
+      pinned: pinnedMark,
       actions: [markAction(false), originalsAction(audioScope), addToGroupAction(audioScope, { onDone: afterGroup })]
         .concat(bulkActions(audioScope, { tagsOf: tagsOf, unseen: unseenPicks, onDone: reload, afterRemove: afterRemove })),
       onAll: function (on) { shownRows.forEach(function (r) { if (on) picked[r.id] = slimRow(r); else delete picked[r.id]; }); keepSel(); render(); },
@@ -3758,6 +3772,7 @@
     function load() {
       return api("/audio").then(function (res) {
         rows = res.docs || []; tracked = res.tracked !== false; unmade = res.unmade || []; down = res.down || null;
+        if (!tracked && pinnedMark.length) { pinnedMark.length = 0; redrawBars(); }   /* nothing is heard here: no Mark done */
         render(); watch();
       });
     }
@@ -3796,6 +3811,7 @@
       h("div", { class: "controls" }, [search, selectBtn]),
       unmadeEl,
       seg,
+      viewsEl,
       viewTools,
       h("div", { class: "row", style: "margin-bottom:8px" }, [countEl]),
       listEl,
