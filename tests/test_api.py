@@ -3,8 +3,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from annals.api import mk_api, mk_app, page_html
+from annals.api import CURRENT_CACHE, mk_api, mk_app, mk_token_api, page_html
 from annals.auth import BasicAuth, CookieWhoami, no_auth
+from annals.share_api import SHARED_FILE_CACHE
 from annals.store import DocStore
 
 
@@ -666,11 +667,23 @@ def test_the_shell_and_api_answers_are_never_stored_and_the_shell_framed_by_itse
     assert client.get(f"/annals/api/docs/{doc['id']}").headers["cache-control"] == "no-store"
     assert client.get("/annals/api/no/such/route").headers["cache-control"] == "no-store"
     raw = client.get(f"/annals/api/raw/{doc['id']}/{doc['main']}")
-    assert raw.headers["cache-control"] != "no-store"
+    assert raw.headers["cache-control"] == CURRENT_CACHE
     assert raw.headers["content-security-policy"].startswith("sandbox ")
     assert "frame-ancestors" not in raw.headers["content-security-policy"]
-    assert client.get("/annals/api/ui/app.js").headers["cache-control"] == "no-cache"
+    asset = client.get("/annals/api/ui/app.js")
+    assert asset.headers["cache-control"] == "no-cache"
+    asset = client.get("/annals/api/ui/app.js", headers={"If-None-Match": asset.headers["etag"]})
+    assert asset.status_code == 304 and asset.headers["cache-control"] == "no-cache"
     assert client.get("/").headers["cache-control"] == "no-store"  # the redirect
+
+
+def test_a_shared_file_keeps_its_own_cache_under_the_app(client, store):
+    doc = client.get("/annals/api/docs").json()["docs"][0]
+    made = client.post("/annals/api/shares", json={"ref": doc["id"]}).json()
+    page = client.get(made["url"])
+    assert page.status_code == 200 and page.headers["cache-control"] == "no-store"
+    shared = client.get(f"{made['url'].rstrip('/')}/raw/{doc['id']}/{doc['main']}")
+    assert shared.status_code == 200 and shared.headers["cache-control"] == SHARED_FILE_CACHE
 
 
 def test_a_refusal_of_the_gate_is_not_stored(store):
@@ -685,6 +698,12 @@ def test_the_api_alone_answers_no_store_too(store):
     assert c.get("/docs").headers["cache-control"] == "no-store"
     room = TestClient(mk_api(store=store, room=True, thumbnailer=None))
     assert room.get("/docs").headers["cache-control"] == "no-store"
+    outside = room.get("/shares")  # refused by the room's own gate
+    assert outside.status_code == 404 and outside.headers["cache-control"] == "no-store"
     tokened = TestClient(mk_api(store=store, thumbnailer=None, read_tokens=True))
     refused = tokened.get("/docs", headers={"Authorization": "Bearer annt_nope"})
     assert refused.status_code == 401 and refused.headers["cache-control"] == "no-store"
+    tokens_only = TestClient(mk_token_api(store=store))
+    for headers in ({}, {"Authorization": "Bearer annt_nope"}):
+        r = tokens_only.get("/docs", headers=headers)
+        assert r.status_code == 401 and r.headers["cache-control"] == "no-store"

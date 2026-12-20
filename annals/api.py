@@ -233,6 +233,18 @@ class _DefaultHeaders:
         await self.app(scope, receive, defaulting)
 
 
+def _no_store_by_default(app: FastAPI) -> FastAPI:
+    """``app`` with :data:`NO_STORE` on every answer that sets no ``Cache-Control``.
+
+    The last step of each factory here, once every gate is in place, so the gates' own
+    refusals and redirects are covered too. Not covered: Starlette's bare 500 ("Internal
+    Server Error", nothing in it), which its server-error handler sends outside every
+    middleware an app adds.
+    """
+    app.add_middleware(_DefaultHeaders, headers=NO_STORE)
+    return app
+
+
 class _RevalidatingStatic(StaticFiles):
     """The page's assets: always revalidated, so a package upgrade reaches the browser."""
 
@@ -486,10 +498,9 @@ def mk_api(
         api.add_middleware(
             _BearerGate, store=store, api_prefix="", tags=tags, title=title
         )
-        api.add_middleware(_DefaultHeaders, headers=NO_STORE)  # its refusals too
     if warm:
         _warm_in_background(api.state.catalog)
-    return api
+    return _no_store_by_default(api)
 
 
 def _warm_in_background(catalog) -> threading.Thread:
@@ -587,7 +598,7 @@ def _mk_room(
         room=True,
     )
     api.add_middleware(_RoomGate, routes=api.router.routes, allowed=allowed)
-    return api
+    return _no_store_by_default(api)
 
 
 def _mk_api(
@@ -621,8 +632,6 @@ def _mk_api(
 
     if listing_ttl > 0:
         api.add_middleware(_RefreshAfterWrites, catalog=catalog)
-    # every answer of an API is no-store unless it says otherwise (raw files, page assets)
-    api.add_middleware(_DefaultHeaders, headers=NO_STORE)
     # No swagger: its /docs route would shadow ours.
 
     def _owner_tags(meta: dict[str, Any]) -> dict[str, Any]:
@@ -1828,7 +1837,8 @@ def page_html(
     A host that serves the API under another prefix (enlace: ``/api/annals``) writes this
     once as its frontend: ``annals page-shell --api /api/annals > frontend/index.html``.
     The shell only names the two paths and loads the assets from the API, so the page
-    itself upgrades with the package, never with the shell.
+    itself upgrades with the package, never with the shell. Such a host serves it with
+    :data:`SHELL_HEADERS` (never stored, framed only by its own origin), as :func:`mk_app` does.
     """
     base = "/" + base.strip("/")
     api = "/" + (api or base + "/api").strip("/")
@@ -2070,8 +2080,7 @@ def mk_token_api(
     nothing.add_middleware(
         _BearerGate, store=store, api_prefix="", tags=tags, title=title
     )
-    nothing.add_middleware(_DefaultHeaders, headers=NO_STORE)
-    return nothing
+    return _no_store_by_default(nothing)
 
 
 class _AuthGate:
@@ -2206,9 +2215,7 @@ def mk_app(
     app.add_middleware(
         _BearerGate, store=store, api_prefix=base + "/api", tags=tags, title=title
     )
-    # outermost of all: the gates' own refusals and redirects are not stored either
-    app.add_middleware(_DefaultHeaders, headers=NO_STORE)
-    return app
+    return _no_store_by_default(app)
 
 
 def _meta_or_404(
