@@ -3387,11 +3387,69 @@
     return wrap;
   }
 
-  /* BASE/audio: every spoken overview, searchable, filtered by what you have heard. */
+  /* -------- saved views: @zodal/ui's view-state store, vendored ------------------------ */
+  /* A list's saved views (a name for a search and a filter, beside the system views) live in
+     one section of the reader's settings (/prefs), so they follow the reader to every device.
+     The store is @zodal/ui's createViewStateStore (vendor/zodal-view-state.min.js, rebuilt by
+     misc/vendor/build.sh), over a provider that keeps only the saved views: the search and
+     filter on screen are the page's address (the URL), so writing them on every change would
+     keep nothing a reload does not already have. `fields(z)` is the list's schema (the
+     columns a view filters on). Resolves to the hydrated store; rejects when the script cannot
+     load (the list then simply has no saved views). */
+  var viewStateReady = null;
+  function savedViewStore(section, fields) {
+    viewStateReady = viewStateReady || (window.ZodalViewState ? Promise.resolve() : loadScript("vendor/zodal-view-state.min.js"));
+    viewStateReady.catch(function () { viewStateReady = null; });
+    return viewStateReady.then(function () {
+      var Z = window.ZodalViewState;
+      var collection = Z.defineCollection(Z.z.object(fields(Z.z)));
+      /* only what a saved view needs: the section has a size cap (annals.prefs) */
+      function slim(v) { return { id: v.id, name: v.name, globalFilter: v.globalFilter || "", columnFilters: v.columnFilters || [] }; }
+      function kept() { return JSON.stringify(((prefsCache[section] || {}).savedViews) || []); }
+      function upsert(rec) {
+        var views = (rec.savedViews || []).map(slim);
+        if (JSON.stringify(views) === kept()) return Promise.resolve();
+        return saveSetting(section, views.length ? { savedViews: views } : null);
+      }
+      var provider = {
+        getOne: function (key) {
+          return api("/prefs").then(function (all) { return all[section]; }, function () { return prefsCache[section]; })
+            .then(function (v) {
+              if (!v) throw new Error("no saved views yet");   /* a first visit: the defaults */
+              return Object.assign({}, v, { id: key });
+            });
+        },
+        upsert: upsert,
+        create: upsert,
+        update: function (key, rec) { return upsert(rec); }
+      };
+      var store = Z.createViewStateStore(collection, provider, { key: section });
+      return store.hydrate().then(function () { return store; });
+    });
+  }
+
+  /* BASE/audio: every spoken overview, searchable, filtered by what you have heard. The
+     status buttons are the system views, a reader's saved views sit beside them, and Select
+     picks overviews to act on together (as in the document list: picks kept across Back,
+     a reload and a filter change). */
   function audioView() {
     var params = new URLSearchParams(location.search);
     var state = { q: params.get("q") || "", status: params.get("status") || "" };
     var rows = null, tracked = true, failed = null, unmade = [], down = null, poll = null;
+    var back = history.state || {}, canSelect = !READER;
+    /* the picks: id -> {id, title, kind, tags}, in sessionStorage under a key the history
+       entries carry (loadSel/saveSel, as the document list keeps its own) */
+    var selKey = back.selKey || "", selecting = false, picked = {}, shownRows = [];
+    var selRec = canSelect ? loadSel(selKey) : null;
+    if (selRec) { selecting = !!selRec.on; picked = selRec.picked || {}; }
+    function keepSel() {
+      selKey = selKey || Math.random().toString(36).slice(2);
+      saveSel(selKey, { on: selecting, picked: picked });
+      if ((history.state || {}).selKey !== selKey) history.replaceState(Object.assign({}, history.state, { selKey: selKey }), "");
+    }
+    var views = null;   /* the saved views' store, once loaded (prefs kept on this server only) */
+    var viewsEl = h("div", { class: "seg saved-views", role: "group", "aria-label": "Saved views", hidden: "" });
+    var viewTools = h("span", { class: "view-tools" });
     var downEl = h("div", { "aria-live": "polite" });
     var seg = h("div", { class: "seg status-filter", role: "group", "aria-label": "Show" });
     var unmadeEl = h("section", { class: "unmade", "aria-label": "Asked for, not made yet", "aria-live": "polite" });
@@ -3409,6 +3467,21 @@
       return state.q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; });
     }
     function render() {
+      shownRows = [];
+      dropGonePicks();
+      renderList();
+      renderViews();
+      if (bar) { bar.el.hidden = !selecting; bar.update(); }
+    }
+    /* a full listing is every overview there is: picks of ones since binned go */
+    function dropGonePicks() {
+      if (!rows) return;
+      var here = {}, gone = false;
+      rows.forEach(function (r) { here[r.id] = true; });
+      Object.keys(picked).forEach(function (id) { if (!here[id]) { delete picked[id]; gone = true; } });
+      if (gone) keepSel();
+    }
+    function renderList() {
       renderUnmade();
       listEl.innerHTML = "";
       listEl.setAttribute("aria-busy", String(rows === null && !failed));
@@ -3426,8 +3499,145 @@
       });
       var shown = found.filter(function (r) { return !state.status || r.listening.status === state.status; });
       countEl.textContent = shown.length + (shown.length === 1 ? " overview" : " overviews");
+      shownRows = shown;
       if (!shown.length) { listEl.appendChild(emptyState()); return; }
-      shown.forEach(function (r) { listEl.appendChild(audioRow(r)); });
+      shown.forEach(function (r) { listEl.appendChild(selecting ? pickRow(r) : audioRow(r)); });
+    }
+
+    /* -- saved views: what is on screen is the search and the status (the URL); a saved view
+       is pressed when it is exactly that, so a change by hand simply leaves it */
+    function current() { return { globalFilter: state.q, columnFilters: state.status ? [{ id: "status", value: state.status }] : [] }; }
+    function isShown(v) { var c = current(); return (v.globalFilter || "") === c.globalFilter && JSON.stringify(v.columnFilters || []) === JSON.stringify(c.columnFilters); }
+    function savedList() { return views ? views.get().savedViews : []; }
+    function shownView() { return savedList().filter(isShown)[0] || null; }
+    function showView(q, status, push) {
+      state.q = q; state.status = STATUS_LABEL[status] ? status : "";
+      search.value = state.q;
+      if (push) history.pushState(history.state, "", urlFor()); else history.replaceState(history.state, "", urlFor());
+      render();
+    }
+    function applyView(v) {
+      /* applied, then left: the store would otherwise write each later change into it */
+      views.applySavedView(v.id); views.leaveSavedView();
+      var st = views.get(), f = (st.columnFilters || []).filter(function (c) { return c.id === "status"; })[0];
+      showView(st.globalFilter || "", f ? String(f.value) : "", true);
+    }
+    function renderViews() {
+      viewsEl.innerHTML = ""; viewTools.innerHTML = "";
+      var list = savedList(), on = shownView();
+      viewsEl.hidden = !list.length;
+      list.forEach(function (v) {
+        viewsEl.appendChild(h("button", { class: "btn", type: "button", "aria-pressed": String(v === on), onclick: function () { if (v !== on) applyView(v); } }, [v.name]));
+      });
+      if (!views) return;
+      if (on) {
+        viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function (e) { nameSheet("Rename the view", on.name, e.currentTarget, function (name) { views.renameSavedView(on.id, name); }); } }, ["Rename"]));
+        viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function () { deleteView(on); } }, ["Delete view"]));
+      } else if (state.q) {   /* a status alone is a system view already */
+        viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function (e) {
+          nameSheet("Save this view", state.q, e.currentTarget, function (name) { views.set(current()); views.saveView(name); views.leaveSavedView(); });
+        } }, ["Save view"]));
+      }
+    }
+    function deleteView(v) {
+      views.deleteSavedView(v.id); render();
+      offerUndo("Deleted the view “" + v.name + "”", function () {
+        views.set({ globalFilter: v.globalFilter || "", columnFilters: v.columnFilters || [] });
+        views.saveView(v.name, { id: v.id }); views.leaveSavedView();
+        if (listEl.isConnected) render();
+      }, "remove-item");
+    }
+    /* a sheet asking for a name: `done(name)` keeps it, and the list is drawn again */
+    function nameSheet(title, value, returnTo, done) {
+      var input = h("input", { type: "text", maxlength: "60", autocomplete: "off", "aria-label": "Name of the view", value: value, class: "add-title", enterkeyhint: "done" });
+      var form = h("form", { class: "add-new", onsubmit: function (e) {
+        e.preventDefault();
+        var name = input.value.trim();
+        if (!name) { input.focus(); return; }
+        try { done(name); } catch (err) { toast(String(err.message || err), ERROR_TOAST_MS); return; }
+        closeSheet(); render();
+      } }, [h("label", { class: "add-label" }, ["Name ", input]), h("button", { class: "btn primary", type: "submit" }, ["Save"])]);
+      taskSheet({ title: title, scope: "Audio", body: form, returnTo: returnTo });
+      input.focus(); input.select();
+    }
+
+    /* -- picks */
+    function pickedRows() { return Object.keys(picked).map(function (id) { return picked[id]; }); }
+    function audioScope() { var p = pickedRows(); return { kind: "list", items: p, total: p.length, listen: null, onDone: afterGroup }; }
+    function shownIds() { var s = {}; shownRows.forEach(function (r) { s[r.id] = true; }); return s; }
+    function unseenPicks() { var s = shownIds(); return pickedRows().filter(function (r) { return !s[r.id]; }).length; }
+    function audioPickState() {
+      var s = shownIds(), n = pickedRows().length, inShown = pickedRows().filter(function (r) { return s[r.id]; }).length;
+      var all = shownRows.length > 0 && inShown === shownRows.length;
+      return { n: n, checked: all, indeterminate: !all && inShown > 0,
+        text: n ? n + " picked" + (n > inShown ? ", " + (n - inShown) + " not shown" : "") : "Tap overviews to pick them" };
+    }
+    function afterGroup() { picked = {}; selecting = false; keepSel(); syncSelectBtn(); render(); }
+    function afterRemove() { if (!listEl.isConnected) return; picked = {}; keepSel(); load(); }
+    function reload() { if (listEl.isConnected) load(); }
+    function tagsOf(m) { var r = (rows || []).filter(function (x) { return x.id === m.id; })[0]; return (r || m).tags || []; }
+    /* Mark as heard (or not) for each pick: one PATCH each, as the row's own button does, and
+       one Undo that puts back the mark of those it changed */
+    function markAction(done) {
+      return { id: done ? "heard" : "unheard", section: "manage", icon: done ? "check" : "restore",
+        label: done ? "Mark as heard" : "Mark as not heard", hint: done ? "Mark each as heard to the end" : "Clear the mark: what you heard stays", run: function () {
+          var sc = audioScope();
+          if (!sc.items.length) return toast("Pick at least one overview");
+          if (tooMany(sc.items.length)) return;
+          var byId = {};
+          (rows || []).forEach(function (r) { byId[r.id] = r; });
+          var ids = sc.items.map(function (m) { return m.id; }).filter(function (id) { return byId[id] && (byId[id].listening.status === "done") !== done; });
+          if (!ids.length) return toast(done ? "All of them are marked as heard already" : "None of them is marked as heard");
+          var before = {};
+          ids.forEach(function (id) { before[id] = byId[id].listening.done; });
+          function mark(list, value) {
+            return Promise.all(list.map(function (id) {
+              var v = typeof value === "function" ? value(id) : value;
+              return listeningCall(id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ done: v }) })
+                .then(function (rec) { if (byId[id]) byId[id].listening = rec; return id; }, function () { return null; });
+            })).then(function (out) { return out.filter(Boolean); });
+          }
+          return mark(ids, done).then(function (changed) {
+            if (listEl.isConnected) render();
+            var missed = ids.length - changed.length, what = (done ? "Marked " : "Cleared the mark on ") + (changed.length === 1 ? "1 overview" : changed.length + " overviews") + (done ? " as heard." : ".");
+            if (!changed.length) return toast("Not saved: try again", ERROR_TOAST_MS);
+            offerUndo(what + (missed ? " " + missed + " not saved." : ""), function () {
+              /* back to each one's own mark before (set, cleared, or none) */
+              return mark(changed, function (id) { return before[id] === undefined ? null : before[id]; }).then(function (back) {
+                if (listEl.isConnected) render();
+                if (back.length < changed.length) throw new Error((changed.length - back.length) + " not undone");
+              });
+            }, { reversal: "compensating", cost: "low", takesAway: false, count: changed.length });
+          });
+        } };
+    }
+    var bar = canSelect ? pickBar({
+      scope: audioScope, results: false, allLabel: "Pick all shown overviews",
+      actions: [markAction(true), markAction(false), addToGroupAction(audioScope, { onDone: afterGroup })]
+        .concat(bulkActions(audioScope, { tagsOf: tagsOf, unseen: unseenPicks, onDone: reload, afterRemove: afterRemove })),
+      onAll: function (on) { shownRows.forEach(function (r) { if (on) picked[r.id] = slimRow(r); else delete picked[r.id]; }); keepSel(); render(); },
+      onClear: function () { picked = {}; keepSel(); render(); },
+      state: audioPickState
+    }) : null;
+    function setSelecting(on) { selecting = on; if (!on) picked = {}; keepSel(); syncSelectBtn(); render(); }
+    var selectBtn = canSelect ? h("button", { class: "btn select-btn", type: "button", "aria-pressed": String(selecting), onclick: function () { setSelecting(!selecting); } }, ["Select"]) : null;
+    function syncSelectBtn() { if (selectBtn) selectBtn.setAttribute("aria-pressed", String(selecting)); }
+    function pickRow(r) {
+      var title = (r.title || r.id).replace(/^Listen:\s*/, "");
+      var input = h("input", { type: "checkbox", "aria-label": "Pick “" + title + "”", onchange: function () { flip(); } });
+      var body = h("div", { class: "pick-body" }, [audioCard(r)]);
+      var link = body.querySelector("a.card");
+      if (link) { link.setAttribute("tabindex", "-1"); link.setAttribute("aria-hidden", "true"); }   /* one tab stop per row: its box */
+      var row = h("div", { class: "pick-row" + (picked[r.id] ? " picked" : "") }, [h("label", { class: "pick" }, [input]), body]);
+      input.checked = !!picked[r.id];
+      function flip() {
+        if (input.checked) picked[r.id] = slimRow(r); else delete picked[r.id];
+        row.classList.toggle("picked", input.checked);
+        keepSel(); bar.update();
+      }
+      /* in select mode a tap on the card ticks it instead of opening it */
+      body.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); input.checked = !input.checked; flip(); }, true);
+      return row;
     }
     /* What was asked for and is not in the list: being made, or failed with why and a retry.
        Without it an overview that failed simply never shows up, with no word of why. */
@@ -3497,10 +3707,10 @@
       var what = state.status ? STATUS_LABEL[state.status].toLowerCase() + " " : "";
       return h("div", { class: "empty" }, [h("p", null, ["No " + what + "overviews" + (state.q ? " match “" + state.q + "”" : "") + "."]), h("div", { class: "toolbar center" }, ways)]);
     }
-    function audioRow(r) {
+    function audioCard(r) {
       var L = r.listening, href = BASE + "/d/" + r.id;
       var title = (r.title || r.id).replace(/^Listen:\s*/, "");
-      var card = h("a", { class: "card audio-card", href: href, onclick: function (e) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(href); } }, [
+      return h("a", { class: "card audio-card", href: href, onclick: function (e) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(href); } }, [
         h("p", { class: "title" }, [title]),
         h("div", { class: "meta" }, [
           tracked ? h("span", { class: "status " + L.status }, [STATUS_LABEL[L.status]]) : null,
@@ -3511,7 +3721,9 @@
         ]),
         tracked ? progressBar(L.percent, "Heard of " + title) : null
       ]);
-      return h("div", { class: "audio-row" }, [card, tracked ? markButton(r.id, L, function (rec) { r.listening = rec; render(); }) : null]);
+    }
+    function audioRow(r) {
+      return h("div", { class: "audio-row" }, [audioCard(r), tracked ? markButton(r.id, r.listening, function (rec) { r.listening = rec; render(); }) : null]);
     }
     var timer;
     var search = h("input", { type: "search", placeholder: "Search the overviews", value: state.q, autocomplete: "off", "aria-label": "Search the overviews",
@@ -3519,14 +3731,21 @@
     page("Audio", mainNav("audio"), [
       h("h2", { class: "scope-title" }, ["Audio"]),
       downEl,
-      h("div", { class: "controls" }, [search]),
+      h("div", { class: "controls" }, [search, selectBtn]),
       unmadeEl,
       seg,
-      h("div", { class: "row", style: "margin-bottom:8px" }, [countEl]),
-      listEl
+      viewsEl,
+      h("div", { class: "row", style: "margin-bottom:8px" }, [countEl, viewTools]),
+      listEl,
+      bar ? bar.el : null
     ]);
     viewLabel = function () { return "Audio" + (location.search ? ", filtered" : ""); };
     load().catch(function (e) { failed = String(e.message || e); render(); });
+    if (prefsLive()) {
+      savedViewStore("audio-views", function (z) { return { id: z.string(), title: z.string(), status: z.enum(Object.keys(STATUS_LABEL)) }; })
+        .then(function (s) { views = s; if (listEl.isConnected) render(); })
+        .catch(function (e) { console.warn("saved views unavailable", e); });
+    }
   }
 
   /* -------- one file of a folder source (a ledger) ----------------------------------- */
