@@ -707,3 +707,22 @@ def test_the_api_alone_answers_no_store_too(store):
     for headers in ({}, {"Authorization": "Bearer annt_nope"}):
         r = tokens_only.get("/docs", headers=headers)
         assert r.status_code == 401 and r.headers["cache-control"] == "no-store"
+
+
+def test_the_api_of_a_reader_without_overviews_and_a_read_token_answer_no_store_too(store):
+    """The per-reader API (behind ``_ByReader``) and a token's group API carry no wrapper of
+    their own: they are covered by the one their factory adds last."""
+    from annals.tokens import ReadTokens
+
+    who = {"name": "vip@x"}
+    api = mk_api(store=store, thumbnailer=None, overviews={"vip@x"}, reader=lambda r: who["name"])
+    c = TestClient(api)
+    assert c.get("/docs").headers["cache-control"] == "no-store"
+    who["name"] = "someone@else"
+    assert c.get("/docs").headers["cache-control"] == "no-store"  # served by the other API
+    doc = store.list()[0]
+    group = store.make_group("G", [doc["id"]])
+    token, _ = ReadTokens(store).create(group["id"], name="agent")
+    app = TestClient(mk_app(store=store, authorizer=BasicAuth("me", "pw")))
+    r = app.get("/annals/api/docs", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
