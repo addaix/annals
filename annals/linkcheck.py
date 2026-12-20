@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Iterable, Iterator
+from typing import Iterable, Iterator, Mapping
 
 #: a web address anywhere on a line
 URL = re.compile(r"https?://\S+")
@@ -168,6 +168,112 @@ def relative_links(text: str) -> list[tuple[int, str]]:
     return found
 
 
+def link_targets(text: str, *, rel: str) -> list[tuple[int, str, str]]:
+    """``(line, href, target)`` for each relative link of the markdown file ``rel``: ``target``
+    is the path it names, relative to the document's root (``..`` kept where it leaves it).
+
+    >>> link_targets("[b](b.md#x) [c](../notes/c%20d.md) [top](#top)", rel="sub/a.md")
+    [(1, 'b.md#x', 'sub/b.md'), (1, '../notes/c%20d.md', 'notes/c d.md')]
+    >>> link_targets("[up](../../up.md)", rel="a.md")
+    [(1, '../../up.md', '../../up.md')]
+    """
+    import posixpath
+    from urllib.parse import unquote
+
+    out = []
+    for n, href in relative_links(text):
+        path = unquote(href.split("#")[0].split("?")[0])
+        if path:
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), path))
+            out.append((n, href, target))
+    return out
+
+
+#: at most this many markdown files of a document, and this many bytes of them, are read
+#: for links to other documents on each view (a 13 MB folder took half a second otherwise)
+PATH_LINK_MAX_FILES = 20
+PATH_LINK_MAX_BYTES = 1_000_000
+
+
+def link_paths(
+    texts: Mapping[str, str],
+    *,
+    folders: Iterable[str],
+    own: Iterable[str] = (),
+    skip: Iterable[str] = (),
+) -> dict[str, list[str]]:
+    """``{target: [absolute path, ...]}`` for the relative links of a document's markdown files.
+
+    ``texts`` maps each file (relative to the document's root) to its text, ``folders`` are
+    the names of where that root was on the publishing machine
+    (:func:`annals.store.source_dirs`: one path for each). A target that is a file of the
+    document itself (``own``) or in ``skip`` is left out.
+
+    >>> link_paths({"sub/a.md": "[b](b.md) [c](../../notes/c.md) [me](a.md)"},
+    ...            folders=["/w"], own=["sub/a.md"])
+    {'sub/b.md': ['/w/sub/b.md'], '../notes/c.md': ['/notes/c.md']}
+    """
+    import posixpath
+
+    own, skip, folders = set(own), set(skip), list(folders)
+    out = {}
+    for rel, text in texts.items():
+        for _, _, target in link_targets(text, rel=rel):
+            if target not in own and target not in skip and target not in out:
+                out[target] = [
+                    posixpath.normpath(posixpath.join(f, target)) for f in folders
+                ]
+    return out
+
+
+def path_links(
+    store,
+    meta: dict,
+    *,
+    skip: Iterable[str] = (),
+    max_files: int = PATH_LINK_MAX_FILES,
+    max_bytes: int = PATH_LINK_MAX_BYTES,
+) -> dict[str, dict[str, str]]:
+    """The documents the relative links of ``meta``'s markdown name by where they were published.
+
+    A link in ``a.md`` to ``b.md`` or ``../notes/c.md`` names a file beside it on the
+    publishing machine. When that file was published as a document of its own (another
+    call, no shared group), this maps the link's target (relative to the document's root,
+    ``..`` kept; :func:`link_targets`) to ``{"id", "file"?}``
+    (:meth:`annals.store.DocStore.published_from`, same host only), so the page can open
+    it. Targets that are the document's own files or in ``skip`` (already resolved) are not
+    looked up, and the store is listed only when one is left. At most ``max_files`` markdown
+    files and ``max_bytes`` of them are read (by the sizes ``meta`` records). ``store`` is a
+    :class:`~annals.store.DocStore` (any that hides documents never names one).
+    """
+    from annals.store import kind_of, source_dirs
+
+    folders, host = source_dirs(meta), (meta.get("source") or {}).get("host")
+    if not folders or not host:
+        return {}
+    files, sizes = meta.get("files", []), meta.get("sizes") or {}
+    texts, budget = {}, max_bytes
+    for rel in [f for f in files if kind_of(f) == "md"][:max_files]:
+        if sizes.get(rel, 0) > budget:
+            continue
+        try:
+            texts[rel] = store.read_text(meta["id"], rel)
+        except (KeyError, OSError, ValueError):
+            continue
+        budget -= sizes.get(rel, len(texts[rel]))
+    wanted = link_paths(texts, folders=folders, own=files, skip=skip)
+    if not wanted:
+        return {}
+    found = store.published_from(host, {p for ps in wanted.values() for p in ps})
+    me = {meta["id"], meta.get("version_of"), meta.get("replaces")}
+    out = {}
+    for target, paths in wanted.items():
+        hit = next((found[p] for p in paths if p in found), None)
+        if hit and hit["id"] not in me:
+            out[target] = hit
+    return out
+
+
 def unresolved_links(
     text: str,
     *,
@@ -175,32 +281,29 @@ def unresolved_links(
     files: Iterable[str],
     siblings: Iterable[str] = (),
     grouped: bool = True,
+    elsewhere: Iterable[str] = (),
 ) -> list[str]:
     """What is wrong with the relative links of the markdown file ``rel``, one line each.
 
     ``files`` are the files of its own document, ``siblings`` the names of the files
     published beside it as documents of their own. A link to a sibling opens it only when
     they share a group, so without ``grouped`` it is reported too; a link to neither leads
-    nowhere.
+    nowhere, unless its target (as :func:`link_targets` gives it) is in ``elsewhere``: a
+    document published from that very file, which the page opens whatever the groups.
 
     >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
     >>> unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])
-    ['line 1 missing.md: no such file in this document or among those published with it']
+    ['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']
     >>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
     ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
     """
     import posixpath
-    from urllib.parse import unquote
 
-    own, sibs = set(files), set(siblings)
+    own, sibs, found = set(files), set(siblings), set(elsewhere)
     sib_names = sibs | {posixpath.basename(s) for s in sibs}
     problems = []
-    for n, href in relative_links(text):
-        path = unquote(href.split("#")[0].split("?")[0])
-        if not path:
-            continue
-        target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), path))
-        if target in own:
+    for n, href, target in link_targets(text, rel=rel):
+        if target in own or target in found:
             continue
         if target in sib_names or posixpath.basename(target) in sib_names:
             if not grouped:
@@ -210,6 +313,7 @@ def unresolved_links(
                 )
             continue
         problems.append(
-            f"line {n} {href}: no such file in this document or among those published with it"
+            f"line {n} {href}: no such file in this document or among those published with it "
+            f"(if {posixpath.basename(target)} is not published yet, publish it too)"
         )
     return problems

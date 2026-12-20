@@ -65,17 +65,21 @@ def test_a_grouped_page_links_to_its_siblings(tmp_path, monkeypatch):
     assert "00-summary.md" not in meta["siblings"]  # never itself
 
 
-def test_an_ungrouped_or_dangling_link_is_a_warning(tmp_path, monkeypatch):
+def test_an_ungrouped_link_opens_by_path_and_a_dangling_one_is_a_warning(tmp_path, monkeypatch):
+    """Without a group, each document records where it was read (#210), so the summary's
+    link to a file published with it still opens it; one to a file published nowhere warns."""
     src = _env(tmp_path, monkeypatch)
     paths = [
         _write(src, "00-summary.md", SUMMARY),
         _write(src, "01-inventory.md", "# Inventory\n"),
     ]
-    res, err = _publish(tmp_path, *paths)  # no group: the pages cannot find each other
-    assert "01-inventory.md is published as its own document" in err
+    res, err = _publish(tmp_path, *paths)  # no group
+    assert "01-inventory.md" not in err
     assert "02-prior-art.md: no such file" in err  # published nowhere at all
     client = TestClient(mk_app(store=DocStore(tmp_path / "data"), authorizer=no_auth))
-    assert "siblings" not in client.get(f"/annals/api/docs/{res['docs'][0]['id']}").json()
+    meta = client.get(f"/annals/api/docs/{res['docs'][0]['id']}").json()
+    assert meta["path_links"] == {"01-inventory.md": {"id": res["docs"][1]["id"]}}
+    assert "siblings" not in meta
 
 
 def test_an_ambiguous_name_is_left_out(tmp_path):

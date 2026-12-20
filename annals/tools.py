@@ -171,19 +171,60 @@ def _link_warning(label: str, text: str) -> str | None:
     return f"{label}: {w}" if w else None
 
 
+def _with_path(source: dict[str, Any], path: Path) -> dict[str, Any]:
+    """``source`` with ``path``: where this document was read, absolute and as named (a
+    relative path is taken from the folder as the shell names it, symlinks kept, since a link
+    beside it names it so), a folder ending with ``/``; and ``real``, the same with symlinks
+    resolved, when that differs. A relative link to it from another document is followed
+    either way (:func:`annals.linkcheck.path_links`)."""
+    p = Path(path).expanduser()
+    joined = p if p.is_absolute() else _shell_cwd() / p
+    real = Path(os.path.realpath(joined))
+    named = Path(os.path.normpath(joined))
+    try:  # normpath drops "sub/.." without looking: across a symlink that names another file
+        same = os.path.samefile(named, real)
+    except OSError:
+        same = False
+    if not same:
+        named = real
+    end = "/" if named.is_dir() else ""
+    out = {**source, "path": named.as_posix() + end}
+    if real != named:
+        out["real"] = real.as_posix() + end
+    return out
+
+
+def _shell_cwd() -> Path:
+    """The working folder as the shell names it (``$PWD``, symlinks kept) when that is where
+    the process is, else :func:`os.getcwd` (which resolves them)."""
+    cwd, pwd = os.getcwd(), os.environ.get("PWD", "")
+    try:
+        if os.path.isabs(pwd) and os.path.samefile(pwd, cwd):
+            return Path(pwd)
+    except OSError:
+        pass
+    return Path(cwd)
+
+
 def _relative_link_warnings(
-    published: list[tuple[str, dict[str, Any]]], *, grouped: bool
+    published: list[tuple[str, dict[str, Any]]],
+    *,
+    grouped: bool,
+    store: DocStore | None = None,
 ) -> list[str]:
     """Warnings for relative links in the published markdown that will lead nowhere.
 
     Files published in one call become one document each, so a link from one to another
-    opens it only through a group they share (the page resolves it then); a link to a file
-    published nowhere leads nowhere at all (:func:`annals.linkcheck.unresolved_links`).
+    opens it through a group they share, or because a document was published from the very
+    file the link names (looked up in ``store``, once for the whole call, from the text
+    read here; the page resolves both). A link to a file published nowhere leads nowhere
+    at all (:func:`annals.linkcheck.unresolved_links`).
     """
-    from annals.linkcheck import unresolved_links
+    from annals.linkcheck import link_paths, unresolved_links
+    from annals.store import source_dirs
 
     names = {Path(p).name for p, _ in published if p != "-"}
-    out = []
+    units = []  # (path, meta, text, {target: absolute path} of its unresolved links)
     for p, meta in published:
         if p == "-" or meta.get("kind") != "md" or not meta.get("main"):
             continue
@@ -191,12 +232,30 @@ def _relative_link_warnings(
             text = Path(p).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
+        folders = source_dirs(meta)
+        wanted = (
+            link_paths({meta["main"]: text}, folders=folders, own=meta.get("files", []))
+            if folders
+            else {}
+        )
+        units.append((p, meta, text, wanted))
+    found: dict[str, Any] = {}
+    paths = {a for *_, wanted in units for ps in wanted.values() for a in ps}
+    if paths and store is not None:  # one listing for the whole call
+        host = next(iter(units))[1].get("source", {}).get("host", "")
+        try:
+            found = store.published_from(host, paths)
+        except (KeyError, OSError, RuntimeError, ValueError):
+            found = {}  # an unreadable store: the warnings stand as they are
+    out = []
+    for p, meta, text, wanted in units:
         problems = unresolved_links(
             text,
             rel=meta["main"],
             files=meta.get("files", []),
             siblings=names - {Path(p).name},
             grouped=grouped,
+            elsewhere={t for t, ps in wanted.items() if any(a in found for a in ps)},
         )
         if problems:
             out.append(
@@ -429,7 +488,7 @@ def publish(
                     *(Path(q) for q in sidecars),
                     title=title if len(units) == 1 else None,
                     tags=tag_list,
-                    source=source,
+                    source=_with_path(source, Path(p)) if source else source,
                     replace=replace_id,
                     artifact=artifact,
                     pdf=not no_pdf,
@@ -461,7 +520,10 @@ def publish(
     if not no_link_check:
         link_warnings.extend(
             _relative_link_warnings(
-                published, grouped=bool(group or add_to or not created)
+                published,
+                grouped=bool(group or add_to or not created),
+                # an outbox is emptied by the machine that pulls it: nothing to look up there
+                store=None if settings.outbox else store,
             )
         )
     warnings = [w for w in link_warnings if w]

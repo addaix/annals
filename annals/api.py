@@ -62,6 +62,7 @@ from fastapi.staticfiles import StaticFiles
 from annals import highlights as hl_log, listening as listen_log, overview
 from annals import bulk, originals, prefs as prefs_log
 from annals.highlights_api import mk_router as mk_highlights_router
+from annals.linkcheck import path_links
 from annals.auth import Authorizer, TrustedHeader, authorizer_from_env, no_auth
 from annals.media import add_media_relay, media_version
 from annals.pagepdf import refresh_button
@@ -699,10 +700,18 @@ def _mk_api(
         meta["sessions"] = checked_sessions(sessions_of(meta), check_artifact_url)
         meta["file_kinds"] = {f: kind_of(f) for f in meta.get("files", [])}
         meta["groups"] = store.groups_of(meta.get("version_of") or doc_id)
-        if meta[
-            "groups"
-        ]:  # a relative link to a file published beside it opens that document
-            meta["siblings"] = store.sibling_files(meta.get("version_of") or doc_id)
+        # a relative link to a file published beside it opens that document: a group
+        # sibling (by path or bare name), else the document published from the very file
+        # it names (exact target only: a bare name is no evidence of the same file)
+        siblings = (
+            store.sibling_files(meta.get("version_of") or doc_id)
+            if meta["groups"]
+            else {}
+        )
+        if siblings:
+            meta["siblings"] = siblings
+        if by_path := path_links(store, meta, skip=siblings):
+            meta["path_links"] = by_path
         if requests and overview.eligible(meta):
             meta["listen"] = overview.state_of(store, requests, meta)
         if meta["kind"] in TEXT_KINDS and meta.get("size", 0) <= MAX_INLINE_TEXT_BYTES:

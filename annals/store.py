@@ -192,6 +192,43 @@ def clean_title(title: str) -> str:
     return kept
 
 
+def source_dir(meta: dict[str, Any]) -> str | None:
+    """The folder a document's files were in when published (``source.path``), or ``None``.
+
+    ``source.path`` is where ``annals publish`` read the document: a folder ends with
+    ``/``, a file does not (its folder holds it and its sidecars).
+
+    >>> source_dir({"source": {"path": "/w/notes/a.md"}})
+    '/w/notes'
+    >>> source_dir({"source": {"path": "/w/site/"}})
+    '/w/site'
+    >>> source_dir({"source": {"cwd": "/w"}}) is None
+    True
+    """
+    return _folder_of((meta.get("source") or {}).get("path"))
+
+
+def _folder_of(path: Any) -> str | None:
+    if not isinstance(path, str) or not path.startswith("/") and ":/" not in path[:3]:
+        return None
+    return path.rstrip("/") if path.endswith("/") else posixpath.dirname(path)
+
+
+def source_dirs(meta: dict[str, Any]) -> list[str]:
+    """Every name of the folder a document was published from: :func:`source_dir`, then the
+    same folder with its symlinks resolved (``source.real``) when that differs, so a link
+    written either way finds it.
+
+    >>> source_dirs({"source": {"path": "/link/a.md", "real": "/real/a.md"}})
+    ['/link', '/real']
+    >>> source_dirs({"source": {"cwd": "/w"}})
+    []
+    """
+    source = meta.get("source") or {}
+    out = [f for f in map(_folder_of, (source.get("path"), source.get("real"))) if f]
+    return list(dict.fromkeys(out))
+
+
 def check_id(doc_id: str) -> str:
     """Raise ``ValueError`` on an id that could not have come from :func:`mk_id`."""
     if not isinstance(doc_id, str) or not ID_RE.fullmatch(doc_id):
@@ -973,7 +1010,14 @@ class DocStore:
                     m.get("title", ""),
                     " ".join(m.get("tags", [])),
                     m.get("excerpt", ""),
-                    json.dumps(m.get("source", {})),
+                    # where it was read is not what it is about: no path in the match
+                    json.dumps(
+                        {
+                            k: v
+                            for k, v in m.get("source", {}).items()
+                            if k not in ("path", "real")
+                        }
+                    ),
                 ]
             ).lower()
 
@@ -1193,6 +1237,37 @@ class DocStore:
                     for name in {rel, posixpath.basename(rel)}:
                         found.setdefault(name, set()).add(other)
         return {name: ids.pop() for name, ids in found.items() if len(ids) == 1}
+
+    def published_from(
+        self, host: str, paths: Iterable[str]
+    ) -> dict[str, dict[str, str]]:
+        """For each of ``paths`` (absolute, on ``host``), the newest live document one of whose
+        files was published from it: ``{"id": ..., "file": ...}`` (``file`` only when it is
+        not the document's main file); paths no document came from are left out.
+
+        Only documents whose ``source`` records ``host`` and their ``path`` take part (those
+        published before paths were recorded do not), so a path on another machine never
+        matches; a folder known by two names (:func:`source_dirs`) matches by either. A
+        pending replacement stands for the document it replaces. Reads through :meth:`list`,
+        so a store that hides documents never names one.
+        """
+        wanted, found = set(paths), {}
+        if not wanted or not host:
+            return found
+        for meta in self.list():  # newest first: the first match wins
+            if (meta.get("source") or {}).get("host") != host:
+                continue
+            doc_id = meta.get("replaces") or meta["id"]
+            for folder in source_dirs(meta):
+                for rel in meta.get("files", []):
+                    path = posixpath.join(folder, rel)
+                    if path in wanted and path not in found:
+                        found[path] = {"id": doc_id}
+                        if rel != meta.get("main"):
+                            found[path]["file"] = rel
+            if len(found) == len(wanted):
+                break
+        return found
 
     def groups_of(self, doc_id: str) -> list[dict[str, Any]]:
         """The groups a document is in, newest first, each as ``{"id", "title", "n"}``."""
