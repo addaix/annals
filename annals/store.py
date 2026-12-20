@@ -29,6 +29,7 @@ replacement twice and nothing is ever deleted.
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import posixpath
@@ -149,17 +150,41 @@ def mk_id(title: str, *, when: datetime | None = None) -> str:
     return f"{when.strftime('%Y%m%d-%H%M%S')}-{slugify(title)}-{secrets.token_hex(2)}"
 
 
-def clean_title(title: str) -> str:
-    """A title as the page shows it: control and invisible format characters dropped,
-    whitespace collapsed. ``ValueError`` when blank or longer than ``MAX_GROUP_TITLE``."""
-    if not isinstance(title, str):
-        raise ValueError("the title must be text")
+#: format characters that shape the text around them and cannot reorder it: the zero-width
+#: non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)
+JOINERS = frozenset("\u200c\u200d")
+
+
+def visible_text(text: str) -> str:
+    """``text`` with control and invisible format characters dropped, whitespace collapsed.
+
+    The joiners are kept inside a word, where they shape it, and dropped at its ends,
+    where they show nothing: text of only joiners and spaces is blank.
+
+    >>> visible_text(" a" + chr(0x200B) + chr(0x202E) + " b" + chr(10) + " c ")
+    'a b c'
+    >>> visible_text(chr(0x1F469) + chr(0x200D) + chr(0x1F4BB)) == chr(0x1F469) + chr(0x200D) + chr(0x1F4BB)
+    True
+    >>> visible_text(chr(0x200D)), visible_text(chr(0x200D) + " " + chr(0x200C) + chr(10) + chr(0x200D))
+    ('', '')
+    >>> visible_text(chr(0x200D) + "Hello")
+    'Hello'
+    """
     kept = "".join(
         " " if c.isspace() else c
-        for c in title
-        if c.isspace() or unicodedata.category(c) not in ("Cc", "Cf")
+        for c in text
+        if c.isspace() or c in JOINERS or unicodedata.category(c) not in ("Cc", "Cf")
     )
-    kept = " ".join(kept.split())
+    words = (w.strip("".join(JOINERS)) for w in kept.split())
+    return " ".join(w for w in words if w)
+
+
+def clean_title(title: str) -> str:
+    """A title as the page shows it (:func:`visible_text`). ``ValueError`` when blank or
+    longer than ``MAX_GROUP_TITLE``."""
+    if not isinstance(title, str):
+        raise ValueError("the title must be text")
+    kept = visible_text(title)
     if not kept:
         raise ValueError("the title is blank")
     if len(kept) > MAX_GROUP_TITLE:
@@ -247,14 +272,23 @@ def kind_of(filename: str) -> str:
 
 
 def title_and_excerpt(head: str, kind: str) -> tuple[str | None, str]:
-    """A title (markdown ``# h1`` or html ``<title>``) and a plain-text excerpt of ``head``."""
+    """A title (markdown ``# h1`` or html ``<title>``) and a plain-text excerpt of ``head``.
+
+    An html title is text with its character references decoded, as a browser shows it,
+    less what would not show (:func:`visible_text`):
+
+    >>> title_and_excerpt("<title>S&#x27;entra&icirc;ner &amp; co&#46;</title>", "html")[0]
+    "S'entraîner & co."
+    >>> title_and_excerpt("<title>&#8203;&#x202E;</title>", "html")[0]
+    ''
+    """
     title = None
     if kind == "md":
         m = re.search(r"^#\s+(.+?)\s*$", head, re.M)
         title = m.group(1).strip() if m else None
     elif kind == "html":
         m = re.search(r"<title[^>]*>(.*?)</title>", head, re.I | re.S)
-        title = re.sub(r"\s+", " ", m.group(1)).strip() if m else None
+        title = visible_text(html.unescape(m.group(1))) if m else None
     if kind not in TEXT_KINDS:
         return title, ""
     text = re.sub(r"^#+\s.*$", "", head, flags=re.M)  # drop headings

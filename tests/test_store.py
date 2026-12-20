@@ -43,6 +43,24 @@ def test_publish_markdown_infers_title_and_excerpt(store, tmp_path):
     assert store.read_text(meta["id"]).startswith("# Quarterly")
 
 
+@pytest.mark.parametrize(
+    "raw, title",
+    [
+        ("S&#x27;entra&icirc;ner", "S'entraîner"),  # hexadecimal, named
+        ("Q&amp;A &quot;live&quot;", 'Q&A "live"'),  # named
+        ("Caf&#233;&#10;  notes", "Café notes"),  # decimal; a newline is whitespace
+        ("5 &lt; 6", "5 < 6"),
+        ("no entity", "no entity"),
+        ("&#8203;Hidden&#x202E; mark", "Hidden mark"),  # invisible and bidi controls dropped
+        ("\U0001f469\u200d\U0001f4bb Notes", "\U0001f469\u200d\U0001f4bb Notes"),  # a joiner stays
+    ],
+)
+def test_an_html_title_is_listed_with_its_entities_decoded(store, tmp_path, raw, title):
+    src = tmp_path / "page.html"
+    src.write_text(f"<html><head><title>{raw}</title></head><body>hi</body></html>", encoding="utf-8")
+    assert store.publish(src)["title"] == title
+
+
 def test_publish_html_directory_picks_index(store, tmp_path):
     d = tmp_path / "site"
     d.mkdir()
@@ -166,3 +184,16 @@ def test_which_files_are_timed_text_of_an_audio_file(tmp_path, names, kind):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_bytes(b"x")
     assert store.publish(root, title="Doc")["kind"] == kind
+
+
+def test_an_invisible_html_title_falls_back_to_the_file_name(store, tmp_path):
+    src = tmp_path / "blank-page.html"
+    src.write_text("<html><head><title>&#8203;</title></head><body>hi</body></html>", encoding="utf-8")
+    assert store.publish(src)["title"] == "blank-page"
+
+
+def test_a_title_of_only_joiners_and_spaces_is_blank():
+    from annals.store import clean_title
+
+    with pytest.raises(ValueError, match="blank"):
+        clean_title("\u200c \u200d")
