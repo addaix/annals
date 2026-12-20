@@ -75,7 +75,7 @@
   function api(path, opts) {
     return fetch(API + path, Object.assign({ credentials: "same-origin" }, opts || {})).then(function (r) {
       if (r.status === 401) { if (SHARE) location.reload(); else toLogin(); throw new Error("login"); }
-      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.detail || r.statusText); });
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { var e = new Error(b.detail || r.statusText); e.status = r.status; throw e; });
       return r.json();
     });
   }
@@ -2684,6 +2684,7 @@
       var n = usable().length;
       make.lastChild.textContent = mode === "one" ? "Make the link" : "Make " + n + (n === 1 ? " link" : " links");
     }
+    var allowPrivate = false;   /* set by "Share it anyway" after the server refused a private document */
     function makeLinks() {
       if (isPending(make)) return;
       if (!usable().length) return toast("None of these is a page a notebook can read");
@@ -2695,6 +2696,8 @@
       var sentPw = pw ? pw.value : "";   /* what the share is locked with, whatever the field holds later */
       if (sentPw) body.password = sentPw;
       if (fbBox && fbBox.checked) { body.feedback = true; body.discuss = !!discussBox.checked; }
+      if (allowPrivate) body.allow_private = true;
+      allowPrivate = false;   /* one tap overrides one attempt, never the next */
       var forNotebook = mode === "each";
       if (forNotebook) { body.files = "sources"; body.title = (sc.kind === "doc" ? sc.doc.title : sc.group.title) + " (a link per document)"; }
       pending(make, true);
@@ -2708,6 +2711,9 @@
           if (share) api("/shares/" + encodeURIComponent(share.token), { method: "DELETE" }).catch(function () {});   /* never leave a link nobody was shown */
           result.innerHTML = "";
           result.appendChild(h("p", { class: "err", role: "alert" }, ["Could not make " + (forNotebook ? "the links" : "the link") + ": " + (e.message || e)]));
+          if (e.status === 409 && !body.allow_private) {   /* tagged private: sharing it takes a deliberate tap */
+            result.appendChild(h("button", { type: "button", class: "btn", onclick: function () { allowPrivate = true; makeLinks(); } }, ["Share it anyway"]));
+          }
         })
         .then(function () { pending(make, false); });
     }

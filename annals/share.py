@@ -22,6 +22,10 @@ the shared page, and a page or a link of the shared text that points outside the
 removed before the text leaves the server (:func:`filter_refs`), so the recipient sees
 neither private ids nor private paths.
 
+A document tagged ``private`` (:data:`PRIVATE_TAG`, by the owner or by its publisher) is
+refused unless the share is made with ``allow_private``: a share hands out everything it
+reaches, so sharing such a document takes a deliberate step (:class:`PrivateShareError`).
+
 The link itself (the token, the password gate, expiry, revocation) is a
 :class:`caplinks.CapabilityLinks` over these records; what is annals' own is the scope
 and the filtering. The password is a gate on the link, not an account: anyone who knows
@@ -34,7 +38,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from collections.abc import Iterator, MutableMapping
+from collections.abc import Iterator, Mapping, MutableMapping
 from html import escape as _escape
 from html.parser import HTMLParser
 from datetime import datetime
@@ -984,6 +988,7 @@ def make_share(
     files: str = "all",
     feedback: bool = False,
     discuss: bool = False,
+    allow_private: bool = False,
 ) -> dict[str, Any]:
     """Make a share link: the one function behind the page's Share button and ``annals share``.
 
@@ -993,7 +998,9 @@ def make_share(
     and what they show (:func:`annals.notebook.source_scope`), for a notebook. ``feedback``
     lets the link's readers highlight and comment (:mod:`annals.feedback`; ``links`` then has
     ``feedback``, the link to hand over); with ``discuss`` they also see and answer each
-    other's comments. The other arguments are :meth:`Shares.create`'s.
+    other's comments. A share reaching a document tagged :data:`PRIVATE_TAG` is refused
+    (:class:`PrivateShareError`) unless ``allow_private``; ``private`` in the result lists
+    the ids of those it reached anyway. The other arguments are :meth:`Shares.create`'s.
     """
     if discuss and not feedback:
         raise ValueError("discuss is a kind of feedback share: pass feedback too")
@@ -1022,9 +1029,12 @@ def make_share(
         title=title or None,
         files_of=files_of,
         feedback={"discuss": bool(discuss)} if feedback else None,
+        allow_private=allow_private,
     )
+    private = [m["id"] for m in shares.private(rec["docs"])] if allow_private else []
     return {
         **rec,
+        "private": private,
         "url": share_url(base, rec["token"]),
         "links": share_links(base, rec["token"], feedback=feedback),
     }
@@ -1071,13 +1081,34 @@ def _share_records(target) -> JsonRecords:
     )
 
 
+#: the tag that keeps a document out of a share unless the share is made with ``allow_private``
+PRIVATE_TAG = "private"
+
+
+class PrivateShareError(ValueError):
+    """A share would reach documents tagged :data:`PRIVATE_TAG` and was not made with ``allow_private``."""
+
+    def __init__(self, titles: list[str]):
+        self.titles = titles
+        named = ", ".join(repr(t) for t in titles[:3]) + (
+            f" and {len(titles) - 3} more" if len(titles) > 3 else ""
+        )
+        super().__init__(
+            f"refused: {named} {'is' if len(titles) == 1 else 'are'} tagged "
+            f"'{PRIVATE_TAG}', and a share hands out everything it reaches. To share "
+            "anyway, pass allow_private (--allow-private on the command line)."
+        )
+
+
 class Shares:
     """Create, read, list and revoke shares of a :class:`DocStore`'s documents.
 
     What a share reaches (its scope) is decided here; the link itself is ``links``, a
     :class:`caplinks.CapabilityLinks` over the records under ``shares/``. ``hasher``
     hashes link passwords (stdlib scrypt by default); ``clock`` returns the current UTC
-    ``datetime`` (tests pin it).
+    ``datetime`` (tests pin it). ``tags`` is the owner's tag store, read to find documents
+    tagged :data:`PRIVATE_TAG` (by default the one under the data root,
+    :func:`annals.catalog.default_tags`).
     """
 
     def __init__(
@@ -1086,13 +1117,39 @@ class Shares:
         *,
         hasher: PasswordHasher | None = None,
         clock: Callable[[], datetime] = now_utc,
+        tags: Mapping[str, list[str]] | None = None,
     ):
         """Keep shares of ``store``'s documents; ``hasher`` checks share passwords and ``clock`` gives the current time (replaced in tests)."""
         self.store = store
         self.clock = clock
+        self._tags = tags
         self.links = CapabilityLinks(
             _share_records(store.target), hasher=hasher, clock=clock
         )
+
+    @property
+    def tags(self) -> Mapping[str, list[str]]:
+        """The owner's tags (made on first use: a share server that only reads never needs them)."""
+        if self._tags is None:
+            from annals.catalog import default_tags
+
+            self._tags = default_tags(self.store)
+        return self._tags
+
+    def private(self, doc_ids: Iterable[str]) -> list[dict[str, Any]]:
+        """The metas of ``doc_ids`` tagged :data:`PRIVATE_TAG` by the owner or the publisher
+        (as an index or a read token judges it, :func:`annals.records.is_withheld`)."""
+        from annals.records import is_withheld
+
+        out = []
+        for doc_id in doc_ids:
+            try:
+                meta = self.store.meta(doc_id)
+            except (KeyError, ValueError):
+                continue
+            if is_withheld(meta, self.tags, (PRIVATE_TAG,)):
+                out.append(meta)
+        return out
 
     # -- what can be shared --
 
@@ -1243,6 +1300,7 @@ class Shares:
         title: str | None = None,
         files_of: Callable[[dict[str, Any]], list[str]] | None = None,
         feedback: dict[str, Any] | None = None,
+        allow_private: bool = False,
     ) -> dict[str, Any]:
         """Share a document or a group (``ref`` is its id); return the record (no hash).
 
@@ -1256,7 +1314,9 @@ class Shares:
         ``files_of(meta)`` narrows which files of each of a group's documents go (all of
         them by default; :func:`annals.notebook.source_scope` keeps only the pages and
         what they show). ``feedback`` (``{"discuss": bool}``) makes it a feedback share
-        (:mod:`annals.feedback`).
+        (:mod:`annals.feedback`). A share reaching any document tagged :data:`PRIVATE_TAG`
+        is refused (:class:`PrivateShareError`, before anything is written) unless
+        ``allow_private``.
         """
         check_id(ref)
         include = None if include is None else [x for x in include if x]
@@ -1272,6 +1332,8 @@ class Shares:
         else:
             docs = self._group_scope(ref, include, exclude, files_of)
             default_title = self.store.group(ref).get("title")
+        if not allow_private and (private := self.private(docs)):
+            raise PrivateShareError([m.get("title") or m["id"] for m in private])
         fields = {
             "title": title or default_title or ref,
             "root": {"kind": kind, "id": ref},

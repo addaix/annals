@@ -1417,6 +1417,7 @@ def share(
     files: str = "all",
     feedback: bool = False,
     discuss: bool = False,
+    allow_private: bool = False,
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
@@ -1441,6 +1442,8 @@ def share(
     ``feedback``: the readers can also highlight and comment, and ``feedback`` (printed
     first) is the link to hand over; each reviewer sees only their own comments unless
     ``discuss``, which lets them see and answer each other's.
+    A document tagged ``private`` (or a group holding one) is refused unless
+    ``allow_private``; with it, the link is made and a warning names what it reaches.
 
     The link is made by :func:`annals.share.make_share`, as the page's Share button makes
     it: the two give the same link for the same choices.
@@ -1464,6 +1467,7 @@ def share(
         files=files,
         feedback=feedback,
         discuss=discuss,
+        allow_private=allow_private,
     )
     out = _share_out(settings, rec)
     notes = [f"expires {out['expires']}" if out["expires"] else "never expires"]
@@ -1487,13 +1491,22 @@ def share(
     }
     from urllib.parse import urlsplit
 
+    warnings = []
+    if rec.get("private"):
+        n = len(rec["private"])
+        warnings.append(
+            f"this link reaches {n} document{'s' if n != 1 else ''} tagged 'private' "
+            f"({', '.join(rec['private'])}), shared as --allow-private asked"
+        )
     local = urlsplit(settings.base_url).hostname in ("127.0.0.1", "localhost", "::1")
     if settings.share_base_url == f"{settings.base_url}/shared" and not local:
-        result["warning"] = (
+        warnings.append(
             "this link assumes the annals server serves shares at <base_url>/shared, "
             "as `annals serve` does; inside an app platform the share server runs as its "
             "own public app: set its address with `annals configure --share-base-url ...`"
         )
+    if warnings:
+        result["warning"] = "; ".join(warnings)
     return result
 
 

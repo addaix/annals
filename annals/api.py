@@ -118,6 +118,7 @@ from annals.sessions import checked_sessions, merged_sessions, sessions_of
 from annals.feedback_comments import CommentsUnreadable, comments_of, count_comments
 from annals.share import (
     DFLT_EXPIRES,
+    PrivateShareError,
     Shares,
     feedback_of,
     make_share,
@@ -625,7 +626,7 @@ def _mk_api(
     ``listing_ttl`` lets its searches reuse a listing that long (:class:`annals.catalog.Catalog`);
     only the owner's own API asks for it: a room, or a reader with hidden items, would show
     a just-removed item's title for that long."""
-    shares = Shares(store)
+    shares = Shares(store, tags=tags)
     catalog = mk_catalog(
         store, sources=sources, tags=tags, search=search, listing_ttl=listing_ttl
     )
@@ -1282,8 +1283,9 @@ def _mk_api(
 
     @api.post("/shares", dependencies=[Depends(_require_same_origin)])
     def create_share(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
-        """Share ``{"ref": id, "include"?, "exclude"?, "password"?, "expires"?, "title"?, "files"?, "feedback"?, "discuss"?}``.
+        """Share ``{"ref": id, "include"?, "exclude"?, "password"?, "expires"?, "title"?, "files"?, "feedback"?, "discuss"?, "allow_private"?}``.
 
+        A share reaching a document tagged ``private`` is a 409 unless ``allow_private``.
         ``expires`` defaults to 7 days; ``"never"`` (or ``null``) makes a lasting link.
         ``"files": "sources"`` shares only each document's pages and what they show
         (:func:`annals.notebook.source_scope`), for a notebook; ``"all"`` is the default.
@@ -1298,6 +1300,7 @@ def _mk_api(
             "files",
             "feedback",
             "discuss",
+            "allow_private",
         }
         if set(body) - known or not isinstance(body.get("ref"), str):
             raise HTTPException(
@@ -1312,7 +1315,7 @@ def _mk_api(
         for k in ("password", "expires", "title"):
             if body.get(k) is not None and not isinstance(body[k], str):
                 raise HTTPException(422, f"{k} must be a string")
-        for k in ("feedback", "discuss"):
+        for k in ("feedback", "discuss", "allow_private"):
             if not isinstance(body.get(k, False), bool):
                 raise HTTPException(422, f"{k} must be true or false")
         try:
@@ -1328,9 +1331,12 @@ def _mk_api(
                 files=body.get("files", "all"),
                 feedback=body.get("feedback", False),
                 discuss=body.get("discuss", False),
+                allow_private=body.get("allow_private", False),
             )
         except KeyError:
             raise HTTPException(404, "no such document or group")
+        except PrivateShareError as e:  # 409: the page offers to share anyway
+            raise HTTPException(409, str(e))
         except ValueError as e:
             raise HTTPException(422, str(e))
 
