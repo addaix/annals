@@ -366,15 +366,18 @@
      (vendor/mermaid, rebuilt by misc/vendor/build.sh), loaded only by a page that has one.
      A document cannot loosen how: its %%{init}%% and frontmatter may not touch the security
      level, the labels (svg text, never html), the theme, its CSS or fonts (mermaid's
-     `secure` list). The svg passes DOMPurify's svg profile, and a diagram whose styles still
-     reach outside it (a url() not pointing inside the svg, image-set, src(), an at-rule
-     other than @keyframes or @media, a CSS escape) is refused, never rewritten: it stays as
-     code under a line saying why, as does one mermaid cannot draw. Diagrams are drawn one
-     at a time, letting the page breathe between them, and stop once the reader has moved
-     on; a page draws at most MAX_DIAGRAMS. Source still shows the text as written. Answers
+     `secure` list). A diagram whose text (its CSS escapes read) asks for anything outside
+     the page (a url() not pointing inside the svg, image-set, image(), src()), or longer
+     than MAX_DIAGRAM_LINES / MAX_DIAGRAM_CHARS, is refused before mermaid sees it: mermaid
+     draws in the live page, so a check after it would come after the fetch. Then the svg
+     passes DOMPurify's svg profile, and one whose styles or attributes still reach outside
+     (as above, or an at-rule other than @keyframes or @media, or a CSS escape) is refused
+     too, never rewritten. A refused diagram stays as code under a line saying why, as does
+     one mermaid cannot draw. Diagrams are drawn one at a time, letting the page breathe
+     between them, and stop once the reader has moved on; a page draws at most MAX_DIAGRAMS. Source still shows the text as written. Answers
      once every diagram is settled. */
-  var mermaidReady, diagramSeq = 0, MAX_DIAGRAMS = 20;
-  var LOCKED_CONFIG = ["htmlLabels", "flowchart", "theme", "themeCSS", "themeVariables", "fontFamily", "darkMode", "look", "handDrawnSeed", "maxEdges"];
+  var mermaidReady, diagramSeq = 0, MAX_DIAGRAMS = 20, MAX_DIAGRAM_LINES = 300, MAX_DIAGRAM_CHARS = 15000;
+  var LOCKED_CONFIG = ["htmlLabels", "flowchart", "theme", "themeCSS", "themeVariables", "fontFamily", "darkMode", "look", "handDrawnSeed", "maxEdges", "arrowMarkerAbsolute"];
   function withMermaid() {
     mermaidReady = mermaidReady || loadScript("vendor/mermaid/mermaid.min.js").then(function () {
       var m = window.mermaid, dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -386,13 +389,25 @@
     mermaidReady.catch(function () { mermaidReady = null; });
     return mermaidReady;
   }
-  var OUTSIDE_STYLE = /\\|image-set|image\s*\(|src\s*\(|url\s*\(\s*(?!['"]?#)|@(?!keyframes\b|media\b)/i;
+  var OUTSIDE_REF = /image-set|image\s*\(|src\s*\(|cross-fade|element\s*\(|url\s*\(\s*(?!['"]?#)/i;
+  var OUTSIDE_STYLE = new RegExp(OUTSIDE_REF.source + "|\\\\|@(?!keyframes\\b|media\\b)", "i");
+  /* why a diagram's source is not drawn, or "" (its CSS escapes and entity codes read first) */
+  function refusedSource(src) {
+    if (src.length > MAX_DIAGRAM_CHARS || src.split("\n").length > MAX_DIAGRAM_LINES) return "it is too large to draw here";
+    var read = src.replace(/\\([0-9a-f]{1,6})\s?/gi, function (m, hex) { var n = parseInt(hex, 16); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ""; })
+      .replace(/\\(.)/g, "$1").replace(/#(\d+);/g, function (m, d) { return String.fromCharCode(+d % 0x10000); });
+    return OUTSIDE_REF.test(read) ? "it asks for something outside the page" : "";
+  }
   function safeSvg(svg) {
     var clean = window.DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ["foreignObject", "a", "image", "use", "feImage"] });
     var t = document.createElement("template"); t.innerHTML = clean;
     var styles = [].map.call(t.content.querySelectorAll("style"), function (el) { return el.textContent; })
       .concat([].map.call(t.content.querySelectorAll("[style]"), function (el) { return el.getAttribute("style"); }));
-    if (styles.some(function (css) { return OUTSIDE_STYLE.test(css); })) throw new Error("its styles reach outside the page");
+    var attrs = [].concat.apply([], [].map.call(t.content.querySelectorAll("*"), function (el) {
+      return [].map.call(el.attributes, function (a) { return a.name === "style" ? "" : a.value; });
+    }));
+    if (styles.some(function (css) { return OUTSIDE_STYLE.test(css); }) || attrs.some(function (v) { return OUTSIDE_REF.test(v); }))
+      throw new Error("its styles reach outside the page");
     return clean;
   }
   function drawDiagrams(art) {
@@ -409,6 +424,8 @@
       return codes.reduce(function (prev, code) {   /* one at a time: mermaid renders in one shared sandbox */
         return prev.then(breathe).then(function () {
           if (!art.isConnected) return;   /* the reader moved on (Source, another page) */
+          var refused = refusedSource(code.textContent);
+          if (refused) return failed(code, refused);
           var id = "annals-diagram-" + (++diagramSeq);
           function tidy() { ["d" + id, id].forEach(function (x) { var el = document.getElementById(x); if (el && !el.closest("figure.diagram")) el.remove(); }); }
           return m.render(id, code.textContent).then(function (r) {

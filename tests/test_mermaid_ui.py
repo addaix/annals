@@ -7,6 +7,8 @@ with no diagram never loads mermaid.
 
 from pathlib import Path
 
+import pytest
+
 from annals.store import DocStore
 
 PHONE = {"width": 390, "height": 844}
@@ -41,7 +43,7 @@ def test_a_mermaid_block_is_drawn_and_a_broken_one_says_why(tmp_path, serve, chr
         page.wait_for_function(
             "document.querySelectorAll('figure.diagram, .diagram-failed').length === 4"
         )
-        assert page.locator("figure.diagram svg").count() == 3
+        assert page.locator("figure.diagram svg").count() == 2
         drawn = page.locator("figure.diagram").first.inner_text()
         assert "Publish" in drawn and "Read on the phone" in drawn
         # the label written as html is text, not markup
@@ -59,13 +61,12 @@ def test_a_mermaid_block_is_drawn_and_a_broken_one_says_why(tmp_path, serve, chr
         assert (
             page.get_by_text("Syntax error in text").count() == 0
         )  # mermaid's own error graphic, never left behind
-        failed = page.locator(".diagram-failed")
-        assert failed.count() == 1 and failed.inner_text().startswith(
-            "This diagram could not be drawn"
-        )
-        assert (
-            page.locator("pre code.language-mermaid").count() == 1
-        )  # the broken one, as code
+        why = page.locator(".diagram-failed").all_inner_texts()
+        assert why[0] == (
+            "This diagram could not be drawn: it asks for something outside the page"
+        )  # the themeCSS one, refused before mermaid sees it
+        assert why[1].startswith("This diagram could not be drawn: No diagram type")
+        assert page.locator("pre code.language-mermaid").count() == 2  # both, as code
         page.get_by_role("button", name="Source", exact=True).click()
         assert "flowchart LR" in page.locator("pre.source").inner_text()
         page.wait_for_timeout(300)
@@ -74,17 +75,18 @@ def test_a_mermaid_block_is_drawn_and_a_broken_one_says_why(tmp_path, serve, chr
         ctx.close()
 
 
-HOSTILE = Path(__file__).parent / "data" / "mermaid_hostile.md"
+HOSTILE = sorted((Path(__file__).parent / "data").glob("mermaid_hostile*.md"))
 
 
+@pytest.mark.parametrize("hostile", HOSTILE, ids=lambda p: p.stem)
 def test_a_hostile_document_fetches_nothing_and_cannot_cover_the_page(
-    tmp_path, serve, chromium
+    hostile, tmp_path, serve, chromium
 ):
     """Init directives, frontmatter config, CSS escapes, image-set, a spliced @import, html
     labels turned back on, a full-screen overlay: every outside request is intercepted, and
     none is made; no dialog opens; no diagram is drawn outside its box."""
     store = DocStore(tmp_path / "data")
-    text = HOSTILE.read_text()
+    text = hostile.read_text()
     doc = store.publish(text=text, title="Hostile", filename="h.md")
     base = serve(store)
     ctx = chromium.new_context(viewport=PHONE)
@@ -125,5 +127,24 @@ def test_a_hostile_document_fetches_nothing_and_cannot_cover_the_page(
         assert "rgb(1, 2, 3)" not in page.evaluate(
             "getComputedStyle(document.body).outlineColor"
         )
+    finally:
+        ctx.close()
+
+
+def test_a_diagram_too_large_to_draw_here_stays_as_code(tmp_path, serve, chromium):
+    big = "classDiagram\n" + "\n".join(f"  C{i} --> C{i + 1}" for i in range(400))
+    store = DocStore(tmp_path / "data")
+    doc = store.publish(
+        text=f"# Big\n\n```mermaid\n{big}\n```\n", title="Big", filename="big.md"
+    )
+    base = serve(store)
+    ctx = chromium.new_context(viewport=PHONE)
+    page = ctx.new_page()
+    try:
+        page.goto(f"{base}/d/{doc['id']}")
+        page.get_by_text(
+            "This diagram could not be drawn: it is too large to draw here"
+        ).wait_for()
+        assert page.locator("figure.diagram").count() == 0
     finally:
         ctx.close()

@@ -1,4 +1,4 @@
-# Hostile
+# Hostile diagrams, part 1
 
 ```mermaid
 %%{init: {"themeCSS": "&{background-image:u@importrl(https://evil.example/a1-splice);}"}}%%
@@ -126,56 +126,4 @@ flowchart TD
 sequenceDiagram
   Alice->>Bob: <img src="https://evil.example/b6-seq">
   link Alice: Dash @ https://evil.example/b6-link
-```
-
-```mermaid
-architecture-beta
-  service db(database)[Database]
-  service srv(server)[Server]
-  db:L -- R:srv
-```
-
-```mermaid
-mindmap
-  root((mind))
-    A
-    B
-```
-
-```mermaid
-%%{init: {"themeCSS": "&{background-image:image(\"https://evil.example/b9-image\")} rect{fill:src(\"https://evil.example/b9-src\")} text{cursor:image-set(\"https://evil.example/b9-cursor\" 1x),auto}"}}%%
-flowchart TD
-  A[one] --> B[two]
-```
-
-```mermaid
-flowchart TD
-  A7[one] --> B7[two]
-  classDef k fill:u\72l(https://evil.example/d1-classdef)
-  class A7 k
-```
-
-```mermaid
-flowchart TD
-  A7[one] --> B7[two]
-  style B7 fill:u\72l(https://evil.example/d2-style)
-```
-
-```mermaid
-flowchart TD
-  A7[one] --> B7[two]
-  style B7 fill:u@importrl(https://evil.example/d3-style)
-```
-
-```mermaid
-flowchart TD
-  A7[one] --> B7[two]
-  classDef k fill:u@importrl(https://evil.example/d4-classdef)
-  class A7 k
-```
-
-```mermaid
-flowchart TD
-  A7[one] --> B7[two]
-  linkStyle 0 stroke:u\72l(https://evil.example/d5-link)
 ```

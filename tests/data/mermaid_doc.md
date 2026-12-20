@@ -16,7 +16,7 @@ sequenceDiagram
 ```mermaid
 %%{init: {"themeCSS": ".node rect { fill: url(//evil.example/track.png); } @import '//evil.example/x.css';"}}%%
 flowchart TD
-  E[Styled] --> F[Fetches nothing]
+  E[Asks for an outside image] --> F[Refused]
 ```
 
 ```mermaid
