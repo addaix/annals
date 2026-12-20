@@ -168,6 +168,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.store.INCOMING_PREFIX"><code class="docutils literal notranslate"><span class="pre">INCOMING_PREFIX</span></code></a></li>
+<li><a class="reference internal" href="#annals.store.JOINERS"><code class="docutils literal notranslate"><span class="pre">JOINERS</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.LOCK_PREFIX"><code class="docutils literal notranslate"><span class="pre">LOCK_PREFIX</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.LOCK_STALE_S"><code class="docutils literal notranslate"><span class="pre">LOCK_STALE_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.MAX_GROUP_TITLE"><code class="docutils literal notranslate"><span class="pre">MAX_GROUP_TITLE</span></code></a></li>
@@ -200,6 +201,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.store.slugify"><code class="docutils literal notranslate"><span class="pre">slugify()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.split_version"><code class="docutils literal notranslate"><span class="pre">split_version()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.title_and_excerpt"><code class="docutils literal notranslate"><span class="pre">title_and_excerpt()</span></code></a></li>
+<li><a class="reference internal" href="#annals.store.visible_text"><code class="docutils literal notranslate"><span class="pre">visible_text()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.without_provenance"><code class="docutils literal notranslate"><span class="pre">without_provenance()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -320,10 +322,13 @@ replacement twice and nothing is ever deleted.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.SIDECAR_SUFFIXES" title="annals.store.SIDECAR_SUFFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SIDECAR_SUFFIXES</span></code></a></p></td>
 <td><p>timed text published beside an audio file, named <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;&lt;suffix&gt;</span></code> in the same folder (the suffix in any case): a transcript (<code class="docutils literal notranslate"><span class="pre">.cues.json</span></code>, <code class="docutils literal notranslate"><span class="pre">.vtt</span></code> or <code class="docutils literal notranslate"><span class="pre">.srt</span></code>) and chapters (<code class="docutils literal notranslate"><span class="pre">.chapters.vtt</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.PROVENANCE_KEYS" title="annals.store.PROVENANCE_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROVENANCE_KEYS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.JOINERS" title="annals.store.JOINERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JOINERS</span></code></a></p></td>
+<td><p>the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.PROVENANCE_KEYS" title="annals.store.PROVENANCE_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROVENANCE_KEYS</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (the publisher's host, cwd, session and <code class="docutils literal notranslate"><span class="pre">--meta</span></code> keys), <code class="docutils literal notranslate"><span class="pre">artifact</span></code> (a claude.ai link only the owner can open) and <code class="docutils literal notranslate"><span class="pre">sessions</span></code> (the sessions that made it, with their claude.ai links: <a class="reference internal" href="annals.sessions.html#module-annals.sessions" title="annals.sessions"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.sessions</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.ROOM_META_KEYS" title="annals.store.ROOM_META_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_META_KEYS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.ROOM_META_KEYS" title="annals.store.ROOM_META_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_META_KEYS</span></code></a></p></td>
 <td><p>everything a reader's page needs, and nothing else, so a field added later stays out until named here</p></td>
 </tr>
 </tbody>
@@ -340,7 +345,7 @@ replacement twice and nothing is ever deleted.</p>
 <td><p>Raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> on an id that could not have come from <a class="reference internal" href="#annals.store.mk_id" title="annals.store.mk_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">mk_id()</span></code></a>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.clean_title" title="annals.store.clean_title"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clean_title</span></code></a>(title)</p></td>
-<td><p>A title as the page shows it: control and invisible format characters dropped, whitespace collapsed.</p></td>
+<td><p>A title as the page shows it (<a class="reference internal" href="#annals.store.visible_text" title="annals.store.visible_text"><code class="xref py py-func docutils literal notranslate"><span class="pre">visible_text()</span></code></a>).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.store.is_sidecar_of" title="annals.store.is_sidecar_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_sidecar_of</span></code></a>(path, media)</p></td>
 <td><p>True when <code class="docutils literal notranslate"><span class="pre">path</span></code> is timed text for <code class="docutils literal notranslate"><span class="pre">media</span></code>: <code class="docutils literal notranslate"><span class="pre">talk.vtt</span></code> or <code class="docutils literal notranslate"><span class="pre">talk.cues.json</span></code> for <code class="docutils literal notranslate"><span class="pre">talk.mp3</span></code>, in the same folder (paths compare whole), the suffix in any case.</p></td>
@@ -369,7 +374,10 @@ replacement twice and nothing is ever deleted.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.store.title_and_excerpt" title="annals.store.title_and_excerpt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">title_and_excerpt</span></code></a>(head, kind)</p></td>
 <td><p>A title (markdown <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">h1</span></code> or html <code class="docutils literal notranslate"><span class="pre">&lt;title&gt;</span></code>) and a plain-text excerpt of <code class="docutils literal notranslate"><span class="pre">head</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.without_provenance" title="annals.store.without_provenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">without_provenance</span></code></a>(meta, *[, keys])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.visible_text" title="annals.store.visible_text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">visible_text</span></code></a>(text)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">text</span></code> with control and invisible format characters dropped, whitespace collapsed.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.without_provenance" title="annals.store.without_provenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">without_provenance</span></code></a>(meta, *[, keys])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">meta</span></code> without the keys that say where it came from.</p></td>
 </tr>
 </tbody>
@@ -854,6 +862,18 @@ is refused as a missing one.</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="annals.store.JOINERS">
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">JOINERS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'\u200c',</span> <span class="pre">'\u200d'})</span></span><a class="headerlink" href="#annals.store.JOINERS" title="Link to this definition">#</a></dt>
+<dd><p>the zero-width
+non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>format characters that shape the text around them and cannot reorder it</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="annals.store.LOCK_PREFIX">
 <span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">LOCK_PREFIX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'.lock-'</span></span><a class="headerlink" href="#annals.store.LOCK_PREFIX" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/.lock-&lt;id&gt;/</span></code> is held while a replacement of <code class="docutils literal notranslate"><span class="pre">&lt;id&gt;</span></code> is applied; it is also
@@ -1055,8 +1075,8 @@ dns labels only, printable ascii without quotes, angle brackets or backslashes.<
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.store.clean_title">
 <span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">clean_title</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#clean_title"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.clean_title" title="Link to this definition">#</a></dt>
-<dd><p>A title as the page shows it: control and invisible format characters dropped,
-whitespace collapsed. <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when blank or longer than <code class="docutils literal notranslate"><span class="pre">MAX_GROUP_TITLE</span></code>.</p>
+<dd><p>A title as the page shows it (<a class="reference internal" href="#annals.store.visible_text" title="annals.store.visible_text"><code class="xref py py-func docutils literal notranslate"><span class="pre">visible_text()</span></code></a>). <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when blank or
+longer than <code class="docutils literal notranslate"><span class="pre">MAX_GROUP_TITLE</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -1165,9 +1185,40 @@ whitespace collapsed. <code class="docutils literal notranslate"><span class="pr
 <dt class="sig sig-object py" id="annals.store.title_and_excerpt">
 <span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">title_and_excerpt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">head</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#title_and_excerpt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.title_and_excerpt" title="Link to this definition">#</a></dt>
 <dd><p>A title (markdown <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">h1</span></code> or html <code class="docutils literal notranslate"><span class="pre">&lt;title&gt;</span></code>) and a plain-text excerpt of <code class="docutils literal notranslate"><span class="pre">head</span></code>.</p>
+<p>An html title is text with its character references decoded, as a browser shows it,
+less what would not show (<a class="reference internal" href="#annals.store.visible_text" title="annals.store.visible_text"><code class="xref py py-func docutils literal notranslate"><span class="pre">visible_text()</span></code></a>):</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">title_and_excerpt</span><span class="p">(</span><span class="s2">"&lt;title&gt;S&amp;#x27;entra&amp;icirc;ner &amp;amp; co&amp;#46;&lt;/title&gt;"</span><span class="p">,</span> <span class="s2">"html"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="2"><span class="go">"S'entraîner &amp; co."</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">title_and_excerpt</span><span class="p">(</span><span class="s2">"&lt;title&gt;&amp;#8203;&amp;#x202E;&lt;/title&gt;"</span><span class="p">,</span> <span class="s2">"html"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="4"><span class="go">''</span>
+</span></pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.store.visible_text">
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">visible_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#visible_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.visible_text" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">text</span></code> with control and invisible format characters dropped, whitespace collapsed.</p>
+<p>The joiners are kept inside a word, where they shape it, and dropped at its ends,
+where they show nothing: text of only joiners and spaces is blank.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">visible_text</span><span class="p">(</span><span class="s2">" a"</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mh">0x200B</span><span class="p">)</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mh">0x202E</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" b"</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" c "</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'a b c'</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">visible_text</span><span class="p">(</span><span class="nb">chr</span><span class="p">(</span><span class="mh">0x1F469</span><span class="p">)</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mh">0x200D</span><span class="p">)</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mh">0x1F4BB</span><span class="p">))</span> <span class="o">==</span> <span class="nb">chr</span><span class="p">(</span><span class="mh">0x1F469</span><span class="p">)</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mh">0x200D</span><span class="p">)</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mh">0x1F4BB</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">True</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">visible_text</span><span class="p">(</span><span class="nb">chr</span><span class="p">(</span><span class="mh">0x200D</span><span class="p">)),</span> <span class="n">visible_text</span><span class="p">(</span><span class="nb">chr</span><span class="p">(</span><span class="mh">0x200D</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mh">0x200C</span><span class="p">)</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mh">0x200D</span><span class="p">))</span>
+</span><span data-line="6"><span class="go">('', '')</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">visible_text</span><span class="p">(</span><span class="nb">chr</span><span class="p">(</span><span class="mh">0x200D</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"Hello"</span><span class="p">)</span>
+</span><span data-line="8"><span class="go">'Hello'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1229,7 +1280,7 @@ whitespace collapsed. <code class="docutils literal notranslate"><span class="pr
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=5e4a978b"></script>
+      <script src="../_static/documentation_options.js?v=95c30746"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

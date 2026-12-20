@@ -50,6 +50,7 @@ replacement twice and nothing is ever deleted.
 | [`ARTIFACT_HOSTS`](#annals.store.ARTIFACT_HOSTS)     | the interactive version of a page lives there, and the document's page links out to it                                                                                                                                                                                                  |
 | [`THUMB_CACHE`](#annals.store.THUMB_CACHE)        | where the page's thumbnails are cached, under the data root (beside the documents, never inside one)                                                                                                                                                                                    |
 | [`SIDECAR_SUFFIXES`](#annals.store.SIDECAR_SUFFIXES)   | timed text published beside an audio file, named `<stem><suffix>` in the same folder (the suffix in any case): a transcript (`.cues.json`, `.vtt` or `.srt`) and chapters (`.chapters.vtt`).                                                                                            |
+| [`JOINERS`](#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                             |
 | [`PROVENANCE_KEYS`](#annals.store.PROVENANCE_KEYS)    | `source` (the publisher's host, cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can open) and `sessions` (the sessions that made it, with their claude.ai links: [`annals.sessions`](annals.sessions.html.md#module-annals.sessions)). |
 | [`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)     | everything a reader's page needs, and nothing else, so a field added later stays out until named here                                                                                                                                                                                   |
 
@@ -58,7 +59,7 @@ replacement twice and nothing is ever deleted.
 | [`check_artifact_url`](#annals.store.check_artifact_url)(url, \*[, hosts])   | `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.                                                                               |
 |-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`check_id`](#annals.store.check_id)(doc_id)                       | Raise `ValueError` on an id that could not have come from [`mk_id()`](#annals.store.mk_id).                                          |
-| [`clean_title`](#annals.store.clean_title)(title)                     | A title as the page shows it: control and invisible format characters dropped, whitespace collapsed.                                                         |
+| [`clean_title`](#annals.store.clean_title)(title)                     | A title as the page shows it ([`visible_text()`](#annals.store.visible_text)).                                                              |
 | [`is_sidecar_of`](#annals.store.is_sidecar_of)(path, media)             | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case. |
 | [`kind_of`](#annals.store.kind_of)(filename)                      | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                 |
 | [`mk_id`](#annals.store.mk_id)(title, \*[, when])               | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                       |
@@ -68,6 +69,7 @@ replacement twice and nothing is ever deleted.
 | [`slugify`](#annals.store.slugify)(text, \*[, max_len])           | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                          |
 | [`split_version`](#annals.store.split_version)(doc_id)                  | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                    |
 | [`title_and_excerpt`](#annals.store.title_and_excerpt)(head, kind)          | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                              |
+| [`visible_text`](#annals.store.visible_text)(text)                     | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                           |
 | [`without_provenance`](#annals.store.without_provenance)(meta, \*[, keys])   | `meta` without the keys that say where it came from.                                                                                                         |
 
 ### Classes
@@ -406,6 +408,14 @@ The meta of `doc_id`; `KeyError` if it is hidden.
 
 a replacement is written under this hidden name, then renamed into place whole
 
+### annals.store.JOINERS *= frozenset({'\\u200c', '\\u200d'})*
+
+the zero-width
+non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)
+
+* **Type:**
+  format characters that shape the text around them and cannot reorder it
+
 ### annals.store.LOCK_PREFIX *= '.lock-'*
 
 `<root>/.lock-<id>/` is held while a replacement of `<id>` is applied; it is also
@@ -546,8 +556,8 @@ Raise `ValueError` on an id that could not have come from [`mk_id()`](#annals.st
 
 ### annals.store.clean_title(title)
 
-A title as the page shows it: control and invisible format characters dropped,
-whitespace collapsed. `ValueError` when blank or longer than `MAX_GROUP_TITLE`.
+A title as the page shows it ([`visible_text()`](#annals.store.visible_text)). `ValueError` when blank or
+longer than `MAX_GROUP_TITLE`.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -623,8 +633,39 @@ Lowercase ascii words joined by hyphens; empty input becomes `doc`.
 
 A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.
 
+An html title is text with its character references decoded, as a browser shows it,
+less what would not show ([`visible_text()`](#annals.store.visible_text)):
+
+```pycon
+>>> title_and_excerpt("<title>S&#x27;entra&icirc;ner &amp; co&#46;</title>", "html")[0]
+"S'entraîner & co."
+>>> title_and_excerpt("<title>&#8203;&#x202E;</title>", "html")[0]
+''
+```
+
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### annals.store.visible_text(text)
+
+`text` with control and invisible format characters dropped, whitespace collapsed.
+
+The joiners are kept inside a word, where they shape it, and dropped at its ends,
+where they show nothing: text of only joiners and spaces is blank.
+
+```pycon
+>>> visible_text(" a" + chr(0x200B) + chr(0x202E) + " b" + chr(10) + " c ")
+'a b c'
+>>> visible_text(chr(0x1F469) + chr(0x200D) + chr(0x1F4BB)) == chr(0x1F469) + chr(0x200D) + chr(0x1F4BB)
+True
+>>> visible_text(chr(0x200D)), visible_text(chr(0x200D) + " " + chr(0x200C) + chr(10) + chr(0x200D))
+('', '')
+>>> visible_text(chr(0x200D) + "Hello")
+'Hello'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions'))
 

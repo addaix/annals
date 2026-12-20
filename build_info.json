@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-20T09:55:52Z",
+  "built_at": "2026-12-20T10:16:06Z",
   "package": {
     "name": "annals",
-    "version": "0.0.123",
+    "version": "0.0.124",
     "display_name": "annals",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "faadc4202519cc9ca5ccf4b1008035d0a69304f1",
-    "short_commit": "faadc42",
+    "commit": "9b5105355b732cb4fc64ffb4cb0f40c19ca7d0da",
+    "short_commit": "9b51053",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/faadc4202519cc9ca5ccf4b1008035d0a69304f1",
+    "commit_url": "https://github.com/addaix/annals/commit/9b5105355b732cb4fc64ffb4cb0f40c19ca7d0da",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "faadc4202519cc9ca5ccf4b1008035d0a69304f1",
+    "sha": "9b5105355b732cb4fc64ffb4cb0f40c19ca7d0da",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50609377143",
-    "run_url": "https://github.com/addaix/annals/actions/runs/50609377143",
+    "run_id": "50611441883",
+    "run_url": "https://github.com/addaix/annals/actions/runs/50611441883",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,20 +56,20 @@
   },
   "site": {
     "modules_documented": 41,
-    "objects_documented": 760
+    "objects_documented": 762
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.124",
+    "latest": "0.0.125",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout faadc4202519cc9ca5ccf4b1008035d0a69304f1\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 9b5105355b732cb4fc64ffb4cb0f40c19ca7d0da\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.0.123) is behind the latest release on PyPI (0.0.124): `pip install annals` gives newer code than these docs describe."
+      "The documented version (0.0.124) is behind the latest release on PyPI (0.0.125): `pip install annals` gives newer code than these docs describe."
     ]
   }
 }

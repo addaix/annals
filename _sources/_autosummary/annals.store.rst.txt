@@ -25,6 +25,7 @@ annals.store
       ARTIFACT_HOSTS
       THUMB_CACHE
       SIDECAR_SUFFIXES
+      JOINERS
       PROVENANCE_KEYS
       ROOM_META_KEYS
    
@@ -44,6 +45,7 @@ annals.store
       slugify
       split_version
       title_and_excerpt
+      visible_text
       without_provenance
    
    .. rubric:: Classes
