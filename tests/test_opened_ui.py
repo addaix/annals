@@ -1,0 +1,81 @@
+"""In a real browser: opening a document marks it read, and the list marks and filters the
+unread ones (#196)."""
+
+import json
+
+from annals.store import DocStore
+
+PHONE = {"width": 390, "height": 844}
+
+
+def _card(page, title):
+    return page.locator("a.card", has=page.locator("p.title", has_text=title))
+
+
+def test_the_list_marks_what_is_unread_and_filters_it(tmp_path, serve, chromium):
+    store = DocStore(tmp_path / "data")
+    old = store.publish(text="# Old\n\nolder report", title="Old", filename="old.md")
+    meta = store.target.root / "docs" / old["id"] / "meta.json"  # published long before
+    meta.write_text(
+        meta.read_text().replace(old["created"], "2020-01-01T00:00:00+00:00")
+    )
+    seen = store.publish(text="# Seen\n\nread it", title="Seen", filename="seen.md")
+    base = serve(store)
+    ctx = chromium.new_context(viewport=PHONE, has_touch=True, is_mobile=True)
+    page = ctx.new_page()
+    try:
+        page.goto(f"{base}/")
+        _card(page, "Seen").wait_for()
+        assert (
+            page.locator(".tag.unread").count() == 0
+        )  # nothing recorded yet: nothing is unread
+        _card(page, "Seen").click()
+        page.get_by_text("read it", exact=True).wait_for()
+        # opened after the first open was recorded: a new one is unread, the older one is not
+        opened = store.target.root / "opened" / "owner.json"
+        rec = json.loads(opened.read_text())
+        assert list(rec) == [seen["id"]]
+        # as if that open were a while ago (a test runs within one second of the clock)
+        rec[seen["id"]].update(
+            first="2021-01-01T00:00:00+00:00", last="2021-01-01T00:00:00+00:00"
+        )
+        opened.write_text(json.dumps(rec))
+        fresh = store.publish(
+            text="# Fresh\n\nnew report", title="Fresh", filename="fresh.md"
+        )
+        page.goto(f"{base}/")
+        _card(page, "Fresh").wait_for()
+        assert _card(page, "Fresh").locator(".tag.unread").inner_text() == "unread"
+        assert _card(page, "Seen").locator(".tag.unread").count() == 0
+        assert _card(page, "Old").locator(".tag.unread").count() == 0
+        # a new version of the one read: changed since read
+        store.publish(
+            text="# Seen\n\nread it, then changed",
+            title="Seen",
+            filename="seen.md",
+            replace=seen["id"],
+        )
+        page.goto(f"{base}/?read=unread")
+        _card(page, "Fresh").wait_for()
+        titles = page.locator("a.card p.title").all_inner_texts()
+        assert sorted(titles) == ["Fresh", "Seen"]
+        assert (
+            _card(page, "Seen").locator(".tag.unread").inner_text()
+            == "changed since read"
+        )
+        # opening it from the list makes it read again
+        _card(page, "Fresh").click()
+        page.get_by_text("new report", exact=True).wait_for()
+        page.go_back()
+        _card(page, "Seen").wait_for()
+        assert _card(page, "Fresh").count() == 0  # filtered out now: read
+        assert old["id"] not in json.loads(opened.read_text())
+        # the bin: never unread, and no Read filter
+        binned = store.publish(text="# Binned\n\nunread, then binned", title="Binned", filename="binned.md")
+        store.trash(binned["id"])
+        page.goto(f"{base}/trash")
+        _card(page, "Binned").wait_for()
+        assert page.locator(".tag.unread").count() == 0
+        assert page.get_by_role("button", name="Read", exact=True).count() == 0
+    finally:
+        ctx.close()

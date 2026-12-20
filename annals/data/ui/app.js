@@ -42,6 +42,7 @@
   var LINKS = [];  /* the owner's other pages, from the config file (told by /sources): a row of links */
   var READER = false;  /* a room (mk_api(room=True), told by /sources): reading only, no owner controls */
   var HIGHLIGHTS = false;  /* readers' highlights are kept here (told by /sources) */
+  var OPENED = false;  /* the documents each reader opened are recorded (annals.opened; told by /sources) */
   var UI = (CFG.ui || API + "/ui").replace(/\/$/, "");
   var app = document.getElementById("app");
   var toastEl;
@@ -355,7 +356,7 @@
   /* The sources, for the navigation: published first, then folders read in place. */
   var sourcesReady;
   function sources() {
-    sourcesReady = sourcesReady || api("/sources").then(function (b) { READER = !!b.room; LINKS = b.room ? [] : (b.links || []); HIGHLIGHTS = !!b.highlights; PREFS = !!b.prefs; return b.sources || []; }).catch(function () { sourcesReady = null; return [{ name: "published", title: "Published" }]; });
+    sourcesReady = sourcesReady || api("/sources").then(function (b) { READER = !!b.room; LINKS = b.room ? [] : (b.links || []); HIGHLIGHTS = !!b.highlights; PREFS = !!b.prefs; OPENED = !!b.opened; return b.sources || []; }).catch(function () { sourcesReady = null; return [{ name: "published", title: "Published" }]; });
     return sourcesReady;
   }
   var knownSources = [{ name: "published", title: "Published" }];
@@ -472,6 +473,13 @@
     if (!m.thumb) return null;
     return h("div", { class: "thumb" }, [mediaBox("image", thumbUrl(m.id, m.thumb, 160), { lazy: true, name: m.thumb, cls: "fill" })]);
   }
+  /* "unread", or "changed since you read it", on a card; nothing for a read one */
+  function readMark(m) {
+    var st = readState(m);
+    if (st === "unread") return h("span", { class: "tag unread" }, ["unread"]);
+    if (st === "updated") return h("span", { class: "tag unread", title: "A new version since you last opened it" }, ["changed since read"]);
+    return null;
+  }
   function card(m, extra, opts) {
     opts = opts || {};
     var isRow = typeof m.source === "string";  /* an /items row, or a /docs meta */
@@ -482,6 +490,7 @@
       kindBadge(m.kind),
       t ? ageEl(t) : null,
       m.updated ? h("span", { class: "updated" }, ["updated"]) : null,
+      readMark(m),
       (isRow ? sourceText({ session: m.session, host: m.host }) : sourceText(m.source)) ? h("span", null, [isRow ? sourceText({ session: m.session, host: m.host }) : sourceText(m.source)]) : null,
       m.size ? h("span", null, [size(m.size)]) : null,
       m.n_files > 1 ? h("span", null, [m.n_files + " files"]) : null,
@@ -550,8 +559,45 @@
     { key: "session", label: "Session", of: function (r) { return r.session ? [r.session] : []; } },
     { key: "date", label: "Date", of: function (r) { return dateValues(r.time); }, order: DATES.map(function (x) { return x.v; }),
       name: function (v) { var d = DATES.filter(function (x) { return x.v === v; })[0]; return d ? d.label : v; } },
-    { key: "tag", label: "Tag", of: function (r) { return r.tags || []; } }
+    { key: "tag", label: "Tag", of: function (r) { return r.tags || []; } },
+    /* a changed one counts as unread: there is something new in it to read */
+    { key: "read", label: "Read", of: function (r) { var st = openedRec && openedRec.since ? readState(r) : null; return st ? [st === "read" ? "read" : "unread"] : []; },
+      order: ["unread", "read"], name: function (v) { return READ_NAMES[v] || v; } }
   ];
+  /* What this reader has opened (GET /opened: {since, docs: {id: {first, last, n}}}), read
+     again with each listing; null until then, or where nothing is recorded. readState is
+     annals.opened.read_state: never opened and published since the reader's first open,
+     or changed (a new version) after their last open, is unread; anything older is read. */
+  var openedRec = null, openedAt = 0, OPENED_REUSE_MS = 60000, openedMine = {};
+  /* read at most once a minute (a search types many listings): this page's own opens are
+     kept current by noteOpened, another device's show within the minute */
+  function loadOpened() {
+    if (!OPENED || SHARE) return Promise.resolve(null);
+    if (openedRec && Date.now() - openedAt < OPENED_REUSE_MS) return Promise.resolve(openedRec);
+    return api("/opened").then(function (b) {
+      var docs = b.docs || {};
+      /* an open of this page's own may be newer than the answer (its POST still on its way) */
+      Object.keys(openedMine).forEach(function (k) { if (!docs[k] || docs[k].last < openedMine[k].last) docs[k] = openedMine[k]; });
+      openedRec = { since: b.since || null, docs: docs }; openedAt = Date.now(); return openedRec;
+    }, function () { return openedRec; });
+  }
+  /* an older version is not the document as it is now: opening it records nothing */
+  function noteOpened(m) {
+    if (!OPENED || SHARE || m.version_of) return;
+    api("/opened/" + encodeURIComponent(m.id), { method: "POST" }).then(function (rec) {
+      if (!rec || !rec.last) return;
+      openedMine[m.id] = rec;
+      if (openedRec) { openedRec.docs[m.id] = rec; if (!openedRec.since) openedRec.since = rec.first; }
+    }).catch(function () { /* the list may call it unread once more */ });
+  }
+  /* null where it does not apply: nothing recorded here, a row in the bin, another source */
+  function readState(r) {
+    if (!openedRec || r.in_trash || (typeof r.source === "string" && r.source !== "published")) return null;
+    var rec = openedRec.docs[r.id];
+    if (rec) return r.updated && r.updated > (rec.last || "") ? "updated" : "read";
+    return openedRec.since && r.created && r.created >= openedRec.since ? "unread" : "read";
+  }
+  var READ_NAMES = { unread: "Unread", read: "Read" };
   function famName(f, v) { return f.name ? f.name(v) : v; }
   function inFamily(r, f, chosen) {
     if (!chosen || !chosen.length) return true;
@@ -856,9 +902,11 @@
       /* the passages the reader kept that match, shown above the documents: they are per reader,
          so they are not a source, and a failure here never fails the search */
       var hlReq = state.q && HIGHLIGHTS && !trash ? api("/highlights?q=" + encodeURIComponent(state.q)).then(function (b) { return b.data || []; }).catch(function () { return []; }) : Promise.resolve([]);
-      Promise.all(reqs.concat([hlReq])).then(function (res) {
+      Promise.all(reqs.concat([hlReq, loadOpened()])).then(function (res) {
         if (my !== seq) return;  /* a newer search is on its way */
+        res.pop();   /* the opens: kept in openedRec */
         rows = res[0].data || []; groups = res.length > 2 ? (res[1].groups || []) : []; hls = res[res.length - 1];
+        if (trash) rows.forEach(function (r) { r.in_trash = true; });   /* the bin's rows: never unread */
         lastList = { sig: sig, rows: rows, groups: groups, hls: hls, at: Date.now() };
         loading = false; render();
       }).catch(function (e) { if (my !== seq) return; loading = false; failed = String(e.message || e); render(); });
@@ -1924,6 +1972,7 @@
   function docView(id, rel) {
     page("Document", mainNav("published"), [h("p", { class: "muted" }, ["Loading…"])]);
     Promise.all([api("/docs/" + id), discussSettled()]).then(function (got) { return got[0]; }).then(function (m) {
+      noteOpened(m);
       var kinds = m.file_kinds || {};
       if (rel && (m.files || []).indexOf(rel) < 0) rel = null;
       var showRel = rel || (m.kind === "folder" ? null : m.main);

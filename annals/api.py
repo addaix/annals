@@ -61,6 +61,7 @@ from fastapi.staticfiles import StaticFiles
 
 from annals import highlights as hl_log, listening as listen_log, overview
 from annals import bulk, originals, prefs as prefs_log
+from annals import opened as opened_log
 from annals.highlights_api import mk_router as mk_highlights_router
 from annals.linkcheck import path_links
 from annals.auth import Authorizer, TrustedHeader, authorizer_from_env, no_auth
@@ -368,6 +369,7 @@ def mk_api(
     listening: listen_log.ForReader | bool | None = True,
     highlights: hl_log.ForReader | bool | None = True,
     prefs: prefs_log.ForReader | bool | None = True,
+    opened: opened_log.ForReader | bool | None = True,
     reader: Callable[[Request], str] | None = None,
     title: str = APP_NAME,
     room: bool = False,
@@ -409,7 +411,8 @@ def mk_api(
     (:mod:`annals.highlights`: passages of documents kept with a name, tags and a note), with
     the same three choices, and so is ``prefs``, each reader's page preferences
     (:mod:`annals.prefs`: the order of a document's actions, kept for every device the reader
-    uses). ``reader`` names the caller of a request; by default
+    uses), and ``opened``, which documents each reader has opened (:mod:`annals.opened`: the
+    list marks the unread ones). ``reader`` names the caller of a request; by default
     :func:`reader_of` (the login's email, else ``"owner"``).
     ``room`` serves the documents to an outside audience (a client, a team) rather than to
     the owner: read only (the routes in :data:`ROOM_ROUTES`, ``GET`` alone), nothing in the
@@ -438,6 +441,7 @@ def mk_api(
             "listening": callable(listening),
             "highlights": callable(highlights),
             "prefs": callable(prefs),
+            "opened": callable(opened),
             "reader": reader is not None,
         }
         # ``search`` is the one thing a room may be given: it answers the room's search box
@@ -462,6 +466,8 @@ def mk_api(
         highlights = hl_log.for_reader(store.target.root) if local else None
     if prefs is True:
         prefs = prefs_log.for_reader(store.target.root) if local else None
+    if opened is True:
+        opened = opened_log.for_reader(store.target.root) if local else None
     if tags is None:  # one tag store, whichever API below answers
         tags = default_tags(store)
     if sources is None:
@@ -482,6 +488,7 @@ def mk_api(
         listening=listening or None,
         highlights=highlights or None,
         prefs=prefs or None,
+        opened=opened or None,
         reader=reader or reader_of,
         title=title,
         links=page_link_rows,
@@ -596,6 +603,7 @@ def _mk_room(
         listening=None,
         highlights=None,
         prefs=None,
+        opened=None,
         reader=reader_of,
         title=title,
         room=True,
@@ -616,6 +624,7 @@ def _mk_api(
     listening: listen_log.ForReader | None,
     highlights: hl_log.ForReader | None,
     prefs: prefs_log.ForReader | None,
+    opened: opened_log.ForReader | None,
     reader: Callable[[Request], str],
     title: str,
     room: bool = False,
@@ -832,6 +841,36 @@ def _mk_api(
         """Forget what this reader heard of a document: it reads as not started again."""
         _records(request).modify(doc_id, lambda r: None)
         return listen_log.summary(None)
+
+    # -- what each reader opened: the list marks the unread documents -----------------
+    def _opened(request: Request):
+        if opened is None:
+            raise HTTPException(404, "opened documents are not recorded here")
+        try:
+            return opened(reader(request))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @api.get("/opened")
+    def get_opened(request: Request) -> dict[str, Any]:
+        """This reader's opens: ``{"since", "docs": {id: {"first", "last", "n"}}}`` (``since``:
+        their first open, before which every document counts as read; ``None`` until then).
+        The page reads a document's state with the rule of :func:`annals.opened.read_state`
+        (the reference its ``readState`` follows)."""
+        docs = _opened(request).snapshot()
+        return {"since": opened_log.since(docs), "docs": docs}
+
+    @api.post("/opened/{doc_id}", dependencies=[Depends(_require_same_origin)])
+    def record_opened(doc_id: str, request: Request) -> dict[str, Any]:
+        """Record that this reader opened the document. Opening an older version (``<id>@n``)
+        records nothing: what changed since is still unread. Answers the record."""
+        records = _opened(request)
+        meta = _meta_or_404(store, doc_id, settle=False)
+        if meta.get(
+            "version_of"
+        ):  # an older version: the document as it is now is not read
+            return records.get(meta["version_of"]) or {}
+        return records.modify(meta["id"], lambda r: opened_log.record_open(r))
 
     # -- preferences: each reader's page settings, kept for all their devices ----------
     def _prefs(request: Request):
@@ -1397,12 +1436,14 @@ def _mk_api(
         """The sources listed, in order (``published`` first); ``room`` tells the page to
         show a reader's view (no owner controls), ``highlights`` that readers' highlights
         are kept here (the page then offers them), ``prefs`` that their settings are (the page
-        then offers Settings)."""
+        then offers Settings), ``opened`` that the documents each reader opened are (the page
+        then marks the unread ones)."""
         return {
             "sources": catalog.sources_info(),
             "room": room,
             "highlights": highlights is not None,
             "prefs": prefs is not None,
+            "opened": opened is not None,
             "links": [dict(x) for x in links],
         }
 
@@ -1872,15 +1913,25 @@ def _wants_html(request: Request) -> bool:
     return request.method == "GET" and "text/html" in request.headers.get("accept", "")
 
 
+#: the routes that write only a reader's own records (what they opened, heard, chose): no
+#: source changes, so the catalog's listings stay (a page view records an open)
+_READER_RECORD_PATH = re.compile(r"^/(?:opened|listening|prefs)(?:/[^/]+)?$")
+
+
 class _RefreshAfterWrites:
     """Pure ASGI: after any request that is not a read, the catalog lists afresh (so a write,
-    done or failed half way, shows in the very next search)."""
+    done or failed half way, shows in the very next search). A write to a reader's own
+    records (:data:`_READER_RECORD_PATH`) changes no source and keeps the listings."""
 
     def __init__(self, app, *, catalog) -> None:
         self.app, self.catalog = app, catalog
 
     async def __call__(self, scope, receive, send) -> None:
-        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
+        if (
+            scope["type"] != "http"
+            or scope["method"] in ("GET", "HEAD", "OPTIONS")
+            or _READER_RECORD_PATH.match(_route_path(scope))
+        ):
             return await self.app(scope, receive, send)
 
         async def refreshing(message) -> None:
@@ -2163,6 +2214,7 @@ def mk_app(
     listening: listen_log.ForReader | bool | None = True,
     highlights: hl_log.ForReader | bool | None = True,
     prefs: prefs_log.ForReader | bool | None = True,
+    opened: opened_log.ForReader | bool | None = True,
     title: str = APP_NAME,
     links: Sequence[Mapping[str, str]] | None = None,
 ) -> FastAPI:
@@ -2170,7 +2222,7 @@ def mk_app(
 
     Every argument has a working default (the local data dir; auth from the environment,
     which is none on a bare machine, so bind to localhost). ``sources``, ``tags`` and
-    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights``, ``prefs`` and ``links`` (the owner's other pages); ``overviews`` defaults to
+    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights``, ``prefs``, ``opened`` and ``links`` (the owner's other pages); ``overviews`` defaults to
     ``ANNALS_OVERVIEWS`` (unset: off; ``*``: every reader; else the readers offered them,
     separated by commas), so a server started from a factory can turn them on. Share links are served, ungated, at ``{base_path}/shared/<token>/``
     (:func:`annals.share_api.mk_share_api`).
@@ -2220,6 +2272,7 @@ def mk_app(
         listening=listening,
         highlights=highlights,
         prefs=prefs,
+        opened=opened,
         links=links,
     )
     app.mount(base + "/api", owner_api)
