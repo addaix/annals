@@ -26,6 +26,12 @@ FAKE_PDF = b"%PDF-1.4 fake\n%%EOF\n"
 
 
 @pytest.fixture(autouse=True)
+def _no_owner_notices(monkeypatch):
+    """No test sends the owner a notice: a developer's ``ANNALS_NOTIFY`` stays out of the suite."""
+    monkeypatch.delenv("ANNALS_NOTIFY", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _fake_pdf_printer(monkeypatch):
     """Html pages are "printed" to a stub PDF in tests: no Chromium launch per publish.
 
@@ -155,7 +161,9 @@ def _browser(p, engine, *, executable_path=None):
 
 @pytest.fixture(scope="module")
 def chromium(_playwright):
-    yield from _browser(_playwright, "chromium", executable_path=os.environ.get("ANNALS_TEST_BROWSER"))
+    yield from _browser(
+        _playwright, "chromium", executable_path=os.environ.get("ANNALS_TEST_BROWSER")
+    )
 
 
 @pytest.fixture(scope="module")
