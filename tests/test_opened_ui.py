@@ -94,6 +94,13 @@ def test_an_older_version_and_the_bin_leave_changed_since_read_alone(
     base = serve(store)
     ctx = chromium.new_context(viewport=PHONE, has_touch=True, is_mobile=True)
     page = ctx.new_page()
+    posted = []
+    page.on(
+        "request",
+        lambda r: (
+            posted.append(r.url) if r.method == "POST" and "/opened/" in r.url else None
+        ),
+    )
     try:
         page.goto(f"{base}/d/{doc['id']}")
         page.get_by_text("first draft", exact=True).wait_for()
@@ -109,13 +116,13 @@ def test_an_older_version_and_the_bin_leave_changed_since_read_alone(
             filename="plan.md",
             replace=doc["id"],
         )
-        page.goto(
-            f"{base}/d/{doc['id']}@1"
-        )  # the older version, as its history links it
+        # the older version, as its history links it
+        posted.clear()
+        page.goto(f"{base}/d/{doc['id']}@1")
         page.get_by_text("first draft", exact=True).wait_for()
-        page.wait_for_timeout(
-            500
-        )  # long enough for an open to be posted, were one sent
+        # long enough for an open to be posted, were one sent
+        page.wait_for_timeout(500)
+        assert posted == []  # the page sends none for an older version
         assert (
             json.loads(opened.read_text())[doc["id"]]["last"]
             == "2021-01-01T00:00:00+00:00"
