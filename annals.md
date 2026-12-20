@@ -1,4 +1,4 @@
-> built 2026-12-20 12:57 UTC from 065063b (main) · annals 0.0.130. Details: build_info.json
+> built 2026-12-20 13:08 UTC from a5b9806 (main) · annals 0.0.131. Details: build_info.json
 
 # index.html.md
 
@@ -66,6 +66,10 @@ A folder skips hidden files and caches (`.*`, `__pycache__`, `*.pyc`); `--all-fi
 ### A web app as a page (`bundle-html`)
 
 A published html page runs in a sandbox that refuses module scripts and sibling files, so a stock Vite build loads blank. `annals bundle-html dist/ -o page.html --check` makes one html file from the built folder (styles inline, the script inline and classic after the root element, icon links and a Content-Security-Policy meta dropped), refuses an ES module with imports and says to build an IIFE, and with `--check` loads the result under the same sandbox policy and lists the console errors (needs Playwright and a browser). Then `annals publish page.html`. The code is `annals.bundle`.
+
+### Diagrams written as Mermaid
+
+A ````mermaid` block in a markdown document is drawn as a diagram on its page, as GitHub draws it, so a flowchart or a sequence written as text needs no rendering step. The page loads [mermaid](https://mermaid.js.org) (vendored, MIT) only when a document has a diagram. A document cannot loosen how its diagrams are drawn (security level, labels, theme, CSS and fonts are fixed by the page), and a diagram that asks for anything outside the page (an outside `url()`, `image-set`, …), or is too large to draw on a phone (over 300 lines), is refused rather than drawn, so a diagram fetches nothing. The check reads the diagram’s text, so a label that merely mentions `url(...)` or `image(...)` is refused too (it stays readable as code). One that cannot be drawn stays as code under a line saying why, and **Source** still shows what was written. Share pages and downloads (Markdown, PDF, one file) keep the block as code for now.
 
 ### Links to what a document mentions
 
@@ -9515,18 +9519,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 12:57 UTC** from commit 065063b on branch main, for **annals 0.0.130** (from pyproject.toml).
+This documentation was built on **2026-12-20 13:08 UTC** from commit a5b9806 on branch main, for **annals 0.0.131** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.130) is behind the latest release on PyPI (0.0.131): `pip install annals` gives newer code than these docs describe.
+- The documented version (0.0.131) is behind the latest release on PyPI (0.0.132): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 065063b40f5ac7ba58d8235341fa7a4ce23593c3 |
+| Commit              | a5b980615e4026229c81a9bf98fb0b280ebc3edd |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9537,9 +9541,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50627137018                                                                   |
+| Run          | 50628269181                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 065063b40f5ac7ba58d8235341fa7a4ce23593c3 (in the history of the built commit) |
+| Event commit | a5b980615e4026229c81a9bf98fb0b280ebc3edd (in the history of the built commit) |
 
 ## Tools
 
@@ -9564,13 +9568,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.131, newer than the documented version (0.0.130).
+Latest release: 0.0.132, newer than the documented version (0.0.131).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 065063b40f5ac7ba58d8235341fa7a4ce23593c3
+git checkout a5b980615e4026229c81a9bf98fb0b280ebc3edd
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
