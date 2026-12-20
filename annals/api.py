@@ -1918,12 +1918,6 @@ def _wants_html(request: Request) -> bool:
 _READER_RECORD_PATH = re.compile(r"^/(?:opened|listening|prefs)(?:/[^/]+)?$")
 
 
-def _route_path(scope) -> str:
-    """The request's path within the app it reached (its mount prefix, ``root_path``, removed)."""
-    path, root = scope.get("path", ""), scope.get("root_path", "")
-    return path[len(root) :] if root and path.startswith(root) else path
-
-
 class _RefreshAfterWrites:
     """Pure ASGI: after any request that is not a read, the catalog lists afresh (so a write,
     done or failed half way, shows in the very next search). A write to a reader's own
