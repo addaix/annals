@@ -251,6 +251,99 @@ def test_a_large_folder_is_read_for_links_only_up_to_a_budget(tmp_path):
     assert _ids(path_links(store, meta, max_bytes=3000)) == {"../b.md": b["id"]}
 
 
+def _forget_sizes(store, doc_id):
+    """The document as one published before sizes were recorded."""
+    from annals.store import META
+
+    rel = f"{store.doc_rel(doc_id)}/{META}"
+    meta = json.loads(store.target.read_text(rel))
+    meta.pop("sizes", None)
+    store.target.write_text(rel, json.dumps(meta))
+
+
+def test_a_folder_without_recorded_sizes_is_read_by_its_files_bytes(tmp_path):
+    """#216: no recorded size is no unbounded read; the budget counts bytes, not characters."""
+    store = DocStore(tmp_path / "data")
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "index.md").write_text("[b](../b.md)\n" + "x" * 2000)
+    (site / "wide.md").write_text(
+        "[c](../c.md)\n" + "é" * 1000, encoding="utf-8"
+    )  # 2000 bytes
+    folder = store.publish(site, source={"host": HOST, "path": "/w/site/"})
+    b = store.publish(
+        text="# B", title="B", filename="b.md", source={"host": HOST, "path": "/w/b.md"}
+    )
+    c = store.publish(
+        text="# C", title="C", filename="c.md", source={"host": HOST, "path": "/w/c.md"}
+    )
+    _forget_sizes(store, folder["id"])
+    meta = store.meta(folder["id"])
+    assert "sizes" not in meta
+    assert _ids(path_links(store, meta)) == {"../b.md": b["id"], "../c.md": c["id"]}
+    # by characters wide.md would fit (1013 after index.md's 2013); by bytes it does not
+    assert _ids(path_links(store, meta, max_bytes=3500)) == {"../b.md": b["id"]}
+
+
+def test_a_file_known_by_two_names_opens_its_newest_document(tmp_path):
+    """#216: published as /link/b.md (real /real/b.md), then as /real/b.md: the newer one."""
+    store = DocStore(tmp_path / "data")
+    src = {"host": HOST}
+    a = store.publish(
+        text="[b](b.md)",
+        title="A",
+        filename="a.md",
+        source={**src, "path": "/link/a.md", "real": "/real/a.md"},
+    )
+    store.publish(
+        text="# B1",
+        title="B1",
+        filename="b.md",
+        source={**src, "path": "/link/b.md", "real": "/real/b.md"},
+    )
+    newer = store.publish(
+        text="# B2", title="B2", filename="b.md", source={**src, "path": "/real/b.md"}
+    )
+    assert _ids(path_links(store, store.meta(a["id"]))) == {"b.md": newer["id"]}
+
+
+def test_a_symlinked_file_is_found_by_its_real_name_not_its_link_name(tmp_path):
+    """#216: a.md -> real/b.md was real/b.md, never real/a.md."""
+    store = DocStore(tmp_path / "data")
+    src = {"host": HOST}
+    linked = store.publish(
+        text="# B",
+        title="B",
+        filename="a.md",
+        source={**src, "path": "/w/a.md", "real": "/w/real/b.md"},
+    )
+    c = store.publish(
+        text="[b](b.md) [a](a.md)",
+        title="C",
+        filename="c.md",
+        source={**src, "path": "/w/real/c.md"},
+    )
+    assert _ids(path_links(store, store.meta(c["id"]))) == {"b.md": linked["id"]}
+    up = store.publish(
+        text="[a](a.md)",
+        title="Up",
+        filename="up.md",
+        source={**src, "path": "/w/up.md"},
+    )
+    assert _ids(path_links(store, store.meta(up["id"]))) == {"a.md": linked["id"]}
+
+
+def test_a_link_to_a_folder_is_said_to_be_one():
+    from annals.linkcheck import unresolved_links
+
+    (up,) = unresolved_links("[up](../)", rel="s.md", files=["s.md"])
+    assert "a link to a folder" in up and "publish .. too" not in up
+    (here,) = unresolved_links("[here](./#top)", rel="sub/s.md", files=["sub/s.md"])
+    assert "a link to a folder" in here
+    (file,) = unresolved_links("[f](missing.md)", rel="s.md", files=["s.md"])
+    assert "publish it too" in file
+
+
 def test_an_outbox_is_not_listed_for_links(tmp_path, monkeypatch):
     """Publishing through an outbox: the pulling machine empties it, so it is not read (the
     warning stands, and says to publish the file too)."""

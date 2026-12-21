@@ -242,8 +242,11 @@ def path_links(
     ``..`` kept; :func:`link_targets`) to ``{"id", "file"?}``
     (:meth:`annals.store.DocStore.published_from`, same host only), so the page can open
     it. Targets that are the document's own files or in ``skip`` (already resolved) are not
-    looked up, and the store is listed only when one is left. At most ``max_files`` markdown
-    files and ``max_bytes`` of them are read (by the sizes ``meta`` records). ``store`` is a
+    looked up, and the store is listed only when one is left. When a target has several
+    names (the folder by its link and by its real path), the newest document published from
+    any of them wins. At most ``max_files`` markdown files and ``max_bytes`` of them are read,
+    by the sizes ``meta`` records or, for a document that recorded none, the files' own sizes;
+    a file whose size cannot be told is not read. ``store`` is a
     :class:`~annals.store.DocStore` (any that hides documents never names one).
     """
     from annals.store import kind_of, source_dirs
@@ -251,24 +254,34 @@ def path_links(
     folders, host = source_dirs(meta), (meta.get("source") or {}).get("host")
     if not folders or not host:
         return {}
-    files, sizes = meta.get("files", []), meta.get("sizes") or {}
+    files, sizes = meta.get("files", []), dict(meta.get("sizes") or {})
+    markdown = [f for f in files if kind_of(f) == "md"][:max_files]
+    if unsized := [f for f in markdown if f not in sizes]:
+        try:
+            sizes.update(store.file_sizes(meta["id"], unsized))
+        except (KeyError, OSError, RuntimeError, ValueError):
+            pass  # left unread
     texts, budget = {}, max_bytes
-    for rel in [f for f in files if kind_of(f) == "md"][:max_files]:
-        if sizes.get(rel, 0) > budget:
+    for rel in markdown:
+        if rel not in sizes or sizes[rel] > budget:
             continue
         try:
             texts[rel] = store.read_text(meta["id"], rel)
         except (KeyError, OSError, ValueError):
             continue
-        budget -= sizes.get(rel, len(texts[rel]))
+        budget -= sizes[rel]
     wanted = link_paths(texts, folders=folders, own=files, skip=skip)
     if not wanted:
         return {}
     found = store.published_from(host, {p for ps in wanted.values() for p in ps})
     me = {meta["id"], meta.get("version_of"), meta.get("replaces")}
     out = {}
+    newest = {p: n for n, p in enumerate(found)}  # found is newest document first
     for target, paths in wanted.items():
-        hit = next((found[p] for p in paths if p in found), None)
+        named = min(
+            (p for p in paths if p in found), key=newest.__getitem__, default=None
+        )
+        hit = found[named] if named else None
         if hit and hit["id"] not in me:
             out[target] = hit
     return out
@@ -311,6 +324,17 @@ def unresolved_links(
                     f"line {n} {href}: {posixpath.basename(target)} is published as its own "
                     "document; publish them with --group (or --add-to) so the link opens it"
                 )
+            continue
+        if href.split("#")[0].split("?")[0].endswith("/") or posixpath.basename(
+            target
+        ) in (
+            "..",
+            ".",
+        ):
+            problems.append(
+                f"line {n} {href}: a link to a folder; the page opens files only "
+                "(link to a file in it, or publish the folder)"
+            )
             continue
         problems.append(
             f"line {n} {href}: no such file in this document or among those published with it "
