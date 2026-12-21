@@ -9,6 +9,7 @@ on the live data, one typed query answered after 35 s, before any network. The g
 text once per change, never once per query.
 """
 
+import logging
 import os
 import sqlite3
 import threading
@@ -163,16 +164,32 @@ def test_an_unreadable_item_fails_no_search_and_is_tried_again():
     assert [r["key"] for r in search("minute", ROWS, flaky)] == ["p:b"]  # read again, found
 
 
-def test_another_worker_indexing_the_same_item_meanwhile_is_no_error(tmp_path):
+def test_another_worker_indexing_the_same_item_meanwhile_is_no_error(tmp_path, caplog):
     path = tmp_path / "index.sqlite"
     mine, other = IndexedSearch(path), IndexedSearch(path)
     mine._connect()  # the schema exists
-    db = sqlite3.connect(path, isolation_level=None, timeout=30)
+    # the other worker's connection commits from the Timer's thread: allowed to cross threads
+    db = sqlite3.connect(path, isolation_level=None, timeout=30, check_same_thread=False)
     db.execute("BEGIN IMMEDIATE")  # the other worker, mid-write, has p:b already
     db.execute("INSERT INTO stamps (key, stamp) VALUES ('p:b', 'old')")
-    threading.Timer(0.3, lambda: db.execute("COMMIT")).start()
-    assert [r["key"] for r in mine("minute", ROWS, _text_of)] == ["p:b"]
-    assert [r["key"] for r in other("minute", ROWS, _text_of)] == ["p:b"]
+    committed = threading.Event()
+
+    def commit():
+        db.execute("COMMIT")
+        committed.set()
+
+    threading.Timer(0.3, commit).start()
+    caplog.set_level(logging.ERROR, logger="annals.search")
+    t0 = time.monotonic()
+    try:
+        assert [r["key"] for r in mine("minute", ROWS, _text_of)] == ["p:b"]
+        assert [r["key"] for r in other("minute", ROWS, _text_of)] == ["p:b"]
+        assert committed.wait(5) and time.monotonic() - t0 < 10  # the commit, not the 30 s timeout
+        # found through the index, not through the scan it falls back to on an error
+        assert not [r for r in caplog.records if r.name == "annals.search"]
+        assert dict(mine._connect().execute("SELECT key, stamp FROM stamps"))["p:b"] != "old"
+    finally:
+        db.close()
 
 
 def test_a_ledger_rewritten_within_the_same_second_and_size_is_reindexed(tmp_path):
@@ -300,16 +317,64 @@ def phone(chromium):
     ctx.close()
 
 
+#: What the list shows, for a wait that times out to say (#225: two CI runs on Python 3.11
+#: timed out after a search was cleared, unexplained)
+_LIST_STATE = """() => ({
+  search: document.querySelector('input[type=search]')?.value,
+  sort: document.querySelector('select[aria-label=Sort]')?.value,
+  busy: document.querySelector('.list')?.getAttribute('aria-busy'),
+  text: (document.querySelector('.list')?.innerText || '').slice(0, 300),
+  titles: [...document.querySelectorAll('.list .card .title')].map(e => e.textContent),
+  url: location.href,
+})"""
+
+
+def _requests_in_flight(page):
+    """The page's requests not answered yet (a dict of request to url, kept up to date)."""
+    flying = {}
+    page.on("request", lambda r: flying.__setitem__(r, r.url))
+    page.on("requestfinished", lambda r: flying.pop(r, None))
+    page.on("requestfailed", lambda r: flying.pop(r, None))
+    return flying
+
+
+def _wait_for_list(page, condition, what, flying=()):
+    """``page.wait_for_function(condition)``; on a timeout, fail saying what the list showed
+    and which of the page's requests (``flying``, :func:`_requests_in_flight`) had no answer."""
+    from playwright.sync_api import TimeoutError as PlaywrightTimeout
+
+    try:
+        page.wait_for_function(condition)
+    except PlaywrightTimeout:
+        try:
+            shown = page.evaluate(_LIST_STATE)
+        except Exception as e:  # a crashed or navigating page: the timeout is still the news
+            shown = f"<unreadable: {type(e).__name__}>"
+        pytest.fail(
+            f"{what}: the list showed {shown}; "
+            f"unanswered requests: {sorted(dict(flying).values())}"
+        )
+
+
 def test_a_search_lists_the_best_match_first_and_clearing_it_restores_newest(phone, site):
+    flying = _requests_in_flight(phone)
     phone.goto(site["base"] + "/")
     phone.locator("input[type=search]").fill("bus times")
-    phone.wait_for_function("document.querySelector('.list .card .title')?.textContent === 'Bus times for the harbour'")
+    _wait_for_list(
+        phone,
+        "document.querySelector('.list .card .title')?.textContent === 'Bus times for the harbour'",
+        "the best match first",
+        flying,
+    )
     assert phone.locator("select[aria-label=Sort]").input_value() == "best"
     phone.locator("input[type=search]").fill("")
     # newest first again: the old document that matched best goes to the bottom
-    phone.wait_for_function(
+    _wait_for_list(
+        phone,
         "[...document.querySelectorAll('.list .card .title')].slice(-1)[0]?.textContent === 'Bus times for the harbour'"
-        " && document.querySelectorAll('.list .card').length === 12"
+        " && document.querySelectorAll('.list .card').length === 12",
+        "every document, newest first, once the search is cleared",
+        flying,
     )
     assert phone.locator("select[aria-label=Sort]").input_value() == "newest"
 
@@ -336,6 +401,7 @@ def test_a_search_typed_past_is_cancelled_not_left_to_finish(phone, site):
             break
         phone.wait_for_timeout(100)
     assert any(re.search(r"q=bu(&|$)", u) for u in failed)
+    phone.unroute_all(behavior="ignoreErrors")  # the held route: no task left pending past the test
 
 
 # -- substrings, when no word matches (#125) ----------------------------------------------
@@ -428,7 +494,7 @@ def test_two_settings_on_one_index_file_rebuild_rather_than_corrupt_each_other(t
     off()("trains", ROWS, _text_of)
     caplog.clear()
     assert [r["key"] for r in on()("1.2.3", SUB_ROWS, _text_of)] == ["p:v"]
-    assert not caplog.records  # the index answered: no 'no such table: fts_sub', no scan fallback
+    assert not [r for r in caplog.records if r.name.startswith("annals")]  # the index answered: no 'no such table: fts_sub', no scan fallback
     old = [_row("p:k", "Zoo", "kangaroos here")]
     new = [dict(old[0], updated="later")]
     on()("zzz", old, _text_of)
