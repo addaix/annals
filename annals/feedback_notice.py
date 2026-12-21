@@ -171,8 +171,8 @@ def _merged(disk: Any, held: dict[str, Any] | None) -> Any:
     later = max((disk, held), key=lambda r: str(r.get("noticed") or ""))
     out = {"told": sorted(set(disk["told"]) | set(held.get("told") or []))}
     out["noticed"] = later.get("noticed")
-    if later.get("notice"):
-        out["notice"] = later["notice"]
+    if notice := later.get("notice") or disk.get("notice") or held.get("notice"):
+        out["notice"] = notice  # the last id there is, so it can still be withdrawn
     return out
 
 
@@ -203,7 +203,9 @@ def check(
     notice that ``notify`` could not deliver is logged and tried again at the next check.
     ``click`` is where the notice leads (the owner's Shares page). ``retract`` (default:
     ``notify``'s own ``retract``, if it has one) withdraws a share's previous notice once
-    the next one is out; a failure there is logged, never raised.
+    the next one is out; a failure there is logged, never raised. A notice sent but not
+    recorded (a full disk) still withdraws the one before; should this process then stop
+    before the record is written, that newer notice is not withdrawn later: one stays.
     """
     if retract is None:
         retract = getattr(notify, "retract", None)
@@ -260,6 +262,8 @@ def check(
             out = {"told": sorted(told | now_told), "noticed": now}
             if isinstance(notice, str) and notice:
                 out["notice"] = notice
+            elif prev.get("notice"):
+                out["notice"] = prev["notice"]  # no id this time: still the one to withdraw
             if prev.get("notice") and prev["notice"] != out.get("notice"):
                 retired.append(prev["notice"])
             delivered.update(out)
@@ -323,7 +327,7 @@ def notices_notifier(
 
         retract = getattr(notices, "retract", None)
 
-    def notify(key: str, title: str, message: str, url: str | None = None) -> None:
+    def notify(key: str, title: str, message: str, url: str | None = None) -> str:
         stamp = (clock() if clock else datetime.now(timezone.utc)).strftime(
             "%Y%m%dT%H%M%S%f"
         )

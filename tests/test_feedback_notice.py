@@ -430,7 +430,7 @@ def test_a_notice_that_cannot_be_withdrawn_is_logged_and_the_next_goes(world, ca
     # a notifier that gives no id withdraws nothing, and keeps the last id it was told
     comments["t1"] = ["a", "b", "c"]
     assert go(shares, "2026-01-02T02:00:00+00:00") == [1]
-    assert "notice" not in seen.get("t1") or seen.get("t1")["notice"] == "n2"
+    assert seen.get("t1")["notice"] == "n2"  # still the one to withdraw next
 
 
 def test_the_notices_notifier_answers_the_id_and_withdraws_through_notices(notices_pkg):
