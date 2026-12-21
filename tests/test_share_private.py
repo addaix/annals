@@ -150,7 +150,7 @@ def test_a_damaged_local_tag_file_refuses_rather_than_passes(store, docs):
     tags = store.target.root / "tags" / "tags.json"
     tags.parent.mkdir(exist_ok=True)
     tags.write_text("{damaged")
-    with pytest.raises(ValueError, match="owner's tags"):
+    with pytest.raises(ValueError, match="owner's tags.*, then share again$"):  # #228: here only
         make_share(Shares(store), plain["id"])
     tags.write_text(json.dumps({mk_key(PUBLISHED, plain["id"]): ["Private"]}))
     with pytest.raises(PrivateShareError):

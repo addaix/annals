@@ -2207,9 +2207,11 @@ class _BearerGate:
         try:
             owners = (self._tag_file(), self.tags)
         except ValueError as e:
-            if str(e) != self._refusing:  # once per cause, not once per document
+            # by type, not text: ssh's stderr varies between attempts (#228)
+            cause = getattr(e, "kind", None) or str(e)
+            if cause != self._refusing:  # once per cause, not once per document
                 logging.getLogger(__name__).warning("read tokens reach nothing: %s", e)
-            self._refusing = str(e)
+            self._refusing = cause
             return True
         self._refusing = None
         return any(is_withheld(meta, o) for o in owners)
@@ -2369,6 +2371,13 @@ def mk_app(
     ``ANNALS_OVERVIEWS`` (unset: off; ``*``: every reader; else the readers offered them,
     separated by commas), so a server started from a factory can turn them on. Share links are served, ungated, at ``{base_path}/shared/<token>/``
     (:func:`annals.share_api.mk_share_api`).
+
+    On a data root that is not on this machine (ssh), the tags set on the page live in this
+    process only (:func:`annals.catalog.default_tags`): the read-token gate also reads the
+    tag file through the target, so a document the owner tags private on the page is
+    withheld here at once, but not by another worker or after a restart. :func:`serve` runs
+    one worker. Either store saying private withholds a document, so removing ``private``
+    on the page while the file still has it keeps tokens refused (fails safe) (#228).
     """
     from annals.share_api import mk_share_api
 

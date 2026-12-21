@@ -244,7 +244,7 @@ def test_tags_reader_reads_once_per_ttl_and_holds_an_error_as_long(tmp_path):
     _owner_tags_file(tmp_path, {"published:x": ["private"]})
     assert read() == {}  # within the ttl: the last read stands
     now[0] = 2.5
-    assert read() == {"published:x": ["private"]}
+    assert read() == {"published:x": ("private",)}
     (tmp_path / "tags" / "tags.json").write_text("{damaged")
     now[0] = 5.0
     with pytest.raises(ValueError, match="owner's tags"):
@@ -281,3 +281,39 @@ def test_the_tags_read_once_are_not_changed_by_a_caller(tmp_path):
     read = tags_reader(LocalTarget(tmp_path))
     with pytest.raises(TypeError):
         read()["published:x"] = []
+
+
+def test_the_tag_lists_read_once_are_read_only_too(tmp_path):
+    """#228: the mapping was read-only, the lists in it the cached ones."""
+    from annals.share import tags_reader
+    from annals.target import LocalTarget
+
+    _owner_tags_file(tmp_path, {"published:x": ["private"]})
+    read = tags_reader(LocalTarget(tmp_path))
+    with pytest.raises(AttributeError):
+        read()["published:x"].append("public")
+    assert read()["published:x"] == ("private",)
+
+
+def test_a_tag_file_failing_with_other_words_each_time_is_logged_once(world, caplog, monkeypatch):
+    """#228: the gate compared the message, and ssh's stderr differs between attempts."""
+    from annals import share
+    from annals.api import _BearerGate
+
+    said = iter(range(100))
+
+    def failing(target):
+        raise share.TagFileError(
+            f"cannot read the owner's tags: ssh said {next(said)}", cause=RuntimeError()
+        )
+
+    monkeypatch.setattr(share, "tags_through", failing)
+    gate = _BearerGate(
+        None, store=world["store"], api_prefix="", tags={}, title="t", tags_ttl_s=-1
+    )
+    meta = world["store"].meta(world["b"])
+    with caplog.at_level("WARNING", logger="annals.api"):
+        assert all(gate._withheld(meta) for _ in range(3))
+    logged = [r.message for r in caplog.records if "read tokens reach nothing" in r.message]
+    assert len(logged) == 1, logged
+    assert "share again" not in logged[0]  # a share's advice, not the gate's
