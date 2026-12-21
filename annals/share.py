@@ -1132,6 +1132,44 @@ def tags_through(target) -> dict[str, list[str]]:
     return {str(k): v for k, v in data.items() if is_tag_list(v)}
 
 
+DFLT_TAGS_TTL_S = 2.0  # how stale a guard's read of the owner's tag file may be
+
+
+def tags_reader(
+    target, *, ttl_s: float = DFLT_TAGS_TTL_S, clock: Callable[[], float] | None = None
+) -> Callable[[], dict[str, list[str]]]:
+    """A function giving :func:`tags_through` ``target``, read at most once per ``ttl_s`` seconds.
+
+    For a guard asked about many documents per request (a read token's listing): one read
+    of the tag file, here or over ssh, serves them all, and a retag made on another machine
+    counts within ``ttl_s``. A file that cannot be read is the same ``ValueError`` on every
+    call until it is read again, so the guard refuses for that long rather than passes.
+    ``clock`` gives monotonic seconds (tests pin it).
+    """
+    import threading
+    import time
+
+    clock = clock or time.monotonic
+    lock = threading.Lock()
+    last: list[tuple[float, dict | ValueError]] = []
+
+    def read() -> dict[str, list[str]]:
+        with lock:
+            now = clock()
+            if not last or now - last[0][0] > ttl_s:
+                try:
+                    got: dict | ValueError = tags_through(target)
+                except ValueError as e:
+                    got = e
+                last[:] = [(now, got)]
+            got = last[0][1]
+        if isinstance(got, ValueError):
+            raise ValueError(str(got))
+        return got
+
+    return read
+
+
 class Shares:
     """Create, read, list and revoke shares of a :class:`DocStore`'s documents.
 
