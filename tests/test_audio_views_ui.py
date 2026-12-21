@@ -297,6 +297,30 @@ def test_the_focus_stays_on_a_status_through_a_redraw_it_did_not_ask_for(device,
     assert phone.evaluate("document.activeElement.getAttribute('data-status')") == "done"
 
 
+def test_a_poll_keeps_the_focus_without_scrolling_the_reader_back(device, site):
+    """#221: refocusing the status after a poll's redraw must not scroll the page to it."""
+    phone = device()
+
+    def making(route):
+        got = route.fetch()
+        body = got.json()
+        many = [dict(body["docs"][0], id=f"{body['docs'][0]['id']}-{n}") for n in range(80)]
+        one = {"doc": "x", "title": "Listen: Being made", "state": "running", "requested": "2026-01-01T00:00:00Z"}
+        route.fulfill(response=got, json={**body, "docs": many, "unmade": [one]})
+
+    phone.route("**/api/audio*", making)
+    _open(phone, f"{site['base']}/audio")
+    phone.get_by_role("group", name="Show").get_by_role("button", name="All 80").focus()
+    phone.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    down = phone.evaluate("window.scrollY")
+    assert down > 500
+    with phone.expect_response("**/api/audio*", timeout=15000):
+        pass
+    phone.wait_for_timeout(300)
+    assert phone.evaluate("document.activeElement.getAttribute('data-status')") == ""
+    assert phone.evaluate("window.scrollY") == down
+
+
 def test_the_status_buttons_are_two_by_two_on_a_phone(device, site):
     """#221: at 390 px 'Done 0' used to wrap alone onto a second row."""
     phone = device()

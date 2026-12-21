@@ -3668,14 +3668,16 @@
       if (focused) refocus(focused);
       if (bar) { bar.el.hidden = !selecting; bar.update(); }
     }
-    /* the status buttons and the views are drawn again on every render (a press, a poll while
-       an overview is made, a view saved): a keyboard or a screen reader on one of them stays
-       on its new self rather than falling to the page */
+    /* the status buttons, the views and the view tools are drawn again on every render (a
+       press, a poll while an overview is made, a view saved): a keyboard or a screen reader
+       on one of them stays on its new self rather than falling to the page. A screen reader
+       may announce the new button again; updating the buttons in place would spare that. */
     function focusedIn() {
-      var a = document.activeElement;
-      if (!a || !(seg.contains(a) || viewsEl.contains(a))) return null;
-      return a.hasAttribute("data-status") ? { within: seg, attr: "data-status", value: a.getAttribute("data-status") }
-        : a.hasAttribute("data-view") ? { within: viewsEl, attr: "data-view", value: a.getAttribute("data-view") } : null;
+      var a = document.activeElement, where = [[seg, "data-status"], [viewsEl, "data-view"], [viewTools, "data-tool"]];
+      for (var i = 0; a && i < where.length; i++) {
+        if (where[i][0].contains(a) && a.hasAttribute(where[i][1])) return { within: where[i][0], attr: where[i][1], value: a.getAttribute(where[i][1]) };
+      }
+      return null;
     }
     /* a full listing is every overview there is: picks of ones since binned go */
     function dropGonePicks() {
@@ -3725,7 +3727,7 @@
     function applyView(v) { showView(v.globalFilter || "", statusOf(v), true); }
     function refocus(f) {
       var again = [].filter.call(f.within.querySelectorAll("[" + f.attr + "]"), function (b) { return b.getAttribute(f.attr) === f.value; })[0];
-      if (again) again.focus();
+      if (again) again.focus({ preventScroll: true });   /* a poll must not scroll the reader back up */
     }
     /* the saved views, a wrapping row right under the status buttons (so none is ever out of
        sight), and what can be done to the one shown (or Save view) under them; while one is
@@ -3743,13 +3745,13 @@
       if (!views || !ready) { viewTools.hidden = true; return; }
       if (on) {
         viewTools.appendChild(h("span", { class: "muted" }, ["“" + on.name + "”:"]));
-        viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function (e) {
+        viewTools.appendChild(h("button", { class: "btn link", type: "button", "data-tool": "rename", onclick: function (e) {
           var id = on.id;
           nameSheet("Rename the view", on.name, e.currentTarget, function (s, name) { s.renameSavedView(id, name); }, id);
         } }, ["Rename"]));
-        viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function () { deleteView(on); } }, ["Delete view"]));
+        viewTools.appendChild(h("button", { class: "btn link", type: "button", "data-tool": "delete", onclick: function () { deleteView(on); } }, ["Delete view"]));
       } else if (state.q) {   /* a status alone is a system view already */
-        viewTools.appendChild(h("button", { class: "btn link", type: "button", onclick: function (e) {
+        viewTools.appendChild(h("button", { class: "btn link", type: "button", "data-tool": "save", onclick: function (e) {
           var fields = fieldsOf(state.q, state.status);
           nameSheet("Save this view", state.q, e.currentTarget, function (s, name) { s.set(fields); s.saveView(name); s.leaveSavedView(); });
         } }, ["Save view"]));
@@ -3761,10 +3763,15 @@
         if (listEl.isConnected) render();
         offerUndo("Deleted the view “" + v.name + "”", function () {
           return views.change(function (s) {
-            var taken = s.get().savedViews.some(function (x) { return x.id === v.id; });   /* saved again meanwhile */
+            var list = s.get().savedViews, taken = list.some(function (x) { return x.id === v.id; });   /* saved again meanwhile */
+            if (list.some(function (x) { return x.id !== v.id && x.name.toLowerCase() === v.name.toLowerCase(); })) {
+              throw Object.assign(new Error("Another view is called “" + v.name + "” now: the deleted one was not brought back"), { said: true });
+            }
             s.set({ globalFilter: v.globalFilter || "", columnFilters: v.columnFilters || [] });
             s.saveView(v.name, taken ? {} : { id: v.id }); s.leaveSavedView();
-          }).then(function () { if (listEl.isConnected) render(); });
+          }).then(function () { if (listEl.isConnected) render(); }, function (e) {
+            toast(String(e.message || e), ERROR_TOAST_MS); if (listEl.isConnected) render();
+          });
         }, "remove-item");
       }, function (e) { toast(String(e.message || e), ERROR_TOAST_MS); if (listEl.isConnected) render(); });
     }
@@ -3776,10 +3783,11 @@
       var taken = h("p", { class: "err", id: "view-name-taken", role: "alert", hidden: "" });
       /* two chips of one name could not be told apart: say so in the sheet, which stays */
       function sayTaken(name) {
-        taken.textContent = "";   /* emptied first, so the same words are announced again */
+        taken.textContent = "";   /* emptied first, and written in a later task, so the same words are announced again */
         taken.hidden = !name;
-        if (name) { taken.textContent = "A view is already called “" + name + "”: choose another name"; input.setAttribute("aria-describedby", taken.id); }
-        else input.removeAttribute("aria-describedby");
+        if (!name) { input.removeAttribute("aria-describedby"); return; }
+        input.setAttribute("aria-describedby", taken.id);
+        setTimeout(function () { if (!taken.hidden) taken.textContent = "A view is already called “" + name + "”: choose another name"; }, 0);
       }
       function clash(list, name) { return list.some(function (v) { return v.id !== ownId && v.name.toLowerCase() === name.toLowerCase(); }); }
       var save = h("button", { class: "btn primary", type: "submit" }, ["Save"]);
