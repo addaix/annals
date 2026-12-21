@@ -388,6 +388,128 @@ def test_a_record_held_in_memory_is_written_once_the_disk_takes_it(world, monkey
     assert "t1" in seen and not seen.unsaved
 
 
+def test_the_next_notice_withdraws_the_one_before(world):
+    """#223: each notice has its own id, so a sent one stayed live for ever; a channel that
+    keeps items filled up. Once the next is out, the previous one is withdrawn."""
+    comments, sent, seen, go = world
+    shares = _Shares(_rec())
+    ids, withdrawn = iter(["n1", "n2", "n3"]), []
+
+    def notify(*a):
+        sent.append(a)
+        return next(ids)
+
+    notify.retract = withdrawn.append
+    comments["t1"] = ["a"]
+    assert go(shares, "2026-01-02T00:00:00+00:00", notify=notify) == [1]
+    assert withdrawn == [] and seen.get("t1")["notice"] == "n1"
+    comments["t1"] = ["a", "b"]
+    assert go(shares, "2026-01-02T01:00:00+00:00", notify=notify) == [1]
+    assert withdrawn == ["n1"] and seen.get("t1")["notice"] == "n2"
+
+
+def test_a_notice_that_cannot_be_withdrawn_is_logged_and_the_next_goes(world, caplog):
+    comments, sent, seen, go = world
+    shares = _Shares(_rec())
+    ids = iter(["n1", "n2", "n3"])
+
+    def notify(*a):
+        sent.append(a)
+        return next(ids)
+
+    def refuse(notice_id):
+        raise RuntimeError("the channel keeps it")
+
+    notify.retract = refuse
+    comments["t1"] = ["a"]
+    go(shares, "2026-01-02T00:00:00+00:00", notify=notify)
+    comments["t1"] = ["a", "b"]
+    assert go(shares, "2026-01-02T01:00:00+00:00", notify=notify) == [1]
+    assert "could not be withdrawn" in caplog.text
+    assert seen.get("t1")["notice"] == "n2"
+    # a notifier that gives no id withdraws nothing, and keeps the last id it was told
+    comments["t1"] = ["a", "b", "c"]
+    assert go(shares, "2026-01-02T02:00:00+00:00") == [1]
+    assert seen.get("t1")["notice"] == "n2"  # still the one to withdraw next
+
+
+def test_the_notices_notifier_answers_the_id_and_withdraws_through_notices(notices_pkg):
+    gone = []
+    notify = fn.notices_notifier(
+        send=lambda n: [SimpleNamespace(live=True)], retract=gone.append
+    )
+    nid = notify("k1", "annals feedback", "1 new comment on a feedback share", None)
+    assert nid.startswith("annals-feedback-k1-")
+    notify.retract(nid)
+    assert gone == [nid]
+
+
+def test_a_record_held_in_memory_merges_with_a_newer_one_on_disk(world, monkeypatch):
+    """#223: a notice sent but not written was held in memory, then replaced what another
+    process wrote meanwhile; the comments that one told were told again."""
+    comments, sent, seen, go = world
+    shares = _Shares(_rec())
+    comments["t1"] = ["a"]
+    real = seen._save
+    monkeypatch.setattr(
+        seen, "_save", lambda data: (_ for _ in ()).throw(OSError("disk full"))
+    )
+    assert go(shares, "2026-01-02T00:00:00+00:00") == [1]
+    monkeypatch.setattr(seen, "_save", real)
+    # another server process told "b" since, and wrote it
+    told_b = sorted(
+        fn._comment_hashes([{"comments": [{"reader": "r1", "id": i} for i in "ab"]}])
+    )
+    seen.modify(
+        "t1", lambda v: {"told": told_b, "noticed": "2026-01-02T00:30:00+00:00"}
+    )
+    comments["t1"] = ["a", "b"]
+    assert go(shares, "2026-01-02T02:00:00+00:00") == []  # nothing new to either
+    got = seen.get("t1")
+    assert (
+        sorted(got["told"]) == told_b and got["noticed"] == "2026-01-02T00:30:00+00:00"
+    )
+    assert len(sent) == 1 and not seen.unsaved
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost./x",
+        "http://foo.localhost/x",
+        "http://0.0.0.0:8765/x",
+        "http://127.1/x",
+        "http://2130706433/x",
+        "http://0x7f000001/x",
+        "http://[::]/x",
+        "http://[::1]/x",
+        "http://127.0.0.1/x",
+    ],
+)
+def test_every_form_of_this_machine_is_not_a_public_address(url):
+    """#223: comments were looked up at such an address, and no notice came."""
+    from annals.api import _is_public
+
+    assert not _is_public(url)
+
+
+@pytest.mark.parametrize(
+    "url", ["https://s.example/shared", "http://10.0.0.5/x", "https://1.2.3.4/x"]
+)
+def test_an_address_beyond_this_machine_is_public(url):
+    from annals.api import _is_public
+
+    assert _is_public(url)
+
+
+def test_serving_on_every_interface_still_counts_as_open():
+    """0.0.0.0 is local as an address to look comments up at, but binding it serves every
+    interface: the serve check that asks for a login there is unchanged."""
+    from annals.api import _is_loopback
+
+    assert not _is_loopback("0.0.0.0") and not _is_loopback("::")
+
+
 def test_no_notifier_no_thread_and_a_room_refuses_one(tmp_path):
     from annals.api import mk_api
 
@@ -395,3 +517,20 @@ def test_no_notifier_no_thread_and_a_room_refuses_one(tmp_path):
     assert not hasattr(api.state, "feedback_notice")
     with pytest.raises(ValueError, match="notify"):
         mk_api(store=DocStore(tmp_path), room=True, notify=lambda *a: None)
+
+
+def test_a_stored_id_that_is_not_a_string_is_neither_withdrawn_nor_kept(world):
+    comments, sent, seen, go = world
+    shares = _Shares(_rec())
+    withdrawn = []
+
+    def notify(*a):
+        sent.append(a)
+
+    notify.retract = withdrawn.append
+    comments["t1"] = ["a"]
+    go(shares, "2026-01-02T00:00:00+00:00", notify=notify)
+    seen["t1"] = {**seen.get("t1"), "notice": 5}  # a damaged record
+    comments["t1"] = ["a", "b"]
+    assert go(shares, "2026-01-02T01:00:00+00:00", notify=notify) == [1]
+    assert withdrawn == [] and "notice" not in seen.get("t1")

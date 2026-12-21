@@ -15,9 +15,13 @@ restart neither repeats a notice nor loses one. A share made before notices bega
 counted from what it has the first time it is checked; one made after starts from nothing,
 so a comment made in the minutes before the first check is still told.
 
-``notify`` is the seam: any ``(key, title, message, url) -> None`` that raises when it could
-not deliver (nothing is then recorded, and the next check tries again). ``key`` is stable
-per share (a hash, never its token), so a channel that can update a notice in place does.
+``notify`` is the seam: any ``(key, title, message, url) -> id | None`` that raises when it
+could not deliver (nothing is then recorded, and the next check tries again). ``key`` is
+stable per share (a hash, never its token), so a channel that can update a notice in place
+does. When it answers the notice's id and has a ``retract(id)`` (as :func:`notices_notifier`
+does), a share's previous notice is withdrawn once the next one is out, so one notice per
+share stays: a channel that keeps items (a reminders list, a calendar) and the ``notices``
+ledger do not fill up with spent counts.
 :func:`notices_notifier` sends through the `notices <https://github.com/thorwhalen/notices>`_
 package (its channels, routing and secrets: an ntfy topic, macOS, ...). A notice says how many
 comments and where to read them (the owner's Shares page, behind the login), never a title,
@@ -82,7 +86,7 @@ DFLT_MIN_INTERVAL_S = 3600
 SEEN_FILE = "feedback-seen.json"
 NOTICE_TITLE = "annals feedback"
 
-Notify = Callable[[str, str, str, "str | None"], None]
+Notify = Callable[[str, str, str, "str | None"], "str | None"]
 #: the entry holding when notices began here
 _SINCE = "_since"
 
@@ -96,7 +100,8 @@ def _short(text: str) -> str:
 
 
 class SeenComments(JsonFileStore):
-    """``{token: {"told": [comment hash, ...], "noticed": iso | None}}``, plus ``_since``:
+    """``{token: {"told": [comment hash, ...], "noticed": iso | None, "notice": id}}`` (the
+    last notice's id, when the notifier gave one), plus ``_since``:
     ``{"at": iso}``, when notices began here (shares made after it start from nothing).
 
     ``_since`` is written the first time the file is made (``since`` given, else now). What
@@ -150,6 +155,28 @@ def _older(at: str | None, now: str, seconds: float) -> bool:
         return True
 
 
+def _merged(disk: Any, held: dict[str, Any] | None) -> Any:
+    """What was told, from the record on disk and the one held in memory (sent, not yet
+    written): the comments either told, and the later notice with its id. Neither replaces
+    the other, since another server process may have written the disk meanwhile.
+
+    >>> _merged({"told": ["a"], "noticed": "2026-01-02", "notice": "n1"},
+    ...         {"told": ["b"], "noticed": "2026-01-01", "notice": "n0"})
+    {'told': ['a', 'b'], 'noticed': '2026-01-02', 'notice': 'n1'}
+    """
+    if not held:
+        return disk
+    if not isinstance(disk, dict) or not isinstance(disk.get("told"), list):
+        return held
+    later = max((disk, held), key=lambda r: str(r.get("noticed") or ""))
+    out = {"told": sorted(set(disk["told"]) | set(held.get("told") or []))}
+    out["noticed"] = later.get("noticed")
+    ids = (r.get("notice") for r in (later, disk, held))
+    if notice := next((i for i in ids if isinstance(i, str) and i), None):
+        out["notice"] = notice  # the last id there is, so it can still be withdrawn
+    return out
+
+
 def _comment_hashes(threads: list[dict[str, Any]]) -> set[str]:
     return {
         _short(f"{c.get('reader', '')}\x1f{c.get('id', '')}")
@@ -168,14 +195,21 @@ def check(
     click: str | None = None,
     now: str | None = None,
     min_interval_s: float = DFLT_MIN_INTERVAL_S,
+    retract: Callable[[str], Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Tell the owner of new comments on live feedback shares; answers the notices sent.
 
     Each notice is ``{"token", "new", "comments"}``. A share whose comments cannot be read
     here is skipped, with one log line per reason and check (the link token left out); a
     notice that ``notify`` could not deliver is logged and tried again at the next check.
-    ``click`` is where the notice leads (the owner's Shares page).
+    ``click`` is where the notice leads (the owner's Shares page). ``retract`` (default:
+    ``notify``'s own ``retract``, if it has one) withdraws a share's previous notice once
+    the next one is out; a failure there is logged, never raised. A notice sent but not
+    recorded (a full disk) still withdraws the one before; should this process then stop
+    before the record is written, that newer notice is not withdrawn later: one stays.
     """
+    if retract is None:
+        retract = getattr(notify, "retract", None)
     now = now or now_iso()
     since = seen.since
     sent: list[dict[str, Any]] = []
@@ -203,9 +237,12 @@ def check(
         ):
             continue  # nothing new, nothing held in memory: no write
         delivered: dict[str, Any] = {}
+        retired: list[str] = []
 
-        def decide(prev: Any, now_told=now_told, rec=rec, token=token) -> Any:
-            prev = seen.unsaved.get(token) or prev
+        def decide(
+            prev: Any, now_told=now_told, rec=rec, token=token, retired=retired
+        ) -> Any:
+            prev = _merged(prev, seen.unsaved.get(token))
             if not isinstance(prev, dict) or not isinstance(prev.get("told"), list):
                 if prev is None and str(rec.get("created") or "") < since:
                     # made before notices began here: what it has is not news
@@ -217,13 +254,20 @@ def check(
                 return prev
             if not _older(prev.get("noticed"), now, min_interval_s):
                 return prev  # told within the hour: these wait for the next notice
-            notify(
+            notice = notify(
                 _short(token),
                 NOTICE_TITLE,
                 f"{_plural(len(new))} on a feedback share",
                 click,
             )
             out = {"told": sorted(told | now_told), "noticed": now}
+            old = prev.get("notice") if isinstance(prev.get("notice"), str) else None
+            if isinstance(notice, str) and notice:
+                out["notice"] = notice
+            elif old:  # no id this time: the last one is still the one to withdraw
+                out["notice"] = old
+            if old and old != out.get("notice"):
+                retired.append(old)
             delivered.update(out)
             sent.append({"token": token, "new": len(new), "comments": len(now_told)})
             return out
@@ -244,6 +288,14 @@ def check(
                 log.warning(
                     "feedback notices: a notice was not delivered", exc_info=True
                 )
+        for old in retired if delivered and retract else ():
+            try:  # the newer one is out: the spent count goes
+                retract(old)
+            except Exception:
+                log.warning(
+                    "feedback notices: a previous notice could not be withdrawn",
+                    exc_info=True,
+                )
     for reason in sorted(reasons):
         log.warning("feedback notices: comments not readable here: %s", reason)
     return sent
@@ -252,6 +304,7 @@ def check(
 def notices_notifier(
     *,
     send: Callable[[Any], Any] | None = None,
+    retract: Callable[[str], Any] | None = None,
     clock: Callable[[], datetime] | None = None,
 ) -> Notify:
     """A notifier that sends through the ``notices`` package (``pip install notices``): its
@@ -261,16 +314,22 @@ def notices_notifier(
 
     Each notice is a new one (its id carries the time): ``notices`` treats a notice it has
     already sent, same id and same text, as delivered, and "1 new comment" is often said
-    twice. Raises ``ImportError`` when the package is not installed, and the returned
-    notifier raises ``RuntimeError`` when no channel took the notice. ``send`` replaces
-    ``notices.send`` and ``clock`` the current time (tests).
+    twice. The notifier answers the notice's id, and its ``retract(id)`` withdraws one
+    (``notices.retract``): :func:`check` withdraws a share's previous notice so. Raises
+    ``ImportError`` when the package is not installed, and the returned notifier raises
+    ``RuntimeError`` when no channel took the notice. ``send`` and ``retract`` replace
+    ``notices.send`` and ``notices.retract``, ``clock`` the current time (tests).
     """
     from notices import Notice
 
     if send is None:
         from notices import send
+    if retract is None:  # an older notices has none: nothing is withdrawn then
+        import notices
 
-    def notify(key: str, title: str, message: str, url: str | None = None) -> None:
+        retract = getattr(notices, "retract", None)
+
+    def notify(key: str, title: str, message: str, url: str | None = None) -> str:
         stamp = (clock() if clock else datetime.now(timezone.utc)).strftime(
             "%Y%m%dT%H%M%S%f"
         )
@@ -292,7 +351,9 @@ def notices_notifier(
             raise RuntimeError(
                 f"no channel took the notice ({errors or 'no channel routed'})"
             )
+        return notice.id
 
+    notify.retract = retract  # type: ignore[attr-defined]
     return notify
 
 
