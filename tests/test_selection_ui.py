@@ -260,3 +260,75 @@ def test_select_tapped_before_the_toolkit_loads_stays_with_its_list(phone, site)
     select = phone.get_by_role("button", name="Select", exact=True)
     select.wait_for()
     assert select.get_attribute("aria-pressed") == "false"
+
+
+def test_two_select_taps_while_the_toolkit_loads_leave_select_off(phone, site):
+    """#240: on, then off, before the toolkit arrived: both taps read Select as off, and
+    it came on."""
+    held = []
+    phone.route("**/vendor/zodal-view-state.min.js", held.append)
+    phone.goto(site["base"] + "/")
+    phone.locator("a.card, .card").first.wait_for()
+    select = phone.get_by_role("button", name="Select", exact=True)
+    select.click()
+    select.click()
+    phone.wait_for_function("true")
+    for route in held:
+        route.continue_()
+    phone.unroute("**/vendor/zodal-view-state.min.js")
+    phone.wait_for_function("!!window.ZodalViewState")
+    phone.wait_for_timeout(300)
+    assert select.get_attribute("aria-pressed") == "false"
+    assert phone.locator(".pick-row").count() == 0
+
+
+def test_a_select_tap_stays_with_its_list_while_the_next_page_loads(phone, site):
+    """#240: /sources failed once, so the next page fetches it again; meanwhile the first
+    list was still attached, and its Select tap was written into the next page's entry."""
+    calls, held_sources, held_kit = [], [], []
+
+    def sources(route):
+        calls.append(route)
+        if len(calls) == 1:
+            route.abort()  # the first load falls back, and every route asks again
+        else:
+            held_sources.append(route)
+
+    phone.route("**/api/sources", sources)
+    phone.route("**/vendor/zodal-view-state.min.js", held_kit.append)
+    phone.goto(site["base"] + "/")
+    phone.locator("a.card, .card").first.wait_for()
+    phone.get_by_role("button", name="Select", exact=True).click()
+    phone.wait_for_function("true")
+    assert held_kit, "the toolkit was asked for"
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    phone.wait_for_function("true")
+    for route in held_kit:  # the toolkit comes while the Bin still waits for /sources
+        route.continue_()
+    phone.wait_for_function("!!window.ZodalViewState")
+    phone.wait_for_timeout(300)
+    phone.unroute("**/api/sources")
+    for route in held_sources:
+        route.continue_()
+    phone.get_by_role("button", name="Select", exact=True).wait_for()
+    assert "selKey" not in (phone.evaluate("history.state") or {})
+
+
+def test_a_group_left_while_it_loads_does_not_draw_over_the_next_page(phone, site):
+    """#240: the group page drew itself (or its toast) on whatever page was shown when
+    its data came."""
+    group = site["store"].make_group("Nature", [site["ids"]["Bees"]])
+    held = []
+    phone.route(f"**/api/groups/{group['id']}", held.append)
+    phone.goto(f"{site['base']}/g/{group['id']}")
+    phone.get_by_text("Loading…").wait_for()
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    phone.get_by_role("button", name="Select", exact=True).wait_for()
+    for route in held:
+        route.continue_()
+    phone.wait_for_timeout(500)
+    assert phone.get_by_role("button", name="Select", exact=True).is_visible()
+    assert phone.locator(".pick-row").count() == 0
+    assert phone.get_by_text("Nature", exact=True).count() == 0

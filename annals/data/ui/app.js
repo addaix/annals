@@ -865,7 +865,8 @@
     var countEl = h("span", { class: "count" });
     var listEl = h("div", { class: "list" });
     /* a draw once the toolkit is there: only while this list is still the page */
-    function onPage() { return listEl.isConnected; }
+    var openedAt = routeSeq;
+    function onPage() { return listEl.isConnected && openedAt === routeSeq; }
     function renderLater() { if (onPage()) render(); }
     /* Select: only the published documents can be picked (a folder source's items are not documents) */
     var canSelect = scope === "published" || trash;
@@ -989,7 +990,17 @@
       onClear: function () { picks.clear(); render(); },
       state: function () { return pickState(picks, shownRows, "documents"); }
     }) : null;
-    function setSelecting(on) { withPicks(on, function () { selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render(); }, onPage); }
+    /* a Select tap waiting for the toolkit asks for this state; a second tap meanwhile
+       asks for the other one, and the first is not carried out when the toolkit comes */
+    var wanted = null;
+    function setSelecting(on) {
+      wanted = on;
+      withPicks(on, function () {
+        if (wanted !== on) return;
+        wanted = null;
+        selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render();
+      }, onPage);
+    }
     function pickRow(r) {
       return pickRowEl(picks, r, card(r, null, { showSource: scope === "all" }), r.title || r.id, function () { bar.update(); });
     }
@@ -1118,7 +1129,7 @@
       });
     }
     fillSort();
-    var selectBtn = canSelect ? h("button", { class: "btn select-btn", type: "button", "aria-pressed": String(selecting), onclick: function () { setSelecting(!selecting); } }, ["Select"]) : null;
+    var selectBtn = canSelect ? h("button", { class: "btn select-btn", type: "button", "aria-pressed": String(selecting), onclick: function () { setSelecting(!(wanted === null ? selecting : wanted)); } }, ["Select"]) : null;
     function syncSelectBtn() { if (selectBtn) selectBtn.setAttribute("aria-pressed", String(selecting)); }
     var title = trash ? "Recycle bin" : scope === "all" ? "Everything" : scope === "published" ? "" : sourceTitle(scope);
     page(title, mainNav(scope), [
@@ -2905,9 +2916,12 @@
   /* -------- a group: tick documents, then act on them ------------------------------- */
   function groupView(gid) {
     page("Group", mainNav("published"), [h("p", { class: "muted" }, ["Loading…"])]);
+    var openedAt = routeSeq;
+    function stillHere() { return openedAt === routeSeq; }   /* not left while it loaded */
     /* the ticks are drawn with the shared selection toolkit, loaded alongside; without it the
        group is still shown, and its buttons act on all of it */
     Promise.all([api("/groups/" + gid), viewStateLib().catch(function () { return null; })]).then(function (res) {
+      if (!stillHere()) return;
       var g = res[0], items = (g.items || []).filter(function (m) { return !m.in_trash; });
       var noTicks = !res[1];
       if (noTicks) toast("Ticking needs a part of the page that did not load: reload to try again", ERROR_TOAST_MS);
@@ -2957,7 +2971,7 @@
         bar ? bar.el : null
       ]);
       update();
-    }).catch(function (e) { page("Not found", mainNav(""), [h("div", { class: "empty" }, [String(e.message || e)])]); });
+    }).catch(function (e) { if (stillHere()) page("Not found", mainNav(""), [h("div", { class: "empty" }, [String(e.message || e)])]); });
   }
 
   /* -------- Share: one link for a person, or a link per document ------------------- */
@@ -3849,7 +3863,8 @@
     var countEl = h("span", { class: "count" });
     var listEl = h("div", { class: "list audio-list", "aria-busy": "true" }, [h("p", { class: "muted" }, ["Loading…"])]);
     /* a draw once the toolkit is there: only while this list is still the page */
-    function onPage() { return listEl.isConnected; }
+    var openedAt = routeSeq;
+    function onPage() { return listEl.isConnected && openedAt === routeSeq; }
     function renderLater() { if (onPage()) render(); }
     function urlFor() {
       var u = new URLSearchParams();
@@ -4101,8 +4116,18 @@
       onClear: function () { picks.clear(); render(); },
       state: function () { return pickState(picks, shownRows, "overviews"); }
     }) : null;
-    function setSelecting(on) { withPicks(on, function () { selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render(); }, onPage); }
-    var selectBtn = canSelect ? h("button", { class: "btn select-btn", type: "button", "aria-pressed": String(selecting), onclick: function () { setSelecting(!selecting); } }, ["Select"]) : null;
+    /* a Select tap waiting for the toolkit asks for this state; a second tap meanwhile
+       asks for the other one, and the first is not carried out when the toolkit comes */
+    var wanted = null;
+    function setSelecting(on) {
+      wanted = on;
+      withPicks(on, function () {
+        if (wanted !== on) return;
+        wanted = null;
+        selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render();
+      }, onPage);
+    }
+    var selectBtn = canSelect ? h("button", { class: "btn select-btn", type: "button", "aria-pressed": String(selecting), onclick: function () { setSelecting(!(wanted === null ? selecting : wanted)); } }, ["Select"]) : null;
     function syncSelectBtn() { if (selectBtn) selectBtn.setAttribute("aria-pressed", String(selecting)); }
     function pickRow(r) {
       var title = (r.title || r.id).replace(/^Listen:\s*/, "");
@@ -4248,7 +4273,12 @@
   }
 
   /* -------- router ------------------------------------------------------------------ */
+  /* one per navigation: a view keeps the value it was opened with, and is no longer the
+     page once another route() began, even while its element is still attached (the next
+     view may still be waiting for /sources) */
+  var routeSeq = 0;
   function route() {
+    routeSeq++;
     var path = location.pathname.indexOf(BASE) === 0 ? location.pathname.slice(BASE.length) : location.pathname;
     var parts = path.split("/").filter(Boolean).map(decode); // ["d", id]
     var kind = parts[0], arg = parts[1];
