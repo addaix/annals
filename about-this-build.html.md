@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-21 17:30 UTC** from commit e14b4ad on branch main, for **annals 0.0.139** (from pyproject.toml).
+This documentation was built on **2026-12-21 18:19 UTC** from commit 71e6aa9 on branch main, for **annals 0.0.140** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e14b4ad87815f721a288019a137491492e16e145 |
+| Commit              | 71e6aa95aa06d3885194821940c8a6fc04c87d87 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50856877744                                                                   |
+| Run          | 50866055720                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e14b4ad87815f721a288019a137491492e16e145 (in the history of the built commit) |
+| Event commit | 71e6aa95aa06d3885194821940c8a6fc04c87d87 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.139, the same as the documented version.
+Latest release: 0.0.140, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout e14b4ad87815f721a288019a137491492e16e145
+git checkout 71e6aa95aa06d3885194821940c8a6fc04c87d87
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
