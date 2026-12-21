@@ -666,9 +666,12 @@
       openedRec = { since: b.since || null, docs: docs }; openedAt = Date.now(); return openedRec;
     }, function () { return openedRec; });
   }
-  /* an older version is not the document as it is now: opening it records nothing */
+  /* an older version is not the document as it is now: opening it records nothing; nor
+     does drawing the same document again (another of its files, a restore): one open */
+  var notedDoc = null;
   function noteOpened(m) {
-    if (!OPENED || SHARE || m.version_of) return;
+    if (!OPENED || SHARE || m.version_of || m.id === notedDoc) return;
+    notedDoc = m.id;
     api("/opened/" + encodeURIComponent(m.id), { method: "POST" }).then(function (rec) {
       if (!rec || !rec.last) return;
       openedMine[m.id] = rec;
@@ -679,7 +682,9 @@
   function readState(r) {
     if (!openedRec || r.in_trash || (typeof r.source === "string" && r.source !== "published")) return null;
     var rec = openedRec.docs[r.id];
-    if (rec) return r.updated && r.updated > (rec.last || "") ? "updated" : "read";
+    /* `applied`: when a version went live here, which may be after it was made (`updated`) */
+    var changed = (r.applied || "") > (r.updated || "") ? r.applied : r.updated;
+    if (rec) return changed && changed > (rec.last || "") ? "updated" : "read";
     return openedRec.since && r.created && r.created >= openedRec.since ? "unread" : "read";
   }
   var READ_NAMES = { unread: "Unread", read: "Read" };
@@ -4059,6 +4064,7 @@
     var path = location.pathname.indexOf(BASE) === 0 ? location.pathname.slice(BASE.length) : location.pathname;
     var parts = path.split("/").filter(Boolean).map(decode); // ["d", id]
     var kind = parts[0], arg = parts[1];
+    if (!(kind === "d" && arg === notedDoc)) notedDoc = null;   /* left the document: a later visit counts */
     if (SHARE) {
       if (kind === "d" && arg) return docView(arg, new URLSearchParams(location.search).get("f"));
       if (SHARE.root.kind === "doc") return docView(SHARE.root.id, new URLSearchParams(location.search).get("f"));

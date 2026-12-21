@@ -1,6 +1,7 @@
 """In a real browser: opening a document marks it read, and the list marks and filters the
 unread ones (#196)."""
 
+import base64
 import json
 
 from annals.store import DocStore
@@ -79,6 +80,86 @@ def test_the_list_marks_what_is_unread_and_filters_it(tmp_path, serve, chromium)
         _card(page, "Binned").wait_for()
         assert page.locator(".tag.unread").count() == 0
         assert page.get_by_role("button", name="Read", exact=True).count() == 0
+    finally:
+        ctx.close()
+
+
+def test_a_version_that_arrives_late_is_changed_since_read(tmp_path, serve, chromium):
+    """#220: a version published elsewhere before the reader's open, pulled here after it
+    (an outbox, a clock behind), still reads as changed since read."""
+    store = DocStore(tmp_path / "data")
+    doc = store.publish(text="# Plan\n\nfirst draft", title="Plan", filename="plan.md")
+    base = serve(store)
+    ctx = chromium.new_context(viewport=PHONE, has_touch=True, is_mobile=True)
+    page = ctx.new_page()
+    try:
+        page.goto(f"{base}/d/{doc['id']}")
+        page.get_by_text("first draft", exact=True).wait_for()
+        opened = store.target.root / "opened" / "owner.json"
+        rec = json.loads(opened.read_text())
+        rec[doc["id"]].update(
+            first="2021-01-01T00:00:00+00:00", last="2021-01-01T00:00:00+00:00"
+        )
+        opened.write_text(json.dumps(rec))
+        new = store.publish(
+            text="# Plan\n\nsecond draft", title="Plan", filename="plan.md", replace=doc["id"]
+        )
+        # published before that open, elsewhere: it arrives only now
+        meta = store.target.root / "docs" / doc["id"] / "meta.json"
+        made = json.loads(meta.read_text())
+        assert made["version"] == 2 and made["applied"] >= new["created"]
+        meta.write_text(json.dumps({**made, "updated": "2020-06-01T00:00:00+00:00"}))
+        page.goto(f"{base}/")
+        _card(page, "Plan").wait_for()
+        assert (
+            _card(page, "Plan").locator(".tag.unread").inner_text()
+            == "changed since read"
+        )
+    finally:
+        ctx.close()
+
+
+def test_another_file_of_the_same_document_is_not_another_open(
+    tmp_path, serve, chromium
+):
+    """#220: the page drawn again for the same document (another of its files) counts one
+    open; leaving it and coming back counts another."""
+    folder = tmp_path / "Notes"
+    folder.mkdir()
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    )
+    for name in ("a.png", "b.png"):
+        (folder / name).write_bytes(png)
+    store = DocStore(tmp_path / "data")
+    doc = store.publish(folder, title="Notes")
+    base = serve(store)
+    ctx = chromium.new_context(viewport={"width": 1280, "height": 900})
+    page = ctx.new_page()
+    posted = []
+    page.on(
+        "request",
+        lambda r: (
+            posted.append(r.url) if r.method == "POST" and "/opened/" in r.url else None
+        ),
+    )
+    try:
+        page.goto(f"{base}/d/{doc['id']}?f=a.png")
+        page.locator("[data-step=next]:not([disabled])").click()
+        page.wait_for_url("**f=b.png")
+        page.locator("[data-step=prev]:not([disabled])").wait_for()
+        page.wait_for_timeout(300)  # long enough for an open to be posted, were one sent
+        assert len(posted) == 1
+        page.locator("[data-step=prev]:not([disabled])").click()
+        page.wait_for_url("**f=a.png")
+        page.locator("[data-step=next]:not([disabled])").wait_for()
+        page.wait_for_timeout(300)
+        assert len(posted) == 1  # still the same document
+        page.goto(f"{base}/")
+        _card(page, "Notes").click()
+        page.locator(".doc-head").wait_for()
+        page.wait_for_timeout(300)
+        assert len(posted) == 2  # left and came back: another open
     finally:
         ctx.close()
 

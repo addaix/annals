@@ -146,10 +146,32 @@ def test_the_standalone_reader_is_the_gates_user(store):
             O.UPDATED,
         ),  # a new version since
         ({"created": T0, "updated": T1}, {"first": T1, "last": T2}, T1, O.READ),
+        (
+            {"created": T0, "updated": T0, "applied": T2},
+            {"first": T1, "last": T1},
+            T1,
+            O.UPDATED,
+        ),  # #220: made before the open, but live here only after it
+        (
+            {"created": T0, "updated": T2, "applied": T1},
+            {"first": T1, "last": T1},
+            T1,
+            O.UPDATED,
+        ),  # a clock ahead where it was made: the later of the two counts
     ],
 )
 def test_read_state(meta, record, since, state):
     assert O.read_state(meta, record, since=since) == state
+
+
+def test_a_version_records_when_it_went_live_here(store):
+    """#220: ``updated`` is stamped where the version was published; ``applied`` is when
+    this store made it the current one, which is never before it."""
+    doc = store.publish(text="# A1", title="A", filename="a.md")
+    assert "applied" not in store.meta(doc["id"])  # a first version is not a change
+    store.publish(text="# A2", title="A", filename="a.md", replace=doc["id"])
+    meta = store.meta(doc["id"])
+    assert meta["version"] == 2 and meta["applied"] >= meta["updated"]
 
 
 def test_since_is_the_first_open_and_bad_entries_are_ignored():
