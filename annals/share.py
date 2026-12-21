@@ -1119,18 +1119,32 @@ def tags_through(target) -> dict[str, list[str]]:
     from annals.tags import TAGS_DIR, TAGS_FILE, is_tag_list
 
     rel = f"{TAGS_DIR}/{TAGS_FILE}"
-    fix = "; repair or move that file (tagging anything on the page rewrites it), then share again"
+    # what to do next is the caller's to say (share again; a read token's gate, nothing)
+    fix = "; repair or move that file (tagging anything on the page rewrites it)"
     try:
         if not target.exists(rel):
             return {}
         data = json.loads(target.read_text(rel))
     except (OSError, RuntimeError, ValueError) as e:
-        raise ValueError(f"cannot read the owner's tags ({rel}): {e}{fix}") from e
+        raise TagFileError(
+            f"cannot read the owner's tags ({rel}): {e}{fix}", kind=type(e).__name__
+        ) from e
     if not isinstance(data, dict):
-        raise ValueError(
-            f"cannot read the owner's tags ({rel}): not a JSON object{fix}"
+        raise TagFileError(
+            f"cannot read the owner's tags ({rel}): not a JSON object{fix}",
+            kind="not a JSON object",
         )
     return {str(k): v for k, v in data.items() if is_tag_list(v)}
+
+
+class TagFileError(ValueError):
+    """The owner's tag file could not be read. ``kind`` names the cause by its type, not
+    its text (ssh's stderr differs between attempts), so a caller that logs once per
+    cause logs once for one failing file (#228)."""
+
+    def __init__(self, message: str, *, kind: str):
+        super().__init__(message)
+        self.kind = kind
 
 
 DFLT_TAGS_TTL_S = 2.0  # how stale a guard's read of the owner's tag file may be
@@ -1138,35 +1152,38 @@ DFLT_TAGS_TTL_S = 2.0  # how stale a guard's read of the owner's tag file may be
 
 def tags_reader(
     target, *, ttl_s: float = DFLT_TAGS_TTL_S, clock: Callable[[], float] | None = None
-) -> Callable[[], Mapping[str, list[str]]]:
+) -> Callable[[], Mapping[str, tuple[str, ...]]]:
     """A function giving :func:`tags_through` ``target``, read at most once per ``ttl_s`` seconds.
 
     For a guard asked about many documents per request (a read token's listing): one read
     of the tag file, here or over ssh, serves them all, and a retag made on another machine
     counts within ``ttl_s``. A file that cannot be read is the same ``ValueError`` on every
     call until it is read again, so the guard refuses for that long rather than passes.
-    ``clock`` gives monotonic seconds (tests pin it).
+    ``clock`` gives monotonic seconds (tests pin it). The mapping is read-only and so is
+    each tag list in it (a tuple), since one read serves every caller.
     """
     import threading
     import time
 
     clock = clock or time.monotonic
     lock = threading.Lock()
-    last: list[tuple[float, dict | ValueError]] = []
+    last: list[tuple[float, Mapping | TagFileError]] = []
 
-    def read() -> dict[str, list[str]]:
+    def read() -> Mapping[str, tuple[str, ...]]:
         with lock:
             now = clock()
             if not last or now - last[0][0] > ttl_s:
                 try:
-                    got: dict | ValueError = tags_through(target)
-                except ValueError as e:
+                    got: Mapping | TagFileError = MappingProxyType(
+                        {k: tuple(v) for k, v in tags_through(target).items()}
+                    )  # one read serves every caller: none may change it, nor a list in it
+                except TagFileError as e:
                     got = e
                 last[:] = [(now, got)]
             got = last[0][1]
-        if isinstance(got, ValueError):
-            raise ValueError(str(got)) from got
-        return MappingProxyType(got)  # one read serves every caller: none may change it
+        if isinstance(got, TagFileError):
+            raise TagFileError(str(got), kind=got.kind) from got
+        return got
 
     return read
 
@@ -1203,7 +1220,10 @@ class Shares:
         """Every place the owner's tags may be: the tag file under the data root, read afresh
         through the target (it may change on another machine), and the store given."""
         given = [self._tags] if self._tags is not None else []
-        return [tags_through(self.store.target), *given]
+        try:
+            return [tags_through(self.store.target), *given]
+        except TagFileError as e:
+            raise TagFileError(f"{e}, then share again", kind=e.kind) from e
 
     def private(self, doc_ids: Iterable[str]) -> list[dict[str, Any]]:
         """The metas of ``doc_ids`` tagged :data:`PRIVATE_TAG` by the owner or the publisher
