@@ -175,8 +175,9 @@ def _with_path(source: dict[str, Any], path: Path) -> dict[str, Any]:
     """``source`` with ``path``: where this document was read, absolute and as named (a
     relative path is taken from the folder as the shell names it, symlinks kept, since a link
     beside it names it so), a folder ending with ``/``; and ``real``, the same with symlinks
-    resolved, when that differs. A relative link to it from another document is followed
-    either way (:func:`annals.linkcheck.path_links`)."""
+    resolved, when that differs. A path that does not exist, or whose ``..`` would cross a
+    symlink to somewhere else, is recorded by its resolved name alone. A relative link to it
+    from another document is followed either way (:func:`annals.linkcheck.path_links`)."""
     p = Path(path).expanduser()
     joined = p if p.is_absolute() else _shell_cwd() / p
     real = Path(os.path.realpath(joined))

@@ -229,6 +229,31 @@ def source_dirs(meta: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def source_paths(meta: dict[str, Any]) -> list[tuple[str, str]]:
+    """``(absolute path, file)`` for each file of a document, under each name of where it was
+    published from (``source.path``, then ``source.real``; nothing when neither is recorded).
+
+    A folder's files sit at folder + file. A file is its own recorded path exactly: a symlink
+    ``a.md -> real/b.md`` was ``real/b.md`` under its real name, not ``real/a.md``; the
+    document's other files sit beside it.
+
+    >>> source_paths({"source": {"path": "/l/a.md", "real": "/r/b.md"}, "main": "a.md",
+    ...               "files": ["a.md", "fig.png"]})
+    [('/l/a.md', 'a.md'), ('/l/fig.png', 'fig.png'), ('/r/b.md', 'a.md'), ('/r/fig.png', 'fig.png')]
+    >>> source_paths({"source": {"path": "/w/site/"}, "main": "index.md", "files": ["index.md"]})
+    [('/w/site/index.md', 'index.md')]
+    """
+    source, out = meta.get("source") or {}, []
+    for named in dict.fromkeys((source.get("path"), source.get("real"))):
+        folder = _folder_of(named)
+        if not folder:
+            continue
+        for rel in meta.get("files", []):
+            own = rel == meta.get("main") and not named.endswith("/")
+            out.append((named if own else posixpath.join(folder, rel), rel))
+    return out
+
+
 def check_id(doc_id: str) -> str:
     """Raise ``ValueError`` on an id that could not have come from :func:`mk_id`."""
     if not isinstance(doc_id, str) or not ID_RE.fullmatch(doc_id):
@@ -899,6 +924,14 @@ class DocStore:
         root = self._where(base)
         return f"{root}/{base}" + (f"/{VERSIONS}/{n}" if n else "")
 
+    def file_sizes(self, doc_id: str, files: Iterable[str]) -> dict[str, int]:
+        """The byte size of each of ``files`` of a document that it holds, read from the files
+        themselves (for a document that recorded none), in one call to the target."""
+        held = set(self.meta(doc_id)["files"])
+        return self.target.file_sizes(
+            self.doc_rel(doc_id), [f for f in files if f in held]
+        )
+
     def versions(self, doc_id: str) -> list[dict[str, Any]]:
         """Every version of a document, oldest first, the current one last."""
         meta = self.meta(doc_id)
@@ -1243,7 +1276,9 @@ class DocStore:
     ) -> dict[str, dict[str, str]]:
         """For each of ``paths`` (absolute, on ``host``), the newest live document one of whose
         files was published from it: ``{"id": ..., "file": ...}`` (``file`` only when it is
-        not the document's main file); paths no document came from are left out.
+        not the document's main file); paths no document came from are left out. The answer
+        is in the order of its hits, newest document first, so among several names of one
+        file the first one answered is the newest (:func:`annals.linkcheck.path_links`).
 
         Only documents whose ``source`` records ``host`` and their ``path`` take part (those
         published before paths were recorded do not), so a path on another machine never
@@ -1258,13 +1293,11 @@ class DocStore:
             if (meta.get("source") or {}).get("host") != host:
                 continue
             doc_id = meta.get("replaces") or meta["id"]
-            for folder in source_dirs(meta):
-                for rel in meta.get("files", []):
-                    path = posixpath.join(folder, rel)
-                    if path in wanted and path not in found:
-                        found[path] = {"id": doc_id}
-                        if rel != meta.get("main"):
-                            found[path]["file"] = rel
+            for path, rel in source_paths(meta):
+                if path in wanted and path not in found:
+                    found[path] = {"id": doc_id}
+                    if rel != meta.get("main"):
+                        found[path]["file"] = rel
             if len(found) == len(wanted):
                 break
         return found
