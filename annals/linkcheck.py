@@ -325,15 +325,11 @@ def unresolved_links(
                     "document; publish them with --group (or --add-to) so the link opens it"
                 )
             continue
-        if href.split("#")[0].split("?")[0].endswith("/") or posixpath.basename(
-            target
-        ) in (
-            "..",
-            ".",
-        ):
+        path = href.split("#")[0].split("?")[0]
+        if path.endswith("/") or posixpath.basename(path) in ("..", "."):
             problems.append(
                 f"line {n} {href}: a link to a folder; the page opens files only "
-                "(link to a file in it, or publish the folder)"
+                "(link to a file in it, its index.md say)"
             )
             continue
         problems.append(

@@ -340,6 +340,9 @@ def test_a_link_to_a_folder_is_said_to_be_one():
     assert "a link to a folder" in up and "publish .. too" not in up
     (here,) = unresolved_links("[here](./#top)", rel="sub/s.md", files=["sub/s.md"])
     assert "a link to a folder" in here
+    for href, rel in ((".", "sub/s.md"), ("..", "a/b/s.md"), ("../", "a/b/s.md")):  # nested too
+        (nested,) = unresolved_links(f"[x]({href})", rel=rel, files=[rel])
+        assert "a link to a folder" in nested and "publish" not in nested, (href, nested)
     (file,) = unresolved_links("[f](missing.md)", rel="s.md", files=["s.md"])
     assert "publish it too" in file
 
