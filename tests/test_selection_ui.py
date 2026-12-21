@@ -666,3 +666,46 @@ def test_a_group_made_after_the_list_was_left_turns_its_select_off(phone, site):
     assert _kept(phone)["ids"] == []
     select = phone.get_by_role("button", name="Select", exact=True)
     assert select.get_attribute("aria-pressed") == "false"
+
+
+def test_a_group_made_after_back_to_the_list_turns_the_view_on_screen_off(phone, site):
+    """#246: the group call ends after Bin and Back to the list, a newer view of the same
+    record: the old view's turning off wrote nothing (the newer one holds the record), so
+    the list on screen kept Select on with both picks, and a reload kept them."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees", "Tides")
+    on_bar = phone.locator(".selbar [data-action=group]")
+    if on_bar.count():
+        on_bar.click()
+    else:
+        _more(phone, "Add to group")
+    held = []
+    phone.route(
+        re.compile(r".*/api/groups$"),
+        lambda r: held.append(r) if r.request.method == "POST" else r.continue_(),
+    )
+    phone.get_by_role("button", name="Make the group").click()
+    phone.wait_for_timeout(300)
+    assert held, "the group call was sent"
+    phone.go_back()
+    phone.locator(".sheet").wait_for(state="hidden")
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    phone.go_back()  # a newer view of the same list, its picks read from the record
+    phone.locator(".card").first.wait_for()
+    phone.wait_for_timeout(500)
+    select = phone.get_by_role("button", name="Select", exact=True)
+    assert select.get_attribute("aria-pressed") == "true", "the picks came back with the view"
+    assert phone.locator(".sel-count").inner_text() == "2 picked"
+    for route in held:
+        route.continue_()
+    phone.wait_for_timeout(800)
+    assert select.get_attribute("aria-pressed") == "false"
+    assert not any("picked" in t for t in phone.locator(".sel-count").all_inner_texts())
+    assert _kept(phone)["ids"] == []
+    phone.reload()
+    phone.locator(".card").first.wait_for()
+    phone.wait_for_timeout(800)
+    assert _kept(phone)["ids"] == []
+    select = phone.get_by_role("button", name="Select", exact=True)
+    assert select.get_attribute("aria-pressed") == "false"
