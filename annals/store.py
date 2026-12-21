@@ -864,6 +864,10 @@ class DocStore:
             "tags": new.get("tags") or prev.get("tags", []),
             "created": prev.get("created", new.get("created")),
             "updated": new.get("created"),
+            # when it went live here: `updated` is stamped where it was published, and a
+            # version pulled from an outbox, or from a machine whose clock is behind,
+            # arrives after a reader may have opened the old one (annals.opened)
+            "applied": now_iso(),
             "version": n + 1,
             "versions": [*history, entry],
             "from_pending": name,

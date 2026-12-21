@@ -6,7 +6,11 @@ and document::
     {"first": "2026-12-20T10:00:00+00:00", "last": "2026-12-21T08:30:00+00:00", "n": 3}
 
 A document is **unread** for a reader (:func:`read_state`) when they never opened it, or
-when it changed (a new version: its ``updated``) after they last did. Documents published
+when it changed (a new version) after they last did: by its ``applied``, when it went live
+on this machine, on the same clock as the opens; else by its ``updated``, stamped where it
+was published. A version published elsewhere arrives later than it was made (an outbox
+pulled once a minute, a clock behind or ahead): its ``updated`` may be older than an open
+of the version before it, or newer than every open to come. Documents published
 before the reader's first open anywhere count as read: before that, nothing was recorded,
 and calling every older document unread would bury the new ones.
 
@@ -23,6 +27,10 @@ through :class:`annals.jsonstore.JsonFileStore`, as the listening records do.
 >>> read_state({"created": "2026-12-19T00:00:00+00:00"}, rec, since=since)
 'read'
 >>> read_state({"created": "2026-12-19T00:00:00+00:00", "updated": "2026-12-22T00:00:00+00:00"}, rec, since=since)
+'updated'
+>>> late = {"created": "2026-12-19T00:00:00+00:00", "updated": "2026-12-21T08:00:00+00:00",
+...         "applied": "2026-12-21T09:00:00+00:00"}  # made before the open, arrived after it
+>>> read_state(late, rec, since=since)
 'updated'
 >>> read_state({"created": "2026-12-19T00:00:00+00:00"}, None, since=since)
 'unread'
@@ -74,7 +82,7 @@ def read_state(
     began to be recorded (:func:`since`; ``None``: nothing recorded yet, so nothing is unread).
     """
     if record:
-        changed = meta.get("updated") or ""
+        changed = meta.get("applied") or meta.get("updated") or ""
         return UPDATED if changed and changed > record.get("last", "") else READ
     created = meta.get("created") or ""
     return UNREAD if since and created and created >= since else READ
