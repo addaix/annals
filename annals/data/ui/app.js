@@ -758,13 +758,15 @@
   }
   /* turn Select on (once the toolkit is there) or off (at once). here(): whether the list
      is still the page when the toolkit arrives; if it was left meanwhile, nothing is done
-     (the tap belonged to that list, and its record must not land in another page's entry) */
+     (the tap belonged to that list, and its record must not land in another page's entry).
+     failed(): the tap is over, so the next one tries again; it says false when the tap was
+     no longer waiting (Select turned off meanwhile), and then no toast is shown either. */
   function withPicks(on, fn, here, failed) {
     here = here || always;
     if (!on || window.ZodalViewState) return fn();
     viewStateLib().then(function () { if (here()) fn(); }, function () {
-      if (failed) failed();   /* the tap is over: the next one tries again */
-      if (here()) toast(PICKS_FAILED, ERROR_TOAST_MS);
+      var waiting = failed ? failed() !== false : true;
+      if (waiting && here()) toast(PICKS_FAILED, ERROR_TOAST_MS);
     });
   }
   /* What a list has picked: @zodal/core's Selection (explicit ids), with each pick's slim row
@@ -792,10 +794,13 @@
         hold(rec.selection && rec.selection.kind === "ids" && Array.isArray(rec.selection.ids) ? rec.selection : { kind: "ids", ids: Object.keys(rows) });
       }
     }
+    function store() {
+      try { sessionStorage.setItem(NAME + ":sel:" + key, JSON.stringify({ on: on, selection: selection, rows: rows })); } catch (e) { /* private mode: the picks last as long as the page */ }
+    }
     function keep() {
       if (!o.persist) return;
       key = key || Math.random().toString(36).slice(2);
-      try { sessionStorage.setItem(NAME + ":sel:" + key, JSON.stringify({ on: on, selection: selection, rows: rows })); } catch (e) { /* private mode: the picks last as long as the page */ }
+      store();
       if ((history.state || {}).selKey !== key) history.replaceState(Object.assign({}, history.state, { selKey: key }), "");
     }
     function empty() { hold(Z() ? Z().EMPTY_SELECTION : { kind: "ids", ids: [] }); rows = {}; }
@@ -816,6 +821,21 @@
         keep();
       },
       clear: function () { empty(); keep(); },
+      /* for a list that was left: the ids an action took out are dropped from its record as
+         it is stored now (a later visit to the list may have kept other picks there since,
+         so this view's own state is not written), and the history entry on screen, another
+         page's, is not written to */
+      dropLeft: function (ids) {
+        if (!o.persist || !key || !ids || !ids.length) return;
+        var name = NAME + ":sel:" + key, rec = null;
+        try { rec = JSON.parse(sessionStorage.getItem(name) || "null"); } catch (e) { rec = null; }
+        if (!rec || !rec.selection || !Array.isArray(rec.selection.ids)) return;
+        var gone = {};
+        ids.forEach(function (id) { gone[id] = true; });
+        rec.selection = { kind: "ids", ids: rec.selection.ids.filter(function (id) { return !gone[id]; }) };
+        [rec.rows, rec.picked].forEach(function (r) { if (r) ids.forEach(function (id) { delete r[id]; }); });
+        try { sessionStorage.setItem(name, JSON.stringify(rec)); } catch (e) { /* private mode */ }
+      },
       /* only these ids are left (a full listing: picks of rows since binned or deleted go) */
       keepOnly: function (ids) {
         if (!selection.ids.length || !Z()) return;
@@ -978,7 +998,7 @@
     function listScope() { var p = pickedRows(); return { kind: "list", items: p, total: p.length, listen: null, onDone: afterGroup }; }
     /* every single-item action has its pick form here: Tags and Move to bin (the document
        page's), Restore and Delete forever in the bin (each row's) */
-    function afterRemove() { lastList = null; if (!onPage()) return; picks.clear(); load(); }
+    function afterRemove(ids) { lastList = null; if (!onPage()) { picks.dropLeft(ids); return; } picks.clear(); load(); }
     function redraw() { lastList = null; if (onPage()) load(); }
     function unseenPicks() { return pickedRows().filter(function (r) { return !shownSet[r.id]; }).length; }
     function tagsOf(m) { var r = rows.filter(function (x) { return x.id === m.id; })[0]; return (r || m).tags || []; }
@@ -1002,7 +1022,7 @@
         if (wanted !== on) return;
         wanted = null;
         selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render();
-      }, onPage, function () { if (wanted === on) wanted = null; });
+      }, onPage, function () { var mine = wanted === on; if (mine) wanted = null; return mine; });
     }
     function pickRow(r) {
       return pickRowEl(picks, r, card(r, null, { showSource: scope === "all" }), r.title || r.id, function () { bar.update(); });
@@ -2745,7 +2765,7 @@
       done: function (n) { return "Moved " + docsWord(n) + " to the bin."; },
       run: function (targets) {
         return bulkCall("trash", { ids: idsOf(targets) }).then(function (out) {
-          afterRemove();
+          afterRemove(out.done);
           return { done: doneOf(targets, out), failed: refusedOf(targets, out), undo: function () {
             return bulkCall("restore", { ids: out.done }).then(function (back) { afterRemove(); if (back.refused.length) throw new Error(back.refused.length + " not restored"); });
           } };
@@ -2754,7 +2774,8 @@
   }
   /* o: picks (pickModel), shown() the ids the list shows, lockBox, noun; tagsOf(doc) -> its
      tags now; unseen() -> how many picked are not shown; onDone() after a change (redraw);
-     afterRemove() once documents left the list (clear the pick, reload). Both are the view's
+     afterRemove(ids) once documents left the list (clear the picks, reload; a list that was
+     left drops those ids from its record). Both are the view's
      own: it ignores them once another page is on screen (an Undo pressed later, elsewhere,
      still undoes; it just does not redraw a page that is gone). */
   function bulkActions(getScope, o) {
@@ -2771,7 +2792,7 @@
     } };
     var bin = { section: "manage", label: "Move to bin", hint: "Undo, or restore them from the bin", icon: "trash", danger: true, run: function (returnTo) {
       return planPicks({
-        action: binAction(function () { o.afterRemove(); }), picks: o.picks, shown: o.shown, lockBox: o.lockBox, noun: o.noun,
+        action: binAction(function (ids) { o.afterRemove(ids); }), picks: o.picks, shown: o.shown, lockBox: o.lockBox, noun: o.noun,
         offer: function (off, out) { offerUndo(off.message + refusedNote({ refused: out.failed }), undoing(off)); },
         /* reversible in one step: it asks only when some are not shown, and says so */
         ask: function (plan, go, back) {
@@ -2795,7 +2816,7 @@
           done: function (n) { return "Restored " + docsWord(n) + "."; },
           run: function (targets) {
             return bulkCall("restore", { ids: idsOf(targets) }).then(function (out) {
-              o.afterRemove();
+              o.afterRemove(out.done);
               return { done: doneOf(targets, out), failed: refusedOf(targets, out), undo: function () {
                 return bulkCall("trash", { ids: out.done }).then(function () { o.afterRemove(); });
               } };
@@ -2818,7 +2839,7 @@
           done: function (n) { return "Deleted " + docsWord(n) + " forever."; },
           run: function (targets) {
             return bulkCall("purge", { ids: idsOf(targets) }).then(function (out) {
-              o.afterRemove();
+              o.afterRemove(out.done);
               toast("Deleted " + docsWord(out.done.length) + " forever." + refusedNote(out), ERROR_TOAST_MS);
               return { done: doneOf(targets, out), failed: refusedOf(targets, out), undo: null };
             });
@@ -2843,7 +2864,7 @@
         message: what + " for good, with their files and tags." + (unseen ? " " + unseen + " of them are not shown in the list now." : "") + " This cannot be undone.",
         label: label, typeCount: a.typeToConfirm || unseen ? n : null,
         run: go || function () {
-          return bulkCall("purge", { ids: list }).then(function (out) { after(); toast("Deleted " + docsWord(out.done.length) + " forever." + refusedNote(out), ERROR_TOAST_MS); });
+          return bulkCall("purge", { ids: list }).then(function (out) { after(out.done); toast("Deleted " + docsWord(out.done.length) + " forever." + refusedNote(out), ERROR_TOAST_MS); });
         } });
     });
   }
@@ -4041,7 +4062,7 @@
     function shownIds() { return shownRows.map(function (r) { return r.id; }); }
     function unseenPicks() { var s = {}; shownRows.forEach(function (r) { s[r.id] = true; }); return picks.rows().filter(function (r) { return !s[r.id]; }).length; }
     function afterGroup() { selecting = false; picks.setOn(false); syncSelectBtn(); render(); }
-    function afterRemove() { if (!onPage()) return; picks.clear(); load(); }
+    function afterRemove(ids) { if (!onPage()) { picks.dropLeft(ids); return; } picks.clear(); load(); }
     function reload() { if (onPage()) load(); }
     function tagsOf(m) { var r = (rows || []).filter(function (x) { return x.id === m.id; })[0]; return (r || m).tags || []; }
     function overviewsWord(n) { return n === 1 ? "1 overview" : n + " overviews"; }
@@ -4128,7 +4149,7 @@
         if (wanted !== on) return;
         wanted = null;
         selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render();
-      }, onPage, function () { if (wanted === on) wanted = null; });
+      }, onPage, function () { var mine = wanted === on; if (mine) wanted = null; return mine; });
     }
     var selectBtn = canSelect ? h("button", { class: "btn select-btn", type: "button", "aria-pressed": String(selecting), onclick: function () { setSelecting(!(wanted === null ? selecting : wanted)); } }, ["Select"]) : null;
     function syncSelectBtn() { if (selectBtn) selectBtn.setAttribute("aria-pressed", String(selecting)); }
