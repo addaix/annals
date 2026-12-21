@@ -1,4 +1,4 @@
-> built 2026-12-21 14:26 UTC from 2061863 (main) · annals 0.0.136. Details: build_info.json
+> built 2026-12-21 14:45 UTC from 11e1241 (main) · annals 0.0.137. Details: build_info.json
 
 # index.html.md
 
@@ -2881,9 +2881,13 @@ restart neither repeats a notice nor loses one. A share made before notices bega
 counted from what it has the first time it is checked; one made after starts from nothing,
 so a comment made in the minutes before the first check is still told.
 
-`notify` is the seam: any `(key, title, message, url) -> None` that raises when it could
-not deliver (nothing is then recorded, and the next check tries again). `key` is stable
-per share (a hash, never its token), so a channel that can update a notice in place does.
+`notify` is the seam: any `(key, title, message, url) -> id | None` that raises when it
+could not deliver (nothing is then recorded, and the next check tries again). `key` is
+stable per share (a hash, never its token), so a channel that can update a notice in place
+does. When it answers the notice’s id and has a `retract(id)` (as [`notices_notifier()`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notices_notifier)
+does), a share’s previous notice is withdrawn once the next one is out, so one notice per
+share stays: a channel that keeps items (a reminders list, a calendar) and the `notices`
+ledger do not fill up with spent counts.
 [`notices_notifier()`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notices_notifier) sends through the [notices](https://github.com/thorwhalen/notices)
 package (its channels, routing and secrets: an ntfy topic, macOS, …). A notice says how many
 comments and where to read them (the owner’s Shares page, behind the login), never a title,
@@ -2929,14 +2933,14 @@ seconds between checks).
 |-------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`check_every_from_env`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.check_every_from_env)()                               | `ANNALS_NOTIFY_EVERY` seconds, within [`CHECK_EVERY_BOUNDS_S`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.CHECK_EVERY_BOUNDS_S), else `DFLT_CHECK_EVERY_S`.                                   |
 | [`notice_in_background`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notice_in_background)(run, \*[, every_s])             | Call `run` now and then every `every_s` seconds on a daemon thread, until the returned event is set.                                                                      |
-| [`notices_notifier`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notices_notifier)(\*[, send, clock])                  | A notifier that sends through the `notices` package (`pip install notices`): its routing picks the channels (an ntfy topic, a macOS banner, ...) and holds their secrets. |
+| [`notices_notifier`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notices_notifier)(\*[, send, retract, clock])         | A notifier that sends through the `notices` package (`pip install notices`): its routing picks the channels (an ntfy topic, a macOS banner, ...) and holds their secrets. |
 | [`notifier_from_env`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.notifier_from_env)()                                  | The notifier `ANNALS_NOTIFY` names (`notices`), or `None` when it is not set.                                                                                             |
 | [`seen_at`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.seen_at)(root)                                        | What was told, for the data root `root`.                                                                                                                                  |
 
 ### Classes
 
-| [`SeenComments`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.SeenComments)(path, \*[, since])   | `{token: {"told": [comment hash, ...], "noticed": iso | None}}`, plus `_since`: `{"at": iso}`, when notices began here (shares made after it start from nothing).   |
-|------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SeenComments`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.SeenComments)(path, \*[, since])   | `{token: {"told": [comment hash, ...], "noticed": iso | None, "notice": id}}` (the last notice's id, when the notifier gave one), plus `_since`: `{"at": iso}`, when notices began here (shares made after it start from nothing).   |
+|------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 
 ### annals.feedback_notice.CHECK_EVERY_BOUNDS_S *= (30.0, 86400.0)*
 
@@ -2968,7 +2972,8 @@ the file, under the data root, that keeps what was told
 
 Bases: [`JsonFileStore`](_autosummary/annals.jsonstore.html.md#annals.jsonstore.JsonFileStore)
 
-`{token: {"told": [comment hash, ...], "noticed": iso | None}}`, plus `_since`:
+`{token: {"told": [comment hash, ...], "noticed": iso | None, "notice": id}}` (the
+last notice’s id, when the notifier gave one), plus `_since`:
 `{"at": iso}`, when notices began here (shares made after it start from nothing).
 
 `_since` is written the first time the file is made (`since` given, else now). What
@@ -2986,14 +2991,18 @@ An entry is the hashes told with the time of the last notice, or the `_since` st
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### annals.feedback_notice.check(shares, `*`, share_base, seen, notify, source=None, click=None, now=None, min_interval_s=3600)
+### annals.feedback_notice.check(shares, `*`, share_base, seen, notify, source=None, click=None, now=None, min_interval_s=3600, retract=None)
 
 Tell the owner of new comments on live feedback shares; answers the notices sent.
 
 Each notice is `{"token", "new", "comments"}`. A share whose comments cannot be read
 here is skipped, with one log line per reason and check (the link token left out); a
 notice that `notify` could not deliver is logged and tried again at the next check.
-`click` is where the notice leads (the owner’s Shares page).
+`click` is where the notice leads (the owner’s Shares page). `retract` (default:
+`notify`’s own `retract`, if it has one) withdraws a share’s previous notice once
+the next one is out; a failure there is logged, never raised. A notice sent but not
+recorded (a full disk) still withdraws the one before; should this process then stop
+before the record is written, that newer notice is not withdrawn later: one stays.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -3014,7 +3023,7 @@ returned event is set. A failure is logged, never raised.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Thread`](https://docs.python.org/3/library/threading.html#threading.Thread), [`Event`](https://docs.python.org/3/library/threading.html#threading.Event)]
 
-### annals.feedback_notice.notices_notifier(`*`, send=None, clock=None)
+### annals.feedback_notice.notices_notifier(`*`, send=None, retract=None, clock=None)
 
 A notifier that sends through the `notices` package (`pip install notices`): its
 routing picks the channels (an ntfy topic, a macOS banner, …) and holds their secrets.
@@ -3023,12 +3032,14 @@ settings (`NTFY_TOPIC`, …) from the server’s environment.
 
 Each notice is a new one (its id carries the time): `notices` treats a notice it has
 already sent, same id and same text, as delivered, and “1 new comment” is often said
-twice. Raises `ImportError` when the package is not installed, and the returned
-notifier raises `RuntimeError` when no channel took the notice. `send` replaces
-`notices.send` and `clock` the current time (tests).
+twice. The notifier answers the notice’s id, and its `retract(id)` withdraws one
+(`notices.retract`): [`check()`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.check) withdraws a share’s previous notice so. Raises
+`ImportError` when the package is not installed, and the returned notifier raises
+`RuntimeError` when no channel took the notice. `send` and `retract` replace
+`notices.send` and `notices.retract`, `clock` the current time (tests).
 
 * **Return type:**
-  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
 ### annals.feedback_notice.notifier_from_env()
 
@@ -3036,7 +3047,7 @@ The notifier `ANNALS_NOTIFY` names (`notices`), or `None` when it is not set.
 Raises `ValueError` for another value and `ImportError` when its package is missing.
 
 * **Return type:**
-  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)], [`None`](https://docs.python.org/3/builtins/constants.html#None)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.feedback_notice.seen_at(root)
 
@@ -9585,18 +9596,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 14:26 UTC** from commit 2061863 on branch main, for **annals 0.0.136** (from pyproject.toml).
+This documentation was built on **2026-12-21 14:45 UTC** from commit 11e1241 on branch main, for **annals 0.0.137** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.136) is behind the latest release on PyPI (0.0.137): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2061863d63f4f650256bf87e9a48a00a460c2dbb |
+| Commit              | 11e124124e42d47e12bcb6f64cba077f49724bb6 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9607,9 +9616,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50820208477                                                                   |
+| Run          | 50823841005                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 2061863d63f4f650256bf87e9a48a00a460c2dbb (in the history of the built commit) |
+| Event commit | 11e124124e42d47e12bcb6f64cba077f49724bb6 (in the history of the built commit) |
 
 ## Tools
 
@@ -9634,13 +9643,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.137, newer than the documented version (0.0.136).
+Latest release: 0.0.137, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 2061863d63f4f650256bf87e9a48a00a460c2dbb
+git checkout 11e124124e42d47e12bcb6f64cba077f49724bb6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -172,352 +172,413 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="15"><span class="sd">counted from what it has the first time it is checked; one made after starts from nothing,</span>
 </span><span data-line="16"><span class="sd">so a comment made in the minutes before the first check is still told.</span>
 </span><span data-line="17">
-</span><span data-line="18"><span class="sd">``notify`` is the seam: any ``(key, title, message, url) -&gt; None`` that raises when it could</span>
-</span><span data-line="19"><span class="sd">not deliver (nothing is then recorded, and the next check tries again). ``key`` is stable</span>
-</span><span data-line="20"><span class="sd">per share (a hash, never its token), so a channel that can update a notice in place does.</span>
-</span><span data-line="21"><span class="sd">:func:`notices_notifier` sends through the `notices &lt;https://github.com/thorwhalen/notices&gt;`_</span>
-</span><span data-line="22"><span class="sd">package (its channels, routing and secrets: an ntfy topic, macOS, ...). A notice says how many</span>
-</span><span data-line="23"><span class="sd">comments and where to read them (the owner's Shares page, behind the login), never a title,</span>
-</span><span data-line="24"><span class="sd">a comment or a link token.</span>
-</span><span data-line="25">
-</span><span data-line="26"><span class="sd">:func:`notice_in_background` runs the check on a timer in the server process;</span>
-</span><span data-line="27"><span class="sd">:func:`annals.api.mk_api` starts it when ``ANNALS_NOTIFY=notices`` (``ANNALS_NOTIFY_EVERY``:</span>
-</span><span data-line="28"><span class="sd">seconds between checks).</span>
+</span><span data-line="18"><span class="sd">``notify`` is the seam: any ``(key, title, message, url) -&gt; id | None`` that raises when it</span>
+</span><span data-line="19"><span class="sd">could not deliver (nothing is then recorded, and the next check tries again). ``key`` is</span>
+</span><span data-line="20"><span class="sd">stable per share (a hash, never its token), so a channel that can update a notice in place</span>
+</span><span data-line="21"><span class="sd">does. When it answers the notice's id and has a ``retract(id)`` (as :func:`notices_notifier`</span>
+</span><span data-line="22"><span class="sd">does), a share's previous notice is withdrawn once the next one is out, so one notice per</span>
+</span><span data-line="23"><span class="sd">share stays: a channel that keeps items (a reminders list, a calendar) and the ``notices``</span>
+</span><span data-line="24"><span class="sd">ledger do not fill up with spent counts.</span>
+</span><span data-line="25"><span class="sd">:func:`notices_notifier` sends through the `notices &lt;https://github.com/thorwhalen/notices&gt;`_</span>
+</span><span data-line="26"><span class="sd">package (its channels, routing and secrets: an ntfy topic, macOS, ...). A notice says how many</span>
+</span><span data-line="27"><span class="sd">comments and where to read them (the owner's Shares page, behind the login), never a title,</span>
+</span><span data-line="28"><span class="sd">a comment or a link token.</span>
 </span><span data-line="29">
-</span><span data-line="30"><span class="sd">&gt;&gt;&gt; import tempfile, pathlib</span>
-</span><span data-line="31"><span class="sd">&gt;&gt;&gt; class Shares:</span>
-</span><span data-line="32"><span class="sd">...     def list(self): return [{"token": "t1", "feedback": {}, "created": "2026-01-02T00:00:00+00:00"}]</span>
-</span><span data-line="33"><span class="sd">&gt;&gt;&gt; ids = []</span>
-</span><span data-line="34"><span class="sd">&gt;&gt;&gt; extra = lambda i: {"type": "extra", "at": "2026-01-02", "extra": {"id": i, "comment": "hm", "at": "2026-01-02"}}</span>
-</span><span data-line="35"><span class="sd">&gt;&gt;&gt; source = lambda url: [{"reader": "r", "events": [extra(i) for i in ids]}]</span>
-</span><span data-line="36"><span class="sd">&gt;&gt;&gt; sent = []</span>
-</span><span data-line="37"><span class="sd">&gt;&gt;&gt; seen = SeenComments(pathlib.Path(tempfile.mkdtemp()) / "feedback-seen.json", since="2026-01-01T00:00:00+00:00")</span>
-</span><span data-line="38"><span class="sd">&gt;&gt;&gt; go = lambda now: [n["new"] for n in check(Shares(), share_base="https://x/shared", seen=seen,</span>
-</span><span data-line="39"><span class="sd">...     source=source, notify=lambda *a: sent.append(a), now=now)]</span>
-</span><span data-line="40"><span class="sd">&gt;&gt;&gt; go("2026-01-02T00:00:00+00:00"), sent</span>
-</span><span data-line="41"><span class="sd">([], [])</span>
-</span><span data-line="42"><span class="sd">&gt;&gt;&gt; ids[:] = ["a", "b"]; go("2026-01-02T00:05:00+00:00"), sent[-1][2]</span>
-</span><span data-line="43"><span class="sd">([2], '2 new comments on a feedback share')</span>
-</span><span data-line="44"><span class="sd">&gt;&gt;&gt; ids[:] = ["a", "c"]; go("2026-01-02T00:10:00+00:00")   # b deleted, c new: told after the hour</span>
-</span><span data-line="45"><span class="sd">[]</span>
-</span><span data-line="46"><span class="sd">&gt;&gt;&gt; go("2026-01-02T01:06:00+00:00")</span>
-</span><span data-line="47"><span class="sd">[1]</span>
-</span><span data-line="48"><span class="sd">"""</span>
-</span><span data-line="49">
-</span><span data-line="50"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
-</span><span data-line="51">
-</span><span data-line="52"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
-</span><span data-line="53"><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
-</span><span data-line="54"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-</span><span data-line="55"><span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
-</span><span data-line="56"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
-</span><span data-line="57"><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
-</span><span data-line="58"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span data-line="59"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Protocol</span>
-</span><span data-line="60">
-</span><span data-line="61"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.feedback_comments</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span data-line="62">    <span class="n">CommentsUnreadable</span><span class="p">,</span>
-</span><span data-line="63">    <span class="n">Source</span><span class="p">,</span>
-</span><span data-line="64">    <span class="n">comments_of</span><span class="p">,</span>
-</span><span data-line="65"><span class="p">)</span>
-</span><span data-line="66"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.jsonstore</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonFileStore</span>
-</span><span data-line="67"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.share</span><span class="w"> </span><span class="kn">import</span> <span class="n">feedback_of</span>
-</span><span data-line="68"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">now_iso</span>
-</span><span data-line="69">
-</span><span data-line="70"><span class="n">log</span><span class="p">:</span> <span class="n">logging</span><span class="o">.</span><span class="n">Logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
-</span><span data-line="71">
-</span><span data-line="72"><span class="c1">#: ``notices``: the server tells the owner of new feedback comments through that package</span>
-</span><span data-line="73"><span class="n">ENV_NOTIFY</span> <span class="o">=</span> <span class="s2">"ANNALS_NOTIFY"</span>
-</span><span data-line="74"><span class="c1">#: seconds between two checks of the feedback shares in the server process</span>
-</span><span data-line="75"><span class="n">ENV_NOTIFY_EVERY</span> <span class="o">=</span> <span class="s2">"ANNALS_NOTIFY_EVERY"</span>
-</span><span data-line="76"><span class="n">DFLT_CHECK_EVERY_S</span> <span class="o">=</span> <span class="mi">300</span>
-</span><span data-line="77"><span class="c1">#: the bounds of ``ANNALS_NOTIFY_EVERY``: a check a minute at most, a day at least</span>
-</span><span data-line="78"><span class="n">CHECK_EVERY_BOUNDS_S</span> <span class="o">=</span> <span class="p">(</span><span class="mf">30.0</span><span class="p">,</span> <span class="mf">86400.0</span><span class="p">)</span>
-</span><span data-line="79"><span class="c1">#: at most one notice per share in this many seconds</span>
-</span><span data-line="80"><span class="n">DFLT_MIN_INTERVAL_S</span> <span class="o">=</span> <span class="mi">3600</span>
-</span><span data-line="81"><span class="c1">#: the file, under the data root, that keeps what was told</span>
-</span><span data-line="82"><span class="n">SEEN_FILE</span> <span class="o">=</span> <span class="s2">"feedback-seen.json"</span>
-</span><span data-line="83"><span class="n">NOTICE_TITLE</span> <span class="o">=</span> <span class="s2">"annals feedback"</span>
-</span><span data-line="84">
-</span><span data-line="85"><span class="n">Notify</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="s2">"str | None"</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
-</span><span data-line="86"><span class="c1">#: the entry holding when notices began here</span>
-</span><span data-line="87"><span class="n">_SINCE</span> <span class="o">=</span> <span class="s2">"_since"</span>
+</span><span data-line="30"><span class="sd">:func:`notice_in_background` runs the check on a timer in the server process;</span>
+</span><span data-line="31"><span class="sd">:func:`annals.api.mk_api` starts it when ``ANNALS_NOTIFY=notices`` (``ANNALS_NOTIFY_EVERY``:</span>
+</span><span data-line="32"><span class="sd">seconds between checks).</span>
+</span><span data-line="33">
+</span><span data-line="34"><span class="sd">&gt;&gt;&gt; import tempfile, pathlib</span>
+</span><span data-line="35"><span class="sd">&gt;&gt;&gt; class Shares:</span>
+</span><span data-line="36"><span class="sd">...     def list(self): return [{"token": "t1", "feedback": {}, "created": "2026-01-02T00:00:00+00:00"}]</span>
+</span><span data-line="37"><span class="sd">&gt;&gt;&gt; ids = []</span>
+</span><span data-line="38"><span class="sd">&gt;&gt;&gt; extra = lambda i: {"type": "extra", "at": "2026-01-02", "extra": {"id": i, "comment": "hm", "at": "2026-01-02"}}</span>
+</span><span data-line="39"><span class="sd">&gt;&gt;&gt; source = lambda url: [{"reader": "r", "events": [extra(i) for i in ids]}]</span>
+</span><span data-line="40"><span class="sd">&gt;&gt;&gt; sent = []</span>
+</span><span data-line="41"><span class="sd">&gt;&gt;&gt; seen = SeenComments(pathlib.Path(tempfile.mkdtemp()) / "feedback-seen.json", since="2026-01-01T00:00:00+00:00")</span>
+</span><span data-line="42"><span class="sd">&gt;&gt;&gt; go = lambda now: [n["new"] for n in check(Shares(), share_base="https://x/shared", seen=seen,</span>
+</span><span data-line="43"><span class="sd">...     source=source, notify=lambda *a: sent.append(a), now=now)]</span>
+</span><span data-line="44"><span class="sd">&gt;&gt;&gt; go("2026-01-02T00:00:00+00:00"), sent</span>
+</span><span data-line="45"><span class="sd">([], [])</span>
+</span><span data-line="46"><span class="sd">&gt;&gt;&gt; ids[:] = ["a", "b"]; go("2026-01-02T00:05:00+00:00"), sent[-1][2]</span>
+</span><span data-line="47"><span class="sd">([2], '2 new comments on a feedback share')</span>
+</span><span data-line="48"><span class="sd">&gt;&gt;&gt; ids[:] = ["a", "c"]; go("2026-01-02T00:10:00+00:00")   # b deleted, c new: told after the hour</span>
+</span><span data-line="49"><span class="sd">[]</span>
+</span><span data-line="50"><span class="sd">&gt;&gt;&gt; go("2026-01-02T01:06:00+00:00")</span>
+</span><span data-line="51"><span class="sd">[1]</span>
+</span><span data-line="52"><span class="sd">"""</span>
+</span><span data-line="53">
+</span><span data-line="54"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+</span><span data-line="55">
+</span><span data-line="56"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+</span><span data-line="57"><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+</span><span data-line="58"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+</span><span data-line="59"><span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+</span><span data-line="60"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
+</span><span data-line="61"><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
+</span><span data-line="62"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span data-line="63"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Protocol</span>
+</span><span data-line="64">
+</span><span data-line="65"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.feedback_comments</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span data-line="66">    <span class="n">CommentsUnreadable</span><span class="p">,</span>
+</span><span data-line="67">    <span class="n">Source</span><span class="p">,</span>
+</span><span data-line="68">    <span class="n">comments_of</span><span class="p">,</span>
+</span><span data-line="69"><span class="p">)</span>
+</span><span data-line="70"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.jsonstore</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonFileStore</span>
+</span><span data-line="71"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.share</span><span class="w"> </span><span class="kn">import</span> <span class="n">feedback_of</span>
+</span><span data-line="72"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">now_iso</span>
+</span><span data-line="73">
+</span><span data-line="74"><span class="n">log</span><span class="p">:</span> <span class="n">logging</span><span class="o">.</span><span class="n">Logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+</span><span data-line="75">
+</span><span data-line="76"><span class="c1">#: ``notices``: the server tells the owner of new feedback comments through that package</span>
+</span><span data-line="77"><span class="n">ENV_NOTIFY</span> <span class="o">=</span> <span class="s2">"ANNALS_NOTIFY"</span>
+</span><span data-line="78"><span class="c1">#: seconds between two checks of the feedback shares in the server process</span>
+</span><span data-line="79"><span class="n">ENV_NOTIFY_EVERY</span> <span class="o">=</span> <span class="s2">"ANNALS_NOTIFY_EVERY"</span>
+</span><span data-line="80"><span class="n">DFLT_CHECK_EVERY_S</span> <span class="o">=</span> <span class="mi">300</span>
+</span><span data-line="81"><span class="c1">#: the bounds of ``ANNALS_NOTIFY_EVERY``: a check a minute at most, a day at least</span>
+</span><span data-line="82"><span class="n">CHECK_EVERY_BOUNDS_S</span> <span class="o">=</span> <span class="p">(</span><span class="mf">30.0</span><span class="p">,</span> <span class="mf">86400.0</span><span class="p">)</span>
+</span><span data-line="83"><span class="c1">#: at most one notice per share in this many seconds</span>
+</span><span data-line="84"><span class="n">DFLT_MIN_INTERVAL_S</span> <span class="o">=</span> <span class="mi">3600</span>
+</span><span data-line="85"><span class="c1">#: the file, under the data root, that keeps what was told</span>
+</span><span data-line="86"><span class="n">SEEN_FILE</span> <span class="o">=</span> <span class="s2">"feedback-seen.json"</span>
+</span><span data-line="87"><span class="n">NOTICE_TITLE</span> <span class="o">=</span> <span class="s2">"annals feedback"</span>
 </span><span data-line="88">
-</span><span data-line="89">
-</span><span data-line="90"><span class="k">class</span><span class="w"> </span><span class="nc">_Listing</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
-</span><span data-line="91">    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span> <span class="o">...</span>
+</span><span data-line="89"><span class="n">Notify</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="s2">"str | None"</span><span class="p">],</span> <span class="s2">"str | None"</span><span class="p">]</span>
+</span><span data-line="90"><span class="c1">#: the entry holding when notices began here</span>
+</span><span data-line="91"><span class="n">_SINCE</span> <span class="o">=</span> <span class="s2">"_since"</span>
 </span><span data-line="92">
 </span><span data-line="93">
-</span><span data-line="94"><span class="k">def</span><span class="w"> </span><span class="nf">_short</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="95">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
+</span><span data-line="94"><span class="k">class</span><span class="w"> </span><span class="nc">_Listing</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+</span><span data-line="95">    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span> <span class="o">...</span>
 </span><span data-line="96">
 </span><span data-line="97">
+</span><span data-line="98"><span class="k">def</span><span class="w"> </span><span class="nf">_short</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="99">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
+</span><span data-line="100">
+</span><span data-line="101">
 <div class="viewcode-block" id="SeenComments">
 <a class="viewcode-back" href="../../_autosummary/annals.feedback_notice.html#annals.feedback_notice.SeenComments">[docs]</a>
-</span><span data-line="98"><span class="k">class</span><span class="w"> </span><span class="nc">SeenComments</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
-</span><span data-line="99"><span class="w">    </span><span class="sd">"""``{token: {"told": [comment hash, ...], "noticed": iso | None}}``, plus ``_since``:</span>
-</span><span data-line="100"><span class="sd">    ``{"at": iso}``, when notices began here (shares made after it start from nothing).</span>
-</span><span data-line="101">
-</span><span data-line="102"><span class="sd">    ``_since`` is written the first time the file is made (``since`` given, else now). What</span>
-</span><span data-line="103"><span class="sd">    was told but could not be written (a full disk) is kept in memory too, so a notice is</span>
-</span><span data-line="104"><span class="sd">    not sent again at every check.</span>
-</span><span data-line="105"><span class="sd">    """</span>
+</span><span data-line="102"><span class="k">class</span><span class="w"> </span><span class="nc">SeenComments</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
+</span><span data-line="103"><span class="w">    </span><span class="sd">"""``{token: {"told": [comment hash, ...], "noticed": iso | None, "notice": id}}`` (the</span>
+</span><span data-line="104"><span class="sd">    last notice's id, when the notifier gave one), plus ``_since``:</span>
+</span><span data-line="105"><span class="sd">    ``{"at": iso}``, when notices began here (shares made after it start from nothing).</span>
 </span><span data-line="106">
-</span><span data-line="107">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"feedback notices"</span>
-</span><span data-line="108">
-</span><span data-line="109">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">since</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
-</span><span data-line="110"><span class="w">        </span><span class="sd">"""Keep what was told in ``path``; ``since`` stamps a new file (tests pin it)."""</span>
-</span><span data-line="111">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span data-line="112">        <span class="bp">self</span><span class="o">.</span><span class="n">unsaved</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="113">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_SINCE</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span data-line="114">            <span class="bp">self</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span>
-</span><span data-line="115">                <span class="n">_SINCE</span><span class="p">,</span>
-</span><span data-line="116">                <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">v</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"at"</span><span class="p">:</span> <span class="n">since</span> <span class="ow">or</span> <span class="n">now_iso</span><span class="p">()},</span>
-</span><span data-line="117">            <span class="p">)</span>
-</span><span data-line="118">
+</span><span data-line="107"><span class="sd">    ``_since`` is written the first time the file is made (``since`` given, else now). What</span>
+</span><span data-line="108"><span class="sd">    was told but could not be written (a full disk) is kept in memory too, so a notice is</span>
+</span><span data-line="109"><span class="sd">    not sent again at every check.</span>
+</span><span data-line="110"><span class="sd">    """</span>
+</span><span data-line="111">
+</span><span data-line="112">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"feedback notices"</span>
+</span><span data-line="113">
+</span><span data-line="114">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">since</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+</span><span data-line="115"><span class="w">        </span><span class="sd">"""Keep what was told in ``path``; ``since`` stamps a new file (tests pin it)."""</span>
+</span><span data-line="116">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span data-line="117">        <span class="bp">self</span><span class="o">.</span><span class="n">unsaved</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="118">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_SINCE</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="119">            <span class="bp">self</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span>
+</span><span data-line="120">                <span class="n">_SINCE</span><span class="p">,</span>
+</span><span data-line="121">                <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">v</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"at"</span><span class="p">:</span> <span class="n">since</span> <span class="ow">or</span> <span class="n">now_iso</span><span class="p">()},</span>
+</span><span data-line="122">            <span class="p">)</span>
+</span><span data-line="123">
 <div class="viewcode-block" id="SeenComments.valid">
 <a class="viewcode-back" href="../../_autosummary/annals.feedback_notice.html#annals.feedback_notice.SeenComments.valid">[docs]</a>
-</span><span data-line="119">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="120"><span class="w">        </span><span class="sd">"""An entry is the hashes told with the time of the last notice, or the ``_since`` stamp."""</span>
-</span><span data-line="121">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span>
-</span><span data-line="122">            <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"told"</span><span class="p">),</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"at"</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span>
-</span><span data-line="123">        <span class="p">)</span></div>
+</span><span data-line="124">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="125"><span class="w">        </span><span class="sd">"""An entry is the hashes told with the time of the last notice, or the ``_since`` stamp."""</span>
+</span><span data-line="126">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span>
+</span><span data-line="127">            <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"told"</span><span class="p">),</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"at"</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span>
+</span><span data-line="128">        <span class="p">)</span></div>
 
-</span><span data-line="124">
-</span><span data-line="125">    <span class="nd">@property</span>
-</span><span data-line="126">    <span class="k">def</span><span class="w"> </span><span class="nf">since</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="127"><span class="w">        </span><span class="sd">"""When notices began here (an ISO time)."""</span>
-</span><span data-line="128">        <span class="n">v</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_SINCE</span><span class="p">)</span>
-</span><span data-line="129">        <span class="k">return</span> <span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"at"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span></div>
-
-</span><span data-line="130">
-</span><span data-line="131">
-<div class="viewcode-block" id="seen_at">
-<a class="viewcode-back" href="../../_autosummary/annals.feedback_notice.html#annals.feedback_notice.seen_at">[docs]</a>
-</span><span data-line="132"><span class="k">def</span><span class="w"> </span><span class="nf">seen_at</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SeenComments</span><span class="p">:</span>
-</span><span data-line="133"><span class="w">    </span><span class="sd">"""What was told, for the data root ``root``."""</span>
-</span><span data-line="134">    <span class="k">return</span> <span class="n">SeenComments</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">SEEN_FILE</span><span class="p">)</span></div>
+</span><span data-line="129">
+</span><span data-line="130">    <span class="nd">@property</span>
+</span><span data-line="131">    <span class="k">def</span><span class="w"> </span><span class="nf">since</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="132"><span class="w">        </span><span class="sd">"""When notices began here (an ISO time)."""</span>
+</span><span data-line="133">        <span class="n">v</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_SINCE</span><span class="p">)</span>
+</span><span data-line="134">        <span class="k">return</span> <span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"at"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span></div>
 
 </span><span data-line="135">
 </span><span data-line="136">
-</span><span data-line="137"><span class="k">def</span><span class="w"> </span><span class="nf">_plural</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="138">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> new comment"</span> <span class="o">+</span> <span class="p">(</span><span class="s2">""</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"s"</span><span class="p">)</span>
-</span><span data-line="139">
+<div class="viewcode-block" id="seen_at">
+<a class="viewcode-back" href="../../_autosummary/annals.feedback_notice.html#annals.feedback_notice.seen_at">[docs]</a>
+</span><span data-line="137"><span class="k">def</span><span class="w"> </span><span class="nf">seen_at</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SeenComments</span><span class="p">:</span>
+</span><span data-line="138"><span class="w">    </span><span class="sd">"""What was told, for the data root ``root``."""</span>
+</span><span data-line="139">    <span class="k">return</span> <span class="n">SeenComments</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="o">/</span> <span class="n">SEEN_FILE</span><span class="p">)</span></div>
+
 </span><span data-line="140">
-</span><span data-line="141"><span class="k">def</span><span class="w"> </span><span class="nf">_older</span><span class="p">(</span><span class="n">at</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">now</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">seconds</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="142"><span class="w">    </span><span class="sd">"""Whether ``at`` is at least ``seconds`` before ``now`` (no ``at``: yes)."""</span>
-</span><span data-line="143">    <span class="k">if</span> <span class="ow">not</span> <span class="n">at</span><span class="p">:</span>
-</span><span data-line="144">        <span class="k">return</span> <span class="kc">True</span>
-</span><span data-line="145">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="146">        <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">now</span><span class="p">)</span> <span class="o">-</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">at</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">timedelta</span><span class="p">(</span>
-</span><span data-line="147">            <span class="n">seconds</span><span class="o">=</span><span class="n">seconds</span>
-</span><span data-line="148">        <span class="p">)</span>
-</span><span data-line="149">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="150">        <span class="k">return</span> <span class="kc">True</span>
-</span><span data-line="151">
-</span><span data-line="152">
-</span><span data-line="153"><span class="k">def</span><span class="w"> </span><span class="nf">_comment_hashes</span><span class="p">(</span><span class="n">threads</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="154">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="155">        <span class="n">_short</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'reader'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="se">\x1f</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'id'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="156">        <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">threads</span>
-</span><span data-line="157">        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">t</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"comments"</span><span class="p">,</span> <span class="p">[])</span>
-</span><span data-line="158">    <span class="p">}</span>
-</span><span data-line="159">
-</span><span data-line="160">
+</span><span data-line="141">
+</span><span data-line="142"><span class="k">def</span><span class="w"> </span><span class="nf">_plural</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="143">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> new comment"</span> <span class="o">+</span> <span class="p">(</span><span class="s2">""</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"s"</span><span class="p">)</span>
+</span><span data-line="144">
+</span><span data-line="145">
+</span><span data-line="146"><span class="k">def</span><span class="w"> </span><span class="nf">_older</span><span class="p">(</span><span class="n">at</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">now</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">seconds</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="147"><span class="w">    </span><span class="sd">"""Whether ``at`` is at least ``seconds`` before ``now`` (no ``at``: yes)."""</span>
+</span><span data-line="148">    <span class="k">if</span> <span class="ow">not</span> <span class="n">at</span><span class="p">:</span>
+</span><span data-line="149">        <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="150">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="151">        <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">now</span><span class="p">)</span> <span class="o">-</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">at</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">timedelta</span><span class="p">(</span>
+</span><span data-line="152">            <span class="n">seconds</span><span class="o">=</span><span class="n">seconds</span>
+</span><span data-line="153">        <span class="p">)</span>
+</span><span data-line="154">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="155">        <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="156">
+</span><span data-line="157">
+</span><span data-line="158"><span class="k">def</span><span class="w"> </span><span class="nf">_merged</span><span class="p">(</span><span class="n">disk</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">held</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="159"><span class="w">    </span><span class="sd">"""What was told, from the record on disk and the one held in memory (sent, not yet</span>
+</span><span data-line="160"><span class="sd">    written): the comments either told, and the later notice with its id. Neither replaces</span>
+</span><span data-line="161"><span class="sd">    the other, since another server process may have written the disk meanwhile.</span>
+</span><span data-line="162">
+</span><span data-line="163"><span class="sd">    &gt;&gt;&gt; _merged({"told": ["a"], "noticed": "2026-01-02", "notice": "n1"},</span>
+</span><span data-line="164"><span class="sd">    ...         {"told": ["b"], "noticed": "2026-01-01", "notice": "n0"})</span>
+</span><span data-line="165"><span class="sd">    {'told': ['a', 'b'], 'noticed': '2026-01-02', 'notice': 'n1'}</span>
+</span><span data-line="166"><span class="sd">    """</span>
+</span><span data-line="167">    <span class="k">if</span> <span class="ow">not</span> <span class="n">held</span><span class="p">:</span>
+</span><span data-line="168">        <span class="k">return</span> <span class="n">disk</span>
+</span><span data-line="169">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">disk</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">disk</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"told"</span><span class="p">),</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="170">        <span class="k">return</span> <span class="n">held</span>
+</span><span data-line="171">    <span class="n">later</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="n">disk</span><span class="p">,</span> <span class="n">held</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"noticed"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">))</span>
+</span><span data-line="172">    <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"told"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">disk</span><span class="p">[</span><span class="s2">"told"</span><span class="p">])</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">held</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"told"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]))}</span>
+</span><span data-line="173">    <span class="n">out</span><span class="p">[</span><span class="s2">"noticed"</span><span class="p">]</span> <span class="o">=</span> <span class="n">later</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"noticed"</span><span class="p">)</span>
+</span><span data-line="174">    <span class="n">ids</span> <span class="o">=</span> <span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"notice"</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="p">(</span><span class="n">later</span><span class="p">,</span> <span class="n">disk</span><span class="p">,</span> <span class="n">held</span><span class="p">))</span>
+</span><span data-line="175">    <span class="k">if</span> <span class="n">notice</span> <span class="o">:=</span> <span class="nb">next</span><span class="p">((</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">i</span><span class="p">),</span> <span class="kc">None</span><span class="p">):</span>
+</span><span data-line="176">        <span class="n">out</span><span class="p">[</span><span class="s2">"notice"</span><span class="p">]</span> <span class="o">=</span> <span class="n">notice</span>  <span class="c1"># the last id there is, so it can still be withdrawn</span>
+</span><span data-line="177">    <span class="k">return</span> <span class="n">out</span>
+</span><span data-line="178">
+</span><span data-line="179">
+</span><span data-line="180"><span class="k">def</span><span class="w"> </span><span class="nf">_comment_hashes</span><span class="p">(</span><span class="n">threads</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="181">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="182">        <span class="n">_short</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'reader'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="se">\x1f</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'id'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="183">        <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">threads</span>
+</span><span data-line="184">        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">t</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"comments"</span><span class="p">,</span> <span class="p">[])</span>
+</span><span data-line="185">    <span class="p">}</span>
+</span><span data-line="186">
+</span><span data-line="187">
 <div class="viewcode-block" id="check">
 <a class="viewcode-back" href="../../_autosummary/annals.feedback_notice.html#annals.feedback_notice.check">[docs]</a>
-</span><span data-line="161"><span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span>
-</span><span data-line="162">    <span class="n">shares</span><span class="p">:</span> <span class="n">_Listing</span><span class="p">,</span>
-</span><span data-line="163">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="164">    <span class="n">share_base</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="165">    <span class="n">seen</span><span class="p">:</span> <span class="n">SeenComments</span><span class="p">,</span>
-</span><span data-line="166">    <span class="n">notify</span><span class="p">:</span> <span class="n">Notify</span><span class="p">,</span>
-</span><span data-line="167">    <span class="n">source</span><span class="p">:</span> <span class="n">Source</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="168">    <span class="n">click</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="169">    <span class="n">now</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="170">    <span class="n">min_interval_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_MIN_INTERVAL_S</span><span class="p">,</span>
-</span><span data-line="171"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-</span><span data-line="172"><span class="w">    </span><span class="sd">"""Tell the owner of new comments on live feedback shares; answers the notices sent.</span>
-</span><span data-line="173">
-</span><span data-line="174"><span class="sd">    Each notice is ``{"token", "new", "comments"}``. A share whose comments cannot be read</span>
-</span><span data-line="175"><span class="sd">    here is skipped, with one log line per reason and check (the link token left out); a</span>
-</span><span data-line="176"><span class="sd">    notice that ``notify`` could not deliver is logged and tried again at the next check.</span>
-</span><span data-line="177"><span class="sd">    ``click`` is where the notice leads (the owner's Shares page).</span>
-</span><span data-line="178"><span class="sd">    """</span>
-</span><span data-line="179">    <span class="n">now</span> <span class="o">=</span> <span class="n">now</span> <span class="ow">or</span> <span class="n">now_iso</span><span class="p">()</span>
-</span><span data-line="180">    <span class="n">since</span> <span class="o">=</span> <span class="n">seen</span><span class="o">.</span><span class="n">since</span>
-</span><span data-line="181">    <span class="n">sent</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="182">    <span class="n">reasons</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-</span><span data-line="183">    <span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">shares</span><span class="o">.</span><span class="n">list</span><span class="p">():</span>
-</span><span data-line="184">        <span class="n">token</span> <span class="o">=</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"token"</span><span class="p">)</span>
-</span><span data-line="185">        <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span> <span class="ow">or</span> <span class="n">feedback_of</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">rec</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="186">            <span class="k">continue</span>
-</span><span data-line="187">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="188">            <span class="n">threads</span> <span class="o">=</span> <span class="n">comments_of</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">rec</span><span class="p">),</span> <span class="n">share_base</span><span class="o">=</span><span class="n">share_base</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
-</span><span data-line="189">        <span class="k">except</span> <span class="n">CommentsUnreadable</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="190">            <span class="n">reasons</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">token</span><span class="p">),</span> <span class="s2">"&lt;token&gt;"</span><span class="p">))</span>
-</span><span data-line="191">            <span class="k">continue</span>
-</span><span data-line="192">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="193">            <span class="n">reasons</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> reading a share's comments"</span><span class="p">)</span>
-</span><span data-line="194">            <span class="k">continue</span>
-</span><span data-line="195">        <span class="k">if</span> <span class="n">threads</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="196">            <span class="k">continue</span>
-</span><span data-line="197">        <span class="n">now_told</span> <span class="o">=</span> <span class="n">_comment_hashes</span><span class="p">(</span><span class="n">threads</span><span class="p">)</span>
-</span><span data-line="198">        <span class="n">prev</span> <span class="o">=</span> <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">token</span><span class="p">)</span> <span class="ow">or</span> <span class="n">seen</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
-</span><span data-line="199">        <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="200">            <span class="n">prev</span>
-</span><span data-line="201">            <span class="ow">and</span> <span class="n">token</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span>
-</span><span data-line="202">            <span class="ow">and</span> <span class="n">now_told</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"told"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span>
-</span><span data-line="203">        <span class="p">):</span>
-</span><span data-line="204">            <span class="k">continue</span>  <span class="c1"># nothing new, nothing held in memory: no write</span>
-</span><span data-line="205">        <span class="n">delivered</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="206">
-</span><span data-line="207">        <span class="k">def</span><span class="w"> </span><span class="nf">decide</span><span class="p">(</span><span class="n">prev</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">now_told</span><span class="o">=</span><span class="n">now_told</span><span class="p">,</span> <span class="n">rec</span><span class="o">=</span><span class="n">rec</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span data-line="208">            <span class="n">prev</span> <span class="o">=</span> <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">token</span><span class="p">)</span> <span class="ow">or</span> <span class="n">prev</span>
-</span><span data-line="209">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"told"</span><span class="p">),</span> <span class="nb">list</span><span class="p">):</span>
-</span><span data-line="210">                <span class="k">if</span> <span class="n">prev</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">str</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"created"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">since</span><span class="p">:</span>
-</span><span data-line="211">                    <span class="c1"># made before notices began here: what it has is not news</span>
-</span><span data-line="212">                    <span class="k">return</span> <span class="p">{</span><span class="s2">"told"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">now_told</span><span class="p">),</span> <span class="s2">"noticed"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
-</span><span data-line="213">                <span class="n">prev</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"told"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"noticed"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
-</span><span data-line="214">            <span class="n">told</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">prev</span><span class="p">[</span><span class="s2">"told"</span><span class="p">])</span>
-</span><span data-line="215">            <span class="n">new</span> <span class="o">=</span> <span class="n">now_told</span> <span class="o">-</span> <span class="n">told</span>
-</span><span data-line="216">            <span class="k">if</span> <span class="ow">not</span> <span class="n">new</span><span class="p">:</span>
-</span><span data-line="217">                <span class="k">return</span> <span class="n">prev</span>
-</span><span data-line="218">            <span class="k">if</span> <span class="ow">not</span> <span class="n">_older</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"noticed"</span><span class="p">),</span> <span class="n">now</span><span class="p">,</span> <span class="n">min_interval_s</span><span class="p">):</span>
-</span><span data-line="219">                <span class="k">return</span> <span class="n">prev</span>  <span class="c1"># told within the hour: these wait for the next notice</span>
-</span><span data-line="220">            <span class="n">notify</span><span class="p">(</span>
-</span><span data-line="221">                <span class="n">_short</span><span class="p">(</span><span class="n">token</span><span class="p">),</span>
-</span><span data-line="222">                <span class="n">NOTICE_TITLE</span><span class="p">,</span>
-</span><span data-line="223">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_plural</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">new</span><span class="p">))</span><span class="si">}</span><span class="s2"> on a feedback share"</span><span class="p">,</span>
-</span><span data-line="224">                <span class="n">click</span><span class="p">,</span>
-</span><span data-line="225">            <span class="p">)</span>
-</span><span data-line="226">            <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"told"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">told</span> <span class="o">|</span> <span class="n">now_told</span><span class="p">),</span> <span class="s2">"noticed"</span><span class="p">:</span> <span class="n">now</span><span class="p">}</span>
-</span><span data-line="227">            <span class="n">delivered</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
-</span><span data-line="228">            <span class="n">sent</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"token"</span><span class="p">:</span> <span class="n">token</span><span class="p">,</span> <span class="s2">"new"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">new</span><span class="p">),</span> <span class="s2">"comments"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">now_told</span><span class="p">)})</span>
-</span><span data-line="229">            <span class="k">return</span> <span class="n">out</span>
-</span><span data-line="230">
-</span><span data-line="231">        <span class="k">try</span><span class="p">:</span>  <span class="c1"># under the file's lock: two server processes never both notify</span>
-</span><span data-line="232">            <span class="n">seen</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">decide</span><span class="p">)</span>
-</span><span data-line="233">            <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span data-line="234">        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span data-line="235">            <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="236">                <span class="n">delivered</span>
-</span><span data-line="237">            <span class="p">):</span>  <span class="c1"># sent, but not written: remember it here so it is not sent again</span>
-</span><span data-line="238">                <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span><span class="p">[</span><span class="n">token</span><span class="p">]</span> <span class="o">=</span> <span class="n">delivered</span>
-</span><span data-line="239">                <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-</span><span data-line="240">                    <span class="s2">"feedback notices: a notice was sent but could not be recorded"</span><span class="p">,</span>
-</span><span data-line="241">                    <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="242">                <span class="p">)</span>
-</span><span data-line="243">            <span class="k">else</span><span class="p">:</span>
-</span><span data-line="244">                <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-</span><span data-line="245">                    <span class="s2">"feedback notices: a notice was not delivered"</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span>
-</span><span data-line="246">                <span class="p">)</span>
-</span><span data-line="247">    <span class="k">for</span> <span class="n">reason</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">reasons</span><span class="p">):</span>
-</span><span data-line="248">        <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"feedback notices: comments not readable here: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">reason</span><span class="p">)</span>
-</span><span data-line="249">    <span class="k">return</span> <span class="n">sent</span></div>
+</span><span data-line="188"><span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span>
+</span><span data-line="189">    <span class="n">shares</span><span class="p">:</span> <span class="n">_Listing</span><span class="p">,</span>
+</span><span data-line="190">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="191">    <span class="n">share_base</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="192">    <span class="n">seen</span><span class="p">:</span> <span class="n">SeenComments</span><span class="p">,</span>
+</span><span data-line="193">    <span class="n">notify</span><span class="p">:</span> <span class="n">Notify</span><span class="p">,</span>
+</span><span data-line="194">    <span class="n">source</span><span class="p">:</span> <span class="n">Source</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="195">    <span class="n">click</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="196">    <span class="n">now</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="197">    <span class="n">min_interval_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_MIN_INTERVAL_S</span><span class="p">,</span>
+</span><span data-line="198">    <span class="n">retract</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="199"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span data-line="200"><span class="w">    </span><span class="sd">"""Tell the owner of new comments on live feedback shares; answers the notices sent.</span>
+</span><span data-line="201">
+</span><span data-line="202"><span class="sd">    Each notice is ``{"token", "new", "comments"}``. A share whose comments cannot be read</span>
+</span><span data-line="203"><span class="sd">    here is skipped, with one log line per reason and check (the link token left out); a</span>
+</span><span data-line="204"><span class="sd">    notice that ``notify`` could not deliver is logged and tried again at the next check.</span>
+</span><span data-line="205"><span class="sd">    ``click`` is where the notice leads (the owner's Shares page). ``retract`` (default:</span>
+</span><span data-line="206"><span class="sd">    ``notify``'s own ``retract``, if it has one) withdraws a share's previous notice once</span>
+</span><span data-line="207"><span class="sd">    the next one is out; a failure there is logged, never raised. A notice sent but not</span>
+</span><span data-line="208"><span class="sd">    recorded (a full disk) still withdraws the one before; should this process then stop</span>
+</span><span data-line="209"><span class="sd">    before the record is written, that newer notice is not withdrawn later: one stays.</span>
+</span><span data-line="210"><span class="sd">    """</span>
+</span><span data-line="211">    <span class="k">if</span> <span class="n">retract</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="212">        <span class="n">retract</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">notify</span><span class="p">,</span> <span class="s2">"retract"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="213">    <span class="n">now</span> <span class="o">=</span> <span class="n">now</span> <span class="ow">or</span> <span class="n">now_iso</span><span class="p">()</span>
+</span><span data-line="214">    <span class="n">since</span> <span class="o">=</span> <span class="n">seen</span><span class="o">.</span><span class="n">since</span>
+</span><span data-line="215">    <span class="n">sent</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="216">    <span class="n">reasons</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span data-line="217">    <span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">shares</span><span class="o">.</span><span class="n">list</span><span class="p">():</span>
+</span><span data-line="218">        <span class="n">token</span> <span class="o">=</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"token"</span><span class="p">)</span>
+</span><span data-line="219">        <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span> <span class="ow">or</span> <span class="n">feedback_of</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">rec</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="220">            <span class="k">continue</span>
+</span><span data-line="221">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="222">            <span class="n">threads</span> <span class="o">=</span> <span class="n">comments_of</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">rec</span><span class="p">),</span> <span class="n">share_base</span><span class="o">=</span><span class="n">share_base</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+</span><span data-line="223">        <span class="k">except</span> <span class="n">CommentsUnreadable</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="224">            <span class="n">reasons</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">token</span><span class="p">),</span> <span class="s2">"&lt;token&gt;"</span><span class="p">))</span>
+</span><span data-line="225">            <span class="k">continue</span>
+</span><span data-line="226">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="227">            <span class="n">reasons</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> reading a share's comments"</span><span class="p">)</span>
+</span><span data-line="228">            <span class="k">continue</span>
+</span><span data-line="229">        <span class="k">if</span> <span class="n">threads</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="230">            <span class="k">continue</span>
+</span><span data-line="231">        <span class="n">now_told</span> <span class="o">=</span> <span class="n">_comment_hashes</span><span class="p">(</span><span class="n">threads</span><span class="p">)</span>
+</span><span data-line="232">        <span class="n">prev</span> <span class="o">=</span> <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">token</span><span class="p">)</span> <span class="ow">or</span> <span class="n">seen</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+</span><span data-line="233">        <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="234">            <span class="n">prev</span>
+</span><span data-line="235">            <span class="ow">and</span> <span class="n">token</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span>
+</span><span data-line="236">            <span class="ow">and</span> <span class="n">now_told</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"told"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span>
+</span><span data-line="237">        <span class="p">):</span>
+</span><span data-line="238">            <span class="k">continue</span>  <span class="c1"># nothing new, nothing held in memory: no write</span>
+</span><span data-line="239">        <span class="n">delivered</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="240">        <span class="n">retired</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="241">
+</span><span data-line="242">        <span class="k">def</span><span class="w"> </span><span class="nf">decide</span><span class="p">(</span>
+</span><span data-line="243">            <span class="n">prev</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">now_told</span><span class="o">=</span><span class="n">now_told</span><span class="p">,</span> <span class="n">rec</span><span class="o">=</span><span class="n">rec</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">,</span> <span class="n">retired</span><span class="o">=</span><span class="n">retired</span>
+</span><span data-line="244">        <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="245">            <span class="n">prev</span> <span class="o">=</span> <span class="n">_merged</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">token</span><span class="p">))</span>
+</span><span data-line="246">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"told"</span><span class="p">),</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="247">                <span class="k">if</span> <span class="n">prev</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">str</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"created"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">since</span><span class="p">:</span>
+</span><span data-line="248">                    <span class="c1"># made before notices began here: what it has is not news</span>
+</span><span data-line="249">                    <span class="k">return</span> <span class="p">{</span><span class="s2">"told"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">now_told</span><span class="p">),</span> <span class="s2">"noticed"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
+</span><span data-line="250">                <span class="n">prev</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"told"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"noticed"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
+</span><span data-line="251">            <span class="n">told</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">prev</span><span class="p">[</span><span class="s2">"told"</span><span class="p">])</span>
+</span><span data-line="252">            <span class="n">new</span> <span class="o">=</span> <span class="n">now_told</span> <span class="o">-</span> <span class="n">told</span>
+</span><span data-line="253">            <span class="k">if</span> <span class="ow">not</span> <span class="n">new</span><span class="p">:</span>
+</span><span data-line="254">                <span class="k">return</span> <span class="n">prev</span>
+</span><span data-line="255">            <span class="k">if</span> <span class="ow">not</span> <span class="n">_older</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"noticed"</span><span class="p">),</span> <span class="n">now</span><span class="p">,</span> <span class="n">min_interval_s</span><span class="p">):</span>
+</span><span data-line="256">                <span class="k">return</span> <span class="n">prev</span>  <span class="c1"># told within the hour: these wait for the next notice</span>
+</span><span data-line="257">            <span class="n">notice</span> <span class="o">=</span> <span class="n">notify</span><span class="p">(</span>
+</span><span data-line="258">                <span class="n">_short</span><span class="p">(</span><span class="n">token</span><span class="p">),</span>
+</span><span data-line="259">                <span class="n">NOTICE_TITLE</span><span class="p">,</span>
+</span><span data-line="260">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_plural</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">new</span><span class="p">))</span><span class="si">}</span><span class="s2"> on a feedback share"</span><span class="p">,</span>
+</span><span data-line="261">                <span class="n">click</span><span class="p">,</span>
+</span><span data-line="262">            <span class="p">)</span>
+</span><span data-line="263">            <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"told"</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">told</span> <span class="o">|</span> <span class="n">now_told</span><span class="p">),</span> <span class="s2">"noticed"</span><span class="p">:</span> <span class="n">now</span><span class="p">}</span>
+</span><span data-line="264">            <span class="n">old</span> <span class="o">=</span> <span class="n">prev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"notice"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"notice"</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="265">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">notice</span><span class="p">:</span>
+</span><span data-line="266">                <span class="n">out</span><span class="p">[</span><span class="s2">"notice"</span><span class="p">]</span> <span class="o">=</span> <span class="n">notice</span>
+</span><span data-line="267">            <span class="k">elif</span> <span class="n">old</span><span class="p">:</span>  <span class="c1"># no id this time: the last one is still the one to withdraw</span>
+</span><span data-line="268">                <span class="n">out</span><span class="p">[</span><span class="s2">"notice"</span><span class="p">]</span> <span class="o">=</span> <span class="n">old</span>
+</span><span data-line="269">            <span class="k">if</span> <span class="n">old</span> <span class="ow">and</span> <span class="n">old</span> <span class="o">!=</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"notice"</span><span class="p">):</span>
+</span><span data-line="270">                <span class="n">retired</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">old</span><span class="p">)</span>
+</span><span data-line="271">            <span class="n">delivered</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+</span><span data-line="272">            <span class="n">sent</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"token"</span><span class="p">:</span> <span class="n">token</span><span class="p">,</span> <span class="s2">"new"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">new</span><span class="p">),</span> <span class="s2">"comments"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">now_told</span><span class="p">)})</span>
+</span><span data-line="273">            <span class="k">return</span> <span class="n">out</span>
+</span><span data-line="274">
+</span><span data-line="275">        <span class="k">try</span><span class="p">:</span>  <span class="c1"># under the file's lock: two server processes never both notify</span>
+</span><span data-line="276">            <span class="n">seen</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">decide</span><span class="p">)</span>
+</span><span data-line="277">            <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="278">        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="279">            <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="280">                <span class="n">delivered</span>
+</span><span data-line="281">            <span class="p">):</span>  <span class="c1"># sent, but not written: remember it here so it is not sent again</span>
+</span><span data-line="282">                <span class="n">seen</span><span class="o">.</span><span class="n">unsaved</span><span class="p">[</span><span class="n">token</span><span class="p">]</span> <span class="o">=</span> <span class="n">delivered</span>
+</span><span data-line="283">                <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+</span><span data-line="284">                    <span class="s2">"feedback notices: a notice was sent but could not be recorded"</span><span class="p">,</span>
+</span><span data-line="285">                    <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="286">                <span class="p">)</span>
+</span><span data-line="287">            <span class="k">else</span><span class="p">:</span>
+</span><span data-line="288">                <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+</span><span data-line="289">                    <span class="s2">"feedback notices: a notice was not delivered"</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span>
+</span><span data-line="290">                <span class="p">)</span>
+</span><span data-line="291">        <span class="k">for</span> <span class="n">old</span> <span class="ow">in</span> <span class="n">retired</span> <span class="k">if</span> <span class="n">delivered</span> <span class="ow">and</span> <span class="n">retract</span> <span class="k">else</span> <span class="p">():</span>
+</span><span data-line="292">            <span class="k">try</span><span class="p">:</span>  <span class="c1"># the newer one is out: the spent count goes</span>
+</span><span data-line="293">                <span class="n">retract</span><span class="p">(</span><span class="n">old</span><span class="p">)</span>
+</span><span data-line="294">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="295">                <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+</span><span data-line="296">                    <span class="s2">"feedback notices: a previous notice could not be withdrawn"</span><span class="p">,</span>
+</span><span data-line="297">                    <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="298">                <span class="p">)</span>
+</span><span data-line="299">    <span class="k">for</span> <span class="n">reason</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">reasons</span><span class="p">):</span>
+</span><span data-line="300">        <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"feedback notices: comments not readable here: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">reason</span><span class="p">)</span>
+</span><span data-line="301">    <span class="k">return</span> <span class="n">sent</span></div>
 
-</span><span data-line="250">
-</span><span data-line="251">
+</span><span data-line="302">
+</span><span data-line="303">
 <div class="viewcode-block" id="notices_notifier">
 <a class="viewcode-back" href="../../_autosummary/annals.feedback_notice.html#annals.feedback_notice.notices_notifier">[docs]</a>
-</span><span data-line="252"><span class="k">def</span><span class="w"> </span><span class="nf">notices_notifier</span><span class="p">(</span>
-</span><span data-line="253">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="254">    <span class="n">send</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="255">    <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">datetime</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="256"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Notify</span><span class="p">:</span>
-</span><span data-line="257"><span class="w">    </span><span class="sd">"""A notifier that sends through the ``notices`` package (``pip install notices``): its</span>
-</span><span data-line="258"><span class="sd">    routing picks the channels (an ntfy topic, a macOS banner, ...) and holds their secrets.</span>
-</span><span data-line="259"><span class="sd">    It keeps its record of what it sent under the server user's home and reads its channel</span>
-</span><span data-line="260"><span class="sd">    settings (``NTFY_TOPIC``, ...) from the server's environment.</span>
-</span><span data-line="261">
-</span><span data-line="262"><span class="sd">    Each notice is a new one (its id carries the time): ``notices`` treats a notice it has</span>
-</span><span data-line="263"><span class="sd">    already sent, same id and same text, as delivered, and "1 new comment" is often said</span>
-</span><span data-line="264"><span class="sd">    twice. Raises ``ImportError`` when the package is not installed, and the returned</span>
-</span><span data-line="265"><span class="sd">    notifier raises ``RuntimeError`` when no channel took the notice. ``send`` replaces</span>
-</span><span data-line="266"><span class="sd">    ``notices.send`` and ``clock`` the current time (tests).</span>
-</span><span data-line="267"><span class="sd">    """</span>
-</span><span data-line="268">    <span class="kn">from</span><span class="w"> </span><span class="nn">notices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notice</span>
-</span><span data-line="269">
-</span><span data-line="270">    <span class="k">if</span> <span class="n">send</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="271">        <span class="kn">from</span><span class="w"> </span><span class="nn">notices</span><span class="w"> </span><span class="kn">import</span> <span class="n">send</span>
-</span><span data-line="272">
-</span><span data-line="273">    <span class="k">def</span><span class="w"> </span><span class="nf">notify</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="274">        <span class="n">stamp</span> <span class="o">=</span> <span class="p">(</span><span class="n">clock</span><span class="p">()</span> <span class="k">if</span> <span class="n">clock</span> <span class="k">else</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">))</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span>
-</span><span data-line="275">            <span class="s2">"%Y%m</span><span class="si">%d</span><span class="s2">T%H%M%S</span><span class="si">%f</span><span class="s2">"</span>
-</span><span data-line="276">        <span class="p">)</span>
-</span><span data-line="277">        <span class="n">notice</span> <span class="o">=</span> <span class="n">Notice</span><span class="p">(</span>
-</span><span data-line="278">            <span class="nb">id</span><span class="o">=</span><span class="sa">f</span><span class="s2">"annals-feedback-</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">stamp</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="279">            <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
-</span><span data-line="280">            <span class="n">description</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
-</span><span data-line="281">            <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">,</span>
-</span><span data-line="282">            <span class="n">kind</span><span class="o">=</span><span class="s2">"feedback"</span><span class="p">,</span>
-</span><span data-line="283">            <span class="n">project</span><span class="o">=</span><span class="s2">"annals"</span><span class="p">,</span>
-</span><span data-line="284">            <span class="n">redacted_title</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>  <span class="c1"># a count: nothing to hide from a public relay</span>
-</span><span data-line="285">        <span class="p">)</span>
-</span><span data-line="286">        <span class="n">receipts</span> <span class="o">=</span> <span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
-</span><span data-line="287">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="s2">"live"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="p">):</span>
-</span><span data-line="288">            <span class="n">errors</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-</span><span data-line="289">                <span class="nb">str</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="n">r</span><span class="p">))</span>
-</span><span data-line="290">                <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span>
-</span><span data-line="291">            <span class="p">)</span>
-</span><span data-line="292">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-</span><span data-line="293">                <span class="sa">f</span><span class="s2">"no channel took the notice (</span><span class="si">{</span><span class="n">errors</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'no channel routed'</span><span class="si">}</span><span class="s2">)"</span>
-</span><span data-line="294">            <span class="p">)</span>
-</span><span data-line="295">
-</span><span data-line="296">    <span class="k">return</span> <span class="n">notify</span></div>
+</span><span data-line="304"><span class="k">def</span><span class="w"> </span><span class="nf">notices_notifier</span><span class="p">(</span>
+</span><span data-line="305">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="306">    <span class="n">send</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="307">    <span class="n">retract</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="308">    <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">datetime</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="309"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Notify</span><span class="p">:</span>
+</span><span data-line="310"><span class="w">    </span><span class="sd">"""A notifier that sends through the ``notices`` package (``pip install notices``): its</span>
+</span><span data-line="311"><span class="sd">    routing picks the channels (an ntfy topic, a macOS banner, ...) and holds their secrets.</span>
+</span><span data-line="312"><span class="sd">    It keeps its record of what it sent under the server user's home and reads its channel</span>
+</span><span data-line="313"><span class="sd">    settings (``NTFY_TOPIC``, ...) from the server's environment.</span>
+</span><span data-line="314">
+</span><span data-line="315"><span class="sd">    Each notice is a new one (its id carries the time): ``notices`` treats a notice it has</span>
+</span><span data-line="316"><span class="sd">    already sent, same id and same text, as delivered, and "1 new comment" is often said</span>
+</span><span data-line="317"><span class="sd">    twice. The notifier answers the notice's id, and its ``retract(id)`` withdraws one</span>
+</span><span data-line="318"><span class="sd">    (``notices.retract``): :func:`check` withdraws a share's previous notice so. Raises</span>
+</span><span data-line="319"><span class="sd">    ``ImportError`` when the package is not installed, and the returned notifier raises</span>
+</span><span data-line="320"><span class="sd">    ``RuntimeError`` when no channel took the notice. ``send`` and ``retract`` replace</span>
+</span><span data-line="321"><span class="sd">    ``notices.send`` and ``notices.retract``, ``clock`` the current time (tests).</span>
+</span><span data-line="322"><span class="sd">    """</span>
+</span><span data-line="323">    <span class="kn">from</span><span class="w"> </span><span class="nn">notices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notice</span>
+</span><span data-line="324">
+</span><span data-line="325">    <span class="k">if</span> <span class="n">send</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="326">        <span class="kn">from</span><span class="w"> </span><span class="nn">notices</span><span class="w"> </span><span class="kn">import</span> <span class="n">send</span>
+</span><span data-line="327">    <span class="k">if</span> <span class="n">retract</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># an older notices has none: nothing is withdrawn then</span>
+</span><span data-line="328">        <span class="kn">import</span><span class="w"> </span><span class="nn">notices</span>
+</span><span data-line="329">
+</span><span data-line="330">        <span class="n">retract</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">notices</span><span class="p">,</span> <span class="s2">"retract"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="331">
+</span><span data-line="332">    <span class="k">def</span><span class="w"> </span><span class="nf">notify</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="333">        <span class="n">stamp</span> <span class="o">=</span> <span class="p">(</span><span class="n">clock</span><span class="p">()</span> <span class="k">if</span> <span class="n">clock</span> <span class="k">else</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">))</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span>
+</span><span data-line="334">            <span class="s2">"%Y%m</span><span class="si">%d</span><span class="s2">T%H%M%S</span><span class="si">%f</span><span class="s2">"</span>
+</span><span data-line="335">        <span class="p">)</span>
+</span><span data-line="336">        <span class="n">notice</span> <span class="o">=</span> <span class="n">Notice</span><span class="p">(</span>
+</span><span data-line="337">            <span class="nb">id</span><span class="o">=</span><span class="sa">f</span><span class="s2">"annals-feedback-</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">stamp</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="338">            <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
+</span><span data-line="339">            <span class="n">description</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
+</span><span data-line="340">            <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">,</span>
+</span><span data-line="341">            <span class="n">kind</span><span class="o">=</span><span class="s2">"feedback"</span><span class="p">,</span>
+</span><span data-line="342">            <span class="n">project</span><span class="o">=</span><span class="s2">"annals"</span><span class="p">,</span>
+</span><span data-line="343">            <span class="n">redacted_title</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>  <span class="c1"># a count: nothing to hide from a public relay</span>
+</span><span data-line="344">        <span class="p">)</span>
+</span><span data-line="345">        <span class="n">receipts</span> <span class="o">=</span> <span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+</span><span data-line="346">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="s2">"live"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="p">):</span>
+</span><span data-line="347">            <span class="n">errors</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span data-line="348">                <span class="nb">str</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="n">r</span><span class="p">))</span>
+</span><span data-line="349">                <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span>
+</span><span data-line="350">            <span class="p">)</span>
+</span><span data-line="351">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+</span><span data-line="352">                <span class="sa">f</span><span class="s2">"no channel took the notice (</span><span class="si">{</span><span class="n">errors</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'no channel routed'</span><span class="si">}</span><span class="s2">)"</span>
+</span><span data-line="353">            <span class="p">)</span>
+</span><span data-line="354">        <span class="k">return</span> <span class="n">notice</span><span class="o">.</span><span class="n">id</span>
+</span><span data-line="355">
+</span><span data-line="356">    <span class="n">notify</span><span class="o">.</span><span class="n">retract</span> <span class="o">=</span> <span class="n">retract</span>  <span class="c1"># type: ignore[attr-defined]</span>
+</span><span data-line="357">    <span class="k">return</span> <span class="n">notify</span></div>
 
-</span><span data-line="297">
-</span><span data-line="298">
+</span><span data-line="358">
+</span><span data-line="359">
 <div class="viewcode-block" id="notifier_from_env">
 <a class="viewcode-back" href="../../_autosummary/annals.feedback_notice.html#annals.feedback_notice.notifier_from_env">[docs]</a>
-</span><span data-line="299"><span class="k">def</span><span class="w"> </span><span class="nf">notifier_from_env</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Notify</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="300"><span class="w">    </span><span class="sd">"""The notifier ``ANNALS_NOTIFY`` names (``notices``), or ``None`` when it is not set.</span>
-</span><span data-line="301"><span class="sd">    Raises ``ValueError`` for another value and ``ImportError`` when its package is missing."""</span>
-</span><span data-line="302">    <span class="n">name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_NOTIFY</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span data-line="303">    <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span><span class="p">:</span>
-</span><span data-line="304">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="305">    <span class="k">if</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"notices"</span><span class="p">:</span>
-</span><span data-line="306">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="307">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ENV_NOTIFY</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: the one notifier offered is 'notices'"</span>
-</span><span data-line="308">        <span class="p">)</span>
-</span><span data-line="309">    <span class="k">return</span> <span class="n">notices_notifier</span><span class="p">()</span></div>
+</span><span data-line="360"><span class="k">def</span><span class="w"> </span><span class="nf">notifier_from_env</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Notify</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="361"><span class="w">    </span><span class="sd">"""The notifier ``ANNALS_NOTIFY`` names (``notices``), or ``None`` when it is not set.</span>
+</span><span data-line="362"><span class="sd">    Raises ``ValueError`` for another value and ``ImportError`` when its package is missing."""</span>
+</span><span data-line="363">    <span class="n">name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_NOTIFY</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span data-line="364">    <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span><span class="p">:</span>
+</span><span data-line="365">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="366">    <span class="k">if</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"notices"</span><span class="p">:</span>
+</span><span data-line="367">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="368">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ENV_NOTIFY</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: the one notifier offered is 'notices'"</span>
+</span><span data-line="369">        <span class="p">)</span>
+</span><span data-line="370">    <span class="k">return</span> <span class="n">notices_notifier</span><span class="p">()</span></div>
 
-</span><span data-line="310">
-</span><span data-line="311">
+</span><span data-line="371">
+</span><span data-line="372">
 <div class="viewcode-block" id="check_every_from_env">
 <a class="viewcode-back" href="../../_autosummary/annals.feedback_notice.html#annals.feedback_notice.check_every_from_env">[docs]</a>
-</span><span data-line="312"><span class="k">def</span><span class="w"> </span><span class="nf">check_every_from_env</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="313"><span class="w">    </span><span class="sd">"""``ANNALS_NOTIFY_EVERY`` seconds, within :data:`CHECK_EVERY_BOUNDS_S`, else</span>
-</span><span data-line="314"><span class="sd">    :data:`DFLT_CHECK_EVERY_S`."""</span>
-</span><span data-line="315">    <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">CHECK_EVERY_BOUNDS_S</span>
-</span><span data-line="316">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="317">        <span class="n">value</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_NOTIFY_EVERY</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
-</span><span data-line="318">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="319">        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">DFLT_CHECK_EVERY_S</span><span class="p">)</span>
-</span><span data-line="320">    <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">value</span><span class="p">))</span> <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="n">value</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">DFLT_CHECK_EVERY_S</span><span class="p">)</span></div>
+</span><span data-line="373"><span class="k">def</span><span class="w"> </span><span class="nf">check_every_from_env</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="374"><span class="w">    </span><span class="sd">"""``ANNALS_NOTIFY_EVERY`` seconds, within :data:`CHECK_EVERY_BOUNDS_S`, else</span>
+</span><span data-line="375"><span class="sd">    :data:`DFLT_CHECK_EVERY_S`."""</span>
+</span><span data-line="376">    <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">CHECK_EVERY_BOUNDS_S</span>
+</span><span data-line="377">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="378">        <span class="n">value</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ENV_NOTIFY_EVERY</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+</span><span data-line="379">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="380">        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">DFLT_CHECK_EVERY_S</span><span class="p">)</span>
+</span><span data-line="381">    <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">value</span><span class="p">))</span> <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="n">value</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">DFLT_CHECK_EVERY_S</span><span class="p">)</span></div>
 
-</span><span data-line="321">
-</span><span data-line="322">
+</span><span data-line="382">
+</span><span data-line="383">
 <div class="viewcode-block" id="notice_in_background">
 <a class="viewcode-back" href="../../_autosummary/annals.feedback_notice.html#annals.feedback_notice.notice_in_background">[docs]</a>
-</span><span data-line="323"><span class="k">def</span><span class="w"> </span><span class="nf">notice_in_background</span><span class="p">(</span>
-</span><span data-line="324">    <span class="n">run</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">every_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_CHECK_EVERY_S</span>
-</span><span data-line="325"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">,</span> <span class="n">threading</span><span class="o">.</span><span class="n">Event</span><span class="p">]:</span>
-</span><span data-line="326"><span class="w">    </span><span class="sd">"""Call ``run`` now and then every ``every_s`` seconds on a daemon thread, until the</span>
-</span><span data-line="327"><span class="sd">    returned event is set. A failure is logged, never raised."""</span>
-</span><span data-line="328">    <span class="n">stop</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Event</span><span class="p">()</span>
-</span><span data-line="329">
-</span><span data-line="330">    <span class="k">def</span><span class="w"> </span><span class="nf">loop</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="331">        <span class="k">while</span> <span class="ow">not</span> <span class="n">stop</span><span class="o">.</span><span class="n">is_set</span><span class="p">():</span>
-</span><span data-line="332">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="333">                <span class="n">run</span><span class="p">()</span>
-</span><span data-line="334">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span data-line="335">                <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"feedback notices: the check failed"</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="336">            <span class="n">stop</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">every_s</span><span class="p">)</span>
-</span><span data-line="337">
-</span><span data-line="338">    <span class="n">thread</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">loop</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"annals-feedback-notice"</span><span class="p">,</span> <span class="n">daemon</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="339">    <span class="n">thread</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
-</span><span data-line="340">    <span class="k">return</span> <span class="n">thread</span><span class="p">,</span> <span class="n">stop</span></div>
+</span><span data-line="384"><span class="k">def</span><span class="w"> </span><span class="nf">notice_in_background</span><span class="p">(</span>
+</span><span data-line="385">    <span class="n">run</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">every_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_CHECK_EVERY_S</span>
+</span><span data-line="386"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">,</span> <span class="n">threading</span><span class="o">.</span><span class="n">Event</span><span class="p">]:</span>
+</span><span data-line="387"><span class="w">    </span><span class="sd">"""Call ``run`` now and then every ``every_s`` seconds on a daemon thread, until the</span>
+</span><span data-line="388"><span class="sd">    returned event is set. A failure is logged, never raised."""</span>
+</span><span data-line="389">    <span class="n">stop</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Event</span><span class="p">()</span>
+</span><span data-line="390">
+</span><span data-line="391">    <span class="k">def</span><span class="w"> </span><span class="nf">loop</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="392">        <span class="k">while</span> <span class="ow">not</span> <span class="n">stop</span><span class="o">.</span><span class="n">is_set</span><span class="p">():</span>
+</span><span data-line="393">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="394">                <span class="n">run</span><span class="p">()</span>
+</span><span data-line="395">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="396">                <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"feedback notices: the check failed"</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="397">            <span class="n">stop</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">every_s</span><span class="p">)</span>
+</span><span data-line="398">
+</span><span data-line="399">    <span class="n">thread</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">loop</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"annals-feedback-notice"</span><span class="p">,</span> <span class="n">daemon</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="400">    <span class="n">thread</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+</span><span data-line="401">    <span class="k">return</span> <span class="n">thread</span><span class="p">,</span> <span class="n">stop</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -546,7 +607,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=628cd971"></script>
+      <script src="../../_static/documentation_options.js?v=c6f45d68"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
