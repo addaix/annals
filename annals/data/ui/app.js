@@ -3954,13 +3954,38 @@
       dropGonePicks();
       renderList();
       renderViews();   /* after renderList: the saved views need the rows it drew from */
-      if (focused) refocus(focused);
+      /* only a control that went away (a view deleted) lost the focus: the nearest takes it */
+      if (focused && !focused.within.contains(document.activeElement)) refocus(focused);
       if (bar) { bar.el.hidden = !selecting; bar.update(); }
     }
-    /* the status buttons, the views and the view tools are drawn again on every render (a
-       press, a poll while an overview is made, a view saved): a keyboard or a screen reader
-       on one of them stays on its new self rather than falling to the page. A screen reader
-       may announce the new button again; updating the buttons in place would spare that. */
+    /* the status buttons, the views and the view tools are kept and updated in place on every
+       render (a press, a poll while an overview is made, a view saved), matched by their
+       data-status, data-view or data-tool (#234): a keyboard or a screen reader resting on one
+       stays on it and is not told it again; only one that went away hands the focus on. */
+    function keyed(box, attr, items) {
+      var had = {}, wanted = {};
+      items.forEach(function (it) { wanted[it.key] = true; });
+      /* the ones gone go first, so a deletion moves no other (moving one takes its focus) */
+      [].slice.call(box.children).forEach(function (el) {
+        if (el.hasAttribute(attr) && wanted[el.getAttribute(attr)]) had[el.getAttribute(attr)] = el;
+        else el.remove();
+      });
+      items.forEach(function (it, i) {
+        var el = had[it.key];
+        if (el && el.tagName.toLowerCase() === (it.tag || "button")) delete had[it.key];
+        else {
+          var attrs = Object.assign({}, it.attrs);
+          attrs[attr] = it.key;
+          el = h(it.tag || "button", attrs, []);
+        }
+        if (el.textContent !== it.label) el.textContent = it.label;
+        if (it.pressed !== undefined) el.setAttribute("aria-pressed", String(!!it.pressed));
+        el.onclick = it.onclick || null;   /* the newest closure: the old one held old state */
+        if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+      });
+      Object.keys(had).forEach(function (k) { had[k].remove(); });
+      while (box.children.length > items.length) box.lastChild.remove();
+    }
     function focusedIn() {
       var a = document.activeElement, where = [[seg, "data-status"], [viewsEl, "data-view"], [viewTools, "data-tool"]];
       for (var i = 0; a && i < where.length; i++) {
@@ -3978,14 +4003,15 @@
       if (rows === null) { listEl.appendChild(h("p", { class: "muted" }, ["Loading…"])); return; }
       var found = rows.filter(matches), counts = { "": found.length };
       found.forEach(function (r) { counts[r.listening.status] = (counts[r.listening.status] || 0) + 1; });
-      seg.innerHTML = "";
       seg.hidden = !tracked;
-      [""].concat(Object.keys(STATUS_LABEL)).forEach(function (s) {
-        seg.appendChild(h("button", { class: "btn", "data-status": s, "aria-pressed": String(state.status === s), onclick: function () {
-          if (state.status === s) return;
-          state.status = s; history.pushState(history.state, "", urlFor()); render();
-        } }, [(s ? STATUS_LABEL[s] : "All") + " " + (counts[s] || 0)]));
-      });
+      keyed(seg, "data-status", [""].concat(Object.keys(STATUS_LABEL)).map(function (s) {
+        return { key: s, attrs: { class: "btn" }, pressed: state.status === s,
+          label: (s ? STATUS_LABEL[s] : "All") + " " + (counts[s] || 0),
+          onclick: function () {
+            if (state.status === s) return;
+            state.status = s; history.pushState(history.state, "", urlFor()); render();
+          } };
+      }));
       var shown = found.filter(function (r) { return !state.status || r.listening.status === state.status; });
       countEl.textContent = shown.length + (shown.length === 1 ? " overview" : " overviews");
       shownRows = shown;
@@ -4009,7 +4035,7 @@
     }
     function applyView(v) { showView(v.globalFilter || "", statusOf(v), true); }
     function refocus(f) {
-      var all = f.within.querySelectorAll("[" + f.attr + "]");
+      var all = f.within.querySelectorAll("button[" + f.attr + "]");   /* not the view's name, a span */
       var again = [].filter.call(all, function (b) { return b.getAttribute(f.attr) === f.value; })[0]
         || all[0] || seg.querySelector("[data-status]");   /* gone (a view deleted): the nearest control */
       if (again) again.focus({ preventScroll: true });   /* a poll must not scroll the reader back up */
@@ -4018,30 +4044,35 @@
        sight), and what can be done to the one shown (or Save view) under them; while one is
        shown, the status it holds is outlined, not filled. Drawn once the list is there. */
     function renderViews() {
-      viewTools.innerHTML = ""; viewsEl.innerHTML = "";
       var ready = rows !== null && !failed, list = ready ? savedList() : [], on = ready ? shownView() : null;
       seg.classList.toggle("view-on", !!on);
       viewsEl.hidden = !list.length;
-      list.forEach(function (v) {
-        viewsEl.appendChild(h("button", { class: "btn chip-btn", type: "button", "data-view": v.id, "aria-pressed": String(v === on), onclick: function () {
-          if (v !== on) applyView(v);
-        } }, [v.name]));
-      });
-      if (!views || !ready) { viewTools.hidden = true; return; }
-      if (on) {
-        viewTools.appendChild(h("span", { class: "muted" }, ["“" + on.name + "”:"]));
-        viewTools.appendChild(h("button", { class: "btn link", type: "button", "data-tool": "rename", onclick: function (e) {
-          var id = on.id;
-          nameSheet("Rename the view", on.name, e.currentTarget, function (s, name) { s.renameSavedView(id, name); }, id);
-        } }, ["Rename"]));
-        viewTools.appendChild(h("button", { class: "btn link", type: "button", "data-tool": "delete", onclick: function () { deleteView(on); } }, ["Delete view"]));
-      } else if (state.q) {   /* a status alone is a system view already */
-        viewTools.appendChild(h("button", { class: "btn link", type: "button", "data-tool": "save", onclick: function (e) {
+      keyed(viewsEl, "data-view", list.map(function (v) {
+        return { key: v.id, attrs: { class: "btn chip-btn", type: "button" }, pressed: v === on, label: v.name,
+          onclick: function () { if (v !== on) applyView(v); } };
+      }));
+      var tools = [];
+      if (views && ready && on) {
+        tools = [
+          { key: "name", tag: "span", attrs: { class: "muted" }, label: "“" + on.name + "”:" },
+          { key: "rename", attrs: { class: "btn link", type: "button" }, label: "Rename", onclick: function (e) {
+            var id = on.id;
+            nameSheet("Rename the view", on.name, e.currentTarget, function (s, name) { s.renameSavedView(id, name); }, id);
+          } },
+          { key: "delete", attrs: { class: "btn link", type: "button" }, label: "Delete view", onclick: function () { deleteView(on); } }
+        ];
+      } else if (views && ready && state.q) {   /* a status alone is a system view already */
+        tools = [{ key: "save", attrs: { class: "btn link", type: "button" }, label: "Save view", onclick: function (e) {
           var fields = fieldsOf(state.q, state.status);
           nameSheet("Save this view", state.q, e.currentTarget, function (s, name) { s.set(fields); s.saveView(name); s.leaveSavedView(); });
-        } }, ["Save view"]));
+        } }];
       }
-      viewTools.hidden = !viewTools.childNodes.length;
+      keyed(viewTools, "data-tool", tools);
+      viewTools.hidden = !tools.length;
+    }
+    /* two views that show the same: the search (in any case, as it matches) and the status */
+    function sameFilters(a, b) {
+      return (a.globalFilter || "").toLowerCase() === (b.globalFilter || "").toLowerCase() && statusOf(a) === statusOf(b);
     }
     function deleteView(v) {
       views.change(function (s) { s.deleteSavedView(v.id); }).then(function () {
@@ -4051,13 +4082,18 @@
             /* a view of that name saved meanwhile (here or on another device, where it may
                even get the deleted one's id back, ids being made from names) is not doubled */
             var list = s.get().savedViews, taken = list.some(function (x) { return x.id === v.id; });
-            if (list.some(function (x) { return x.name.toLowerCase() === v.name.toLowerCase(); })) {
+            var named = list.filter(function (x) { return x.name.toLowerCase() === v.name.toLowerCase(); })[0];
+            if (named && sameFilters(named, v)) {   /* the very view is back: nothing failed (#234) */
+              throw Object.assign(new Error("“" + v.name + "” is already there"), { said: true, back: true });
+            }
+            if (named) {
               throw Object.assign(new Error("A view is called “" + v.name + "” again: the deleted one was not brought back"), { said: true });
             }
             s.set({ globalFilter: v.globalFilter || "", columnFilters: v.columnFilters || [] });
             s.saveView(v.name, taken ? {} : { id: v.id }); s.leaveSavedView();
           }).then(function () { if (listEl.isConnected) render(); }, function (e) {
-            toast(String(e.message || e), ERROR_TOAST_MS); if (listEl.isConnected) render();
+            if (e && e.back) toast(e.message); else toast(String(e.message || e), ERROR_TOAST_MS);
+            if (listEl.isConnected) render();
           });
         }, "remove-item");
       }, function (e) { toast(String(e.message || e), ERROR_TOAST_MS); if (listEl.isConnected) render(); });
@@ -4069,14 +4105,17 @@
         oninput: function () { sayTaken(null); } });
       var taken = h("p", { class: "err", id: "view-name-taken", role: "alert", hidden: "" });
       /* two chips of one name could not be told apart: say so in the sheet, which stays */
+      var said = 0;   /* the latest call: an older one's late write is dropped (#234) */
       function sayTaken(name) {
+        var mine = ++said;
         taken.textContent = "";   /* emptied first, and written in a later task, so the same words are announced again */
         taken.hidden = !name;
         if (!name) { input.removeAttribute("aria-describedby"); return; }
         input.setAttribute("aria-describedby", taken.id);
-        /* two frames on: an empty alert has reached the accessibility tree by then */
+        /* two frames on, so the emptied alert is likely to have reached the accessibility tree
+           first (not checked with every screen reader: at worst the words are not said again) */
         requestAnimationFrame(function () { requestAnimationFrame(function () {
-          if (!taken.hidden) taken.textContent = "A view is already called “" + name + "”: choose another name";
+          if (mine === said && !taken.hidden) taken.textContent = "A view is already called “" + name + "”: choose another name";
         }); });
       }
       function clash(list, name) { return list.some(function (v) { return v.id !== ownId && v.name.toLowerCase() === name.toLowerCase(); }); }

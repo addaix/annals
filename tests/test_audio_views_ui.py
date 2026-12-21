@@ -214,7 +214,9 @@ def test_the_pick_bar_offers_what_works_on_overviews(device, site):
     bar = phone.locator(".selbar")
     mark = bar.get_by_role("button", name="Mark done")
     assert mark.is_visible()
-    assert mark.inner_text().strip() == "Done"  # short enough for the bar at 390 px (#221)
+    assert (
+        mark.inner_text().strip() == "Done"
+    )  # short enough for the bar at 390 px (#221)
     assert (
         bar.get_by_role("button", name="Listen").count() == 0
     )  # an overview is already spoken
@@ -257,7 +259,9 @@ def test_a_pressed_view_or_status_keeps_the_focus(device, site):
     phone.keyboard.press("Enter")
     phone.wait_for_url("**/audio?q=tides")
     assert phone.evaluate("document.activeElement.textContent") == "Sea"
-    assert phone.evaluate("document.activeElement.getAttribute('aria-pressed')") == "true"
+    assert (
+        phone.evaluate("document.activeElement.getAttribute('aria-pressed')") == "true"
+    )
     done = phone.get_by_role("group", name="Show").get_by_role("button", name="Done 0")
     done.focus()
     phone.keyboard.press("Enter")
@@ -303,17 +307,26 @@ def test_the_focus_stays_on_a_status_through_a_redraw_it_did_not_ask_for(device,
 
     def making(route):
         got = route.fetch()
-        one = {"doc": "x", "title": "Listen: Being made", "state": "running", "requested": "2026-01-01T00:00:00Z"}
+        one = {
+            "doc": "x",
+            "title": "Listen: Being made",
+            "state": "running",
+            "requested": "2026-01-01T00:00:00Z",
+        }
         route.fulfill(response=got, json={**got.json(), "unmade": [one]})
 
     phone.route("**/api/audio*", making)
     _open(phone, f"{site['base']}/audio")
-    status = phone.get_by_role("group", name="Show").get_by_role("button", name="Done 0")
+    status = phone.get_by_role("group", name="Show").get_by_role(
+        "button", name="Done 0"
+    )
     status.focus()
     with phone.expect_response("**/api/audio*", timeout=15000):  # the next poll redraws
         pass
     phone.wait_for_timeout(200)
-    assert phone.evaluate("document.activeElement.getAttribute('data-status')") == "done"
+    assert (
+        phone.evaluate("document.activeElement.getAttribute('data-status')") == "done"
+    )
 
 
 def test_a_poll_keeps_the_focus_without_scrolling_the_reader_back(device, site):
@@ -323,8 +336,15 @@ def test_a_poll_keeps_the_focus_without_scrolling_the_reader_back(device, site):
     def making(route):
         got = route.fetch()
         body = got.json()
-        many = [dict(body["docs"][0], id=f"{body['docs'][0]['id']}-{n}") for n in range(80)]
-        one = {"doc": "x", "title": "Listen: Being made", "state": "running", "requested": "2026-01-01T00:00:00Z"}
+        many = [
+            dict(body["docs"][0], id=f"{body['docs'][0]['id']}-{n}") for n in range(80)
+        ]
+        one = {
+            "doc": "x",
+            "title": "Listen: Being made",
+            "state": "running",
+            "requested": "2026-01-01T00:00:00Z",
+        }
         route.fulfill(response=got, json={**body, "docs": many, "unmade": [one]})
 
     phone.route("**/api/audio*", making)
@@ -344,7 +364,10 @@ def test_the_status_buttons_are_two_by_two_on_a_phone(device, site):
     """#221: at 390 px 'Done 0' used to wrap alone onto a second row."""
     phone = device()
     _open(phone, f"{site['base']}/audio")
-    boxes = [b.bounding_box() for b in phone.get_by_role("group", name="Show").get_by_role("button").all()]
+    boxes = [
+        b.bounding_box()
+        for b in phone.get_by_role("group", name="Show").get_by_role("button").all()
+    ]
     assert len(boxes) == 4
     rows = sorted({round(b["y"]) for b in boxes})
     assert len(rows) == 2
@@ -401,3 +424,111 @@ def test_picks_survive_a_reload_and_move_to_the_bin_with_undo(device, site):
     phone.locator(".undo-toast-undo").click()
     phone.wait_for_function("document.querySelectorAll('.pick-row').length === 3")
     assert not site["store"].list(trash=True)
+
+
+def test_a_poll_updates_the_status_buttons_in_place(device, site):
+    """#234: every poll while an overview is made rebuilt the status buttons (and the views),
+    so a screen reader resting on one could be told it again every 5 s."""
+    phone = device()
+
+    def making(route):
+        got = route.fetch()
+        one = {
+            "doc": "x",
+            "title": "Listen: Being made",
+            "state": "running",
+            "requested": "2026-01-01T00:00:00Z",
+        }
+        route.fulfill(response=got, json={**got.json(), "unmade": [one]})
+
+    _open(phone, f"{site['base']}/audio?q=tides")
+    _save_view(phone, "Sea")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    phone.route("**/api/audio*", making)
+    phone.reload()
+    phone.locator(".audio-row").first.wait_for()
+    status = phone.get_by_role("group", name="Show").get_by_role(
+        "button", name="Done 0"
+    )
+    status.focus()
+    phone.evaluate(
+        """() => { for (const el of document.querySelectorAll('[data-status], [data-view], [data-tool]'))
+                     el.dataset.kept = '1'; }"""
+    )
+    with phone.expect_response("**/api/audio*", timeout=15000):  # the next poll redraws
+        pass
+    phone.wait_for_timeout(300)
+    fresh = phone.evaluate(
+        "[...document.querySelectorAll('[data-status], [data-view], [data-tool]')]"
+        ".filter(el => !el.dataset.kept).map(el => el.outerHTML)"
+    )
+    assert fresh == []
+    assert (
+        phone.evaluate("document.activeElement.getAttribute('data-status')") == "done"
+    )
+    status.click()  # a press updates the same buttons too
+    assert status.get_attribute("aria-pressed") == "true"
+    assert (
+        phone.evaluate("document.querySelector('[data-status=\"done\"]').dataset.kept")
+        == "1"
+    )
+
+
+def test_undo_of_a_view_already_back_as_it_was_says_so_plainly(device, site):
+    """#234: the same view (name and filters) saved again elsewhere: the Undo said "the
+    deleted one was not brought back", which read as a failure that did not happen."""
+    phone, tablet = device(), device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    _save_view(phone, "Sea")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    phone.get_by_role("button", name="Delete view").click()
+    phone.wait_for_function("!document.querySelector('.saved-views .btn')")
+    _open(tablet, f"{site['base']}/audio?q=Tides")
+    _save_view(tablet, "sea")
+    _views(tablet).get_by_role("button", name="sea").wait_for()
+    phone.locator(".undo-toast-undo").click()
+    phone.get_by_text("“Sea” is already there").wait_for()
+    assert phone.get_by_text("was not brought back").count() == 0
+    assert [v["name"] for v in _server_views(phone)] == ["sea"]
+
+
+def test_two_refusals_within_a_frame_say_the_newer_name(device, site):
+    """#234: the older refusal's late write could overwrite the newer one's."""
+    phone = device()
+    for q, name in (("tides", "Sea"), ("bees", "Hive")):
+        _open(phone, f"{site['base']}/audio?q={q}")
+        _save_view(phone, name)
+        _views(phone).get_by_role("button", name=name).wait_for()
+    _open(phone, f"{site['base']}/audio?q=tide")
+    phone.get_by_role("button", name="Save view").click()
+    field = phone.get_by_role("textbox", name="Name of the view")
+    field.wait_for()
+    phone.evaluate(
+        """() => { const input = document.querySelector('input.add-title'), form = input.form;
+                   const alert = document.getElementById('view-name-taken');
+                   window.__said = [];
+                   new MutationObserver(() => { if (alert.textContent) window.__said.push(alert.textContent); })
+                     .observe(alert, { childList: true, characterData: true, subtree: true });
+                   for (const name of ['Sea', 'Hive']) { input.value = name; form.requestSubmit(); } }"""
+    )
+    alert = phone.get_by_role("alert").filter(has_text="already called")
+    alert.wait_for()
+    phone.wait_for_timeout(200)
+    assert "“Hive”" in alert.inner_text()
+    said = phone.evaluate("window.__said")
+    assert said and all("“Hive”" in t for t in said), said  # the older name never shows
+
+
+def test_a_view_saved_from_the_keyboard_leaves_the_focus_on_its_tools(device, site):
+    """#250 review: Save view goes away once saved; the focus fell to the page (the view's
+    name, a span, came first among the tools) where main put it on Rename."""
+    phone = device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    phone.get_by_role("button", name="Save view").focus()
+    phone.keyboard.press("Enter")
+    field = phone.get_by_role("textbox", name="Name of the view")
+    field.fill("Sea")
+    field.press("Enter")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    phone.wait_for_timeout(300)
+    assert phone.evaluate("document.activeElement.getAttribute('data-tool')") == "rename"
