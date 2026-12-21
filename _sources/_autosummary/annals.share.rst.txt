@@ -37,6 +37,7 @@ annals.share
       script_bodies
       share_links
       share_url
+      tags_reader
       tags_through
       text_kind
    

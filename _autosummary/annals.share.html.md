@@ -68,6 +68,7 @@ password or revoking the link ends every open session.
 | [`script_bodies`](#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                   |
 | [`share_links`](#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured. |
 | [`share_url`](#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                |
+| [`tags_reader`](#annals.share.tags_reader)(target, \*[, ttl_s, clock])           | A function giving [`tags_through()`](#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.                                                                                                                                                       |
 | [`tags_through`](#annals.share.tags_through)(target)                              | The owner's tags under `target`'s root, read once through the target (over ssh too).                                                                                                                                                                                                     |
 | [`text_kind`](#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](annals.store.html.md#annals.store.kind_of).                                                          |
 
@@ -462,6 +463,19 @@ The link a recipient opens, or `None` when no share server is configured.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.share.tags_reader(target, `*`, ttl_s=2.0, clock=None)
+
+A function giving [`tags_through()`](#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.
+
+For a guard asked about many documents per request (a read token’s listing): one read
+of the tag file, here or over ssh, serves them all, and a retag made on another machine
+counts within `ttl_s`. A file that cannot be read is the same `ValueError` on every
+call until it is read again, so the guard refuses for that long rather than passes.
+`clock` gives monotonic seconds (tests pin it).
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
 
 ### annals.share.tags_through(target)
 

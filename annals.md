@@ -1,4 +1,4 @@
-> built 2026-12-20 13:08 UTC from a5b9806 (main) · annals 0.0.131. Details: build_info.json
+> built 2026-12-21 12:47 UTC from 39dc904 (main) · annals 0.0.132. Details: build_info.json
 
 # index.html.md
 
@@ -6418,6 +6418,7 @@ password or revoking the link ends every open session.
 | [`script_bodies`](_autosummary/annals.share.html.md#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                   |
 | [`share_links`](_autosummary/annals.share.html.md#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured. |
 | [`share_url`](_autosummary/annals.share.html.md#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                |
+| [`tags_reader`](_autosummary/annals.share.html.md#annals.share.tags_reader)(target, \*[, ttl_s, clock])           | A function giving [`tags_through()`](_autosummary/annals.share.html.md#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.                                                                                                                                                       |
 | [`tags_through`](_autosummary/annals.share.html.md#annals.share.tags_through)(target)                              | The owner's tags under `target`'s root, read once through the target (over ssh too).                                                                                                                                                                                                     |
 | [`text_kind`](_autosummary/annals.share.html.md#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](_autosummary/annals.share.html.md#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](_autosummary/annals.store.html.md#annals.store.kind_of).                                                          |
 
@@ -6812,6 +6813,19 @@ The link a recipient opens, or `None` when no share server is configured.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.share.tags_reader(target, `*`, ttl_s=2.0, clock=None)
+
+A function giving [`tags_through()`](_autosummary/annals.share.html.md#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.
+
+For a guard asked about many documents per request (a read token’s listing): one read
+of the tag file, here or over ssh, serves them all, and a retag made on another machine
+counts within `ttl_s`. A file that cannot be read is the same `ValueError` on every
+call until it is read again, so the guard refuses for that long rather than passes.
+`clock` gives monotonic seconds (tests pin it).
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
 
 ### annals.share.tags_through(target)
 
@@ -9519,18 +9533,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-20 13:08 UTC** from commit a5b9806 on branch main, for **annals 0.0.131** (from pyproject.toml).
+This documentation was built on **2026-12-21 12:47 UTC** from commit 39dc904 on branch main, for **annals 0.0.132** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.131) is behind the latest release on PyPI (0.0.132): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | a5b980615e4026229c81a9bf98fb0b280ebc3edd |
+| Commit              | 39dc90415351cfc8944be0cb5197592a04926eea |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9541,9 +9553,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50628269181                                                                   |
+| Run          | 50802284054                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | a5b980615e4026229c81a9bf98fb0b280ebc3edd (in the history of the built commit) |
+| Event commit | 39dc90415351cfc8944be0cb5197592a04926eea (in the history of the built commit) |
 
 ## Tools
 
@@ -9568,13 +9580,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.132, newer than the documented version (0.0.131).
+Latest release: 0.0.132, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout a5b980615e4026229c81a9bf98fb0b280ebc3edd
+git checkout 39dc90415351cfc8944be0cb5197592a04926eea
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
