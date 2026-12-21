@@ -52,6 +52,11 @@ def _open(page, url):
     page.locator(".audio-row, .pick-row").first.wait_for()
 
 
+def _server_views(page):
+    prefs = page.evaluate("fetch('api/prefs').then(r => r.json())")
+    return prefs.get("audio-views", {}).get("savedViews", [])
+
+
 def _views(page):
     return page.get_by_role("group", name="Saved views")
 
@@ -207,10 +212,161 @@ def test_the_pick_bar_offers_what_works_on_overviews(device, site):
     _open(phone, f"{site['base']}/audio")
     _select(phone, "Bees")
     bar = phone.locator(".selbar")
-    assert bar.get_by_role("button", name="Mark done").is_visible()
+    mark = bar.get_by_role("button", name="Mark done")
+    assert mark.is_visible()
+    assert mark.inner_text().strip() == "Done"  # short enough for the bar at 390 px (#221)
     assert (
         bar.get_by_role("button", name="Listen").count() == 0
     )  # an overview is already spoken
+    bar.get_by_role("button", name="More actions").click()
+    phone.get_by_role("menuitem", name="Mark not done").wait_for()
+    assert phone.get_by_role("menuitem", name="Listen").count() == 0  # nor in More
+
+
+def test_where_listening_is_not_kept_no_mark_is_offered(device, site):
+    """#221: Mark done left the bar there already; Mark not done leaves More too."""
+    phone = device()
+
+    def untracked(route):
+        got = route.fetch()
+        route.fulfill(response=got, json={**got.json(), "tracked": False})
+
+    phone.route("**/api/audio*", untracked)
+    _open(phone, f"{site['base']}/audio")
+    _select(phone, "Bees")
+    bar = phone.locator(".selbar")
+    bar.get_by_role("button", name="Share").wait_for()
+    assert bar.get_by_role("button", name="Mark done").count() == 0
+    bar.get_by_role("button", name="More actions").click()
+    phone.get_by_role("menu").wait_for()
+    assert phone.get_by_role("menuitem", name="Mark not done").count() == 0
+    assert phone.get_by_role("menuitem", name="Mark done").count() == 0
+
+
+def test_a_pressed_view_or_status_keeps_the_focus(device, site):
+    """#221: the chips and status buttons are drawn again; the focus goes to the new one."""
+    phone = device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    _save_view(phone, "Sea")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    phone.get_by_role("searchbox", name="Search the overviews").fill("")
+    phone.wait_for_function(
+        "document.querySelector('.saved-views .btn').getAttribute('aria-pressed') === 'false'"
+    )
+    _views(phone).get_by_role("button", name="Sea").focus()
+    phone.keyboard.press("Enter")
+    phone.wait_for_url("**/audio?q=tides")
+    assert phone.evaluate("document.activeElement.textContent") == "Sea"
+    assert phone.evaluate("document.activeElement.getAttribute('aria-pressed')") == "true"
+    done = phone.get_by_role("group", name="Show").get_by_role("button", name="Done 0")
+    done.focus()
+    phone.keyboard.press("Enter")
+    phone.wait_for_url("**status=done*")
+    assert phone.evaluate("document.activeElement.textContent") == "Done 0"
+
+
+def test_a_name_another_tab_took_meanwhile_is_refused_too(device, site):
+    """#221: the tab's own list is stale; the check runs again on the list the server has."""
+    phone, tablet = device(), device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    _open(tablet, f"{site['base']}/audio?q=bees")
+    _save_view(phone, "Sea")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    _save_view(tablet, "sea")  # the tablet has not seen the phone's view
+    tablet.get_by_role("alert").filter(has_text="already called").wait_for()
+    assert tablet.get_by_role("textbox", name="Name of the view").is_visible()
+    assert [v["name"] for v in _server_views(tablet)] == ["Sea"]
+
+
+def test_undo_does_not_bring_back_a_name_saved_again_meanwhile(device, site):
+    """#221 review: the tablet saves "Sea" again after the phone deleted it, and gets the
+    same id (ids are made from names); the phone's Undo must not make a second "Sea"."""
+    phone, tablet = device(), device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    _save_view(phone, "Sea")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    phone.get_by_role("button", name="Delete view").click()
+    phone.wait_for_function("!document.querySelector('.saved-views .btn')")
+    _open(tablet, f"{site['base']}/audio?q=bees")
+    _save_view(tablet, "Sea")
+    _views(tablet).get_by_role("button", name="Sea").wait_for()
+    phone.locator(".undo-toast-undo").click()
+    phone.get_by_text("the deleted one was not brought back").wait_for()
+    assert [v["name"] for v in _server_views(phone)] == ["Sea"]
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    assert _saved(phone) == ["Sea"]
+
+
+def test_the_focus_stays_on_a_status_through_a_redraw_it_did_not_ask_for(device, site):
+    """#221: every render keeps it, not only the press: here the poll while one is made."""
+    phone = device()
+
+    def making(route):
+        got = route.fetch()
+        one = {"doc": "x", "title": "Listen: Being made", "state": "running", "requested": "2026-01-01T00:00:00Z"}
+        route.fulfill(response=got, json={**got.json(), "unmade": [one]})
+
+    phone.route("**/api/audio*", making)
+    _open(phone, f"{site['base']}/audio")
+    status = phone.get_by_role("group", name="Show").get_by_role("button", name="Done 0")
+    status.focus()
+    with phone.expect_response("**/api/audio*", timeout=15000):  # the next poll redraws
+        pass
+    phone.wait_for_timeout(200)
+    assert phone.evaluate("document.activeElement.getAttribute('data-status')") == "done"
+
+
+def test_a_poll_keeps_the_focus_without_scrolling_the_reader_back(device, site):
+    """#221: refocusing the status after a poll's redraw must not scroll the page to it."""
+    phone = device()
+
+    def making(route):
+        got = route.fetch()
+        body = got.json()
+        many = [dict(body["docs"][0], id=f"{body['docs'][0]['id']}-{n}") for n in range(80)]
+        one = {"doc": "x", "title": "Listen: Being made", "state": "running", "requested": "2026-01-01T00:00:00Z"}
+        route.fulfill(response=got, json={**body, "docs": many, "unmade": [one]})
+
+    phone.route("**/api/audio*", making)
+    _open(phone, f"{site['base']}/audio")
+    phone.get_by_role("group", name="Show").get_by_role("button", name="All 80").focus()
+    phone.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    down = phone.evaluate("window.scrollY")
+    assert down > 500
+    with phone.expect_response("**/api/audio*", timeout=15000):
+        pass
+    phone.wait_for_timeout(300)
+    assert phone.evaluate("document.activeElement.getAttribute('data-status')") == ""
+    assert phone.evaluate("window.scrollY") == down
+
+
+def test_the_status_buttons_are_two_by_two_on_a_phone(device, site):
+    """#221: at 390 px 'Done 0' used to wrap alone onto a second row."""
+    phone = device()
+    _open(phone, f"{site['base']}/audio")
+    boxes = [b.bounding_box() for b in phone.get_by_role("group", name="Show").get_by_role("button").all()]
+    assert len(boxes) == 4
+    rows = sorted({round(b["y"]) for b in boxes})
+    assert len(rows) == 2
+    assert [sum(1 for b in boxes if round(b["y"]) == y) for y in rows] == [2, 2]
+
+
+def test_two_views_cannot_share_a_name(device, site):
+    """#221: two chips of one name could not be told apart; the sheet says so and stays."""
+    phone = device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    _save_view(phone, "Sea")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    _open(phone, f"{site['base']}/audio?q=bees")
+    _save_view(phone, "sea")
+    phone.get_by_role("alert").filter(has_text="already called").wait_for()
+    assert phone.get_by_role("textbox", name="Name of the view").is_visible()
+    assert _saved(phone) == ["Sea"]
+    field = phone.get_by_role("textbox", name="Name of the view")
+    field.fill("Bees")
+    field.press("Enter")
+    _views(phone).get_by_role("button", name="Bees").wait_for()
+    assert sorted(_saved(phone)) == ["Bees", "Sea"]
 
 
 def test_a_save_the_server_refuses_does_not_look_saved(device, site):
