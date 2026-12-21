@@ -512,22 +512,24 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="332">                    <span class="s2">"document; publish them with --group (or --add-to) so the link opens it"</span>
 </span><span data-line="333">                <span class="p">)</span>
 </span><span data-line="334">            <span class="k">continue</span>
-</span><span data-line="335">        <span class="n">path</span> <span class="o">=</span> <span class="n">unquote</span><span class="p">(</span><span class="n">href</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>  <span class="c1"># as the target is read: %2E%2E is ..</span>
-</span><span data-line="336">        <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="337">            <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span data-line="338">            <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"."</span><span class="p">)</span>
-</span><span data-line="339">            <span class="ow">or</span> <span class="p">(</span><span class="n">is_dir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">is_dir</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
-</span><span data-line="340">        <span class="p">):</span>
-</span><span data-line="341">            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="342">                <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: a link to a folder; the page opens files only "</span>
-</span><span data-line="343">                <span class="s2">"(link to a file in it, its index.md say)"</span>
-</span><span data-line="344">            <span class="p">)</span>
-</span><span data-line="345">            <span class="k">continue</span>
-</span><span data-line="346">        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="347">            <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: no such file in this document or among those published with it "</span>
-</span><span data-line="348">            <span class="sa">f</span><span class="s2">"(if </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is not published yet, publish it too)"</span>
-</span><span data-line="349">        <span class="p">)</span>
-</span><span data-line="350">    <span class="k">return</span> <span class="n">problems</span></div>
+</span><span data-line="335">        <span class="n">path</span> <span class="o">=</span> <span class="n">unquote</span><span class="p">(</span>
+</span><span data-line="336">            <span class="n">href</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="337">        <span class="p">)</span>  <span class="c1"># as the target is read: %2E%2E is ..</span>
+</span><span data-line="338">        <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="339">            <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="340">            <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"."</span><span class="p">)</span>
+</span><span data-line="341">            <span class="ow">or</span> <span class="p">(</span><span class="n">is_dir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">is_dir</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
+</span><span data-line="342">        <span class="p">):</span>
+</span><span data-line="343">            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="344">                <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: a link to a folder; the page opens files only "</span>
+</span><span data-line="345">                <span class="s2">"(link to a file in it, its index.md say)"</span>
+</span><span data-line="346">            <span class="p">)</span>
+</span><span data-line="347">            <span class="k">continue</span>
+</span><span data-line="348">        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="349">            <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: no such file in this document or among those published with it "</span>
+</span><span data-line="350">            <span class="sa">f</span><span class="s2">"(if </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is not published yet, publish it too)"</span>
+</span><span data-line="351">        <span class="p">)</span>
+</span><span data-line="352">    <span class="k">return</span> <span class="n">problems</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -556,7 +558,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=df9b7052"></script>
+      <script src="../../_static/documentation_options.js?v=1412e09f"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
