@@ -52,6 +52,11 @@ def _open(page, url):
     page.locator(".audio-row, .pick-row").first.wait_for()
 
 
+def _server_views(page):
+    prefs = page.evaluate("fetch('api/prefs').then(r => r.json())")
+    return prefs.get("audio-views", {}).get("savedViews", [])
+
+
 def _views(page):
     return page.get_by_role("group", name="Saved views")
 
@@ -258,6 +263,38 @@ def test_a_pressed_view_or_status_keeps_the_focus(device, site):
     phone.keyboard.press("Enter")
     phone.wait_for_url("**status=done*")
     assert phone.evaluate("document.activeElement.textContent") == "Done 0"
+
+
+def test_a_name_another_tab_took_meanwhile_is_refused_too(device, site):
+    """#221: the tab's own list is stale; the check runs again on the list the server has."""
+    phone, tablet = device(), device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    _open(tablet, f"{site['base']}/audio?q=bees")
+    _save_view(phone, "Sea")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    _save_view(tablet, "sea")  # the tablet has not seen the phone's view
+    tablet.get_by_role("alert").filter(has_text="already called").wait_for()
+    assert tablet.get_by_role("textbox", name="Name of the view").is_visible()
+    assert [v["name"] for v in _server_views(tablet)] == ["Sea"]
+
+
+def test_the_focus_stays_on_a_status_through_a_redraw_it_did_not_ask_for(device, site):
+    """#221: every render keeps it, not only the press: here the poll while one is made."""
+    phone = device()
+
+    def making(route):
+        got = route.fetch()
+        one = {"doc": "x", "title": "Listen: Being made", "state": "running", "requested": "2026-01-01T00:00:00Z"}
+        route.fulfill(response=got, json={**got.json(), "unmade": [one]})
+
+    phone.route("**/api/audio*", making)
+    _open(phone, f"{site['base']}/audio")
+    status = phone.get_by_role("group", name="Show").get_by_role("button", name="Done 0")
+    status.focus()
+    with phone.expect_response("**/api/audio*", timeout=15000):  # the next poll redraws
+        pass
+    phone.wait_for_timeout(200)
+    assert phone.evaluate("document.activeElement.getAttribute('data-status')") == "done"
 
 
 def test_the_status_buttons_are_two_by_two_on_a_phone(device, site):

@@ -2228,8 +2228,8 @@
      ids of those to offer), pinned
      (always on the bar, first: the bin's Restore, its most used and undoable), actions
      (the reader's order decides bar or More), onAll(on), onClear(), allLabel, and state() -> {n, checked, indeterminate, text}.
-     A pinned action or one of the actions with a `when()` is offered only while it holds
-     (redrawBars() once it may have changed). */
+     A pinned action or one of the actions with an `offered()` is offered only while that
+     holds (redrawBars() once it may have changed). */
   function pickBar(o) {
     var allBox = h("input", { type: "checkbox", "aria-label": o.allLabel, onchange: function () { o.onAll(allBox.checked); } });
     var count = h("span", { class: "sel-count", role: "status" });
@@ -2241,7 +2241,7 @@
     var offered = o.results === false ? [] : resultActions(o.scope, o.resolve).filter(function (a) { return !Array.isArray(o.results) || o.results.indexOf(a.id) >= 0; });
     var acts = el.querySelector(".sel-actions"), cands = offered.concat(o.actions || []);
     var pinned = o.pinned || [];
-    function offeredNow(a) { return !a.when || a.when(); }
+    function offeredNow(a) { return !a.offered || a.offered(); }
     function draw() {
       var pins = pinned.filter(offeredNow), split = splitBar(cands.filter(offeredNow), pins.length);
       acts.innerHTML = "";
@@ -3601,9 +3601,10 @@
             var done = queue.then(function () {
               return read().then(over).then(function (f) {
                 try { fn(f.store); } catch (e) {
-                  /* the change no longer applies (the view was deleted on another device):
-                     draw the list as the server has it */
+                  /* the change no longer applies (the view was deleted on another device, or
+                     its name taken there): draw the list as the server has it */
                   current = f.store;
+                  if (e && e.said) throw e;   /* a refusal that says why itself */
                   throw new Error("That view was changed on another device: the list is as it is there now");
                 }
                 return f.written().then(function () { current = f.store; }, function (e) {
@@ -3659,11 +3660,22 @@
       return state.q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; });
     }
     function render() {
+      var focused = focusedIn();
       shownRows = [];
       dropGonePicks();
       renderList();
       renderViews();   /* after renderList: the saved views need the rows it drew from */
+      if (focused) refocus(focused);
       if (bar) { bar.el.hidden = !selecting; bar.update(); }
+    }
+    /* the status buttons and the views are drawn again on every render (a press, a poll while
+       an overview is made, a view saved): a keyboard or a screen reader on one of them stays
+       on its new self rather than falling to the page */
+    function focusedIn() {
+      var a = document.activeElement;
+      if (!a || !(seg.contains(a) || viewsEl.contains(a))) return null;
+      return a.hasAttribute("data-status") ? { within: seg, attr: "data-status", value: a.getAttribute("data-status") }
+        : a.hasAttribute("data-view") ? { within: viewsEl, attr: "data-view", value: a.getAttribute("data-view") } : null;
     }
     /* a full listing is every overview there is: picks of ones since binned go */
     function dropGonePicks() {
@@ -3687,7 +3699,6 @@
         seg.appendChild(h("button", { class: "btn", "data-status": s, "aria-pressed": String(state.status === s), onclick: function () {
           if (state.status === s) return;
           state.status = s; history.pushState(history.state, "", urlFor()); render();
-          refocus(seg, "data-status", s);
         } }, [(s ? STATUS_LABEL[s] : "All") + " " + (counts[s] || 0)]));
       });
       var shown = found.filter(function (r) { return !state.status || r.listening.status === state.status; });
@@ -3712,10 +3723,8 @@
       render();
     }
     function applyView(v) { showView(v.globalFilter || "", statusOf(v), true); }
-    /* the button just pressed was drawn again: put the focus back on its new self, so a
-       keyboard or a screen reader stays where it was rather than on the page */
-    function refocus(within, attr, value) {
-      var again = [].filter.call(within.querySelectorAll("[" + attr + "]"), function (b) { return b.getAttribute(attr) === String(value); })[0];
+    function refocus(f) {
+      var again = [].filter.call(f.within.querySelectorAll("[" + f.attr + "]"), function (b) { return b.getAttribute(f.attr) === f.value; })[0];
       if (again) again.focus();
     }
     /* the saved views, a wrapping row right under the status buttons (so none is ever out of
@@ -3728,7 +3737,7 @@
       viewsEl.hidden = !list.length;
       list.forEach(function (v) {
         viewsEl.appendChild(h("button", { class: "btn chip-btn", type: "button", "data-view": v.id, "aria-pressed": String(v === on), onclick: function () {
-          if (v !== on) { applyView(v); refocus(viewsEl, "data-view", v.id); }
+          if (v !== on) applyView(v);
         } }, [v.name]));
       });
       if (!views || !ready) { viewTools.hidden = true; return; }
@@ -3763,24 +3772,33 @@
        list is drawn again once the server has it; a refusal says why and keeps the sheet */
     function nameSheet(title, value, returnTo, done, ownId) {
       var input = h("input", { type: "text", maxlength: "60", autocomplete: "off", "aria-label": "Name of the view", value: value, class: "add-title", enterkeyhint: "done",
-        "aria-describedby": "view-name-taken", oninput: function () { taken.hidden = true; } });
+        oninput: function () { sayTaken(null); } });
       var taken = h("p", { class: "err", id: "view-name-taken", role: "alert", hidden: "" });
+      /* two chips of one name could not be told apart: say so in the sheet, which stays */
+      function sayTaken(name) {
+        taken.textContent = "";   /* emptied first, so the same words are announced again */
+        taken.hidden = !name;
+        if (name) { taken.textContent = "A view is already called “" + name + "”: choose another name"; input.setAttribute("aria-describedby", taken.id); }
+        else input.removeAttribute("aria-describedby");
+      }
+      function clash(list, name) { return list.some(function (v) { return v.id !== ownId && v.name.toLowerCase() === name.toLowerCase(); }); }
       var save = h("button", { class: "btn primary", type: "submit" }, ["Save"]);
       var form = h("form", { class: "add-new", onsubmit: function (e) {
         e.preventDefault();
         var name = input.value.trim();
         if (!name) { input.focus(); return; }
-        /* two chips of one name could not be told apart */
-        if (savedList().some(function (v) { return v.id !== ownId && v.name.toLowerCase() === name.toLowerCase(); })) {
-          taken.textContent = "A view is already called “" + name + "”: choose another name";
-          taken.hidden = false; input.focus(); return;
-        }
+        if (clash(savedList(), name)) { sayTaken(name); input.focus(); return; }   /* as this tab knows them */
         if (isPending(save)) return;
         pending(save, true);
-        views.change(function (s) { done(s, name); }).then(function () {
+        views.change(function (s) {
+          if (clash(s.get().savedViews, name)) throw Object.assign(new Error(name), { said: true, taken: name });   /* saved meanwhile elsewhere */
+          done(s, name);
+        }).then(function () {
           closeSheet(); if (listEl.isConnected) render();
         }, function (err) {
-          pending(save, false); toast(String(err.message || err), ERROR_TOAST_MS); if (listEl.isConnected) render();
+          pending(save, false);
+          if (err && err.taken) { sayTaken(err.taken); input.focus(); } else toast(String(err.message || err), ERROR_TOAST_MS);
+          if (listEl.isConnected) render();
         });
       } }, [h("label", { class: "add-label" }, ["Name ", input]), save, taken]);
       taskSheet({ title: title, scope: "Audio", body: form, returnTo: returnTo });
@@ -3806,7 +3824,7 @@
        one Undo that puts back the mark of those it changed */
     function markAction(done) {
       return { id: done ? "heard" : "unheard", section: "manage", icon: done ? "check" : "restore",
-        when: function () { return tracked; },   /* nothing is heard where listening is not kept */
+        offered: function () { return tracked; },   /* nothing is heard where listening is not kept */
         label: done ? "Mark done" : "Mark not done", bar: done ? "Done" : null, hint: done ? "Mark each as heard" : "Mark each as not heard yet: what you heard stays", run: function () {
           if (!tracked) return toast("Listening progress is not kept here");
           var sc = audioScope();
