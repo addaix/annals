@@ -779,8 +779,10 @@
   /* record key -> the pick model of the list view that keeps that record, latest first: a
      view left while its bin call runs reaches the one now on screen through it (#244) */
   var picksByKey = {};
-  /* o: persist (keep the picks in the history entry's record), slim(row), onPage() and
-     refresh() (the view's: a left view's action that took ids out redraws this one) */
+  /* o: persist (keep the picks in the history entry's record), slim(row), onPage(),
+     refresh() (the view's: a left view's action that took ids out redraws this one) and
+     turnOff() (the view's own Select off: a left view's group, made of the picks, turns
+     this one off, #246) */
   function pickModel(o) {
     var slim = o.slim || slimRow, key = "", on = false, selection = { kind: "ids", ids: [] }, rows = {}, index = {};
     function Z() { return window.ZodalViewState; }
@@ -860,6 +862,19 @@
         if (now && now !== m) now.dropShown(ids);
       },
       dropShown: dropShown,
+      /* for a list that was left: a group was made of its picks, so Select goes off. The
+         view of the list registered now (Back before the call ended) turns itself off, only
+         while all its picks are among the ones grouped (this view's own: nothing changes
+         them once it is left): picks made there since stay (#245's rule, #247 review), a
+         group that already held one included; with no such view, or this one, the record
+         is written off (keep() writes it only while no newer view holds it, never the
+         history entry on screen) */
+      offLeft: function () {
+        var now = key ? picksByKey[key] : null;
+        if (!now || now === m) { m.setOn(false); return; }
+        if (now.selection().ids.every(function (id) { return index[id]; })) now.turnOffShown();
+      },
+      turnOffShown: function () { if (o.turnOff) o.turnOff(); else m.setOn(false); },
       /* only these ids are left (a full listing: picks of rows since binned or deleted go) */
       keepOnly: function (ids) {
         if (!selection.ids.length || !Z()) return;
@@ -920,7 +935,7 @@
     var canSelect = scope === "published" || trash;
     /* Select mode and the picks: the list's Selection (pickModel), kept across Back, Forward,
        a reload and a filter change */
-    var picks = pickModel({ persist: canSelect, onPage: function () { return onPage(); }, refresh: function () { lastList = null; load(); } });
+    var picks = pickModel({ persist: canSelect, onPage: function () { return onPage(); }, refresh: function () { lastList = null; load(); }, turnOff: function () { afterGroup(); } });
     var selecting = canSelect && picks.on();
     var picksOff = false;   /* the toolkit did not load: the list is drawn without its picks */
     var shownIds = [], shownSet = {}, shownRows = [];
@@ -1019,7 +1034,11 @@
         return { kind: "list", items: metas, total: metas.length, listen: spoken ? { choices: spoken.listen.choices } : null };
       });
     }
-    function afterGroup() { selecting = false; picks.setOn(false); syncSelectBtn(); render(); load(); }   /* the record is shared, so Back finds the list as it is now */
+    function afterGroup() {   /* the record is shared, so Back finds the list as it is now */
+      selecting = false;
+      if (!onPage()) { picks.offLeft(); return; }   /* left: the view on screen goes off (#246) */
+      picks.setOn(false); syncSelectBtn(); render(); load();
+    }
     /* onDone rides on the scope so Share can run it too */
     function listScope() { var p = pickedRows(); return { kind: "list", items: p, total: p.length, listen: null, onDone: afterGroup }; }
     /* every single-item action has its pick form here: Tags and Move to bin (the document
@@ -3902,7 +3921,7 @@
     var back = history.state || {}, canSelect = !READER;
     /* the picks: the list's Selection (pickModel), kept across Back, a reload and a filter
        change, as the document list keeps its own */
-    var picks = pickModel({ persist: canSelect, onPage: function () { return onPage(); }, refresh: function () { load(); } });
+    var picks = pickModel({ persist: canSelect, onPage: function () { return onPage(); }, refresh: function () { load(); }, turnOff: function () { afterGroup(); } });
     var selecting = canSelect && picks.on(), shownRows = [];
     var picksOff = false;   /* the toolkit did not load: the list is drawn without its picks */
     var views = null;   /* the saved views (savedViewStore), once loaded (prefs kept on this server only) */
@@ -4088,7 +4107,11 @@
     function audioScope() { var p = picks.rows(); return { kind: "list", items: p, total: p.length, listen: null, onDone: afterGroup }; }
     function shownIds() { return shownRows.map(function (r) { return r.id; }); }
     function unseenPicks() { var s = {}; shownRows.forEach(function (r) { s[r.id] = true; }); return picks.rows().filter(function (r) { return !s[r.id]; }).length; }
-    function afterGroup() { selecting = false; picks.setOn(false); syncSelectBtn(); render(); }
+    function afterGroup() {
+      selecting = false;
+      if (!onPage()) { picks.offLeft(); return; }   /* left: the view on screen goes off (#246) */
+      picks.setOn(false); syncSelectBtn(); render();
+    }
     function afterRemove(ids) { if (!onPage()) { picks.dropLeft(ids); return; } picks.clear(); load(); }
     function reload() { if (onPage()) load(); }
     function tagsOf(m) { var r = (rows || []).filter(function (x) { return x.id === m.id; })[0]; return (r || m).tags || []; }
