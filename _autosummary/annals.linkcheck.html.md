@@ -159,8 +159,11 @@ call, no shared group), this maps the link’s target (relative to the document�
 `..` kept; [`link_targets()`](#annals.linkcheck.link_targets)) to `{"id", "file"?}`
 ([`annals.store.DocStore.published_from()`](annals.store.html.md#annals.store.DocStore.published_from), same host only), so the page can open
 it. Targets that are the document’s own files or in `skip` (already resolved) are not
-looked up, and the store is listed only when one is left. At most `max_files` markdown
-files and `max_bytes` of them are read (by the sizes `meta` records). `store` is a
+looked up, and the store is listed only when one is left. When a target has several
+names (the folder by its link and by its real path), the newest document published from
+any of them wins. At most `max_files` markdown files and `max_bytes` of them are read,
+by the sizes `meta` records or, for a document that recorded none, the files’ own sizes;
+a file whose size cannot be told is not read. `store` is a
 [`DocStore`](annals.store.html.md#annals.store.DocStore) (any that hides documents never names one).
 
 * **Return type:**

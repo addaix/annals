@@ -1,4 +1,4 @@
-> built 2026-12-21 13:11 UTC from 38d495a (main) · annals 0.0.133. Details: build_info.json
+> built 2026-12-21 13:28 UTC from 36977d7 (main) · annals 0.0.134. Details: build_info.json
 
 # index.html.md
 
@@ -466,6 +466,14 @@ The directory of a document (or of a version, `<id>@<n>`) under the data root.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+#### file_sizes(doc_id, files)
+
+The byte size of each of `files` of a document that it holds, read from the files
+themselves (for a document that recorded none), in one call to the target.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
 #### group(gid)
 
 One group, by id.
@@ -573,7 +581,9 @@ page declares or opts out). `pdf=False` leaves the page as it is.
 
 For each of `paths` (absolute, on `host`), the newest live document one of whose
 files was published from it: `{"id": ..., "file": ...}` (`file` only when it is
-not the document’s main file); paths no document came from are left out.
+not the document’s main file); paths no document came from are left out. The answer
+is in the order of its hits, newest document first, so among several names of one
+file the first one answered is the newest ([`annals.linkcheck.path_links()`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.path_links)).
 
 Only documents whose `source` records `host` and their `path` take part (those
 published before paths were recorded do not), so a path on another machine never
@@ -3634,8 +3644,11 @@ call, no shared group), this maps the link’s target (relative to the document�
 `..` kept; [`link_targets()`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.link_targets)) to `{"id", "file"?}`
 ([`annals.store.DocStore.published_from()`](_autosummary/annals.store.html.md#annals.store.DocStore.published_from), same host only), so the page can open
 it. Targets that are the document’s own files or in `skip` (already resolved) are not
-looked up, and the store is listed only when one is left. At most `max_files` markdown
-files and `max_bytes` of them are read (by the sizes `meta` records). `store` is a
+looked up, and the store is listed only when one is left. When a target has several
+names (the folder by its link and by its real path), the newest document published from
+any of them wins. At most `max_files` markdown files and `max_bytes` of them are read,
+by the sizes `meta` records or, for a document that recorded none, the files’ own sizes;
+a file whose size cannot be told is not read. `store` is a
 [`DocStore`](_autosummary/annals.store.html.md#annals.store.DocStore) (any that hides documents never names one).
 
 * **Return type:**
@@ -7448,6 +7461,7 @@ replacement twice and nothing is ever deleted.
 | [`slugify`](_autosummary/annals.store.html.md#annals.store.slugify)(text, \*[, max_len])           | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                                                                                                              |
 | [`source_dir`](_autosummary/annals.store.html.md#annals.store.source_dir)(meta)                       | The folder a document's files were in when published (`source.path`), or `None`.                                                                                                                                                                 |
 | [`source_dirs`](_autosummary/annals.store.html.md#annals.store.source_dirs)(meta)                      | Every name of the folder a document was published from: [`source_dir()`](_autosummary/annals.store.html.md#annals.store.source_dir), then the same folder with its symlinks resolved (`source.real`) when that differs, so a link written either way finds it. |
+| [`source_paths`](_autosummary/annals.store.html.md#annals.store.source_paths)(meta)                     | `(absolute path, file)` for each file of a document, under each name of where it was published from (`source.path`, then `source.real`; nothing when neither is recorded).                                                                       |
 | [`split_version`](_autosummary/annals.store.html.md#annals.store.split_version)(doc_id)                  | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                                                                                                        |
 | [`title_and_excerpt`](_autosummary/annals.store.html.md#annals.store.title_and_excerpt)(head, kind)          | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                                                                                                                  |
 | [`visible_text`](_autosummary/annals.store.html.md#annals.store.visible_text)(text)                     | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                                                                                                               |
@@ -7498,6 +7512,14 @@ The directory of a document (or of a version, `<id>@<n>`) under the data root.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### file_sizes(doc_id, files)
+
+The byte size of each of `files` of a document that it holds, read from the files
+themselves (for a document that recorded none), in one call to the target.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
 #### group(gid)
 
@@ -7606,7 +7628,9 @@ page declares or opts out). `pdf=False` leaves the page as it is.
 
 For each of `paths` (absolute, on `host`), the newest live document one of whose
 files was published from it: `{"id": ..., "file": ...}` (`file` only when it is
-not the document’s main file); paths no document came from are left out.
+not the document’s main file); paths no document came from are left out. The answer
+is in the order of its hits, newest document first, so among several names of one
+file the first one answered is the newest ([`annals.linkcheck.path_links()`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.path_links)).
 
 Only documents whose `source` records `host` and their `path` take part (those
 published before paths were recorded do not), so a path on another machine never
@@ -8052,6 +8076,26 @@ written either way finds it.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### annals.store.source_paths(meta)
+
+`(absolute path, file)` for each file of a document, under each name of where it was
+published from (`source.path`, then `source.real`; nothing when neither is recorded).
+
+A folder’s files sit at folder + file. A file is its own recorded path exactly: a symlink
+`a.md -> real/b.md` was `real/b.md` under its real name, not `real/a.md`; the
+document’s other files sit beside it.
+
+```pycon
+>>> source_paths({"source": {"path": "/l/a.md", "real": "/r/b.md"}, "main": "a.md",
+...               "files": ["a.md", "fig.png"]})
+[('/l/a.md', 'a.md'), ('/l/fig.png', 'fig.png'), ('/r/b.md', 'a.md'), ('/r/fig.png', 'fig.png')]
+>>> source_paths({"source": {"path": "/w/site/"}, "main": "index.md", "files": ["index.md"]})
+[('/w/site/index.md', 'index.md')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
 ### annals.store.split_version(doc_id)
 
@@ -9533,18 +9577,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 13:11 UTC** from commit 38d495a on branch main, for **annals 0.0.133** (from pyproject.toml).
+This documentation was built on **2026-12-21 13:28 UTC** from commit 36977d7 on branch main, for **annals 0.0.134** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.133) is behind the latest release on PyPI (0.0.134): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 38d495af5712336ca24c5a6fb1da31d1c11d4be1 |
+| Commit              | 36977d76cb4afe61f316f1f49332a38c879eec13 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9555,9 +9597,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50806736836                                                                   |
+| Run          | 50809693900                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 38d495af5712336ca24c5a6fb1da31d1c11d4be1 (in the history of the built commit) |
+| Event commit | 36977d76cb4afe61f316f1f49332a38c879eec13 (in the history of the built commit) |
 
 ## Tools
 
@@ -9582,13 +9624,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.134, newer than the documented version (0.0.133).
+Latest release: 0.0.134, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 38d495af5712336ca24c5a6fb1da31d1c11d4be1
+git checkout 36977d76cb4afe61f316f1f49332a38c879eec13
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

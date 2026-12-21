@@ -405,8 +405,11 @@ call, no shared group), this maps the link’s target (relative to the document�
 <code class="docutils literal notranslate"><span class="pre">..</span></code> kept; <a class="reference internal" href="#annals.linkcheck.link_targets" title="annals.linkcheck.link_targets"><code class="xref py py-func docutils literal notranslate"><span class="pre">link_targets()</span></code></a>) to <code class="docutils literal notranslate"><span class="pre">{&quot;id&quot;,</span> <span class="pre">&quot;file&quot;?}</span></code>
 (<a class="reference internal" href="annals.store.html#annals.store.DocStore.published_from" title="annals.store.DocStore.published_from"><code class="xref py py-meth docutils literal notranslate"><span class="pre">annals.store.DocStore.published_from()</span></code></a>, same host only), so the page can open
 it. Targets that are the document’s own files or in <code class="docutils literal notranslate"><span class="pre">skip</span></code> (already resolved) are not
-looked up, and the store is listed only when one is left. At most <code class="docutils literal notranslate"><span class="pre">max_files</span></code> markdown
-files and <code class="docutils literal notranslate"><span class="pre">max_bytes</span></code> of them are read (by the sizes <code class="docutils literal notranslate"><span class="pre">meta</span></code> records). <code class="docutils literal notranslate"><span class="pre">store</span></code> is a
+looked up, and the store is listed only when one is left. When a target has several
+names (the folder by its link and by its real path), the newest document published from
+any of them wins. At most <code class="docutils literal notranslate"><span class="pre">max_files</span></code> markdown files and <code class="docutils literal notranslate"><span class="pre">max_bytes</span></code> of them are read,
+by the sizes <code class="docutils literal notranslate"><span class="pre">meta</span></code> records or, for a document that recorded none, the files’ own sizes;
+a file whose size cannot be told is not read. <code class="docutils literal notranslate"><span class="pre">store</span></code> is a
 <a class="reference internal" href="annals.store.html#annals.store.DocStore" title="annals.store.DocStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">DocStore</span></code></a> (any that hides documents never names one).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -525,7 +528,7 @@ document published from that very file, which the page opens whatever the groups
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=3a8547cf"></script>
+      <script src="../_static/documentation_options.js?v=f10cd702"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

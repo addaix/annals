@@ -52,6 +52,14 @@ The directory of a document (or of a version, `<id>@<n>`) under the data root.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+#### file_sizes(doc_id, files)
+
+The byte size of each of `files` of a document that it holds, read from the files
+themselves (for a document that recorded none), in one call to the target.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
 #### group(gid)
 
 One group, by id.
@@ -159,7 +167,9 @@ page declares or opts out). `pdf=False` leaves the page as it is.
 
 For each of `paths` (absolute, on `host`), the newest live document one of whose
 files was published from it: `{"id": ..., "file": ...}` (`file` only when it is
-not the document’s main file); paths no document came from are left out.
+not the document’s main file); paths no document came from are left out. The answer
+is in the order of its hits, newest document first, so among several names of one
+file the first one answered is the newest ([`annals.linkcheck.path_links()`](annals.linkcheck.html.md#annals.linkcheck.path_links)).
 
 Only documents whose `source` records `host` and their `path` take part (those
 published before paths were recorded do not), so a path on another machine never

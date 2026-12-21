@@ -45,6 +45,7 @@ annals.store
       slugify
       source_dir
       source_dirs
+      source_paths
       split_version
       title_and_excerpt
       visible_text
