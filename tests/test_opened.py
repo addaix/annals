@@ -153,11 +153,11 @@ def test_the_standalone_reader_is_the_gates_user(store):
             O.UPDATED,
         ),  # #220: made before the open, but live here only after it
         (
-            {"created": T0, "updated": T2, "applied": T1},
+            {"created": T0, "updated": T2, "applied": T0},
             {"first": T1, "last": T1},
             T1,
-            O.UPDATED,
-        ),  # a clock ahead where it was made: the later of the two counts
+            O.READ,
+        ),  # a clock ahead where it was made: this machine's `applied` counts
     ],
 )
 def test_read_state(meta, record, since, state):

@@ -676,14 +676,15 @@
       if (!rec || !rec.last) return;
       openedMine[m.id] = rec;
       if (openedRec) { openedRec.docs[m.id] = rec; if (!openedRec.since) openedRec.since = rec.first; }
-    }).catch(function () { /* the list may call it unread once more */ });
+    }).catch(function () { if (notedDoc === m.id) notedDoc = null; /* told again next time */ });
   }
   /* null where it does not apply: nothing recorded here, a row in the bin, another source */
   function readState(r) {
     if (!openedRec || r.in_trash || (typeof r.source === "string" && r.source !== "published")) return null;
     var rec = openedRec.docs[r.id];
-    /* `applied`: when a version went live here, which may be after it was made (`updated`) */
-    var changed = (r.applied || "") > (r.updated || "") ? r.applied : r.updated;
+    /* `applied`: when a version went live here, on the opens' clock; `updated` is the
+       publishing machine's, which may be behind or ahead */
+    var changed = r.applied || r.updated;
     if (rec) return changed && changed > (rec.last || "") ? "updated" : "read";
     return openedRec.since && r.created && r.created >= openedRec.since ? "unread" : "read";
   }
