@@ -425,6 +425,13 @@ html.sheet-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .heard-fill { transition: none; } }
 .status-filter .btn { min-height: 40px; font-variant-numeric: tabular-nums; }
 .status-filter { display: flex; flex-wrap: wrap; margin: 4px 0 10px; width: fit-content; max-width: 100%; }
+/* on a phone the four statuses wrap one alone onto a second row: a 2x2 grid instead */
+@media (max-width: 640px) {
+  .status-filter { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .status-filter .btn + .btn { border-left: 0; }
+  .status-filter .btn:nth-child(even) { border-left: 1px solid var(--line); }
+  .status-filter .btn:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
 /* a reader's saved views: a wrapping row of chips under the status buttons (the system views);
    while one is shown, the status it holds is outlined, not filled */
 .saved-views { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 8px; }
