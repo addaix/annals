@@ -53,4 +53,5 @@ annals.share
    .. autosummary::
    
       PrivateShareError
+      TagFileError
    

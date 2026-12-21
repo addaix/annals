@@ -152,6 +152,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share.Shares.unlocked"><code class="docutils literal notranslate"><span class="pre">Shares.unlocked()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#annals.share.TagFileError"><code class="docutils literal notranslate"><span class="pre">TagFileError</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.XML_KINDS"><code class="docutils literal notranslate"><span class="pre">XML_KINDS</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.annals_urls"><code class="docutils literal notranslate"><span class="pre">annals_urls()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.bare_annals_urls"><code class="docutils literal notranslate"><span class="pre">bare_annals_urls()</span></code></a></li>
@@ -354,6 +355,9 @@ password or revoking the link ends every open session.</p>
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.PrivateShareError" title="annals.share.PrivateShareError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PrivateShareError</span></code></a>(titles)</p></td>
 <td><p>A share would reach documents tagged <a class="reference internal" href="#annals.share.PRIVATE_TAG" title="annals.share.PRIVATE_TAG"><code class="xref py py-data docutils literal notranslate"><span class="pre">PRIVATE_TAG</span></code></a> and was not made with <code class="docutils literal notranslate"><span class="pre">allow_private</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.TagFileError" title="annals.share.TagFileError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TagFileError</span></code></a>(message, *, kind)</p></td>
+<td><p>The owner's tag file could not be read.</p></td>
 </tr>
 </tbody>
 </table>
@@ -645,6 +649,17 @@ links; <code class="docutils literal notranslate"><span class="pre">pages</span>
 
 </dd></dl>
 
+<dl class="py exception">
+<dt class="sig sig-object py" id="annals.share.TagFileError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">TagFileError</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#TagFileError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.TagFileError" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p>
+<p>The owner’s tag file could not be read. <code class="docutils literal notranslate"><span class="pre">kind</span></code> names the cause by its type, not
+its text (ssh’s stderr differs between attempts), so a caller that logs once per
+cause logs once for one failing file (#228).</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
 <dl class="py data">
 <dt class="sig sig-object py" id="annals.share.XML_KINDS">
 <span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">XML_KINDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'svg',</span> <span class="pre">'xhtml'})</span></span><a class="headerlink" href="#annals.share.XML_KINDS" title="Link to this definition">#</a></dt>
@@ -871,10 +886,11 @@ no share server is configured. <a class="reference internal" href="annals.share_
 of the tag file, here or over ssh, serves them all, and a retag made on another machine
 counts within <code class="docutils literal notranslate"><span class="pre">ttl_s</span></code>. A file that cannot be read is the same <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> on every
 call until it is read again, so the guard refuses for that long rather than passes.
-<code class="docutils literal notranslate"><span class="pre">clock</span></code> gives monotonic seconds (tests pin it).</p>
+<code class="docutils literal notranslate"><span class="pre">clock</span></code> gives monotonic seconds (tests pin it). The mapping is read-only and so is
+each tag list in it (a tuple), since one read serves every caller.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[], <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]]</span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[], <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>]]]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -952,7 +968,7 @@ kind of <a class="reference internal" href="annals.store.html#annals.store.kind_
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=1412e09f"></script>
+      <script src="../_static/documentation_options.js?v=8792eeec"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

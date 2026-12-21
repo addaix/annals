@@ -80,8 +80,9 @@ password or revoking the link ends every open session.
 
 ### Exceptions
 
-| [`PrivateShareError`](#annals.share.PrivateShareError)(titles)   | A share would reach documents tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) and was not made with `allow_private`.   |
-|------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`PrivateShareError`](#annals.share.PrivateShareError)(titles)       | A share would reach documents tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) and was not made with `allow_private`.   |
+|----------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`TagFileError`](#annals.share.TagFileError)(message, \*, kind) | The owner's tag file could not be read.                                                                                                    |
 
 ### annals.share.ANNALS_ID *= '\\\\d{8}-\\\\d{6}-[a-z0-9]+(?:-[a-z0-9]+)\*'*
 
@@ -290,6 +291,14 @@ Whether a cookie value is a live unlock of this record (no password: always).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
+### *exception* annals.share.TagFileError(message, `*`, kind)
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+The owner’s tag file could not be read. `kind` names the cause by its type, not
+its text (ssh’s stderr differs between attempts), so a caller that logs once per
+cause logs once for one failing file (#228).
+
 ### annals.share.XML_KINDS *= frozenset({'svg', 'xhtml'})*
 
 no raw text, no script exemption
@@ -472,10 +481,11 @@ For a guard asked about many documents per request (a read token’s listing): o
 of the tag file, here or over ssh, serves them all, and a retag made on another machine
 counts within `ttl_s`. A file that cannot be read is the same `ValueError` on every
 call until it is read again, so the guard refuses for that long rather than passes.
-`clock` gives monotonic seconds (tests pin it).
+`clock` gives monotonic seconds (tests pin it). The mapping is read-only and so is
+each tag list in it (a tuple), since one read serves every caller.
 
 * **Return type:**
-  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]]]
 
 ### annals.share.tags_through(target)
 

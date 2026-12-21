@@ -1,4 +1,4 @@
-> built 2026-12-21 21:51 UTC from 4f8c90d (main) · annals 0.0.144. Details: build_info.json
+> built 2026-12-21 22:08 UTC from 8e38cac (main) · annals 0.0.146. Details: build_info.json
 
 # index.html.md
 
@@ -6467,8 +6467,9 @@ password or revoking the link ends every open session.
 
 ### Exceptions
 
-| [`PrivateShareError`](_autosummary/annals.share.html.md#annals.share.PrivateShareError)(titles)   | A share would reach documents tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) and was not made with `allow_private`.   |
-|------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`PrivateShareError`](_autosummary/annals.share.html.md#annals.share.PrivateShareError)(titles)       | A share would reach documents tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) and was not made with `allow_private`.   |
+|----------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`TagFileError`](_autosummary/annals.share.html.md#annals.share.TagFileError)(message, \*, kind) | The owner's tag file could not be read.                                                                                                    |
 
 ### annals.share.ANNALS_ID *= '\\\\d{8}-\\\\d{6}-[a-z0-9]+(?:-[a-z0-9]+)\*'*
 
@@ -6677,6 +6678,14 @@ Whether a cookie value is a live unlock of this record (no password: always).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
+### *exception* annals.share.TagFileError(message, `*`, kind)
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+The owner’s tag file could not be read. `kind` names the cause by its type, not
+its text (ssh’s stderr differs between attempts), so a caller that logs once per
+cause logs once for one failing file (#228).
+
 ### annals.share.XML_KINDS *= frozenset({'svg', 'xhtml'})*
 
 no raw text, no script exemption
@@ -6859,10 +6868,11 @@ For a guard asked about many documents per request (a read token’s listing): o
 of the tag file, here or over ssh, serves them all, and a retag made on another machine
 counts within `ttl_s`. A file that cannot be read is the same `ValueError` on every
 call until it is read again, so the guard refuses for that long rather than passes.
-`clock` gives monotonic seconds (tests pin it).
+`clock` gives monotonic seconds (tests pin it). The mapping is read-only and so is
+each tag list in it (a tuple), since one read serves every caller.
 
 * **Return type:**
-  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]]
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]]]
 
 ### annals.share.tags_through(target)
 
@@ -9601,18 +9611,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 21:51 UTC** from commit 4f8c90d on branch main, for **annals 0.0.144** (from pyproject.toml).
+This documentation was built on **2026-12-21 22:08 UTC** from commit 8e38cac on branch main, for **annals 0.0.146** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.146) is ahead of the latest release on PyPI (0.0.145): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 4f8c90df9d17ac9a3987c453a42de72a11b31264 |
+| Commit              | 8e38cacce3c12d994218a0baee13f92c9fc06aaf |
 | Branch              | main                                     |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.0.146                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/annals         |
 
@@ -9621,9 +9633,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50905763812                                                                   |
+| Run          | 50908845177                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 4f8c90df9d17ac9a3987c453a42de72a11b31264 (in the history of the built commit) |
+| Event commit | cf63a181a987cad20a61f6ab7d9ca4a88928ee90 (in the history of the built commit) |
 
 ## Tools
 
@@ -9648,13 +9660,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.144, the same as the documented version.
+Latest release: 0.0.145, older than the documented version (0.0.146).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 4f8c90df9d17ac9a3987c453a42de72a11b31264
+git checkout 8e38cacce3c12d994218a0baee13f92c9fc06aaf
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
