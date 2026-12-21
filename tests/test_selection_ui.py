@@ -332,3 +332,57 @@ def test_a_group_left_while_it_loads_does_not_draw_over_the_next_page(phone, sit
     assert phone.get_by_role("button", name="Select", exact=True).is_visible()
     assert phone.locator(".pick-row").count() == 0
     assert phone.get_by_text("Nature", exact=True).count() == 0
+
+
+def test_a_select_tap_after_a_failed_load_tries_again(phone, site):
+    """#241 review: after a failed load the tap stayed waiting, so the next one turned
+    Select 'off' and nothing happened."""
+    asked = []
+
+    def first_fails(route):
+        asked.append(route)
+        if len(asked) == 1:
+            route.abort()
+        else:
+            route.continue_()
+
+    phone.route("**/vendor/zodal-view-state.min.js", first_fails)
+    phone.goto(site["base"] + "/")
+    phone.locator("a.card, .card").first.wait_for()
+    select = phone.get_by_role("button", name="Select", exact=True)
+    select.click()
+    phone.get_by_text("Picking needs a part of the page").wait_for()
+    select.click()
+    phone.locator(".pick-row").first.wait_for()
+    assert select.get_attribute("aria-pressed") == "true" and len(asked) == 2
+
+
+def test_a_group_overtaken_while_sources_load_does_not_draw(phone, site):
+    """#241 review: /sources failed once, so each page fetches it again; a group opened and
+    left before it came drew itself over the next page."""
+    group = site["store"].make_group("Nature", [site["ids"]["Bees"]])
+    calls, held = [], []
+
+    def sources(route):
+        calls.append(route)
+        if len(calls) == 1:
+            route.abort()
+        else:
+            held.append(route)
+
+    phone.route("**/api/sources", sources)
+    phone.goto(site["base"] + "/")
+    phone.locator("a.card, .card").first.wait_for()
+    phone.evaluate(
+        "(u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')); }",
+        f"{site['base']}/g/{group['id']}",
+    )
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    for route in held:
+        route.continue_()
+    phone.unroute("**/api/sources")
+    phone.get_by_role("button", name="Select", exact=True).wait_for()
+    phone.wait_for_timeout(500)
+    assert phone.get_by_text("Nature", exact=True).count() == 0
+    assert "Nature" not in phone.title()

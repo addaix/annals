@@ -759,10 +759,13 @@
   /* turn Select on (once the toolkit is there) or off (at once). here(): whether the list
      is still the page when the toolkit arrives; if it was left meanwhile, nothing is done
      (the tap belonged to that list, and its record must not land in another page's entry) */
-  function withPicks(on, fn, here) {
+  function withPicks(on, fn, here, failed) {
     here = here || always;
     if (!on || window.ZodalViewState) return fn();
-    viewStateLib().then(function () { if (here()) fn(); }, function () { if (here()) toast(PICKS_FAILED, ERROR_TOAST_MS); });
+    viewStateLib().then(function () { if (here()) fn(); }, function () {
+      if (failed) failed();   /* the tap is over: the next one tries again */
+      if (here()) toast(PICKS_FAILED, ERROR_TOAST_MS);
+    });
   }
   /* What a list has picked: @zodal/core's Selection (explicit ids), with each pick's slim row
      beside it so a pick the list no longer shows can still be acted on (its title, its tags).
@@ -975,8 +978,8 @@
     function listScope() { var p = pickedRows(); return { kind: "list", items: p, total: p.length, listen: null, onDone: afterGroup }; }
     /* every single-item action has its pick form here: Tags and Move to bin (the document
        page's), Restore and Delete forever in the bin (each row's) */
-    function afterRemove() { lastList = null; if (!listEl.isConnected) return; picks.clear(); load(); }
-    function redraw() { lastList = null; if (listEl.isConnected) load(); }
+    function afterRemove() { lastList = null; if (!onPage()) return; picks.clear(); load(); }
+    function redraw() { lastList = null; if (onPage()) load(); }
     function unseenPicks() { return pickedRows().filter(function (r) { return !shownSet[r.id]; }).length; }
     function tagsOf(m) { var r = rows.filter(function (x) { return x.id === m.id; })[0]; return (r || m).tags || []; }
     var lockBox = {};   /* one bulk action at a time on this list */
@@ -999,7 +1002,7 @@
         if (wanted !== on) return;
         wanted = null;
         selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render();
-      }, onPage);
+      }, onPage, function () { if (wanted === on) wanted = null; });
     }
     function pickRow(r) {
       return pickRowEl(picks, r, card(r, null, { showSource: scope === "all" }), r.title || r.id, function () { bar.update(); });
@@ -4038,8 +4041,8 @@
     function shownIds() { return shownRows.map(function (r) { return r.id; }); }
     function unseenPicks() { var s = {}; shownRows.forEach(function (r) { s[r.id] = true; }); return picks.rows().filter(function (r) { return !s[r.id]; }).length; }
     function afterGroup() { selecting = false; picks.setOn(false); syncSelectBtn(); render(); }
-    function afterRemove() { if (!listEl.isConnected) return; picks.clear(); load(); }
-    function reload() { if (listEl.isConnected) load(); }
+    function afterRemove() { if (!onPage()) return; picks.clear(); load(); }
+    function reload() { if (onPage()) load(); }
     function tagsOf(m) { var r = (rows || []).filter(function (x) { return x.id === m.id; })[0]; return (r || m).tags || []; }
     function overviewsWord(n) { return n === 1 ? "1 overview" : n + " overviews"; }
     var lockBox = {};   /* one bulk action at a time on this list */
@@ -4125,7 +4128,7 @@
         if (wanted !== on) return;
         wanted = null;
         selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render();
-      }, onPage);
+      }, onPage, function () { if (wanted === on) wanted = null; });
     }
     var selectBtn = canSelect ? h("button", { class: "btn select-btn", type: "button", "aria-pressed": String(selecting), onclick: function () { setSelecting(!(wanted === null ? selecting : wanted)); } }, ["Select"]) : null;
     function syncSelectBtn() { if (selectBtn) selectBtn.setAttribute("aria-pressed", String(selecting)); }
@@ -4278,7 +4281,7 @@
      view may still be waiting for /sources) */
   var routeSeq = 0;
   function route() {
-    routeSeq++;
+    var seq = ++routeSeq;
     var path = location.pathname.indexOf(BASE) === 0 ? location.pathname.slice(BASE.length) : location.pathname;
     var parts = path.split("/").filter(Boolean).map(decode); // ["d", id]
     var kind = parts[0], arg = parts[1];
@@ -4289,6 +4292,7 @@
       return shareRootView();
     }
     return sources().then(function (list) {
+      if (seq !== routeSeq) return;   /* another navigation began meanwhile: it draws the page */
       knownSources = list;
       if (kind === "d" && arg) return docView(arg, new URLSearchParams(location.search).get("f"));
       if (kind === "g" && arg) return groupView(arg);
