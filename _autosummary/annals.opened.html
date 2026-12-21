@@ -181,7 +181,11 @@ and document:</p>
 </span></pre></div>
 </div>
 <p>A document is <strong>unread</strong> for a reader (<a class="reference internal" href="#annals.opened.read_state" title="annals.opened.read_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_state()</span></code></a>) when they never opened it, or
-when it changed (a new version: its <code class="docutils literal notranslate"><span class="pre">updated</span></code>) after they last did. Documents published
+when it changed (a new version) after they last did: by its <code class="docutils literal notranslate"><span class="pre">applied</span></code>, when it went live
+on this machine, on the same clock as the opens; else by its <code class="docutils literal notranslate"><span class="pre">updated</span></code>, stamped where it
+was published. A version published elsewhere arrives later than it was made (an outbox
+pulled once a minute, a clock behind or ahead): its <code class="docutils literal notranslate"><span class="pre">updated</span></code> may be older than an open
+of the version before it, or newer than every open to come. Documents published
 before the reader’s first open anywhere count as read: before that, nothing was recorded,
 and calling every older document unread would bury the new ones.</p>
 <p>Records live under the data root, one JSON file per reader (<code class="docutils literal notranslate"><span class="pre">opened/&lt;reader&gt;.json</span></code>),
@@ -197,10 +201,14 @@ through <a class="reference internal" href="annals.jsonstore.html#annals.jsonsto
 </span><span data-line="7"><span class="go">'read'</span>
 </span><span data-line="8"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">({</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-12-19T00:00:00+00:00"</span><span class="p">,</span> <span class="s2">"updated"</span><span class="p">:</span> <span class="s2">"2026-12-22T00:00:00+00:00"</span><span class="p">},</span> <span class="n">rec</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>
 </span><span data-line="9"><span class="go">'updated'</span>
-</span><span data-line="10"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">({</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-12-19T00:00:00+00:00"</span><span class="p">},</span> <span class="kc">None</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>
-</span><span data-line="11"><span class="go">'unread'</span>
-</span><span data-line="12"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">({</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-11-19T00:00:00+00:00"</span><span class="p">},</span> <span class="kc">None</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>  <span class="c1"># before tracking began</span>
-</span><span data-line="13"><span class="go">'read'</span>
+</span><span data-line="10"><span class="gp">&gt;&gt;&gt; </span><span class="n">late</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-12-19T00:00:00+00:00"</span><span class="p">,</span> <span class="s2">"updated"</span><span class="p">:</span> <span class="s2">"2026-12-21T08:00:00+00:00"</span><span class="p">,</span>
+</span><span data-line="11"><span class="gp">... </span>        <span class="s2">"applied"</span><span class="p">:</span> <span class="s2">"2026-12-21T09:00:00+00:00"</span><span class="p">}</span>  <span class="c1"># made before the open, arrived after it</span>
+</span><span data-line="12"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">(</span><span class="n">late</span><span class="p">,</span> <span class="n">rec</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>
+</span><span data-line="13"><span class="go">'updated'</span>
+</span><span data-line="14"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">({</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-12-19T00:00:00+00:00"</span><span class="p">},</span> <span class="kc">None</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>
+</span><span data-line="15"><span class="go">'unread'</span>
+</span><span data-line="16"><span class="gp">&gt;&gt;&gt; </span><span class="n">read_state</span><span class="p">({</span><span class="s2">"created"</span><span class="p">:</span> <span class="s2">"2026-11-19T00:00:00+00:00"</span><span class="p">},</span> <span class="kc">None</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>  <span class="c1"># before tracking began</span>
+</span><span data-line="17"><span class="go">'read'</span>
 </span></pre></div>
 </div>
 <p class="rubric">Module Attributes</p>
@@ -357,7 +365,7 @@ meta.json uses, so times compare as strings).</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=5574531b"></script>
+      <script src="../_static/documentation_options.js?v=628cd971"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

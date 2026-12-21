@@ -10,7 +10,11 @@ and document:
 ```
 
 A document is **unread** for a reader ([`read_state()`](#annals.opened.read_state)) when they never opened it, or
-when it changed (a new version: its `updated`) after they last did. Documents published
+when it changed (a new version) after they last did: by its `applied`, when it went live
+on this machine, on the same clock as the opens; else by its `updated`, stamped where it
+was published. A version published elsewhere arrives later than it was made (an outbox
+pulled once a minute, a clock behind or ahead): its `updated` may be older than an open
+of the version before it, or newer than every open to come. Documents published
 before the reader’s first open anywhere count as read: before that, nothing was recorded,
 and calling every older document unread would bury the new ones.
 
@@ -28,6 +32,10 @@ through [`annals.jsonstore.JsonFileStore`](annals.jsonstore.html.md#annals.jsons
 >>> read_state({"created": "2026-12-19T00:00:00+00:00"}, rec, since=since)
 'read'
 >>> read_state({"created": "2026-12-19T00:00:00+00:00", "updated": "2026-12-22T00:00:00+00:00"}, rec, since=since)
+'updated'
+>>> late = {"created": "2026-12-19T00:00:00+00:00", "updated": "2026-12-21T08:00:00+00:00",
+...         "applied": "2026-12-21T09:00:00+00:00"}  # made before the open, arrived after it
+>>> read_state(late, rec, since=since)
 'updated'
 >>> read_state({"created": "2026-12-19T00:00:00+00:00"}, None, since=since)
 'unread'

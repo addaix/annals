@@ -1,4 +1,4 @@
-> built 2026-12-21 13:53 UTC from e22014c (main) · annals 0.0.135. Details: build_info.json
+> built 2026-12-21 14:26 UTC from 2061863 (main) · annals 0.0.136. Details: build_info.json
 
 # index.html.md
 
@@ -4231,7 +4231,11 @@ and document:
 ```
 
 A document is **unread** for a reader ([`read_state()`](_autosummary/annals.opened.html.md#annals.opened.read_state)) when they never opened it, or
-when it changed (a new version: its `updated`) after they last did. Documents published
+when it changed (a new version) after they last did: by its `applied`, when it went live
+on this machine, on the same clock as the opens; else by its `updated`, stamped where it
+was published. A version published elsewhere arrives later than it was made (an outbox
+pulled once a minute, a clock behind or ahead): its `updated` may be older than an open
+of the version before it, or newer than every open to come. Documents published
 before the reader’s first open anywhere count as read: before that, nothing was recorded,
 and calling every older document unread would bury the new ones.
 
@@ -4249,6 +4253,10 @@ through [`annals.jsonstore.JsonFileStore`](_autosummary/annals.jsonstore.html.md
 >>> read_state({"created": "2026-12-19T00:00:00+00:00"}, rec, since=since)
 'read'
 >>> read_state({"created": "2026-12-19T00:00:00+00:00", "updated": "2026-12-22T00:00:00+00:00"}, rec, since=since)
+'updated'
+>>> late = {"created": "2026-12-19T00:00:00+00:00", "updated": "2026-12-21T08:00:00+00:00",
+...         "applied": "2026-12-21T09:00:00+00:00"}  # made before the open, arrived after it
+>>> read_state(late, rec, since=since)
 'updated'
 >>> read_state({"created": "2026-12-19T00:00:00+00:00"}, None, since=since)
 'unread'
@@ -9577,18 +9585,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 13:53 UTC** from commit e22014c on branch main, for **annals 0.0.135** (from pyproject.toml).
+This documentation was built on **2026-12-21 14:26 UTC** from commit 2061863 on branch main, for **annals 0.0.136** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.135) is behind the latest release on PyPI (0.0.136): `pip install annals` gives newer code than these docs describe.
+- The documented version (0.0.136) is behind the latest release on PyPI (0.0.137): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e22014cdf971ee6f6d1f8e36f185e5b318fe1cf6 |
+| Commit              | 2061863d63f4f650256bf87e9a48a00a460c2dbb |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9599,9 +9607,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50814142154                                                                   |
+| Run          | 50820208477                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e22014cdf971ee6f6d1f8e36f185e5b318fe1cf6 (in the history of the built commit) |
+| Event commit | 2061863d63f4f650256bf87e9a48a00a460c2dbb (in the history of the built commit) |
 
 ## Tools
 
@@ -9626,13 +9634,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.136, newer than the documented version (0.0.135).
+Latest release: 0.0.137, newer than the documented version (0.0.136).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout e22014cdf971ee6f6d1f8e36f185e5b318fe1cf6
+git checkout 2061863d63f4f650256bf87e9a48a00a460c2dbb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
