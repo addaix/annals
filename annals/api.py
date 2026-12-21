@@ -122,12 +122,14 @@ from annals import feedback_notice
 from annals.feedback_comments import CommentsUnreadable, comments_of, count_comments
 from annals.share import (
     DFLT_EXPIRES,
+    DFLT_TAGS_TTL_S,
     PrivateShareError,
     Shares,
     feedback_of,
     make_share,
     share_links,
     share_url,
+    tags_reader,
 )
 from annals.store import (
     DocStore,
@@ -2138,31 +2140,58 @@ class _BearerGate:
     sends one is not the owner. A token reaches only ``GET`` on ``{base}/api`` routes in
     :data:`TOKEN_ROUTES`; everything else is a 403 (a page, a share, any other method). The
     scoped API of a group is built once and reads its group and tags on every request.
+
+    What a token may not reach (tagged ``private`` or ``noindex``) is judged, as a share
+    judges it, by every place the owner's tags may be: the tag file under the data root,
+    read through the target (so over ssh too) at most once per ``tags_ttl_s`` seconds, and
+    ``tags`` (the API's own store; by default that file, read here). A tag file that cannot
+    be read withholds every document until it can: a token is refused, never let through.
     """
 
-    def __init__(self, app, *, store: DocStore, api_prefix: str, tags, title: str):
+    def __init__(
+        self,
+        app,
+        *,
+        store: DocStore,
+        api_prefix: str,
+        tags,
+        title: str,
+        tags_ttl_s: float = DFLT_TAGS_TTL_S,
+    ):
         """Judge tokens for the API at ``api_prefix`` of the route path (``""``: the app is the API)."""
         from annals.tokens import ReadTokens
 
         self.app, self.store, self.title = app, store, title
         self.api_prefix = api_prefix
         self.tokens = ReadTokens(store)
-        self.tags = tags
+        self.tags = tags if tags is not None else default_tags(store)
+        self._tag_file = tags_reader(store.target, ttl_s=tags_ttl_s)
+        self._refusing: str | None = None  # the tag file's last read error, logged once
         self._apis: dict[str, FastAPI] = {}
 
-    def _api_for(self, gid: str) -> FastAPI:
+    def _withheld(self, meta: dict[str, Any]) -> bool:
+        """Whether the owner's tags, or the publisher's, keep ``meta`` from a token."""
         from annals.records import is_withheld
+
+        try:
+            owners = (self._tag_file(), self.tags)
+        except ValueError as e:
+            if str(e) != self._refusing:  # once per cause, not once per document
+                logging.getLogger(__name__).warning("read tokens reach nothing: %s", e)
+            self._refusing = str(e)
+            return True
+        self._refusing = None
+        return any(is_withheld(meta, o) for o in owners)
+
+    def _api_for(self, gid: str) -> FastAPI:
         from annals.store import GroupScopedStore
 
         if gid not in self._apis:
-            tags = self.tags if self.tags is not None else default_tags(self.store)
-            scoped = GroupScopedStore(
-                self.store, gid, withheld=lambda meta: is_withheld(meta, tags)
-            )
+            scoped = GroupScopedStore(self.store, gid, withheld=self._withheld)
             self._apis[gid] = _mk_room(
                 scoped,
                 thumbnailer=None,
-                tags=tags,
+                tags=self.tags,
                 search=scan_search,
                 title=self.title,
                 allowed=TOKEN_ROUTES,
@@ -2314,6 +2343,8 @@ def mk_app(
 
     store = store or DocStore(Path(data_dir) if data_dir else default_data_dir())
     authorizer = authorizer or authorizer_from_env()
+    if tags is None:  # one tag store for the owner's page and the read-token gate
+        tags = default_tags(store)
     if overviews is None:
         overviews = os.environ.get(overview.ENV_OVERVIEWS, "")
     base = "/" + base_path.strip("/")

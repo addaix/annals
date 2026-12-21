@@ -175,3 +175,109 @@ def test_a_hand_edited_record_is_not_honoured(world):
     for edit in ({"hash": "é" * 64}, {"expires": "9999-01-01T00:00:00+00:00"}, {"revoked": ""}):
         path.write_text(json.dumps({**good, **edit}))
         assert tokens.verify(token) is None, edit
+
+
+# -- the owner's tags on a data root that is not on this machine (#214) --
+
+
+def _elsewhere(root):
+    """A data root as an ssh target looks to annals: no path on this machine (the files
+    are still read through the target, as over ssh)."""
+    from annals.target import LocalTarget
+
+    class Elsewhere(LocalTarget):
+        def local_path(self, rel):
+            return None if rel in (".", "") else super().local_path(rel)
+
+    return DocStore(Elsewhere(root))
+
+
+def _owner_tags_file(root, tags):
+    import json
+
+    (root / "tags").mkdir(exist_ok=True)
+    (root / "tags" / "tags.json").write_text(json.dumps(tags))
+
+
+@pytest.mark.parametrize("serve", ["mk_app", "mk_api", "mk_token_api"])
+def test_a_remote_root_keeps_an_owner_private_tag_from_a_token(world, serve):
+    from annals import api
+    from annals.sources import PUBLISHED, mk_key
+
+    root = world["store"].target.root
+    _owner_tags_file(root, {mk_key(PUBLISHED, world["a"]): ["Private"]})  # the owner's only
+    remote = _elsewhere(root)
+    if serve == "mk_app":
+        app, prefix = api.mk_app(store=remote, authorizer=BasicAuth("o", "pw"), base_path="/annals"), "/annals/api"
+    elif serve == "mk_api":
+        app, prefix = api.mk_api(store=remote, read_tokens=True), ""
+    else:
+        app, prefix = api.mk_token_api(store=remote), ""
+    client = TestClient(app, follow_redirects=False)
+    token, _ = ReadTokens(remote).create(world["gb"], name="x")  # group B holds a and b
+    h = {"Authorization": f"Bearer {token}"}
+    assert client.get(f"{prefix}/docs/{world['b']}", headers=h).status_code == 200
+    assert client.get(f"{prefix}/docs/{world['a']}", headers=h).status_code == 404
+    listed = client.get(f"{prefix}/groups/{world['gb']}", headers=h).json()["items"]
+    assert {d["title"] for d in listed} == {"Beta"}
+
+
+def test_a_damaged_tag_file_withholds_everything_from_a_token(world, client, caplog):
+    root = world["store"].target.root
+    (root / "tags").mkdir(exist_ok=True)
+    (root / "tags" / "tags.json").write_text("{damaged")
+    token, _ = ReadTokens(world["store"]).create(world["gb"], name="x")
+    with caplog.at_level("WARNING", logger="annals.api"):
+        assert _get(client, f"/docs/{world['b']}", token).status_code == 404  # refused, never passed
+        assert _get(client, f"/groups/{world['gb']}", token).status_code == 404  # nothing in it reachable
+        assert _get(client, "/docs", token).json()["docs"] == []
+    assert sum("read tokens reach nothing" in r.message for r in caplog.records) == 1  # once per cause
+
+
+def test_tags_reader_reads_once_per_ttl_and_holds_an_error_as_long(tmp_path):
+    from annals.share import tags_reader
+    from annals.target import LocalTarget
+
+    now = [0.0]
+    read = tags_reader(LocalTarget(tmp_path), ttl_s=2.0, clock=lambda: now[0])
+    assert read() == {}  # no tag file: no tags
+    _owner_tags_file(tmp_path, {"published:x": ["private"]})
+    assert read() == {}  # within the ttl: the last read stands
+    now[0] = 2.5
+    assert read() == {"published:x": ["private"]}
+    (tmp_path / "tags" / "tags.json").write_text("{damaged")
+    now[0] = 5.0
+    with pytest.raises(ValueError, match="owner's tags"):
+        read()
+    _owner_tags_file(tmp_path, {})
+    with pytest.raises(ValueError, match="owner's tags"):  # still refused within the ttl
+        read()
+    now[0] = 7.5
+    assert read() == {}
+
+
+def test_a_remote_root_s_own_page_tag_keeps_a_document_from_a_token(world):
+    """The owner tags a document private on this app's page: the token gate sees that tag
+    store too, though on a remote root it is in memory and no tag file is written."""
+    from annals.sources import PUBLISHED, mk_key
+
+    remote = _elsewhere(world["store"].target.root)
+    app = mk_app(store=remote, authorizer=BasicAuth("o", "pw"), base_path="/annals")
+    client = TestClient(app, follow_redirects=False)
+    token, _ = ReadTokens(remote).create(world["gb"], name="x")
+    h = {"Authorization": f"Bearer {token}"}
+    assert client.get(f"/annals/api/docs/{world['a']}", headers=h).status_code == 200
+    key = mk_key(PUBLISHED, world["a"])
+    tagged = client.patch(f"/annals/api/items/{key}", json={"tags": ["private"]}, auth=("o", "pw"))
+    assert tagged.status_code == 200, tagged.text
+    assert client.get(f"/annals/api/docs/{world['a']}", headers=h).status_code == 404
+
+
+def test_the_tags_read_once_are_not_changed_by_a_caller(tmp_path):
+    from annals.share import tags_reader
+    from annals.target import LocalTarget
+
+    _owner_tags_file(tmp_path, {"published:x": ["private"]})
+    read = tags_reader(LocalTarget(tmp_path))
+    with pytest.raises(TypeError):
+        read()["published:x"] = []
