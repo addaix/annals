@@ -1,4 +1,6 @@
-// Bundles entry-zodal-view-state.js into ../../annals/data/ui/vendor/zodal-view-state.min.js.
+// Bundles entry-zodal-view-state.js into ../../annals/data/ui/vendor/zodal-view-state.min.js: the
+// saved-view store, and the one selection every list on the page uses (#217: @zodal/core's
+// Selection, acture/selection's planning).
 // Run by build.sh (after npm install). zod exports every locale behind one
 // `export * as locales`, which no bundler can drop: only English is kept, which is all the
 // page shows (zod's own default), and the bundle is a third of the size.
@@ -50,12 +52,13 @@ await esbuild.build({
   target: 'es2019',
   outfile: out,
   plugins: [oneCore, onlyEnglish],
-  banner: { js: `/* @zodal/ui ${version('@zodal/ui')} and @zodal/core ${existsSync(nestedCore) ? version('@zodal/ui/node_modules/@zodal/core') : version('@zodal/core')} (zodal, Copyright 2026 Thor Whalen, Apache-2.0), zod ${version('zod')} (MIT, English only); bundled for annals by misc/vendor/build.sh */` },
+  banner: { js: `/* @zodal/ui ${version('@zodal/ui')} and @zodal/core ${existsSync(nestedCore) ? version('@zodal/ui/node_modules/@zodal/core') : version('@zodal/core')} (zodal, Copyright 2026 Thor Whalen, Apache-2.0), acture/selection ${version('acture')} (Apache-2.0), zod ${version('zod')} (MIT, English only); bundled for annals by misc/vendor/build.sh */` },
 });
 
 // the licences of what the bundle holds, beside it (Apache-2.0 asks for the NOTICE too)
 const licences = [
   ['@zodal/ui and @zodal/core', path.join(uiDir, 'NOTICE'), path.join(uiDir, 'LICENSE')],
+  ['acture', null, path.join(here, 'node_modules', 'acture', 'LICENSE')],
   ['zod', null, path.join(zodDir, 'LICENSE')],
 ].map(([name, notice, licence]) => [
   `==== ${name} ====`,
