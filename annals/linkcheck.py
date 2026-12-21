@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Iterable, Iterator, Mapping
+from typing import Callable, Iterable, Iterator, Mapping
 
 #: a web address anywhere on a line
 URL = re.compile(r"https?://\S+")
@@ -295,6 +295,7 @@ def unresolved_links(
     siblings: Iterable[str] = (),
     grouped: bool = True,
     elsewhere: Iterable[str] = (),
+    is_dir: Callable[[str], bool] | None = None,
 ) -> list[str]:
     """What is wrong with the relative links of the markdown file ``rel``, one line each.
 
@@ -303,14 +304,20 @@ def unresolved_links(
     they share a group, so without ``grouped`` it is reported too; a link to neither leads
     nowhere, unless its target (as :func:`link_targets` gives it) is in ``elsewhere``: a
     document published from that very file, which the page opens whatever the groups.
+    A link to a folder is said to be one: written as one (``sub/``, ``..``), or, where
+    ``is_dir`` can tell (given the target, it says whether it is a folder on disk: the
+    publish step, which has the files), with no trailing slash (``[x](sub)``).
 
     >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
     >>> unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])
     ['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']
     >>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
     ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
+    >>> unresolved_links("[x](sub)", rel="s.md", files=["s.md"], is_dir=lambda t: t == "sub")[0][:33]
+    'line 1 sub: a link to a folder; t'
     """
     import posixpath
+    from urllib.parse import unquote
 
     own, sibs, found = set(files), set(siblings), set(elsewhere)
     sib_names = sibs | {posixpath.basename(s) for s in sibs}
@@ -325,8 +332,12 @@ def unresolved_links(
                     "document; publish them with --group (or --add-to) so the link opens it"
                 )
             continue
-        path = href.split("#")[0].split("?")[0]
-        if path.endswith("/") or posixpath.basename(path) in ("..", "."):
+        path = unquote(href.split("#")[0].split("?")[0])  # as the target is read: %2E%2E is ..
+        if (
+            path.endswith("/")
+            or posixpath.basename(path) in ("..", ".")
+            or (is_dir is not None and is_dir(target))
+        ):
             problems.append(
                 f"line {n} {href}: a link to a folder; the page opens files only "
                 "(link to a file in it, its index.md say)"

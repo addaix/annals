@@ -347,6 +347,28 @@ def test_a_link_to_a_folder_is_said_to_be_one():
     assert "publish it too" in file
 
 
+def test_a_folder_link_spelled_with_encoded_dots_is_said_to_be_one():
+    """#233: %2E%2E was decoded for the target, not for the folder check."""
+    from annals.linkcheck import unresolved_links
+
+    for href in ("%2E%2E", "%2e%2e/", "sub/%2E"):
+        (msg,) = unresolved_links(f"[x]({href})", rel="sub/s.md", files=["sub/s.md"])
+        assert "a link to a folder" in msg and "publish" not in msg, (href, msg)
+
+
+def test_a_folder_link_with_no_trailing_slash_is_said_to_be_one_at_publish(tmp_path, monkeypatch):
+    """#233: `[x](sub)` naming a real folder was told to publish `sub` too."""
+    _env(tmp_path, monkeypatch)
+    w = tmp_path / "w"
+    (w / "sub").mkdir(parents=True)
+    (w / "sub" / "c.md").write_text("# C\n")
+    (w / "a.md").write_text("[the folder](sub) [gone](nowhere)\n")
+    _, err = _publish(w / "a.md")
+    assert "line 1 sub: a link to a folder" in err, err
+    assert "if sub is not published yet" not in err
+    assert "if nowhere is not published yet, publish it too" in err
+
+
 def test_an_outbox_is_not_listed_for_links(tmp_path, monkeypatch):
     """Publishing through an outbox: the pulling machine empties it, so it is not read (the
     warning stands, and says to publish the file too)."""
