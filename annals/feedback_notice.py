@@ -263,7 +263,8 @@ def check(
             if isinstance(notice, str) and notice:
                 out["notice"] = notice
             elif prev.get("notice"):
-                out["notice"] = prev["notice"]  # no id this time: still the one to withdraw
+                # no id this time: the last one is still the one to withdraw
+                out["notice"] = prev["notice"]
             if prev.get("notice") and prev["notice"] != out.get("notice"):
                 retired.append(prev["notice"])
             delivered.update(out)
