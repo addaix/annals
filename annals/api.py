@@ -586,15 +586,46 @@ def _notice_in_background(shares, *, share_base, store, notify):
 
 
 def _is_public(url: str | None) -> bool:
-    """Whether ``url`` is an absolute http(s) address beyond this machine (not loopback)."""
+    """Whether ``url`` is an absolute http(s) address beyond this machine (:func:`_is_local`)."""
     if not url:
         return False
     parts = urlsplit(url)
     return (
         parts.scheme in ("http", "https")
         and bool(parts.hostname)
-        and not _is_loopback(parts.hostname)
+        and not _is_local(parts.hostname)
     )
+
+
+def _is_local(host: str) -> bool:
+    """Whether an address's host names this machine, in any of its forms: ``localhost``
+    and its subdomains, with or without the trailing dot; a loopback or unspecified
+    address (``0.0.0.0``, ``[::]``), in shorthand IPv4 too (``127.1``, ``2130706433``,
+    ``0x7f000001``, as a browser or ``inet_aton`` reads them).
+
+    >>> [_is_local(h) for h in ("localhost.", "a.localhost", "127.1", "2130706433",
+    ...  "0x7f000001", "0.0.0.0", "[::]", "::ffff:127.0.0.1")]
+    [True, True, True, True, True, True, True, True]
+    >>> [_is_local(h) for h in ("example.com", "10.0.0.1", "1.2.3.4", "localhost.example")]
+    [False, False, False, False]
+    """
+    import socket
+
+    name = host.strip("[]").partition("%")[0].rstrip(".").lower()
+    if name == "localhost" or name.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(name)
+    except ValueError:
+        if not name or not all(c in "0123456789abcdefx." for c in name):
+            return False  # a name: not a shorthand address
+        try:
+            ip = ipaddress.IPv4Address(socket.inet_aton(name))
+        except OSError:
+            return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or ip.is_unspecified
 
 
 def _warm_in_background(catalog) -> threading.Thread:
