@@ -261,13 +261,13 @@ def check(
                 click,
             )
             out = {"told": sorted(told | now_told), "noticed": now}
+            old = prev.get("notice") if isinstance(prev.get("notice"), str) else None
             if isinstance(notice, str) and notice:
                 out["notice"] = notice
-            elif isinstance(prev.get("notice"), str) and prev["notice"]:
-                # no id this time: the last one is still the one to withdraw
-                out["notice"] = prev["notice"]
-            if prev.get("notice") and prev["notice"] != out.get("notice"):
-                retired.append(prev["notice"])
+            elif old:  # no id this time: the last one is still the one to withdraw
+                out["notice"] = old
+            if old and old != out.get("notice"):
+                retired.append(old)
             delivered.update(out)
             sent.append({"token": token, "new": len(new), "comments": len(now_told)})
             return out
