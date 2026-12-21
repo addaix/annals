@@ -3963,8 +3963,13 @@
        data-status, data-view or data-tool (#234): a keyboard or a screen reader resting on one
        stays on it and is not told it again; only one that went away hands the focus on. */
     function keyed(box, attr, items) {
-      var had = {};
-      [].forEach.call(box.children, function (el) { if (el.hasAttribute(attr)) had[el.getAttribute(attr)] = el; });
+      var had = {}, wanted = {};
+      items.forEach(function (it) { wanted[it.key] = true; });
+      /* the ones gone go first, so a deletion moves no other (moving one takes its focus) */
+      [].slice.call(box.children).forEach(function (el) {
+        if (el.hasAttribute(attr) && wanted[el.getAttribute(attr)]) had[el.getAttribute(attr)] = el;
+        else el.remove();
+      });
       items.forEach(function (it, i) {
         var el = had[it.key];
         if (el && el.tagName.toLowerCase() === (it.tag || "button")) delete had[it.key];
@@ -4030,7 +4035,7 @@
     }
     function applyView(v) { showView(v.globalFilter || "", statusOf(v), true); }
     function refocus(f) {
-      var all = f.within.querySelectorAll("[" + f.attr + "]");
+      var all = f.within.querySelectorAll("button[" + f.attr + "]");   /* not the view's name, a span */
       var again = [].filter.call(all, function (b) { return b.getAttribute(f.attr) === f.value; })[0]
         || all[0] || seg.querySelector("[data-status]");   /* gone (a view deleted): the nearest control */
       if (again) again.focus({ preventScroll: true });   /* a poll must not scroll the reader back up */

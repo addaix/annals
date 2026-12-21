@@ -517,3 +517,18 @@ def test_two_refusals_within_a_frame_say_the_newer_name(device, site):
     assert "“Hive”" in alert.inner_text()
     said = phone.evaluate("window.__said")
     assert said and all("“Hive”" in t for t in said), said  # the older name never shows
+
+
+def test_a_view_saved_from_the_keyboard_leaves_the_focus_on_its_tools(device, site):
+    """#250 review: Save view goes away once saved; the focus fell to the page (the view's
+    name, a span, came first among the tools) where main put it on Rename."""
+    phone = device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    phone.get_by_role("button", name="Save view").focus()
+    phone.keyboard.press("Enter")
+    field = phone.get_by_role("textbox", name="Name of the view")
+    field.fill("Sea")
+    field.press("Enter")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    phone.wait_for_timeout(300)
+    assert phone.evaluate("document.activeElement.getAttribute('data-tool')") == "rename"
