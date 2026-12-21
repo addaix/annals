@@ -235,3 +235,28 @@ def test_a_list_draws_when_the_toolkit_arrives_after_its_rows(phone, overview, p
     phone.locator(".card, .audio-row").first.wait_for()
     phone.wait_for_timeout(2000)  # the toolkit has arrived since
     assert errors == []
+
+
+def test_select_tapped_before_the_toolkit_loads_stays_with_its_list(phone, site):
+    """#238: Select tapped, then the Bin opened before the toolkit arrived; when it came,
+    the first list's tap was carried out on the Bin's history entry, and the Bin opened in
+    Select mode after a reload."""
+    held = []
+    phone.route("**/vendor/zodal-view-state.min.js", held.append)
+    phone.goto(site["base"] + "/")
+    phone.locator("a.card, .card").first.wait_for()
+    phone.get_by_role("button", name="Select", exact=True).click()
+    phone.wait_for_function("true")
+    assert held, "the toolkit was asked for"
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    for route in held:
+        route.continue_()
+    phone.unroute("**/vendor/zodal-view-state.min.js")
+    phone.wait_for_function("!!window.ZodalViewState")
+    phone.wait_for_timeout(300)
+    assert "selKey" not in (phone.evaluate("history.state") or {})
+    phone.reload()
+    select = phone.get_by_role("button", name="Select", exact=True)
+    select.wait_for()
+    assert select.get_attribute("aria-pressed") == "false"
