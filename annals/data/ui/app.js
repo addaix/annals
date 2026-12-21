@@ -800,7 +800,9 @@
       }
     }
     function keep() {
-      if (!o.persist) return;
+      /* a view that was left writes nothing: not its record (picks may have been made on a
+         newer view of it since), not the history entry now on screen (another page's) */
+      if (!o.persist || (o.onPage && !o.onPage())) return;
       key = key || Math.random().toString(36).slice(2);
       picksByKey[key] = m;
       try { sessionStorage.setItem(NAME + ":sel:" + key, JSON.stringify({ on: on, selection: selection, rows: rows })); } catch (e) { /* private mode: the picks last as long as the page */ }
@@ -1149,8 +1151,8 @@
         rows = res[0].data || []; groups = res.length > 2 ? (res[1].groups || []) : []; hls = res[res.length - 1];
         if (trash) rows.forEach(function (r) { r.in_trash = true; });   /* the bin's rows: never unread */
         lastList = { sig: sig, rows: rows, groups: groups, hls: hls, at: Date.now() };
-        loading = false; render();
-      }).catch(function (e) { if (my !== seq) return; loading = false; failed = String(e.message || e); render(); });
+        loading = false; renderLater();   /* a left view's late answer draws nothing (#245) */
+      }).catch(function (e) { if (my !== seq) return; loading = false; failed = String(e.message || e); renderLater(); });
     }
     var timer;
     var search = h("input", { type: "search", placeholder: trash ? "Search the bin" : "Search all text", value: state.q, autocomplete: "off", "aria-label": "Search",
@@ -4238,6 +4240,7 @@
         var was = tracked;
         rows = res.docs || []; tracked = res.tracked !== false; unmade = res.unmade || []; down = res.down || null;
         if (tracked !== was) redrawBars();   /* the marks are offered only where listening is kept */
+        if (!onPage()) return;   /* a left view's late answer draws nothing (#245) */
         render(); watch();
       });
     }
