@@ -332,7 +332,9 @@ def unresolved_links(
                     "document; publish them with --group (or --add-to) so the link opens it"
                 )
             continue
-        path = unquote(href.split("#")[0].split("?")[0])  # as the target is read: %2E%2E is ..
+        path = unquote(
+            href.split("#")[0].split("?")[0]
+        )  # as the target is read: %2E%2E is ..
         if (
             path.endswith("/")
             or posixpath.basename(path) in ("..", ".")
