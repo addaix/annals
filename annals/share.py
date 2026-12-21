@@ -41,6 +41,7 @@ import re
 from dataclasses import dataclass
 from collections.abc import Iterator, Mapping, MutableMapping
 from html import escape as _escape
+from types import MappingProxyType
 from html.parser import HTMLParser
 from datetime import datetime
 from typing import Any, Callable, Iterable
@@ -1137,7 +1138,7 @@ DFLT_TAGS_TTL_S = 2.0  # how stale a guard's read of the owner's tag file may be
 
 def tags_reader(
     target, *, ttl_s: float = DFLT_TAGS_TTL_S, clock: Callable[[], float] | None = None
-) -> Callable[[], dict[str, list[str]]]:
+) -> Callable[[], Mapping[str, list[str]]]:
     """A function giving :func:`tags_through` ``target``, read at most once per ``ttl_s`` seconds.
 
     For a guard asked about many documents per request (a read token's listing): one read
@@ -1164,8 +1165,8 @@ def tags_reader(
                 last[:] = [(now, got)]
             got = last[0][1]
         if isinstance(got, ValueError):
-            raise ValueError(str(got))
-        return got
+            raise ValueError(str(got)) from got
+        return MappingProxyType(got)  # one read serves every caller: none may change it
 
     return read
 

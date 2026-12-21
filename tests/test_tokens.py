@@ -254,3 +254,30 @@ def test_tags_reader_reads_once_per_ttl_and_holds_an_error_as_long(tmp_path):
         read()
     now[0] = 7.5
     assert read() == {}
+
+
+def test_a_remote_root_s_own_page_tag_keeps_a_document_from_a_token(world):
+    """The owner tags a document private on this app's page: the token gate sees that tag
+    store too, though on a remote root it is in memory and no tag file is written."""
+    from annals.sources import PUBLISHED, mk_key
+
+    remote = _elsewhere(world["store"].target.root)
+    app = mk_app(store=remote, authorizer=BasicAuth("o", "pw"), base_path="/annals")
+    client = TestClient(app, follow_redirects=False)
+    token, _ = ReadTokens(remote).create(world["gb"], name="x")
+    h = {"Authorization": f"Bearer {token}"}
+    assert client.get(f"/annals/api/docs/{world['a']}", headers=h).status_code == 200
+    key = mk_key(PUBLISHED, world["a"])
+    tagged = client.patch(f"/annals/api/items/{key}", json={"tags": ["private"]}, auth=("o", "pw"))
+    assert tagged.status_code == 200, tagged.text
+    assert client.get(f"/annals/api/docs/{world['a']}", headers=h).status_code == 404
+
+
+def test_the_tags_read_once_are_not_changed_by_a_caller(tmp_path):
+    from annals.share import tags_reader
+    from annals.target import LocalTarget
+
+    _owner_tags_file(tmp_path, {"published:x": ["private"]})
+    read = tags_reader(LocalTarget(tmp_path))
+    with pytest.raises(TypeError):
+        read()["published:x"] = []

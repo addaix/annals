@@ -122,6 +122,7 @@ from annals import feedback_notice
 from annals.feedback_comments import CommentsUnreadable, comments_of, count_comments
 from annals.share import (
     DFLT_EXPIRES,
+    DFLT_TAGS_TTL_S,
     PrivateShareError,
     Shares,
     feedback_of,
@@ -2155,7 +2156,7 @@ class _BearerGate:
         api_prefix: str,
         tags,
         title: str,
-        tags_ttl_s: float | None = None,
+        tags_ttl_s: float = DFLT_TAGS_TTL_S,
     ):
         """Judge tokens for the API at ``api_prefix`` of the route path (``""``: the app is the API)."""
         from annals.tokens import ReadTokens
@@ -2164,8 +2165,7 @@ class _BearerGate:
         self.api_prefix = api_prefix
         self.tokens = ReadTokens(store)
         self.tags = tags if tags is not None else default_tags(store)
-        ttl = {} if tags_ttl_s is None else {"ttl_s": tags_ttl_s}
-        self._tag_file = tags_reader(store.target, **ttl)
+        self._tag_file = tags_reader(store.target, ttl_s=tags_ttl_s)
         self._refusing: str | None = None  # the tag file's last read error, logged once
         self._apis: dict[str, FastAPI] = {}
 
@@ -2187,12 +2187,11 @@ class _BearerGate:
         from annals.store import GroupScopedStore
 
         if gid not in self._apis:
-            tags = self.tags
             scoped = GroupScopedStore(self.store, gid, withheld=self._withheld)
             self._apis[gid] = _mk_room(
                 scoped,
                 thumbnailer=None,
-                tags=tags,
+                tags=self.tags,
                 search=scan_search,
                 title=self.title,
                 allowed=TOKEN_ROUTES,
@@ -2344,6 +2343,8 @@ def mk_app(
 
     store = store or DocStore(Path(data_dir) if data_dir else default_data_dir())
     authorizer = authorizer or authorizer_from_env()
+    if tags is None:  # one tag store for the owner's page and the read-token gate
+        tags = default_tags(store)
     if overviews is None:
         overviews = os.environ.get(overview.ENV_OVERVIEWS, "")
     base = "/" + base_path.strip("/")
