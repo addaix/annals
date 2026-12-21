@@ -758,13 +758,15 @@
   }
   /* turn Select on (once the toolkit is there) or off (at once). here(): whether the list
      is still the page when the toolkit arrives; if it was left meanwhile, nothing is done
-     (the tap belonged to that list, and its record must not land in another page's entry) */
+     (the tap belonged to that list, and its record must not land in another page's entry).
+     failed(): the tap is over, so the next one tries again; it says false when the tap was
+     no longer waiting (Select turned off meanwhile), and then no toast is shown either. */
   function withPicks(on, fn, here, failed) {
     here = here || always;
     if (!on || window.ZodalViewState) return fn();
     viewStateLib().then(function () { if (here()) fn(); }, function () {
-      if (failed) failed();   /* the tap is over: the next one tries again */
-      if (here()) toast(PICKS_FAILED, ERROR_TOAST_MS);
+      var waiting = failed ? failed() !== false : true;
+      if (waiting && here()) toast(PICKS_FAILED, ERROR_TOAST_MS);
     });
   }
   /* What a list has picked: @zodal/core's Selection (explicit ids), with each pick's slim row
@@ -792,10 +794,13 @@
         hold(rec.selection && rec.selection.kind === "ids" && Array.isArray(rec.selection.ids) ? rec.selection : { kind: "ids", ids: Object.keys(rows) });
       }
     }
+    function store() {
+      try { sessionStorage.setItem(NAME + ":sel:" + key, JSON.stringify({ on: on, selection: selection, rows: rows })); } catch (e) { /* private mode: the picks last as long as the page */ }
+    }
     function keep() {
       if (!o.persist) return;
       key = key || Math.random().toString(36).slice(2);
-      try { sessionStorage.setItem(NAME + ":sel:" + key, JSON.stringify({ on: on, selection: selection, rows: rows })); } catch (e) { /* private mode: the picks last as long as the page */ }
+      store();
       if ((history.state || {}).selKey !== key) history.replaceState(Object.assign({}, history.state, { selKey: key }), "");
     }
     function empty() { hold(Z() ? Z().EMPTY_SELECTION : { kind: "ids", ids: [] }); rows = {}; }
@@ -816,6 +821,9 @@
         keep();
       },
       clear: function () { empty(); keep(); },
+      /* cleared in its own record only, for a list that was left: the history entry on
+         screen is another page's, so it is not written to (Back finds the list with none) */
+      clearLeft: function () { empty(); if (o.persist && key) store(); },
       /* only these ids are left (a full listing: picks of rows since binned or deleted go) */
       keepOnly: function (ids) {
         if (!selection.ids.length || !Z()) return;
@@ -978,7 +986,7 @@
     function listScope() { var p = pickedRows(); return { kind: "list", items: p, total: p.length, listen: null, onDone: afterGroup }; }
     /* every single-item action has its pick form here: Tags and Move to bin (the document
        page's), Restore and Delete forever in the bin (each row's) */
-    function afterRemove() { lastList = null; if (!onPage()) return; picks.clear(); load(); }
+    function afterRemove() { lastList = null; if (!onPage()) { picks.clearLeft(); return; } picks.clear(); load(); }
     function redraw() { lastList = null; if (onPage()) load(); }
     function unseenPicks() { return pickedRows().filter(function (r) { return !shownSet[r.id]; }).length; }
     function tagsOf(m) { var r = rows.filter(function (x) { return x.id === m.id; })[0]; return (r || m).tags || []; }
@@ -1002,7 +1010,7 @@
         if (wanted !== on) return;
         wanted = null;
         selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render();
-      }, onPage, function () { if (wanted === on) wanted = null; });
+      }, onPage, function () { var mine = wanted === on; if (mine) wanted = null; return mine; });
     }
     function pickRow(r) {
       return pickRowEl(picks, r, card(r, null, { showSource: scope === "all" }), r.title || r.id, function () { bar.update(); });
@@ -4041,7 +4049,7 @@
     function shownIds() { return shownRows.map(function (r) { return r.id; }); }
     function unseenPicks() { var s = {}; shownRows.forEach(function (r) { s[r.id] = true; }); return picks.rows().filter(function (r) { return !s[r.id]; }).length; }
     function afterGroup() { selecting = false; picks.setOn(false); syncSelectBtn(); render(); }
-    function afterRemove() { if (!onPage()) return; picks.clear(); load(); }
+    function afterRemove() { if (!onPage()) { picks.clearLeft(); return; } picks.clear(); load(); }
     function reload() { if (onPage()) load(); }
     function tagsOf(m) { var r = (rows || []).filter(function (x) { return x.id === m.id; })[0]; return (r || m).tags || []; }
     function overviewsWord(n) { return n === 1 ? "1 overview" : n + " overviews"; }
@@ -4128,7 +4136,7 @@
         if (wanted !== on) return;
         wanted = null;
         selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render();
-      }, onPage, function () { if (wanted === on) wanted = null; });
+      }, onPage, function () { var mine = wanted === on; if (mine) wanted = null; return mine; });
     }
     var selectBtn = canSelect ? h("button", { class: "btn select-btn", type: "button", "aria-pressed": String(selecting), onclick: function () { setSelecting(!(wanted === null ? selecting : wanted)); } }, ["Select"]) : null;
     function syncSelectBtn() { if (selectBtn) selectBtn.setAttribute("aria-pressed", String(selecting)); }

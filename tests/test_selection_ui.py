@@ -386,3 +386,56 @@ def test_a_group_overtaken_while_sources_load_does_not_draw(phone, site):
     phone.wait_for_timeout(500)
     assert phone.get_by_text("Nature", exact=True).count() == 0
     assert "Nature" not in phone.title()
+
+
+def test_select_turned_off_before_a_failed_load_shows_no_toast(phone, site):
+    """#242: Select on while the toolkit loads, then off, then the load fails: the toast
+    asked to try again, though Select was already off."""
+    held = []
+    phone.route("**/vendor/zodal-view-state.min.js", held.append)
+    phone.goto(site["base"] + "/")
+    phone.locator("a.card, .card").first.wait_for()
+    select = phone.get_by_role("button", name="Select", exact=True)
+    select.click()
+    phone.wait_for_function("true")
+    select.click()
+    assert held, "the toolkit was asked for"
+    for route in held:
+        route.abort()
+    phone.wait_for_timeout(500)
+    assert phone.get_by_text("Picking needs a part of the page").count() == 0
+    assert select.get_attribute("aria-pressed") == "false"
+
+
+def test_picks_binned_after_the_list_was_left_are_gone_on_back(phone, site):
+    """#242: a list left before its Move to bin ended kept the binned picks in its entry,
+    so Back showed them still picked; clearing them there must not write the record's key
+    into the page now on screen either."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees", "Tides")
+    _search(phone, "Tides")
+    held = []
+    phone.route("**/api/bulk/trash", held.append)
+    _more(phone, "Move to bin")
+    phone.locator(".sheet").get_by_role("button", name="Move 2 to bin").click()
+    phone.wait_for_timeout(300)
+    assert held, "the bin call was sent"
+    phone.go_back()  # the sheet closes; the call still waits
+    phone.locator(".sheet").wait_for(state="hidden")
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    for route in held:
+        route.continue_()
+    phone.unroute("**/api/bulk/trash")
+    phone.wait_for_timeout(500)
+    assert _in_trash(site, "Bees") and _in_trash(site, "Tides")
+    assert "selKey" not in (phone.evaluate("history.state") or {})
+    phone.go_back()
+    phone.wait_for_timeout(800)
+    kept = phone.evaluate(
+        """() => { const k = (history.state || {}).selKey;
+          const name = Object.keys(sessionStorage).find((x) => k && x.endsWith(':sel:' + k));
+          const r = name ? JSON.parse(sessionStorage.getItem(name)) : null;
+          return { url: location.href, key: k || null, ids: r ? r.selection.ids : null }; }"""
+    )
+    assert kept["key"] and kept["ids"] == [], kept
