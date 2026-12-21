@@ -171,7 +171,8 @@ def _merged(disk: Any, held: dict[str, Any] | None) -> Any:
     later = max((disk, held), key=lambda r: str(r.get("noticed") or ""))
     out = {"told": sorted(set(disk["told"]) | set(held.get("told") or []))}
     out["noticed"] = later.get("noticed")
-    if notice := later.get("notice") or disk.get("notice") or held.get("notice"):
+    ids = (r.get("notice") for r in (later, disk, held))
+    if notice := next((i for i in ids if isinstance(i, str) and i), None):
         out["notice"] = notice  # the last id there is, so it can still be withdrawn
     return out
 
@@ -262,7 +263,7 @@ def check(
             out = {"told": sorted(told | now_told), "noticed": now}
             if isinstance(notice, str) and notice:
                 out["notice"] = notice
-            elif prev.get("notice"):
+            elif isinstance(prev.get("notice"), str) and prev["notice"]:
                 # no id this time: the last one is still the one to withdraw
                 out["notice"] = prev["notice"]
             if prev.get("notice") and prev["notice"] != out.get("notice"):
