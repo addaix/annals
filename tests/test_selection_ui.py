@@ -770,3 +770,41 @@ def test_a_late_group_keeps_a_selection_started_afresh_since(phone, site):
     phone.wait_for_timeout(800)
     assert _kept(phone)["ids"] == [site["ids"]["Moss"]]
     assert phone.locator(".sel-count").inner_text() == "1 picked"
+
+
+def test_a_late_add_to_a_group_keeps_a_pick_made_since_that_the_group_already_held(
+    phone, site
+):
+    """#247 review round 2: added to an existing group that already holds Moss, the newer
+    view's later pick of Moss is not one the call sent: it stays."""
+    ids = site["ids"]
+    site["store"].make_group("G0", [ids["Moss"]])
+    _select(phone, site["base"])
+    _pick(phone, "Bees", "Tides")
+    on_bar = phone.locator(".selbar [data-action=group]")
+    if on_bar.count():
+        on_bar.click()
+    else:
+        _more(phone, "Add to group")
+    held = []
+    phone.route(
+        re.compile(r".*/api/groups/[^/]+/docs$"),
+        lambda r: held.append(r) if r.request.method == "POST" else r.continue_(),
+    )
+    phone.locator(".add-pick", has_text="G0").click()
+    phone.wait_for_timeout(300)
+    assert held, "the add call was sent"
+    phone.go_back()
+    phone.locator(".sheet").wait_for(state="hidden")
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    phone.go_back()
+    phone.locator(".card").first.wait_for()
+    phone.wait_for_timeout(500)
+    _pick(phone, "Moss")
+    for route in held:
+        route.continue_()
+    phone.wait_for_timeout(800)
+    assert ids["Moss"] in _kept(phone)["ids"]
+    select = phone.get_by_role("button", name="Select", exact=True)
+    assert select.get_attribute("aria-pressed") == "true"
