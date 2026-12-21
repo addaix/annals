@@ -630,3 +630,39 @@ def test_a_left_view_s_late_listing_writes_nothing_into_another_page_s_entry(pho
     phone.reload()
     phone.wait_for_timeout(1200)
     assert "selKey" not in (st or {}), st
+
+
+def test_a_group_made_after_the_list_was_left_turns_its_select_off(phone, site):
+    """#245 review: once a left view wrote nothing, a group made after leaving kept its
+    picks and Select on, so Back showed the list picking a group's documents again (main
+    cleared them, but into the Bin's history entry)."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees", "Tides")
+    on_bar = phone.locator(".selbar [data-action=group]")
+    if on_bar.count():
+        on_bar.click()
+    else:
+        _more(phone, "Add to group")
+    held = []
+    phone.route(
+        re.compile(r".*/api/groups$"),
+        lambda r: held.append(r) if r.request.method == "POST" else r.continue_(),
+    )
+    phone.get_by_role("button", name="Make the group").click()
+    phone.wait_for_timeout(300)
+    assert held, "the group call was sent"
+    phone.go_back()
+    phone.locator(".sheet").wait_for(state="hidden")
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    phone.wait_for_timeout(300)
+    for route in held:
+        route.continue_()
+    phone.wait_for_timeout(800)
+    assert "selKey" not in (phone.evaluate("history.state") or {})
+    phone.go_back()
+    phone.locator(".card").first.wait_for()
+    phone.wait_for_timeout(800)
+    assert _kept(phone)["ids"] == []
+    select = phone.get_by_role("button", name="Select", exact=True)
+    assert select.get_attribute("aria-pressed") == "false"

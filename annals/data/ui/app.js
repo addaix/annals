@@ -800,13 +800,16 @@
       }
     }
     function keep() {
-      /* a view that was left writes nothing: not its record (picks may have been made on a
-         newer view of it since), not the history entry now on screen (another page's) */
-      if (!o.persist || (o.onPage && !o.onPage())) return;
+      if (!o.persist) return;
+      /* a view that was left writes its record only while no newer view of it was made
+         (that one's picks are the record now), and never the history entry on screen,
+         another page's */
+      var here = !o.onPage || o.onPage();
+      if (!here && (!key || picksByKey[key] !== m)) return;
       key = key || Math.random().toString(36).slice(2);
-      picksByKey[key] = m;
+      if (here) picksByKey[key] = m;
       try { sessionStorage.setItem(NAME + ":sel:" + key, JSON.stringify({ on: on, selection: selection, rows: rows })); } catch (e) { /* private mode: the picks last as long as the page */ }
-      if ((history.state || {}).selKey !== key) history.replaceState(Object.assign({}, history.state, { selKey: key }), "");
+      if (here && (history.state || {}).selKey !== key) history.replaceState(Object.assign({}, history.state, { selKey: key }), "");
     }
     /* drop ids from this view's own picks, when it is the page (and draw it again) */
     function dropShown(ids) {
