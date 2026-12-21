@@ -736,7 +736,15 @@
      load) */
   function picksReady(again, failed) {
     if (window.ZodalViewState) return true;
-    viewStateLib().then(again, function () { failed(); toast("Picking needs a part of the page that did not load: try again", ERROR_TOAST_MS); again(); });
+    if (!again.waiting) {   /* one wait per list, however often it draws meanwhile */
+      again.waiting = true;
+      viewStateLib().then(function () { again.waiting = false; again(); }, function () {
+        again.waiting = false;
+        failed();   /* the list draws without its picks; they stay kept for the next time */
+        toast("Picking needs a part of the page that did not load: try again", ERROR_TOAST_MS);
+        again();
+      });
+    }
     return false;
   }
   /* turn Select on (once the toolkit is there) or off (at once) */
@@ -752,8 +760,13 @@
      a row (slimRow). The Selection functions are called only once the toolkit is loaded
      (picksReady), and a list draws its picks only then. */
   function pickModel(o) {
-    var slim = o.slim || slimRow, key = "", on = false, selection = { kind: "ids", ids: [] }, rows = {};
+    var slim = o.slim || slimRow, key = "", on = false, selection = { kind: "ids", ids: [] }, rows = {}, index = {};
     function Z() { return window.ZodalViewState; }
+    /* the Selection, and an id index beside it: has() is asked for every row on every draw */
+    function hold(s) {
+      selection = s; index = {};
+      s.ids.forEach(function (id) { index[id] = true; });
+    }
     if (o.persist) {
       key = (history.state || {}).selKey || "";
       var rec = null;
@@ -761,7 +774,7 @@
       if (rec) {
         on = !!rec.on;
         rows = rec.rows || rec.picked || {};   /* picked: as kept before #217 */
-        selection = rec.selection && rec.selection.kind === "ids" && Array.isArray(rec.selection.ids) ? rec.selection : { kind: "ids", ids: Object.keys(rows) };
+        hold(rec.selection && rec.selection.kind === "ids" && Array.isArray(rec.selection.ids) ? rec.selection : { kind: "ids", ids: Object.keys(rows) });
       }
     }
     function keep() {
@@ -770,20 +783,20 @@
       try { sessionStorage.setItem(NAME + ":sel:" + key, JSON.stringify({ on: on, selection: selection, rows: rows })); } catch (e) { /* private mode: the picks last as long as the page */ }
       if ((history.state || {}).selKey !== key) history.replaceState(Object.assign({}, history.state, { selKey: key }), "");
     }
-    function empty() { selection = Z() ? Z().EMPTY_SELECTION : { kind: "ids", ids: [] }; rows = {}; }
+    function empty() { hold(Z() ? Z().EMPTY_SELECTION : { kind: "ids", ids: [] }); rows = {}; }
     var m = {
       on: function () { return on; },
       /* the record's key, for the list's next history entry to carry ("" until one is kept) */
       key: function () { return key; },
       setOn: function (v) { on = !!v; if (!on) empty(); keep(); },
       selection: function () { return selection; },
-      /* nothing picked is answered without the toolkit: a list draws before it loads */
-      has: function (id) { return selection.ids.length > 0 && Z().isSelected(selection, id); },
+      /* from the index, so a list draws (without its picks) before the toolkit loads */
+      has: function (id) { return !!index[id]; },
       count: function () { return selection.ids.length; },
       row: function (id) { return rows[id]; },
       rows: function () { return selection.ids.map(function (id) { return rows[id] || { id: id }; }); },
       set: function (list, v) {
-        selection = Z().setSelected(selection, list.map(function (r) { return r.id; }), v);
+        hold(Z().setSelected(selection, list.map(function (r) { return r.id; }), v));
         list.forEach(function (r) { if (v) rows[r.id] = slim(r); else delete rows[r.id]; });
         keep();
       },
@@ -844,6 +857,7 @@
     /* Select mode and the picks: the list's Selection (pickModel), kept across Back, Forward,
        a reload and a filter change */
     var picks = pickModel({ persist: canSelect }), selecting = canSelect && picks.on();
+    var picksOff = false;   /* the toolkit did not load: the list is drawn without its picks */
     var shownIds = [], shownSet = {}, shownRows = [];
 
     function anySelected() { return fams.some(function (f) { return sel[f.key].length; }); }
@@ -960,14 +974,14 @@
       onClear: function () { picks.clear(); render(); },
       state: function () { return pickState(picks, shownRows, "documents"); }
     }) : null;
-    function setSelecting(on) { withPicks(on, function () { selecting = on; picks.setOn(on); syncSelectBtn(); render(); }); }
+    function setSelecting(on) { withPicks(on, function () { selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render(); }); }
     function pickRow(r) {
       return pickRowEl(picks, r, card(r, null, { showSource: scope === "all" }), r.title || r.id, function () { bar.update(); });
     }
 
     /* the list is drawn by renderList; the bar under it is brought up to date after every draw */
     function render() {
-      if ((selecting || picks.count()) && !picksReady(render, function () { selecting = false; picks.setOn(false); syncSelectBtn(); })) return;
+      if ((selecting || picks.count()) && !picksOff && !picksReady(render, function () { selecting = false; picksOff = true; syncSelectBtn(); })) return;
       shownIds = []; shownSet = {}; shownRows = [];
       /* a full listing is every document there is: picks of ones since deleted or binned go */
       if (!loading && !failed && !state.q) picks.keepOnly(rows.map(function (r) { return r.id; }));
@@ -2657,7 +2671,16 @@
           if (!out) return null;   /* another bulk action on this list is running */
           if (out.status === "stale") { toast("The picks changed since: look again and try again", ERROR_TOAST_MS); return out; }
           if (spec.after) spec.after(out);
-          if (!out.done.length && out.failed.length) { toast(spec.none || "Nothing was changed: try again", ERROR_TOAST_MS); return out; }
+          if (!out.done.length && out.failed.length) {
+            /* the server refused each one (binned in another tab, say): no use trying again */
+            if (out.failed.every(function (f) { return f.error === "refused"; })) {
+              if (!spec.saysRefusals) toast("None of them could be changed", ERROR_TOAST_MS);
+              return out;
+            }
+            if (spec.none) { toast(spec.none, ERROR_TOAST_MS); return out; }
+            /* the call itself failed: its error, and a confirmation stays open to try again */
+            throw new Error(out.failed[0].error);
+          }
           if (offered && spec.offer) spec.offer(offered, out);
           return out;
         });
@@ -2771,7 +2794,7 @@
               return { done: doneOf(targets, out), failed: refusedOf(targets, out), undo: null };
             });
           } },
-        picks: o.picks, shown: o.shown, lockBox: o.lockBox,
+        picks: o.picks, shown: o.shown, lockBox: o.lockBox, saysRefusals: true,   /* its own toast counts them */
         ask: function (plan, go, back) { confirmPurge(plan.targets, back, o.afterRemove, plan.hidden, go); }
       }, returnTo);
     } };
@@ -2867,12 +2890,16 @@
   /* -------- a group: tick documents, then act on them ------------------------------- */
   function groupView(gid) {
     page("Group", mainNav("published"), [h("p", { class: "muted" }, ["Loading…"])]);
-    /* the ticks are drawn with the shared selection toolkit: loaded alongside */
-    Promise.all([api("/groups/" + gid), viewStateLib()]).then(function (res) {
+    /* the ticks are drawn with the shared selection toolkit, loaded alongside; without it the
+       group is still shown, and its buttons act on all of it */
+    Promise.all([api("/groups/" + gid), viewStateLib().catch(function () { return null; })]).then(function (res) {
       var g = res[0], items = (g.items || []).filter(function (m) { return !m.in_trash; });
+      var noTicks = !res[1];
+      if (noTicks) toast("Ticking needs a part of the page that did not load: reload to try again", ERROR_TOAST_MS);
       /* the ticks: a Selection, not kept (a group's page starts with none ticked) */
       var picks = pickModel({ slim: function (m) { return m; } });
-      function pickedItems() { return picks.rows(); }
+      /* in the group's order, whatever order they were ticked in */
+      function pickedItems() { return items.filter(function (m) { return picks.has(m.id); }); }
       function scope() {
         var p = pickedItems();
         return { kind: "group", group: g, ref: g.id, items: p.length ? p : items, total: items.length, listen: g.listen || null };
@@ -2886,6 +2913,7 @@
       }
       var rows = items.map(function (m) {
         var input = h("input", { type: "checkbox", "aria-label": "Pick “" + (m.title || m.id) + "”", onchange: function () { picks.set([m], input.checked); update(); } });
+        input.disabled = noTicks;
         var row = h("div", { class: "pick-row" }, [h("label", { class: "pick" }, [input]), h("div", { class: "pick-body" }, [inlineItem(m)])]);
         boxes.push({ m: m, input: input, row: row });
         return row;
@@ -2897,7 +2925,7 @@
           /* Tags and Move to bin act on what is ticked, never on the whole group by default */
           bulkActions(function () { var p = pickedItems(); return { kind: "group", group: g, items: p, total: items.length }; },
             { picks: picks, shown: allIds, lockBox: {}, tagsOf: function (m) { return m.tags || []; }, onDone: againIfHere, afterRemove: againIfHere }))),
-        onAll: function (on) { picks.clear(); if (on) picks.set(items, true); update(); },
+        onAll: function (on) { if (!noTicks) { picks.clear(); if (on) picks.set(items, true); } update(); },
         onClear: function () { picks.clear(); update(); },
         state: function () {
           var n = picks.count();
@@ -3796,6 +3824,7 @@
     /* the picks: the list's Selection (pickModel), kept across Back, a reload and a filter
        change, as the document list keeps its own */
     var picks = pickModel({ persist: canSelect }), selecting = canSelect && picks.on(), shownRows = [];
+    var picksOff = false;   /* the toolkit did not load: the list is drawn without its picks */
     var views = null;   /* the saved views (savedViewStore), once loaded (prefs kept on this server only) */
     var viewsEl = h("div", { class: "saved-views", role: "group", "aria-label": "Saved views", hidden: "" });
     var viewTools = h("div", { class: "view-tools" });
@@ -3816,7 +3845,7 @@
       return state.q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; });
     }
     function render() {
-      if ((selecting || picks.count()) && !picksReady(render, function () { selecting = false; picks.setOn(false); syncSelectBtn(); })) return;
+      if ((selecting || picks.count()) && !picksOff && !picksReady(render, function () { selecting = false; picksOff = true; syncSelectBtn(); })) return;
       var focused = focusedIn();
       shownRows = [];
       dropGonePicks();
@@ -4009,7 +4038,7 @@
               return function () {
                 var now = byId()[m.id];
                 if (now && now.listening.done !== set) return "conflict";
-                return patch(m.id, before === undefined ? null : before).then(function () { if (listEl.isConnected) render(); });
+                return patch(m.id, before === undefined ? null : before).then(function () {});
               };
             });
           }
@@ -4025,7 +4054,10 @@
             after: function () { if (listEl.isConnected) render(); },
             offer: function (off, out) {
               var missed = out.failed.length;
-              offerUndo(off.message + (missed ? " " + missed + " not saved." : ""), undoing(off), { reversal: "compensating", cost: "low", takesAway: false, count: off.count });
+              var undo = undoing(off);   /* one redraw once all are back, not one per overview */
+              offerUndo(off.message + (missed ? " " + missed + " not saved." : ""), function () {
+                return undo().then(function () { if (listEl.isConnected) render(); }, function (e) { if (listEl.isConnected) render(); throw e; });
+              }, { reversal: "compensating", cost: "low", takesAway: false, count: off.count });
             },
             none: "Not saved: try again",
             ask: function (plan, go, back) {
@@ -4051,7 +4083,7 @@
       onClear: function () { picks.clear(); render(); },
       state: function () { return pickState(picks, shownRows, "overviews"); }
     }) : null;
-    function setSelecting(on) { withPicks(on, function () { selecting = on; picks.setOn(on); syncSelectBtn(); render(); }); }
+    function setSelecting(on) { withPicks(on, function () { selecting = on; picksOff = false; picks.setOn(on); syncSelectBtn(); render(); }); }
     var selectBtn = canSelect ? h("button", { class: "btn select-btn", type: "button", "aria-pressed": String(selecting), onclick: function () { setSelecting(!selecting); } }, ["Select"]) : null;
     function syncSelectBtn() { if (selectBtn) selectBtn.setAttribute("aria-pressed", String(selecting)); }
     function pickRow(r) {

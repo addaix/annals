@@ -56,6 +56,57 @@ def _search(page, word):
     page.wait_for_function("document.querySelectorAll('.pick-row').length === 1")
 
 
+def _more(page, action):
+    page.locator(".selbar").get_by_role("button", name="More").click()
+    page.get_by_role("menuitem", name=re.compile("^" + action)).click()
+
+
+def test_a_group_acts_on_its_ticks_in_the_group_s_order(phone, site):
+    """#217 review: the ticks came back in the order they were ticked."""
+    ids = site["ids"]
+    group = site["store"].make_group("Nature", [ids["Bees"], ids["Tides"], ids["Moss"]])
+    phone.goto(f"{site['base']}/g/{group['id']}")
+    phone.locator(".selbar").wait_for()
+    _pick(phone, "Moss", "Bees")
+    _more(phone, "Add to group")
+    title = phone.get_by_label("Name of the new group")
+    assert title.input_value() == "Bees and 1 more"
+
+
+def test_picks_outlast_a_toolkit_that_did_not_load(phone, site):
+    """#217 review: a failed load emptied the kept picks; now the list is drawn without
+    them, and they are back once the toolkit loads."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees")
+    phone.route("**/vendor/zodal-view-state.min.js", lambda route: route.abort())
+    phone.reload()
+    phone.get_by_text("Picking needs a part of the page").wait_for()
+    phone.locator("a.card, .card").first.wait_for()
+    assert phone.evaluate(_RECORD_JS)["selection"]["ids"] == [site["ids"]["Bees"]]
+    phone.unroute("**/vendor/zodal-view-state.min.js")
+    phone.get_by_role("button", name="Select", exact=True).click()
+    phone.locator(".pick-row").first.wait_for()
+    assert phone.get_by_label("Pick “Bees”").is_checked()
+
+
+def test_a_bulk_call_that_fails_says_its_error(phone, site):
+    """#217 review: acture reports a rejected run as every item failed; the page said
+    "Nothing was changed" instead of what went wrong."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees")
+    phone.route(
+        "**/api/bulk/trash",
+        lambda route: route.fulfill(
+            status=500,
+            content_type="application/json",
+            json={"detail": "the disk is full"},
+        ),
+    )
+    _more(phone, "Move to bin")
+    phone.get_by_text(re.compile("^That did not work")).wait_for()
+    assert not _in_trash(site, "Bees")
+
+
 def _in_trash(site, name):
     return site["store"].meta(site["ids"][name])["in_trash"]
 
