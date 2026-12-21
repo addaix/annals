@@ -776,6 +776,11 @@
      made) clears it in every entry, whichever one is on screen. o.slim(row): what is kept of
      a row (slimRow). The Selection functions are called only once the toolkit is loaded
      (picksReady), and a list draws its picks only then. */
+  /* record key -> the pick model of the list view that keeps that record, latest first: a
+     view left while its bin call runs reaches the one now on screen through it (#244) */
+  var picksByKey = {};
+  /* o: persist (keep the picks in the history entry's record), slim(row), onPage() and
+     refresh() (the view's: a left view's action that took ids out redraws this one) */
   function pickModel(o) {
     var slim = o.slim || slimRow, key = "", on = false, selection = { kind: "ids", ids: [] }, rows = {}, index = {};
     function Z() { return window.ZodalViewState; }
@@ -794,14 +799,21 @@
         hold(rec.selection && rec.selection.kind === "ids" && Array.isArray(rec.selection.ids) ? rec.selection : { kind: "ids", ids: Object.keys(rows) });
       }
     }
-    function store() {
-      try { sessionStorage.setItem(NAME + ":sel:" + key, JSON.stringify({ on: on, selection: selection, rows: rows })); } catch (e) { /* private mode: the picks last as long as the page */ }
-    }
     function keep() {
       if (!o.persist) return;
       key = key || Math.random().toString(36).slice(2);
-      store();
+      picksByKey[key] = m;
+      try { sessionStorage.setItem(NAME + ":sel:" + key, JSON.stringify({ on: on, selection: selection, rows: rows })); } catch (e) { /* private mode: the picks last as long as the page */ }
       if ((history.state || {}).selKey !== key) history.replaceState(Object.assign({}, history.state, { selKey: key }), "");
+    }
+    /* drop ids from this view's own picks, when it is the page (and draw it again) */
+    function dropShown(ids) {
+      if (!o.onPage || !o.onPage()) return;
+      var gone = {};
+      ids.forEach(function (id) { gone[id] = true; delete rows[id]; });
+      hold({ kind: "ids", ids: selection.ids.filter(function (id) { return !gone[id]; }) });
+      keep();
+      if (o.refresh) o.refresh();
     }
     function empty() { hold(Z() ? Z().EMPTY_SELECTION : { kind: "ids", ids: [] }); rows = {}; }
     var m = {
@@ -829,13 +841,20 @@
         if (!o.persist || !key || !ids || !ids.length) return;
         var name = NAME + ":sel:" + key, rec = null;
         try { rec = JSON.parse(sessionStorage.getItem(name) || "null"); } catch (e) { rec = null; }
-        if (!rec || !rec.selection || !Array.isArray(rec.selection.ids)) return;
-        var gone = {};
-        ids.forEach(function (id) { gone[id] = true; });
-        rec.selection = { kind: "ids", ids: rec.selection.ids.filter(function (id) { return !gone[id]; }) };
-        [rec.rows, rec.picked].forEach(function (r) { if (r) ids.forEach(function (id) { delete r[id]; }); });
-        try { sessionStorage.setItem(name, JSON.stringify(rec)); } catch (e) { /* private mode */ }
+        if (rec) {
+          /* read as the load reads it: a record kept before #217 has picked, no selection */
+          var kept = rec.rows || rec.picked || {}, gone = {};
+          var was = rec.selection && rec.selection.kind === "ids" && Array.isArray(rec.selection.ids) ? rec.selection.ids : Object.keys(kept);
+          ids.forEach(function (id) { gone[id] = true; delete kept[id]; });
+          var left = { on: !!rec.on, selection: { kind: "ids", ids: was.filter(function (id) { return !gone[id]; }) }, rows: kept };
+          try { sessionStorage.setItem(name, JSON.stringify(left)); } catch (e) { /* private mode */ }
+        }
+        /* a view of the same list shown since (Back before the call ended) holds the old
+           picks in memory: it drops them too, and draws again */
+        var now = picksByKey[key];
+        if (now && now !== m) now.dropShown(ids);
       },
+      dropShown: dropShown,
       /* only these ids are left (a full listing: picks of rows since binned or deleted go) */
       keepOnly: function (ids) {
         if (!selection.ids.length || !Z()) return;
@@ -845,6 +864,7 @@
         if (gone.length) m.set(gone.map(function (id) { return { id: id }; }), false);
       }
     };
+    if (key) picksByKey[key] = m;
     return m;
   }
   /* the bar's line for a list's picks: how many, and how many of them the list does not show */
@@ -895,7 +915,8 @@
     var canSelect = scope === "published" || trash;
     /* Select mode and the picks: the list's Selection (pickModel), kept across Back, Forward,
        a reload and a filter change */
-    var picks = pickModel({ persist: canSelect }), selecting = canSelect && picks.on();
+    var picks = pickModel({ persist: canSelect, onPage: function () { return onPage(); }, refresh: function () { lastList = null; load(); } });
+    var selecting = canSelect && picks.on();
     var picksOff = false;   /* the toolkit did not load: the list is drawn without its picks */
     var shownIds = [], shownSet = {}, shownRows = [];
 
@@ -2765,7 +2786,7 @@
       done: function (n) { return "Moved " + docsWord(n) + " to the bin."; },
       run: function (targets) {
         return bulkCall("trash", { ids: idsOf(targets) }).then(function (out) {
-          afterRemove(out.done);
+          afterRemove(out.done.concat(out.already || []));   /* already binned (another tab): gone from the list too */
           return { done: doneOf(targets, out), failed: refusedOf(targets, out), undo: function () {
             return bulkCall("restore", { ids: out.done }).then(function (back) { afterRemove(); if (back.refused.length) throw new Error(back.refused.length + " not restored"); });
           } };
@@ -2816,7 +2837,7 @@
           done: function (n) { return "Restored " + docsWord(n) + "."; },
           run: function (targets) {
             return bulkCall("restore", { ids: idsOf(targets) }).then(function (out) {
-              o.afterRemove(out.done);
+              o.afterRemove(out.done.concat(out.already || []));   /* Undo takes back only out.done */
               return { done: doneOf(targets, out), failed: refusedOf(targets, out), undo: function () {
                 return bulkCall("trash", { ids: out.done }).then(function () { o.afterRemove(); });
               } };
@@ -3876,7 +3897,8 @@
     var back = history.state || {}, canSelect = !READER;
     /* the picks: the list's Selection (pickModel), kept across Back, a reload and a filter
        change, as the document list keeps its own */
-    var picks = pickModel({ persist: canSelect }), selecting = canSelect && picks.on(), shownRows = [];
+    var picks = pickModel({ persist: canSelect, onPage: function () { return onPage(); }, refresh: function () { load(); } });
+    var selecting = canSelect && picks.on(), shownRows = [];
     var picksOff = false;   /* the toolkit did not load: the list is drawn without its picks */
     var views = null;   /* the saved views (savedViewStore), once loaded (prefs kept on this server only) */
     var viewsEl = h("div", { class: "saved-views", role: "group", "aria-label": "Saved views", hidden: "" });

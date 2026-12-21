@@ -472,6 +472,41 @@ def test_a_bin_call_ending_after_leaving_keeps_picks_made_since(phone, site):
     ids = _kept(phone)["ids"]
     assert site["ids"]["Moss"] in ids, ids
     assert site["ids"]["Bees"] not in ids and site["ids"]["Tides"] not in ids, ids
+    # #244: the view on screen drops them too (it showed "3 picked", and its next pick
+    # wrote them back)
+    phone.wait_for_function(
+        "document.querySelector('.sel-count').textContent.startsWith('1 picked')"
+    )
+    phone.get_by_label("Pick “Moss”").uncheck()
+    phone.get_by_label("Pick “Moss”").check()
+    assert _kept(phone)["ids"] == [site["ids"]["Moss"]]
+
+
+def test_picks_binned_in_another_tab_meanwhile_leave_a_left_list_too(phone, site):
+    """#244: a document the server answers as already binned (another tab binned it
+    meanwhile) stayed in a left list's record, though the list on screen drops it."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees", "Tides")
+    _search(phone, "Tides")
+    site["store"].trash(site["ids"]["Bees"])  # elsewhere, before this call
+    held = []
+    phone.route("**/api/bulk/trash", held.append)
+    _more(phone, "Move to bin")
+    phone.locator(".sheet").get_by_role("button", name="Move 2 to bin").click()
+    phone.wait_for_timeout(300)
+    assert held, "the bin call was sent"
+    phone.go_back()
+    phone.locator(".sheet").wait_for(state="hidden")
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    for route in held:
+        route.continue_()
+    phone.unroute("**/api/bulk/trash")
+    phone.wait_for_timeout(500)
+    phone.go_back()
+    phone.wait_for_timeout(800)
+    kept = _kept(phone)
+    assert kept["key"] and kept["ids"] == [], kept
 
 
 def test_an_undo_pressed_after_coming_back_keeps_picks_made_since(phone, site):
@@ -489,3 +524,34 @@ def test_an_undo_pressed_after_coming_back_keeps_picks_made_since(phone, site):
     phone.wait_for_timeout(800)
     assert not _in_trash(site, "Bees")
     assert site["ids"]["Moss"] in _kept(phone)["ids"]
+
+
+def test_a_record_kept_before_217_loses_its_binned_picks_too(phone, site):
+    """#244: dropLeft returned early on a record kept before #217 (picked, no selection),
+    so a left list's old record kept the binned picks."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees", "Tides")
+    _search(phone, "Tides")
+    phone.evaluate(
+        """() => { const k = Object.keys(sessionStorage).find((x) => x.includes(':sel:'));
+          const r = JSON.parse(sessionStorage.getItem(k));
+          sessionStorage.setItem(k, JSON.stringify({ on: r.on, picked: r.rows })); }"""
+    )
+    held = []
+    phone.route("**/api/bulk/trash", held.append)
+    _more(phone, "Move to bin")
+    phone.locator(".sheet").get_by_role("button", name="Move 2 to bin").click()
+    phone.wait_for_timeout(300)
+    assert held, "the bin call was sent"
+    phone.go_back()
+    phone.locator(".sheet").wait_for(state="hidden")
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    for route in held:
+        route.continue_()
+    phone.unroute("**/api/bulk/trash")
+    phone.wait_for_timeout(500)
+    phone.go_back()
+    phone.wait_for_timeout(800)
+    kept = _kept(phone)
+    assert kept["key"] and kept["ids"] == [], kept
