@@ -56,6 +56,16 @@ def _search(page, word):
     page.wait_for_function("document.querySelectorAll('.pick-row').length === 1")
 
 
+def _kept(page):
+    """The record of the list on screen, as its history entry names it."""
+    return page.evaluate(
+        """() => { const k = (history.state || {}).selKey;
+          const name = Object.keys(sessionStorage).find((x) => k && x.endsWith(':sel:' + k));
+          const r = name ? JSON.parse(sessionStorage.getItem(name)) : null;
+          return { key: k || null, ids: r ? r.selection.ids : null }; }"""
+    )
+
+
 def _more(page, action):
     page.locator(".selbar").get_by_role("button", name="More").click()
     page.get_by_role("menuitem", name=re.compile("^" + action)).click()
@@ -432,10 +442,50 @@ def test_picks_binned_after_the_list_was_left_are_gone_on_back(phone, site):
     assert "selKey" not in (phone.evaluate("history.state") or {})
     phone.go_back()
     phone.wait_for_timeout(800)
-    kept = phone.evaluate(
-        """() => { const k = (history.state || {}).selKey;
-          const name = Object.keys(sessionStorage).find((x) => k && x.endsWith(':sel:' + k));
-          const r = name ? JSON.parse(sessionStorage.getItem(name)) : null;
-          return { url: location.href, key: k || null, ids: r ? r.selection.ids : null }; }"""
-    )
+    kept = _kept(phone)
     assert kept["key"] and kept["ids"] == [], kept
+
+
+def test_a_bin_call_ending_after_leaving_keeps_picks_made_since(phone, site):
+    """#243 review: the left view saved its own empty picks over the record, so a pick made
+    after Back (the same record) was lost when the call ended."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees", "Tides")
+    _search(phone, "Tides")
+    held = []
+    phone.route("**/api/bulk/trash", held.append)
+    _more(phone, "Move to bin")
+    phone.locator(".sheet").get_by_role("button", name="Move 2 to bin").click()
+    phone.wait_for_timeout(300)
+    assert held, "the bin call was sent"
+    phone.go_back()
+    phone.locator(".sheet").wait_for(state="hidden")
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    phone.go_back()
+    phone.get_by_label("Search").fill("")
+    phone.get_by_label("Pick “Moss”").check()
+    for route in held:
+        route.continue_()
+    phone.unroute("**/api/bulk/trash")
+    phone.wait_for_timeout(800)
+    ids = _kept(phone)["ids"]
+    assert site["ids"]["Moss"] in ids, ids
+    assert site["ids"]["Bees"] not in ids and site["ids"]["Tides"] not in ids, ids
+
+
+def test_an_undo_pressed_after_coming_back_keeps_picks_made_since(phone, site):
+    """#243 review: Undo of a Move to bin, pressed after the Bin and Back, wiped a pick made
+    on the list since."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees")
+    _more(phone, "Move to bin")
+    phone.get_by_text("Moved 1 document to the bin.").wait_for()
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    phone.go_back()
+    phone.get_by_label("Pick “Moss”").check()
+    phone.get_by_role("button", name="Undo").click()
+    phone.wait_for_timeout(800)
+    assert not _in_trash(site, "Bees")
+    assert site["ids"]["Moss"] in _kept(phone)["ids"]
