@@ -517,3 +517,20 @@ def test_no_notifier_no_thread_and_a_room_refuses_one(tmp_path):
     assert not hasattr(api.state, "feedback_notice")
     with pytest.raises(ValueError, match="notify"):
         mk_api(store=DocStore(tmp_path), room=True, notify=lambda *a: None)
+
+
+def test_a_stored_id_that_is_not_a_string_is_neither_withdrawn_nor_kept(world):
+    comments, sent, seen, go = world
+    shares = _Shares(_rec())
+    withdrawn = []
+
+    def notify(*a):
+        sent.append(a)
+
+    notify.retract = withdrawn.append
+    comments["t1"] = ["a"]
+    go(shares, "2026-01-02T00:00:00+00:00", notify=notify)
+    seen["t1"] = {**seen.get("t1"), "notice": 5}  # a damaged record
+    comments["t1"] = ["a", "b"]
+    assert go(shares, "2026-01-02T01:00:00+00:00", notify=notify) == [1]
+    assert withdrawn == [] and "notice" not in seen.get("t1")
