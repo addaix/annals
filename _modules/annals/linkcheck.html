@@ -199,7 +199,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="42">
 </span><span data-line="43"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 </span><span data-line="44"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-</span><span data-line="45"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span>
+</span><span data-line="45"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span>
 </span><span data-line="46">
 </span><span data-line="47"><span class="c1">#: a web address anywhere on a line</span>
 </span><span data-line="48"><span class="n">URL</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"https?://\S+"</span><span class="p">)</span>
@@ -475,48 +475,59 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="295">    <span class="n">siblings</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 </span><span data-line="296">    <span class="n">grouped</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 </span><span data-line="297">    <span class="n">elsewhere</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span data-line="298"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="299"><span class="w">    </span><span class="sd">"""What is wrong with the relative links of the markdown file ``rel``, one line each.</span>
-</span><span data-line="300">
-</span><span data-line="301"><span class="sd">    ``files`` are the files of its own document, ``siblings`` the names of the files</span>
-</span><span data-line="302"><span class="sd">    published beside it as documents of their own. A link to a sibling opens it only when</span>
-</span><span data-line="303"><span class="sd">    they share a group, so without ``grouped`` it is reported too; a link to neither leads</span>
-</span><span data-line="304"><span class="sd">    nowhere, unless its target (as :func:`link_targets` gives it) is in ``elsewhere``: a</span>
-</span><span data-line="305"><span class="sd">    document published from that very file, which the page opens whatever the groups.</span>
-</span><span data-line="306">
-</span><span data-line="307"><span class="sd">    &gt;&gt;&gt; text = "[a](a.md) [img](fig.png) [gone](missing.md)"</span>
-</span><span data-line="308"><span class="sd">    &gt;&gt;&gt; unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])</span>
-</span><span data-line="309"><span class="sd">    ['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']</span>
-</span><span data-line="310"><span class="sd">    &gt;&gt;&gt; unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)</span>
-</span><span data-line="311"><span class="sd">    ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']</span>
-</span><span data-line="312"><span class="sd">    """</span>
-</span><span data-line="313">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
-</span><span data-line="314">
-</span><span data-line="315">    <span class="n">own</span><span class="p">,</span> <span class="n">sibs</span><span class="p">,</span> <span class="n">found</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">files</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">siblings</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">elsewhere</span><span class="p">)</span>
-</span><span data-line="316">    <span class="n">sib_names</span> <span class="o">=</span> <span class="n">sibs</span> <span class="o">|</span> <span class="p">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sibs</span><span class="p">}</span>
-</span><span data-line="317">    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="318">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">href</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">link_targets</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="n">rel</span><span class="p">):</span>
-</span><span data-line="319">        <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">own</span> <span class="ow">or</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
-</span><span data-line="320">            <span class="k">continue</span>
-</span><span data-line="321">        <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">sib_names</span> <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span> <span class="ow">in</span> <span class="n">sib_names</span><span class="p">:</span>
-</span><span data-line="322">            <span class="k">if</span> <span class="ow">not</span> <span class="n">grouped</span><span class="p">:</span>
-</span><span data-line="323">                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="324">                    <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is published as its own "</span>
-</span><span data-line="325">                    <span class="s2">"document; publish them with --group (or --add-to) so the link opens it"</span>
-</span><span data-line="326">                <span class="p">)</span>
+</span><span data-line="298">    <span class="n">is_dir</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="299"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="300"><span class="w">    </span><span class="sd">"""What is wrong with the relative links of the markdown file ``rel``, one line each.</span>
+</span><span data-line="301">
+</span><span data-line="302"><span class="sd">    ``files`` are the files of its own document, ``siblings`` the names of the files</span>
+</span><span data-line="303"><span class="sd">    published beside it as documents of their own. A link to a sibling opens it only when</span>
+</span><span data-line="304"><span class="sd">    they share a group, so without ``grouped`` it is reported too; a link to neither leads</span>
+</span><span data-line="305"><span class="sd">    nowhere, unless its target (as :func:`link_targets` gives it) is in ``elsewhere``: a</span>
+</span><span data-line="306"><span class="sd">    document published from that very file, which the page opens whatever the groups.</span>
+</span><span data-line="307"><span class="sd">    A link to a folder is said to be one: written as one (``sub/``, ``..``), or, where</span>
+</span><span data-line="308"><span class="sd">    ``is_dir`` can tell (given the target, it says whether it is a folder on disk: the</span>
+</span><span data-line="309"><span class="sd">    publish step, which has the files), with no trailing slash (``[x](sub)``).</span>
+</span><span data-line="310">
+</span><span data-line="311"><span class="sd">    &gt;&gt;&gt; text = "[a](a.md) [img](fig.png) [gone](missing.md)"</span>
+</span><span data-line="312"><span class="sd">    &gt;&gt;&gt; unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])</span>
+</span><span data-line="313"><span class="sd">    ['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']</span>
+</span><span data-line="314"><span class="sd">    &gt;&gt;&gt; unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)</span>
+</span><span data-line="315"><span class="sd">    ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']</span>
+</span><span data-line="316"><span class="sd">    &gt;&gt;&gt; unresolved_links("[x](sub)", rel="s.md", files=["s.md"], is_dir=lambda t: t == "sub")[0][:33]</span>
+</span><span data-line="317"><span class="sd">    'line 1 sub: a link to a folder; t'</span>
+</span><span data-line="318"><span class="sd">    """</span>
+</span><span data-line="319">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
+</span><span data-line="320">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">unquote</span>
+</span><span data-line="321">
+</span><span data-line="322">    <span class="n">own</span><span class="p">,</span> <span class="n">sibs</span><span class="p">,</span> <span class="n">found</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">files</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">siblings</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">elsewhere</span><span class="p">)</span>
+</span><span data-line="323">    <span class="n">sib_names</span> <span class="o">=</span> <span class="n">sibs</span> <span class="o">|</span> <span class="p">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sibs</span><span class="p">}</span>
+</span><span data-line="324">    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="325">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">href</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">link_targets</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="n">rel</span><span class="p">):</span>
+</span><span data-line="326">        <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">own</span> <span class="ow">or</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
 </span><span data-line="327">            <span class="k">continue</span>
-</span><span data-line="328">        <span class="n">path</span> <span class="o">=</span> <span class="n">href</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="329">        <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"."</span><span class="p">):</span>
-</span><span data-line="330">            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="331">                <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: a link to a folder; the page opens files only "</span>
-</span><span data-line="332">                <span class="s2">"(link to a file in it, its index.md say)"</span>
-</span><span data-line="333">            <span class="p">)</span>
+</span><span data-line="328">        <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">sib_names</span> <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span> <span class="ow">in</span> <span class="n">sib_names</span><span class="p">:</span>
+</span><span data-line="329">            <span class="k">if</span> <span class="ow">not</span> <span class="n">grouped</span><span class="p">:</span>
+</span><span data-line="330">                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="331">                    <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is published as its own "</span>
+</span><span data-line="332">                    <span class="s2">"document; publish them with --group (or --add-to) so the link opens it"</span>
+</span><span data-line="333">                <span class="p">)</span>
 </span><span data-line="334">            <span class="k">continue</span>
-</span><span data-line="335">        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="336">            <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: no such file in this document or among those published with it "</span>
-</span><span data-line="337">            <span class="sa">f</span><span class="s2">"(if </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is not published yet, publish it too)"</span>
-</span><span data-line="338">        <span class="p">)</span>
-</span><span data-line="339">    <span class="k">return</span> <span class="n">problems</span></div>
+</span><span data-line="335">        <span class="n">path</span> <span class="o">=</span> <span class="n">unquote</span><span class="p">(</span><span class="n">href</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>  <span class="c1"># as the target is read: %2E%2E is ..</span>
+</span><span data-line="336">        <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="337">            <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="338">            <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"."</span><span class="p">)</span>
+</span><span data-line="339">            <span class="ow">or</span> <span class="p">(</span><span class="n">is_dir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">is_dir</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
+</span><span data-line="340">        <span class="p">):</span>
+</span><span data-line="341">            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="342">                <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: a link to a folder; the page opens files only "</span>
+</span><span data-line="343">                <span class="s2">"(link to a file in it, its index.md say)"</span>
+</span><span data-line="344">            <span class="p">)</span>
+</span><span data-line="345">            <span class="k">continue</span>
+</span><span data-line="346">        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="347">            <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: no such file in this document or among those published with it "</span>
+</span><span data-line="348">            <span class="sa">f</span><span class="s2">"(if </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is not published yet, publish it too)"</span>
+</span><span data-line="349">        <span class="p">)</span>
+</span><span data-line="350">    <span class="k">return</span> <span class="n">problems</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -545,7 +556,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=7be3f44b"></script>
+      <script src="../../_static/documentation_options.js?v=df9b7052"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -1,4 +1,4 @@
-> built 2026-12-21 20:40 UTC from 5390a7e (main) · annals 0.0.142. Details: build_info.json
+> built 2026-12-21 21:40 UTC from f5d9b78 (main) · annals 0.0.143. Details: build_info.json
 
 # index.html.md
 
@@ -3701,7 +3701,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.linkcheck.unresolved_links(text, `*`, rel, files, siblings=(), grouped=True, elsewhere=())
+### annals.linkcheck.unresolved_links(text, `*`, rel, files, siblings=(), grouped=True, elsewhere=(), is_dir=None)
 
 What is wrong with the relative links of the markdown file `rel`, one line each.
 
@@ -3710,6 +3710,9 @@ published beside it as documents of their own. A link to a sibling opens it only
 they share a group, so without `grouped` it is reported too; a link to neither leads
 nowhere, unless its target (as [`link_targets()`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.link_targets) gives it) is in `elsewhere`: a
 document published from that very file, which the page opens whatever the groups.
+A link to a folder is said to be one: written as one (`sub/`, `..`), or, where
+`is_dir` can tell (given the target, it says whether it is a folder on disk: the
+publish step, which has the files), with no trailing slash (`[x](sub)`).
 
 ```pycon
 >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
@@ -3717,6 +3720,8 @@ document published from that very file, which the page opens whatever the groups
 ['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']
 >>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
 ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
+>>> unresolved_links("[x](sub)", rel="s.md", files=["s.md"], is_dir=lambda t: t == "sub")[0][:33]
+'line 1 sub: a link to a folder; t'
 ```
 
 * **Return type:**
@@ -9596,7 +9601,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 20:40 UTC** from commit 5390a7e on branch main, for **annals 0.0.142** (from pyproject.toml).
+This documentation was built on **2026-12-21 21:40 UTC** from commit f5d9b78 on branch main, for **annals 0.0.143** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9605,7 +9610,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 5390a7eaca1a7c139ef6ce26dcecf2039abbc16b |
+| Commit              | f5d9b78d77380f1a0c38bb1d5b6f19230fada9ba |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9616,9 +9621,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 50892362818                                                                   |
+| Run          | 50903941118                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 5390a7eaca1a7c139ef6ce26dcecf2039abbc16b (in the history of the built commit) |
+| Event commit | f5d9b78d77380f1a0c38bb1d5b6f19230fada9ba (in the history of the built commit) |
 
 ## Tools
 
@@ -9643,13 +9648,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.142, the same as the documented version.
+Latest release: 0.0.143, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 5390a7eaca1a7c139ef6ce26dcecf2039abbc16b
+git checkout f5d9b78d77380f1a0c38bb1d5b6f19230fada9ba
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

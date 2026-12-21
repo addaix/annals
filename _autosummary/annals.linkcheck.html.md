@@ -205,7 +205,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.linkcheck.unresolved_links(text, `*`, rel, files, siblings=(), grouped=True, elsewhere=())
+### annals.linkcheck.unresolved_links(text, `*`, rel, files, siblings=(), grouped=True, elsewhere=(), is_dir=None)
 
 What is wrong with the relative links of the markdown file `rel`, one line each.
 
@@ -214,6 +214,9 @@ published beside it as documents of their own. A link to a sibling opens it only
 they share a group, so without `grouped` it is reported too; a link to neither leads
 nowhere, unless its target (as [`link_targets()`](#annals.linkcheck.link_targets) gives it) is in `elsewhere`: a
 document published from that very file, which the page opens whatever the groups.
+A link to a folder is said to be one: written as one (`sub/`, `..`), or, where
+`is_dir` can tell (given the target, it says whether it is a folder on disk: the
+publish step, which has the files), with no trailing slash (`[x](sub)`).
 
 ```pycon
 >>> text = "[a](a.md) [img](fig.png) [gone](missing.md)"
@@ -221,6 +224,8 @@ document published from that very file, which the page opens whatever the groups
 ['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']
 >>> unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)
 ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']
+>>> unresolved_links("[x](sub)", rel="s.md", files=["s.md"], is_dir=lambda t: t == "sub")[0][:33]
+'line 1 sub: a link to a folder; t'
 ```
 
 * **Return type:**

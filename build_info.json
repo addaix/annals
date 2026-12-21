@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-21T20:40:27Z",
+  "built_at": "2026-12-21T21:40:15Z",
   "package": {
     "name": "annals",
-    "version": "0.0.142",
+    "version": "0.0.143",
     "display_name": "annals",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "5390a7eaca1a7c139ef6ce26dcecf2039abbc16b",
-    "short_commit": "5390a7e",
+    "commit": "f5d9b78d77380f1a0c38bb1d5b6f19230fada9ba",
+    "short_commit": "f5d9b78",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/5390a7eaca1a7c139ef6ce26dcecf2039abbc16b",
+    "commit_url": "https://github.com/addaix/annals/commit/f5d9b78d77380f1a0c38bb1d5b6f19230fada9ba",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "5390a7eaca1a7c139ef6ce26dcecf2039abbc16b",
+    "sha": "f5d9b78d77380f1a0c38bb1d5b6f19230fada9ba",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50892362818",
-    "run_url": "https://github.com/addaix/annals/actions/runs/50892362818",
+    "run_id": "50903941118",
+    "run_url": "https://github.com/addaix/annals/actions/runs/50903941118",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.142",
+    "latest": "0.0.143",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 5390a7eaca1a7c139ef6ce26dcecf2039abbc16b\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout f5d9b78d77380f1a0c38bb1d5b6f19230fada9ba\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
