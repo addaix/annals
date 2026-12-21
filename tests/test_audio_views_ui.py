@@ -278,6 +278,25 @@ def test_a_name_another_tab_took_meanwhile_is_refused_too(device, site):
     assert [v["name"] for v in _server_views(tablet)] == ["Sea"]
 
 
+def test_undo_does_not_bring_back_a_name_saved_again_meanwhile(device, site):
+    """#221 review: the tablet saves "Sea" again after the phone deleted it, and gets the
+    same id (ids are made from names); the phone's Undo must not make a second "Sea"."""
+    phone, tablet = device(), device()
+    _open(phone, f"{site['base']}/audio?q=tides")
+    _save_view(phone, "Sea")
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    phone.get_by_role("button", name="Delete view").click()
+    phone.wait_for_function("!document.querySelector('.saved-views .btn')")
+    _open(tablet, f"{site['base']}/audio?q=bees")
+    _save_view(tablet, "Sea")
+    _views(tablet).get_by_role("button", name="Sea").wait_for()
+    phone.locator(".undo-toast-undo").click()
+    phone.get_by_text("the deleted one was not brought back").wait_for()
+    assert [v["name"] for v in _server_views(phone)] == ["Sea"]
+    _views(phone).get_by_role("button", name="Sea").wait_for()
+    assert _saved(phone) == ["Sea"]
+
+
 def test_the_focus_stays_on_a_status_through_a_redraw_it_did_not_ask_for(device, site):
     """#221: every render keeps it, not only the press: here the poll while one is made."""
     phone = device()

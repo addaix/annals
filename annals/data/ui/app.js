@@ -3726,7 +3726,9 @@
     }
     function applyView(v) { showView(v.globalFilter || "", statusOf(v), true); }
     function refocus(f) {
-      var again = [].filter.call(f.within.querySelectorAll("[" + f.attr + "]"), function (b) { return b.getAttribute(f.attr) === f.value; })[0];
+      var all = f.within.querySelectorAll("[" + f.attr + "]");
+      var again = [].filter.call(all, function (b) { return b.getAttribute(f.attr) === f.value; })[0]
+        || all[0] || seg.querySelector("[data-status]");   /* gone (a view deleted): the nearest control */
       if (again) again.focus({ preventScroll: true });   /* a poll must not scroll the reader back up */
     }
     /* the saved views, a wrapping row right under the status buttons (so none is ever out of
@@ -3763,9 +3765,11 @@
         if (listEl.isConnected) render();
         offerUndo("Deleted the view “" + v.name + "”", function () {
           return views.change(function (s) {
-            var list = s.get().savedViews, taken = list.some(function (x) { return x.id === v.id; });   /* saved again meanwhile */
-            if (list.some(function (x) { return x.id !== v.id && x.name.toLowerCase() === v.name.toLowerCase(); })) {
-              throw Object.assign(new Error("Another view is called “" + v.name + "” now: the deleted one was not brought back"), { said: true });
+            /* a view of that name saved meanwhile (here or on another device, where it may
+               even get the deleted one's id back, ids being made from names) is not doubled */
+            var list = s.get().savedViews, taken = list.some(function (x) { return x.id === v.id; });
+            if (list.some(function (x) { return x.name.toLowerCase() === v.name.toLowerCase(); })) {
+              throw Object.assign(new Error("A view is called “" + v.name + "” again: the deleted one was not brought back"), { said: true });
             }
             s.set({ globalFilter: v.globalFilter || "", columnFilters: v.columnFilters || [] });
             s.saveView(v.name, taken ? {} : { id: v.id }); s.leaveSavedView();
@@ -3787,7 +3791,10 @@
         taken.hidden = !name;
         if (!name) { input.removeAttribute("aria-describedby"); return; }
         input.setAttribute("aria-describedby", taken.id);
-        setTimeout(function () { if (!taken.hidden) taken.textContent = "A view is already called “" + name + "”: choose another name"; }, 0);
+        /* two frames on: an empty alert has reached the accessibility tree by then */
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+          if (!taken.hidden) taken.textContent = "A view is already called “" + name + "”: choose another name";
+        }); });
       }
       function clash(list, name) { return list.some(function (v) { return v.id !== ownId && v.name.toLowerCase() === name.toLowerCase(); }); }
       var save = h("button", { class: "btn primary", type: "submit" }, ["Save"]);
