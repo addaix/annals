@@ -862,14 +862,18 @@
         if (now && now !== m) now.dropShown(ids);
       },
       dropShown: dropShown,
-      /* for a list that was left: a group was made of its picks, so Select goes off. The
-         view of the list registered now (Back before the call ended) turns itself off;
-         with none, or this one, the record is written off (keep() writes it only while no
-         newer view holds it, never the history entry on screen) */
-      offLeft: function () {
+      /* for a list that was left: a group was made of its picks (inGroup: the group's
+         documents), so Select goes off. The view of the list registered now (Back before the
+         call ended) turns itself off, only while all its picks are in the group: picks made
+         there since stay (#245's rule, #247 review); with no such view, or this one, the
+         record is written off (keep() writes it only while no newer view holds it, never
+         the history entry on screen) */
+      offLeft: function (inGroup) {
         var now = key ? picksByKey[key] : null;
-        if (now && now !== m) now.turnOffShown();
-        else m.setOn(false);
+        if (!now || now === m) { m.setOn(false); return; }
+        var grouped = {};
+        (inGroup || []).forEach(function (id) { grouped[id] = true; });
+        if (inGroup && now.selection().ids.every(function (id) { return grouped[id]; })) now.turnOffShown();
       },
       turnOffShown: function () { if (o.turnOff) o.turnOff(); else m.setOn(false); },
       /* only these ids are left (a full listing: picks of rows since binned or deleted go) */
@@ -1031,9 +1035,9 @@
         return { kind: "list", items: metas, total: metas.length, listen: spoken ? { choices: spoken.listen.choices } : null };
       });
     }
-    function afterGroup() {   /* the record is shared, so Back finds the list as it is now */
+    function afterGroup(g) {   /* the record is shared, so Back finds the list as it is now */
       selecting = false;
-      if (!onPage()) { picks.offLeft(); return; }   /* left: the view on screen goes off (#246) */
+      if (!onPage()) { picks.offLeft(g && g.docs); return; }   /* left: the view on screen goes off (#246) */
       picks.setOn(false); syncSelectBtn(); render(); load();
     }
     /* onDone rides on the scope so Share can run it too */
@@ -4104,9 +4108,9 @@
     function audioScope() { var p = picks.rows(); return { kind: "list", items: p, total: p.length, listen: null, onDone: afterGroup }; }
     function shownIds() { return shownRows.map(function (r) { return r.id; }); }
     function unseenPicks() { var s = {}; shownRows.forEach(function (r) { s[r.id] = true; }); return picks.rows().filter(function (r) { return !s[r.id]; }).length; }
-    function afterGroup() {
+    function afterGroup(g) {
       selecting = false;
-      if (!onPage()) { picks.offLeft(); return; }   /* left: the view on screen goes off (#246) */
+      if (!onPage()) { picks.offLeft(g && g.docs); return; }   /* left: the view on screen goes off (#246) */
       picks.setOn(false); syncSelectBtn(); render();
     }
     function afterRemove(ids) { if (!onPage()) { picks.dropLeft(ids); return; } picks.clear(); load(); }

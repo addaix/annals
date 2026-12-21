@@ -603,7 +603,9 @@ def test_a_left_view_s_late_listing_does_not_hide_the_view_on_screen(phone, site
     assert site["ids"]["Tides"] not in kept["ids"], (before, after, kept)
 
 
-def test_a_left_view_s_late_listing_writes_nothing_into_another_page_s_entry(phone, site):
+def test_a_left_view_s_late_listing_writes_nothing_into_another_page_s_entry(
+    phone, site
+):
     """#245 review: a left list's late listing kept its picks into the Bin's history entry."""
     _select(phone, site["base"])
     _pick(phone, "Bees", "Tides")
@@ -695,7 +697,9 @@ def test_a_group_made_after_back_to_the_list_turns_the_view_on_screen_off(phone,
     phone.locator(".card").first.wait_for()
     phone.wait_for_timeout(500)
     select = phone.get_by_role("button", name="Select", exact=True)
-    assert select.get_attribute("aria-pressed") == "true", "the picks came back with the view"
+    assert select.get_attribute("aria-pressed") == "true", (
+        "the picks came back with the view"
+    )
     assert phone.locator(".sel-count").inner_text() == "2 picked"
     for route in held:
         route.continue_()
@@ -709,3 +713,60 @@ def test_a_group_made_after_back_to_the_list_turns_the_view_on_screen_off(phone,
     assert _kept(phone)["ids"] == []
     select = phone.get_by_role("button", name="Select", exact=True)
     assert select.get_attribute("aria-pressed") == "false"
+
+
+def _group_held_then_back(phone, site):
+    """Select, pick Bees and Tides, Make the group (its call held), Back, Bin, Back to the
+    list: a newer view of the same record, its picks read back."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees", "Tides")
+    on_bar = phone.locator(".selbar [data-action=group]")
+    if on_bar.count():
+        on_bar.click()
+    else:
+        _more(phone, "Add to group")
+    held = []
+    phone.route(
+        re.compile(r".*/api/groups$"),
+        lambda r: held.append(r) if r.request.method == "POST" else r.continue_(),
+    )
+    phone.get_by_role("button", name="Make the group").click()
+    phone.wait_for_timeout(300)
+    assert held, "the group call was sent"
+    phone.go_back()
+    phone.locator(".sheet").wait_for(state="hidden")
+    phone.get_by_role("link", name="Bin", exact=True).click()
+    phone.wait_for_url("**/trash")
+    phone.go_back()
+    phone.locator(".card").first.wait_for()
+    phone.wait_for_timeout(500)
+    return held
+
+
+def test_a_late_group_keeps_a_pick_made_since_on_the_view_on_screen(phone, site):
+    """#247 review: Moss, picked after coming back, is not in the group: Select stays on."""
+    held = _group_held_then_back(phone, site)
+    _pick(phone, "Moss")
+    for route in held:
+        route.continue_()
+    phone.wait_for_timeout(800)
+    assert site["ids"]["Moss"] in _kept(phone)["ids"]
+    select = phone.get_by_role("button", name="Select", exact=True)
+    assert select.get_attribute("aria-pressed") == "true"
+
+
+def test_a_late_group_keeps_a_selection_started_afresh_since(phone, site):
+    """#247 review: Select off and on again, then only Moss: the group's call ending later
+    must not wipe it."""
+    held = _group_held_then_back(phone, site)
+    select = phone.get_by_role("button", name="Select", exact=True)
+    select.click()
+    phone.wait_for_timeout(200)
+    select.click()
+    phone.locator(".pick-row").first.wait_for()
+    _pick(phone, "Moss")
+    for route in held:
+        route.continue_()
+    phone.wait_for_timeout(800)
+    assert _kept(phone)["ids"] == [site["ids"]["Moss"]]
+    assert phone.locator(".sel-count").inner_text() == "1 picked"
