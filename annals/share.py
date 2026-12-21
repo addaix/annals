@@ -1127,11 +1127,12 @@ def tags_through(target) -> dict[str, list[str]]:
         data = json.loads(target.read_text(rel))
     except (OSError, RuntimeError, ValueError) as e:
         raise TagFileError(
-            f"cannot read the owner's tags ({rel}): {e}{fix}", cause=e
+            f"cannot read the owner's tags ({rel}): {e}{fix}", kind=type(e).__name__
         ) from e
     if not isinstance(data, dict):
         raise TagFileError(
-            f"cannot read the owner's tags ({rel}): not a JSON object{fix}", cause=None
+            f"cannot read the owner's tags ({rel}): not a JSON object{fix}",
+            kind="not a JSON object",
         )
     return {str(k): v for k, v in data.items() if is_tag_list(v)}
 
@@ -1141,9 +1142,9 @@ class TagFileError(ValueError):
     its text (ssh's stderr differs between attempts), so a caller that logs once per
     cause logs once for one failing file (#228)."""
 
-    def __init__(self, message: str, *, cause: BaseException | None):
+    def __init__(self, message: str, *, kind: str):
         super().__init__(message)
-        self.kind = type(cause).__name__ if cause is not None else "not a JSON object"
+        self.kind = kind
 
 
 DFLT_TAGS_TTL_S = 2.0  # how stale a guard's read of the owner's tag file may be
@@ -1181,9 +1182,7 @@ def tags_reader(
                 last[:] = [(now, got)]
             got = last[0][1]
         if isinstance(got, TagFileError):
-            again = TagFileError(str(got), cause=None)
-            again.kind = got.kind
-            raise again from got
+            raise TagFileError(str(got), kind=got.kind) from got
         return got
 
     return read
@@ -1224,7 +1223,7 @@ class Shares:
         try:
             return [tags_through(self.store.target), *given]
         except TagFileError as e:
-            raise TagFileError(f"{e}, then share again", cause=None) from e
+            raise TagFileError(f"{e}, then share again", kind=e.kind) from e
 
     def private(self, doc_ids: Iterable[str]) -> list[dict[str, Any]]:
         """The metas of ``doc_ids`` tagged :data:`PRIVATE_TAG` by the owner or the publisher

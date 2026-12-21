@@ -231,7 +231,9 @@ def test_a_damaged_tag_file_withholds_everything_from_a_token(world, client, cap
         assert _get(client, f"/docs/{world['b']}", token).status_code == 404  # refused, never passed
         assert _get(client, f"/groups/{world['gb']}", token).status_code == 404  # nothing in it reachable
         assert _get(client, "/docs", token).json()["docs"] == []
-    assert sum("read tokens reach nothing" in r.message for r in caplog.records) == 1  # once per cause
+    logged = [r.message for r in caplog.records if "read tokens reach nothing" in r.message]
+    assert len(logged) == 1  # once per cause
+    assert "share again" not in logged[0]  # #228: a share's advice, not the gate's
 
 
 def test_tags_reader_reads_once_per_ttl_and_holds_an_error_as_long(tmp_path):
@@ -304,7 +306,7 @@ def test_a_tag_file_failing_with_other_words_each_time_is_logged_once(world, cap
 
     def failing(target):
         raise share.TagFileError(
-            f"cannot read the owner's tags: ssh said {next(said)}", cause=RuntimeError()
+            f"cannot read the owner's tags: ssh said {next(said)}", kind="RuntimeError"
         )
 
     monkeypatch.setattr(share, "tags_through", failing)
