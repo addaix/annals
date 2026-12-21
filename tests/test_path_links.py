@@ -369,6 +369,32 @@ def test_a_folder_link_with_no_trailing_slash_is_said_to_be_one_at_publish(tmp_p
     assert "if nowhere is not published yet, publish it too" in err
 
 
+def test_a_link_with_a_name_too_long_for_the_disk_still_publishes(tmp_path, monkeypatch):
+    """#248 review: asking the disk whether a 300-character name is a folder raised
+    `File name too long` after the document was stored."""
+    _env(tmp_path, monkeypatch)
+    w = tmp_path / "w"
+    w.mkdir()
+    long = "a" * 300 + ".md"
+    (w / "a.md").write_text(f"[x]({long}) [y]({'é' * 150})\n")
+    _, err = _publish(w / "a.md")
+    assert f"if {long} is not published yet, publish it too" in err
+
+
+def test_a_folder_beside_the_real_file_of_a_link_is_a_folder_link(tmp_path, monkeypatch):
+    """#248 review: a markdown file published through a link names folders beside the file
+    it links to (as link_paths reads it)."""
+    _env(tmp_path, monkeypatch)
+    real = tmp_path / "w" / "real.md"
+    (real.parent / "sub").mkdir(parents=True)
+    real.write_text("[f](sub)\n")
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "ln.md").symlink_to(real)
+    _, err = _publish(other / "ln.md")
+    assert "line 1 sub: a link to a folder" in err, err
+
+
 def test_an_outbox_is_not_listed_for_links(tmp_path, monkeypatch):
     """Publishing through an outbox: the pulling machine empties it, so it is not read (the
     warning stands, and says to publish the file too)."""

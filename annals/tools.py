@@ -17,7 +17,7 @@ import hashlib
 import socket
 import time
 from contextlib import contextmanager, suppress
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from annals.catalog import owner_tags, with_owner_tags
 from annals.config import (
@@ -250,9 +250,8 @@ def _relative_link_warnings(
             found = {}  # an unreadable store: the warnings stand as they are
     out = []
     for p, meta, text, wanted in units:
-        root = Path(p).parent  # the document's root on disk: main's folder, climbed back
-        for _ in PurePosixPath(meta["main"]).parts[1:]:
-            root = root.parent
+        # where the file is, and where it really is when it is a link (as link_paths reads)
+        homes = tuple(dict.fromkeys((Path(p).parent, Path(p).resolve().parent)))
         problems = unresolved_links(
             text,
             rel=meta["main"],
@@ -260,7 +259,10 @@ def _relative_link_warnings(
             siblings=names - {Path(p).name},
             grouped=grouped,
             elsewhere={t for t, ps in wanted.items() if any(a in found for a in ps)},
-            is_dir=lambda target, root=root: (root / target).is_dir(),  # [x](sub), #233
+            # [x](sub), #233; os.path.isdir: a name too long (or with a NUL) is no folder
+            is_dir=lambda target, homes=homes: any(
+                os.path.isdir(h / target) for h in homes
+            ),
         )
         if problems:
             out.append(
