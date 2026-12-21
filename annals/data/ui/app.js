@@ -728,6 +728,11 @@
   var viewStateReady = null;
   function viewStateLib() {
     viewStateReady = viewStateReady || (window.ZodalViewState ? Promise.resolve() : loadScript("vendor/zodal-view-state.min.js"));
+    /* a script that loads but throws before it sets its global is a failed load too:
+       otherwise a list waiting for it would ask again, forever */
+    viewStateReady = viewStateReady.then(function () {
+      if (!window.ZodalViewState) throw new Error("vendor/zodal-view-state.min.js loaded without its toolkit");
+    });
     viewStateReady.catch(function () { viewStateReady = null; });
     return viewStateReady.then(function () { return window.ZodalViewState; });
   }
@@ -764,7 +769,7 @@
     function Z() { return window.ZodalViewState; }
     /* the Selection, and an id index beside it: has() is asked for every row on every draw */
     function hold(s) {
-      selection = s; index = {};
+      selection = s; index = Object.create(null);
       s.ids.forEach(function (id) { index[id] = true; });
     }
     if (o.persist) {
@@ -852,6 +857,8 @@
     var applied = h("div", { class: "applied", "aria-live": "polite" });
     var countEl = h("span", { class: "count" });
     var listEl = h("div", { class: "list" });
+    /* a draw once the toolkit is there: only while this list is still the page */
+    function renderLater() { if (listEl.isConnected) render(); }
     /* Select: only the published documents can be picked (a folder source's items are not documents) */
     var canSelect = scope === "published" || trash;
     /* Select mode and the picks: the list's Selection (pickModel), kept across Back, Forward,
@@ -981,7 +988,7 @@
 
     /* the list is drawn by renderList; the bar under it is brought up to date after every draw */
     function render() {
-      if ((selecting || picks.count()) && !picksOff && !picksReady(render, function () { selecting = false; picksOff = true; syncSelectBtn(); })) return;
+      if ((selecting || picks.count()) && !picksOff && !picksReady(renderLater, function () { selecting = false; picksOff = true; syncSelectBtn(); })) return;
       shownIds = []; shownSet = {}; shownRows = [];
       /* a full listing is every document there is: picks of ones since deleted or binned go */
       if (!loading && !failed && !state.q) picks.keepOnly(rows.map(function (r) { return r.id; }));
@@ -3833,6 +3840,8 @@
     var unmadeEl = h("section", { class: "unmade", "aria-label": "Asked for, not made yet", "aria-live": "polite" });
     var countEl = h("span", { class: "count" });
     var listEl = h("div", { class: "list audio-list", "aria-busy": "true" }, [h("p", { class: "muted" }, ["Loading…"])]);
+    /* a draw once the toolkit is there: only while this list is still the page */
+    function renderLater() { if (listEl.isConnected) render(); }
     function urlFor() {
       var u = new URLSearchParams();
       if (state.q) u.set("q", state.q);
@@ -3845,7 +3854,7 @@
       return state.q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; });
     }
     function render() {
-      if ((selecting || picks.count()) && !picksOff && !picksReady(render, function () { selecting = false; picksOff = true; syncSelectBtn(); })) return;
+      if ((selecting || picks.count()) && !picksOff && !picksReady(renderLater, function () { selecting = false; picksOff = true; syncSelectBtn(); })) return;
       var focused = focusedIn();
       shownRows = [];
       dropGonePicks();

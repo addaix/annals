@@ -89,6 +89,26 @@ def test_picks_outlast_a_toolkit_that_did_not_load(phone, site):
     assert phone.get_by_label("Pick “Bees”").is_checked()
 
 
+def test_a_toolkit_that_loads_but_throws_does_not_freeze_the_list(phone, site):
+    """#217 review: a script that loaded without setting its global made a waiting list
+    ask for it again, forever, and the page stopped answering."""
+    _select(phone, site["base"])
+    _pick(phone, "Bees")
+    phone.route(
+        "**/vendor/zodal-view-state.min.js",
+        lambda route: route.fulfill(
+            status=200,
+            content_type="text/javascript",
+            body="throw new Error('broken bundle');",
+        ),
+    )
+    phone.reload()
+    phone.get_by_text("Picking needs a part of the page").wait_for()
+    phone.wait_for_function("true", timeout=5000)
+    phone.locator("a.card, .card").first.wait_for()
+    assert phone.evaluate(_RECORD_JS)["selection"]["ids"] == [site["ids"]["Bees"]]
+
+
 def test_a_bulk_call_that_fails_says_its_error(phone, site):
     """#217 review: acture reports a rejected run as every item failed; the page said
     "Nothing was changed" instead of what went wrong."""
