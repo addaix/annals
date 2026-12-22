@@ -25,7 +25,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
 | [`bundle_html`](#annals.tools.bundle_html)(folder, \*[, output, entry, check])    | A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.          |
 | [`configure`](#annals.tools.configure)(\*[, target, base_url, to, outbox, ...]) | Write the publisher config (where to publish, what link to print) and show it.                            |
-| [`copy`](#annals.tools.copy)(refs, \*, to[, source, target, base_url])     | Copy documents or groups to a named target, keeping their ids; print the new link.                        |
+| [`copy`](#annals.tools.copy)(refs, \*, to[, source, target, ...])          | Copy documents or groups to a named target, keeping their ids; print the new link.                        |
 | [`export`](#annals.tools.export)(doc_id, \*[, format, file, output, ...])    | One markdown file of a document as a `.md` or a titled `.pdf`, as the page's Export gives it.             |
 | [`feedback`](#annals.tools.feedback)(ref, \*[, threads, target, base_url, to]) | The comments readers made on a document's feedback shares, as Markdown.                                   |
 | [`group`](#annals.tools.group)(title, doc_ids, \*[, add_to, target, ...])   | Make a group (one URL for a set of documents) from existing document ids.                                 |
@@ -161,7 +161,7 @@ without writing.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.copy(refs, `*`, to, source=None, target=None, base_url=None)
+### annals.tools.copy(refs, `*`, to, source=None, target=None, base_url=None, allow_private=False)
 
 Copy documents or groups to a named target, keeping their ids; print the new link.
 
@@ -171,6 +171,10 @@ target (or the named target `source`) and written to the named target `to`. A gr
 is copied with its documents and keeps its id and title. Copying again refreshes the
 copy. The source must be readable from this machine (a directory, or `host:/path`).
 `target`/`base_url` override the DESTINATION’s location, as in `publish`.
+A copy to a room, whose readers are outside, is refused when it holds a document tagged
+`private` or made from one (nothing is copied), unless `allow_private`: the tags
+you gave on your own page stay there, so the room could not tell. An earlier version
+that was private is left out of the copy, unless `allow_private`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -348,7 +352,7 @@ with the package.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.tools.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None)
+### annals.tools.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None, drop_tags='')
 
 Publish one document and print its link; several paths become several documents.
 
@@ -371,7 +375,9 @@ hidden files and caches (`.*`, `__pycache__`, `*.pyc`) unless `all_files`.
 `annals configure --to`) instead of the default one. `replace` (a document’s link or
 id) publishes ONE path as a new version of that document: the link stays the same, the
 page shows the new version and offers the earlier ones. That is how a living page (a
-guide, a status page) keeps one link. `artifact` (a claude.ai artifact link) is the
+guide, a status page) keeps one link. A new version given no `tags` keeps the last
+one’s; given some, it still keeps `private` and `noindex`: to lift one, name it in
+`drop_tags` (comma separated). `artifact` (a claude.ai artifact link) is the
 interactive version of the page: the document’s page shows an “Open the interactive
 version” button. Publish the Artifact first, then the same page here with its link.
 A markdown or text document that mentions an issue or a Slack/email/chat message

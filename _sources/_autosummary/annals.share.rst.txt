@@ -29,11 +29,14 @@ annals.share
       dir_of
       feedback_of
       filter_refs
+      is_private
       make_share
+      private_among
       ref_decider
       references
       remove_unshared_ids
       resolve_rel
+      said_private
       script_bodies
       share_links
       share_url

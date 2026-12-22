@@ -32,48 +32,54 @@ replacement twice and nothing is ever deleted.
 
 ### Module Attributes
 
-| [`HEAD_CHARS`](#annals.store.HEAD_CHARS)         | how much of a file is read to find its title and excerpt                                                                                                                                                                                                                                |
-|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`DFLT_EXCLUDE`](#annals.store.DFLT_EXCLUDE)       | hidden files, caches, compiled python                                                                                                                                                                                                                                                   |
-| [`VERSIONS`](#annals.store.VERSIONS)           | a published folder's own content skips hidden names, and a document that carries one anyway is refused)                                                                                                                                                                                 |
-| [`VERSION_SEP`](#annals.store.VERSION_SEP)        | `<id>@<n>` names version `n` of a document; `@` is not an id character                                                                                                                                                                                                                  |
-| [`PENDING_SEP`](#annals.store.PENDING_SEP)        | `<id>.r<stamp>-<hex>` is a pending replacement of `<id>`                                                                                                                                                                                                                                |
-| [`LOCK_PREFIX`](#annals.store.LOCK_PREFIX)        | `<root>/.lock-<id>/` is held while a replacement of `<id>` is applied; it is also the working directory, holding `next` (the replacement) and `old` (the version being archived) between renames, and `lock.json` (what a recovery needs to know)                                       |
-| [`LOCK_STALE_S`](#annals.store.LOCK_STALE_S)       | its work is finished or undone                                                                                                                                                                                                                                                          |
-| [`GROUP_LOCK_WAIT_S`](#annals.store.GROUP_LOCK_WAIT_S)  | how long a group write waits for another writer of the same group, and how often it looks                                                                                                                                                                                               |
-| [`GROUP_LOCK_STALE_S`](#annals.store.GROUP_LOCK_STALE_S) | a group lock is held for milliseconds, so one older than this is a dead holder's (the lock's note carries it, so recovery on another machine knows)                                                                                                                                     |
-| [`MAX_GROUP_TITLE`](#annals.store.MAX_GROUP_TITLE)    | the longest title a group may have (a longer one is refused, not cut)                                                                                                                                                                                                                   |
-| [`SWAP_WAIT_S`](#annals.store.SWAP_WAIT_S)        | a reader that misses a document being swapped waits for it this long, in steps                                                                                                                                                                                                          |
-| [`SWAP_STEP_S`](#annals.store.SWAP_STEP_S)        | a reader that misses a document being swapped waits for it this long, in steps                                                                                                                                                                                                          |
-| [`INCOMING_PREFIX`](#annals.store.INCOMING_PREFIX)    | a replacement is written under this hidden name, then renamed into place whole                                                                                                                                                                                                          |
-| [`RESERVED`](#annals.store.RESERVED)           | the store's bookkeeping lives there                                                                                                                                                                                                                                                     |
-| [`ARTIFACT_HOSTS`](#annals.store.ARTIFACT_HOSTS)     | the interactive version of a page lives there, and the document's page links out to it                                                                                                                                                                                                  |
-| [`THUMB_CACHE`](#annals.store.THUMB_CACHE)        | where the page's thumbnails are cached, under the data root (beside the documents, never inside one)                                                                                                                                                                                    |
-| [`SIDECAR_SUFFIXES`](#annals.store.SIDECAR_SUFFIXES)   | timed text published beside an audio file, named `<stem><suffix>` in the same folder (the suffix in any case): a transcript (`.cues.json`, `.vtt` or `.srt`) and chapters (`.chapters.vtt`).                                                                                            |
-| [`JOINERS`](#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                             |
-| [`PROVENANCE_KEYS`](#annals.store.PROVENANCE_KEYS)    | `source` (the publisher's host, cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can open) and `sessions` (the sessions that made it, with their claude.ai links: [`annals.sessions`](annals.sessions.html.md#module-annals.sessions)). |
-| [`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)     | everything a reader's page needs, and nothing else, so a field added later stays out until named here                                                                                                                                                                                   |
+| [`HEAD_CHARS`](#annals.store.HEAD_CHARS)         | how much of a file is read to find its title and excerpt                                                                                                                                                                                                                                                                                                               |
+|---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_EXCLUDE`](#annals.store.DFLT_EXCLUDE)       | hidden files, caches, compiled python                                                                                                                                                                                                                                                                                                                                  |
+| [`VERSIONS`](#annals.store.VERSIONS)           | a published folder's own content skips hidden names, and a document that carries one anyway is refused)                                                                                                                                                                                                                                                                |
+| [`VERSION_SEP`](#annals.store.VERSION_SEP)        | `<id>@<n>` names version `n` of a document; `@` is not an id character                                                                                                                                                                                                                                                                                                 |
+| [`PENDING_SEP`](#annals.store.PENDING_SEP)        | `<id>.r<stamp>-<hex>` is a pending replacement of `<id>`                                                                                                                                                                                                                                                                                                               |
+| [`LOCK_PREFIX`](#annals.store.LOCK_PREFIX)        | `<root>/.lock-<id>/` is held while a replacement of `<id>` is applied; it is also the working directory, holding `next` (the replacement) and `old` (the version being archived) between renames, and `lock.json` (what a recovery needs to know)                                                                                                                      |
+| [`LOCK_STALE_S`](#annals.store.LOCK_STALE_S)       | its work is finished or undone                                                                                                                                                                                                                                                                                                                                         |
+| [`GROUP_LOCK_WAIT_S`](#annals.store.GROUP_LOCK_WAIT_S)  | how long a group write waits for another writer of the same group, and how often it looks                                                                                                                                                                                                                                                                              |
+| [`GROUP_LOCK_STALE_S`](#annals.store.GROUP_LOCK_STALE_S) | a group lock is held for milliseconds, so one older than this is a dead holder's (the lock's note carries it, so recovery on another machine knows)                                                                                                                                                                                                                    |
+| [`MAX_GROUP_TITLE`](#annals.store.MAX_GROUP_TITLE)    | the longest title a group may have (a longer one is refused, not cut)                                                                                                                                                                                                                                                                                                  |
+| [`SWAP_WAIT_S`](#annals.store.SWAP_WAIT_S)        | a reader that misses a document being swapped waits for it this long, in steps                                                                                                                                                                                                                                                                                         |
+| [`SWAP_STEP_S`](#annals.store.SWAP_STEP_S)        | a reader that misses a document being swapped waits for it this long, in steps                                                                                                                                                                                                                                                                                         |
+| [`INCOMING_PREFIX`](#annals.store.INCOMING_PREFIX)    | a replacement is written under this hidden name, then renamed into place whole                                                                                                                                                                                                                                                                                         |
+| [`RESERVED`](#annals.store.RESERVED)           | the store's bookkeeping lives there                                                                                                                                                                                                                                                                                                                                    |
+| [`ARTIFACT_HOSTS`](#annals.store.ARTIFACT_HOSTS)     | the interactive version of a page lives there, and the document's page links out to it                                                                                                                                                                                                                                                                                 |
+| [`THUMB_CACHE`](#annals.store.THUMB_CACHE)        | where the page's thumbnails are cached, under the data root (beside the documents, never inside one)                                                                                                                                                                                                                                                                   |
+| [`SIDECAR_SUFFIXES`](#annals.store.SIDECAR_SUFFIXES)   | timed text published beside an audio file, named `<stem><suffix>` in the same folder (the suffix in any case): a transcript (`.cues.json`, `.vtt` or `.srt`) and chapters (`.chapters.vtt`).                                                                                                                                                                           |
+| [`JOINERS`](#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                                                                                                            |
+| [`UNKNOWN_PARENT`](#annals.store.UNKNOWN_PARENT)     | nothing says it is open                                                                                                                                                                                                                                                                                                                                                |
+| [`PROVENANCE_KEYS`](#annals.store.PROVENANCE_KEYS)    | `source` (the publisher's host, cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can open) and `sessions` (the sessions that made it, with their claude.ai links: [`annals.sessions`](annals.sessions.html.md#module-annals.sessions)), and `carries` ([`carried_by()`](#annals.store.carried_by)). |
+| [`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)     | everything a reader's page needs, and nothing else, so a field added later stays out until named here                                                                                                                                                                                                                                                                  |
 
 ### Functions
 
-| [`check_artifact_url`](#annals.store.check_artifact_url)(url, \*[, hosts])   | `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.                                                                                                                                                                   |
-|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`check_id`](#annals.store.check_id)(doc_id)                       | Raise `ValueError` on an id that could not have come from [`mk_id()`](#annals.store.mk_id).                                                                                                                              |
-| [`clean_title`](#annals.store.clean_title)(title)                     | A title as the page shows it ([`visible_text()`](#annals.store.visible_text)).                                                                                                                                                  |
-| [`is_sidecar_of`](#annals.store.is_sidecar_of)(path, media)             | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
-| [`kind_of`](#annals.store.kind_of)(filename)                      | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
-| [`mk_id`](#annals.store.mk_id)(title, \*[, when])               | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
-| [`mk_pending_id`](#annals.store.mk_pending_id)(doc_id, \*[, when])      | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
-| [`now_iso`](#annals.store.now_iso)()                              | UTC timestamp with second precision, the format every meta.json uses.                                                                                                                                                                            |
-| [`room_meta`](#annals.store.room_meta)(meta, \*[, keys])            | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)).                                                                                                                                        |
-| [`slugify`](#annals.store.slugify)(text, \*[, max_len])           | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                                                                                                              |
-| [`source_dir`](#annals.store.source_dir)(meta)                       | The folder a document's files were in when published (`source.path`), or `None`.                                                                                                                                                                 |
-| [`source_dirs`](#annals.store.source_dirs)(meta)                      | Every name of the folder a document was published from: [`source_dir()`](#annals.store.source_dir), then the same folder with its symlinks resolved (`source.real`) when that differs, so a link written either way finds it. |
-| [`source_paths`](#annals.store.source_paths)(meta)                     | `(absolute path, file)` for each file of a document, under each name of where it was published from (`source.path`, then `source.real`; nothing when neither is recorded).                                                                       |
-| [`split_version`](#annals.store.split_version)(doc_id)                  | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                                                                                                        |
-| [`title_and_excerpt`](#annals.store.title_and_excerpt)(head, kind)          | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                                                                                                                  |
-| [`visible_text`](#annals.store.visible_text)(text)                     | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                                                                                                               |
-| [`without_provenance`](#annals.store.without_provenance)(meta, \*[, keys])   | `meta` without the keys that say where it came from.                                                                                                                                                                                             |
+| [`as_judged`](#annals.store.as_judged)(read, meta)                | The metas whose tags close `meta` itself: its own, and for a version or a waiting replacement those of the document it belongs to.                                                                                                               |
+|---------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`carried_by`](#annals.store.carried_by)(meta)                     | What the earlier versions of a document were made from (`carries`, as [`parents_of()`](#annals.store.parents_of)): a new version may hold the same text and no longer say so.                                                 |
+| [`check_artifact_url`](#annals.store.check_artifact_url)(url, \*[, hosts]) | `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.                                                                                                                                                                   |
+| [`check_id`](#annals.store.check_id)(doc_id)                     | Raise `ValueError` on an id that could not have come from [`mk_id()`](#annals.store.mk_id).                                                                                                                              |
+| [`clean_title`](#annals.store.clean_title)(title)                   | A title as the page shows it ([`visible_text()`](#annals.store.visible_text)).                                                                                                                                                  |
+| [`is_sidecar_of`](#annals.store.is_sidecar_of)(path, media)           | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
+| [`kind_of`](#annals.store.kind_of)(filename)                    | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
+| [`made_from`](#annals.store.made_from)(store, meta, \*[, read])   | The metas of every document `meta`'s text was made from, all the way up (an overview of a combined document carries the text of each document in that one), without `meta` itself.                                                               |
+| [`meta_reader`](#annals.store.meta_reader)(store)                   | A function giving the meta of a document or of a version of it (`<id>@<n>`), read once each; `None` for one that is not there.                                                                                                                   |
+| [`mk_id`](#annals.store.mk_id)(title, \*[, when])             | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
+| [`mk_pending_id`](#annals.store.mk_pending_id)(doc_id, \*[, when])    | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
+| [`now_iso`](#annals.store.now_iso)()                            | UTC timestamp with second precision, the format every meta.json uses.                                                                                                                                                                            |
+| [`parents_of`](#annals.store.parents_of)(meta)                     | `(id, version)` of each document a document's text was made from, as its meta gives them: the documents a combined one joins, the one an overview is of.                                                                                         |
+| [`room_meta`](#annals.store.room_meta)(meta, \*[, keys])          | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)).                                                                                                                                        |
+| [`slugify`](#annals.store.slugify)(text, \*[, max_len])         | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                                                                                                              |
+| [`source_dir`](#annals.store.source_dir)(meta)                     | The folder a document's files were in when published (`source.path`), or `None`.                                                                                                                                                                 |
+| [`source_dirs`](#annals.store.source_dirs)(meta)                    | Every name of the folder a document was published from: [`source_dir()`](#annals.store.source_dir), then the same folder with its symlinks resolved (`source.real`) when that differs, so a link written either way finds it. |
+| [`source_paths`](#annals.store.source_paths)(meta)                   | `(absolute path, file)` for each file of a document, under each name of where it was published from (`source.path`, then `source.real`; nothing when neither is recorded).                                                                       |
+| [`split_version`](#annals.store.split_version)(doc_id)                | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                                                                                                        |
+| [`title_and_excerpt`](#annals.store.title_and_excerpt)(head, kind)        | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                                                                                                                  |
+| [`visible_text`](#annals.store.visible_text)(text)                   | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                                                                                                               |
+| [`without_provenance`](#annals.store.without_provenance)(meta, \*[, keys]) | `meta` without the keys that say where it came from.                                                                                                                                                                                             |
 
 ### Classes
 
@@ -207,7 +213,7 @@ Pending replacements (directory names), oldest first; of one document if given.
 * **Return type:**
   [`list`](#annals.store.DocStore.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default')
+#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default', drop_tags=())
 
 Publish files (or a directory, or `text`) as ONE document; return its meta.
 
@@ -220,6 +226,8 @@ skipped inside a directory (hidden files and caches by default; `()` keeps all).
 new document: same id, same link, the current files kept as a version. It is
 written as a pending replacement and applied at once when this store settles
 (otherwise where the store is read). The returned meta says `pending` until then.
+A new version given no `tags` keeps the last one’s; given some, it still keeps
+`private` and `noindex`, unless `drop_tags` names them.
 
 `artifact` (a claude.ai artifact link, see [`check_artifact_url()`](#annals.store.check_artifact_url)) is the
 interactive version of the page: the document’s page links out to it. A
@@ -465,12 +473,13 @@ the longest title a group may have (a longer one is refused, not cut)
 
 `<id>.r<stamp>-<hex>` is a pending replacement of `<id>`
 
-### annals.store.PROVENANCE_KEYS *= ('source', 'artifact', 'sessions')*
+### annals.store.PROVENANCE_KEYS *= ('source', 'artifact', 'sessions', 'carries')*
 
 `source` (the publisher’s host,
 cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can
 open) and `sessions` (the sessions that made it, with their claude.ai links:
-[`annals.sessions`](annals.sessions.html.md#module-annals.sessions)). `copy` to a room drops them from what it writes.
+[`annals.sessions`](annals.sessions.html.md#module-annals.sessions)), and `carries` ([`carried_by()`](#annals.store.carried_by)). `copy` to a room drops
+them from what it writes.
 
 * **Type:**
   what a document’s meta says about where it came from
@@ -552,6 +561,13 @@ a reader that misses a document being swapped waits for it this long, in steps
 
 where the page’s thumbnails are cached, under the data root (beside the documents, never inside one)
 
+### annals.store.UNKNOWN_PARENT *= {'id': '?', 'tags': ['noindex', 'private']}*
+
+nothing says it is open
+
+* **Type:**
+  what a document whose sources nobody can read counts as made from
+
 ### annals.store.VERSIONS *= '.versions'*
 
 a published folder’s own content
@@ -563,6 +579,22 @@ skips hidden names, and a document that carries one anyway is refused)
 ### annals.store.VERSION_SEP *= '@'*
 
 `<id>@<n>` names version `n` of a document; `@` is not an id character
+
+### annals.store.as_judged(read, meta)
+
+The metas whose tags close `meta` itself: its own, and for a version or a waiting
+replacement those of the document it belongs to.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.store.carried_by(meta)
+
+What the earlier versions of a document were made from (`carries`, as
+[`parents_of()`](#annals.store.parents_of)): a new version may hold the same text and no longer say so.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]]
 
 ### annals.store.check_artifact_url(url, `*`, hosts=('claude.ai',))
 
@@ -610,6 +642,27 @@ The rendering kind of a file (a name or a path to one, not to a folder), from it
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### annals.store.made_from(store, meta, `*`, read=None)
+
+The metas of every document `meta`’s text was made from, all the way up (an
+overview of a combined document carries the text of each document in that one), without
+`meta` itself. The version a text was taken from is there beside the document as it is
+now: a page made from private text stays so when its source is redacted. A document that
+is gone for good is left out: nothing says how it was tagged. `read` is a
+[`meta_reader()`](#annals.store.meta_reader) to share between several calls.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.store.meta_reader(store)
+
+A function giving the meta of a document or of a version of it (`<id>@<n>`), read
+once each; `None` for one that is not there. It sees what a view hides: a view that
+hides a document must not hide it from the question of what was made from it.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
+
 ### annals.store.mk_id(title, `*`, when=None)
 
 `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.
@@ -630,6 +683,29 @@ UTC timestamp with second precision, the format every meta.json uses.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.store.parents_of(meta)
+
+`(id, version)` of each document a document’s text was made from, as its meta gives
+them: the documents a combined one joins, the one an overview is of. The version is
+`None` where the meta does not say it, the id where nobody could read it.
+
+```pycon
+>>> parents_of({"source": {"of": "a", "of_version": 2}})
+[('a', 2)]
+>>> parents_of({"source": {"combines": ["a", "b@1"]}}), parents_of({"source": "x"})
+([('a', None), ('b', 1)], [(None, None)])
+```
+
+An overview of a document that had no version yet says so with a null: its first.
+
+```pycon
+>>> parents_of({"source": {"of": "a", "of_version": None}})
+[('a', 1)]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None), [`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]]
 
 ### annals.store.room_meta(meta, `*`, keys=frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'}))
 
@@ -750,7 +826,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions'))
+### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions', 'carries'))
 
 `meta` without the keys that say where it came from.
 

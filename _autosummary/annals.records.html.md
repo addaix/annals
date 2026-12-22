@@ -19,7 +19,8 @@ text or html document brings its text (html without its markup); a folder or a d
 several markdown files brings them as one text, as `annals aggregate` makes it; any other
 kind (an image, a PDF) brings its title and excerpt, so it can still be found. Overviews and
 combined documents duplicate their sources, so they are left out unless asked for. A document
-the owner or the publisher tagged `noindex` or `private` (any case) is never yielded.
+the owner or the publisher tagged `noindex` or `private` (any case) is never yielded, nor
+is one made from it.
 
 Run it where the documents are: it refuses an outbox and a remote target, because the
 owner’s tags (the privacy gate) live beside the documents, and an index built from a partial

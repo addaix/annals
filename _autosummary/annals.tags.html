@@ -130,8 +130,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.tags.JsonTagStore.valid"><code class="docutils literal notranslate"><span class="pre">JsonTagStore.valid()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#annals.tags.WITHHOLD_TAGS"><code class="docutils literal notranslate"><span class="pre">WITHHOLD_TAGS</span></code></a></li>
 <li><a class="reference internal" href="#annals.tags.is_tag_list"><code class="docutils literal notranslate"><span class="pre">is_tag_list()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tags.normalize_tags"><code class="docutils literal notranslate"><span class="pre">normalize_tags()</span></code></a></li>
+<li><a class="reference internal" href="#annals.tags.split_tags"><code class="docutils literal notranslate"><span class="pre">split_tags()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -181,6 +183,16 @@ removing a tag the publisher set works too); deleting the entry falls back to th
 <p><a class="reference internal" href="#annals.tags.JsonTagStore" title="annals.tags.JsonTagStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">JsonTagStore</span></code></a>, the default, is one JSON file under the data root
 (<code class="docutils literal notranslate"><span class="pre">&lt;data</span> <span class="pre">root&gt;/tags/tags.json</span></code>), written atomically. Any <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">list[str]]</span></code>
 can replace it (<code class="docutils literal notranslate"><span class="pre">mk_api(tags=...)</span></code>), e.g. a table in a database.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tags.WITHHOLD_TAGS" title="annals.tags.WITHHOLD_TAGS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WITHHOLD_TAGS</span></code></a></p></td>
+<td><p>a document with one of these tags (any case) is kept from an index and from a read token, and a new version of it keeps the tag unless it is dropped by name</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
@@ -190,6 +202,9 @@ can replace it (<code class="docutils literal notranslate"><span class="pre">mk_
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.tags.normalize_tags" title="annals.tags.normalize_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize_tags</span></code></a>(tags)</p></td>
 <td><p>Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tags.split_tags" title="annals.tags.split_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_tags</span></code></a>(tags)</p></td>
+<td><p>Each tag of <code class="docutils literal notranslate"><span class="pre">tags</span></code>, where one text may hold several between commas.</p></td>
 </tr>
 </tbody>
 </table>
@@ -210,7 +225,9 @@ can replace it (<code class="docutils literal notranslate"><span class="pre">mk_
 <dd><p>Bases: <a class="reference internal" href="annals.jsonstore.html#annals.jsonstore.JsonFileStore" title="annals.jsonstore.JsonFileStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">JsonFileStore</span></code></a></p>
 <p><code class="docutils literal notranslate"><span class="pre">{item</span> <span class="pre">key:</span> <span class="pre">[tags]}</span></code> in one JSON file (see <a class="reference internal" href="annals.jsonstore.html#annals.jsonstore.JsonFileStore" title="annals.jsonstore.JsonFileStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">annals.jsonstore.JsonFileStore</span></code></a>).</p>
 <p>Safe with several server processes on one machine; a damaged file reads as empty and is
-kept aside (<code class="docutils literal notranslate"><span class="pre">tags.json.damaged</span></code>) at the next write.</p>
+kept aside (<code class="docutils literal notranslate"><span class="pre">tags.json.damaged</span></code>) at the next write. While that copy is there, whatever
+guards a private document (<a class="reference internal" href="annals.share.html#annals.share.tags_through" title="annals.share.tags_through"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.share.tags_through()</span></code></a>) refuses: its tags are gone
+from the file that replaced it.</p>
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
@@ -237,6 +254,13 @@ kept aside (<code class="docutils literal notranslate"><span class="pre">tags.js
 
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.tags.WITHHOLD_TAGS">
+<span class="sig-prename descclassname"><span class="pre">annals.tags.</span></span><span class="sig-name descname"><span class="pre">WITHHOLD_TAGS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'noindex',</span> <span class="pre">'private'})</span></span><a class="headerlink" href="#annals.tags.WITHHOLD_TAGS" title="Link to this definition">#</a></dt>
+<dd><p>a document with one of these tags (any case) is kept from an index and from a read token,
+and a new version of it keeps the tag unless it is dropped by name</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.tags.is_tag_list">
 <span class="sig-prename descclassname"><span class="pre">annals.tags.</span></span><span class="sig-name descname"><span class="pre">is_tag_list</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tags.html#is_tag_list"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tags.is_tag_list" title="Link to this definition">#</a></dt>
@@ -255,9 +279,28 @@ kept aside (<code class="docutils literal notranslate"><span class="pre">tags.js
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.tags.normalize_tags">
 <span class="sig-prename descclassname"><span class="pre">annals.tags.</span></span><span class="sig-name descname"><span class="pre">normalize_tags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tags</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tags.html#normalize_tags"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tags.normalize_tags" title="Link to this definition">#</a></dt>
-<dd><p>Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.</p>
+<dd><p>Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.
+A comma separates two tags (<a class="reference internal" href="#annals.tags.split_tags" title="annals.tags.split_tags"><code class="xref py py-func docutils literal notranslate"><span class="pre">split_tags()</span></code></a>).</p>
 <p>Raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for a tag that is not a string, is longer than <code class="docutils literal notranslate"><span class="pre">MAX_TAG_LEN</span></code>,
 holds control characters, or for more than <code class="docutils literal notranslate"><span class="pre">MAX_TAGS_PER_ITEM</span></code> tags.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.tags.split_tags">
+<span class="sig-prename descclassname"><span class="pre">annals.tags.</span></span><span class="sig-name descname"><span class="pre">split_tags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tags</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tags.html#split_tags"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tags.split_tags" title="Link to this definition">#</a></dt>
+<dd><p>Each tag of <code class="docutils literal notranslate"><span class="pre">tags</span></code>, where one text may hold several between commas.</p>
+<p>A tag never holds a comma: the command line reads <code class="docutils literal notranslate"><span class="pre">private,</span> <span class="pre">report</span></code> as two, so the
+page, the API and a guard asked about a stored tag must too, or a document that looks
+private is not.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">split_tags</span><span class="p">([</span><span class="s2">"private, report"</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">])</span>
+</span><span data-line="2"><span class="go">['private', 'report', 'x']</span>
+</span></pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
@@ -307,7 +350,7 @@ holds control characters, or for more than <code class="docutils literal notrans
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=8792eeec"></script>
+      <script src="../_static/documentation_options.js?v=23ea6af5"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

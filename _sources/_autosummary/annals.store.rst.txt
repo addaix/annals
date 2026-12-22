@@ -26,6 +26,7 @@ annals.store
       THUMB_CACHE
       SIDECAR_SUFFIXES
       JOINERS
+      UNKNOWN_PARENT
       PROVENANCE_KEYS
       ROOM_META_KEYS
    
@@ -33,14 +34,19 @@ annals.store
 
    .. autosummary::
    
+      as_judged
+      carried_by
       check_artifact_url
       check_id
       clean_title
       is_sidecar_of
       kind_of
+      made_from
+      meta_reader
       mk_id
       mk_pending_id
       now_iso
+      parents_of
       room_meta
       slugify
       source_dir

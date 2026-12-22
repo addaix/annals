@@ -54,23 +54,26 @@ password or revoking the link ends every open session.
 
 ### Functions
 
-| [`annals_urls`](#annals.share.annals_urls)(text)                                 | The absolute links to annals document and group pages in `text`, once each, in order.                                                                                                                                                                                                    |
-|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`bare_annals_urls`](#annals.share.bare_annals_urls)(text)                            | `(start, end)` of each bare url in `text` that names an annals page, in order.                                                                                                                                                                                                           |
-| [`dir_of`](#annals.share.dir_of)(rel)                                       | The directory part of a relative path, with its trailing slash (`""` at the top).                                                                                                                                                                                                        |
-| [`feedback_of`](#annals.share.feedback_of)(record)                               | A share's feedback options (`{"discuss": bool}`), or `None` for a plain share.                                                                                                                                                                                                           |
-| [`filter_refs`](#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                                                                                    |
-| [`make_share`](#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                                                                                   |
-| [`ref_decider`](#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                 |
-| [`references`](#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                  |
-| [`remove_unshared_ids`](#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                             |
-| [`resolve_rel`](#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                           |
-| [`script_bodies`](#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                   |
-| [`share_links`](#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured. |
-| [`share_url`](#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                |
-| [`tags_reader`](#annals.share.tags_reader)(target, \*[, ttl_s, clock])           | A function giving [`tags_through()`](#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.                                                                                                                                                       |
-| [`tags_through`](#annals.share.tags_through)(target)                              | The owner's tags under `target`'s root, read once through the target (over ssh too).                                                                                                                                                                                                     |
-| [`text_kind`](#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](annals.store.html.md#annals.store.kind_of).                                                          |
+| [`annals_urls`](#annals.share.annals_urls)(text)                                 | The absolute links to annals document and group pages in `text`, once each, in order.                                                                                                                                                                                                                                                                                  |
+|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`bare_annals_urls`](#annals.share.bare_annals_urls)(text)                            | `(start, end)` of each bare url in `text` that names an annals page, in order.                                                                                                                                                                                                                                                                                         |
+| [`dir_of`](#annals.share.dir_of)(rel)                                       | The directory part of a relative path, with its trailing slash (`""` at the top).                                                                                                                                                                                                                                                                                      |
+| [`feedback_of`](#annals.share.feedback_of)(record)                               | A share's feedback options (`{"discuss": bool}`), or `None` for a plain share.                                                                                                                                                                                                                                                                                         |
+| [`filter_refs`](#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                                                                                                                                                                  |
+| [`is_private`](#annals.share.is_private)(store, meta, owners, \*[, read])       | Whether the document of `meta` is private, as [`private_among()`](#annals.share.private_among) says it.                                                                                                                                                                                                                                                |
+| [`make_share`](#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                                                                                                                                                                 |
+| [`private_among`](#annals.share.private_among)(store, doc_ids, owners)             | The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) by the owner (`owners`: each place the owner's tags may be) or the publisher, or that carry the text of one that is: a combined document, an overview ([`annals.store.made_from()`](annals.store.html.md#annals.store.made_from)). |
+| [`ref_decider`](#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                                                                                               |
+| [`references`](#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                                                                                                |
+| [`remove_unshared_ids`](#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                                                                                                           |
+| [`resolve_rel`](#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                                                                                                         |
+| [`said_private`](#annals.share.said_private)(titles)                              | Which documents were refused, and why, for every surface that hands documents out.                                                                                                                                                                                                                                                                                     |
+| [`script_bodies`](#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                                                                                                 |
+| [`share_links`](#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured.                                                                               |
+| [`share_url`](#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                                                                                              |
+| [`tags_reader`](#annals.share.tags_reader)(target, \*[, ttl_s, clock])           | A function giving [`tags_through()`](#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.                                                                                                                                                                                                                                     |
+| [`tags_through`](#annals.share.tags_through)(target)                              | The owner's tags under `target`'s root, read once through the target (over ssh too).                                                                                                                                                                                                                                                                                   |
+| [`text_kind`](#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](annals.store.html.md#annals.store.kind_of).                                                                                                                                        |
 
 ### Classes
 
@@ -239,8 +242,7 @@ Every share, newest first, without hashes; `all` adds revoked and expired.
 
 #### private(doc_ids)
 
-The metas of `doc_ids` tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) by the owner or the publisher
-(as an index or a read token judges it, [`annals.records.is_withheld()`](annals.records.html.md#annals.records.is_withheld)).
+The metas of `doc_ids` a share may not reach unasked ([`private_among()`](#annals.share.private_among)).
 
 * **Return type:**
   [`list`](#annals.share.Shares.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -380,6 +382,13 @@ for anything outside the share however the text names it.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### annals.share.is_private(store, meta, owners, `*`, read=None)
+
+Whether the document of `meta` is private, as [`private_among()`](#annals.share.private_among) says it.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 ### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False)
 
 Make a share link: the one function behind the page’s Share button and `annals share`.
@@ -396,6 +405,16 @@ the ids of those it reached anyway. The other arguments are [`Shares.create()`](
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.share.private_among(store, doc_ids, owners)
+
+The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) by the owner
+(`owners`: each place the owner’s tags may be) or the publisher, or that carry the
+text of one that is: a combined document, an overview
+([`annals.store.made_from()`](annals.store.html.md#annals.store.made_from)).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### annals.share.ref_decider(`*`, from_dir, files, shared, private_hosts=(), share_refs=None)
 
@@ -439,6 +458,13 @@ A relative url as a file path inside the document, or `None` if it is not one.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.share.said_private(titles)
+
+Which documents were refused, and why, for every surface that hands documents out.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.share.script_bodies(text, `*`, xml=False)
 
@@ -493,8 +519,10 @@ The owner’s tags under `target`’s root, read once through the target (over s
 
 No tag file is no tags; a file that cannot be read or is not a JSON object is a
 `ValueError`, so a guard that needs the tags refuses rather than passes (the tag
-store itself reads a damaged file as empty). An entry that is not a list of text tags
-is skipped, as the tag store skips it.
+store itself reads a damaged file as empty). So is a damaged file that was set aside:
+the tag store does that when a tag is next written, and the file that takes its place
+holds none of the tags that kept documents private. An entry that is not a list of text
+tags is skipped, as the tag store skips it.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
