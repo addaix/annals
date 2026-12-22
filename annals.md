@@ -1,4 +1,4 @@
-> built 2026-12-22 18:04 UTC from 21f1e85 (main) · annals 0.0.147. Details: build_info.json
+> built 2026-12-22 18:28 UTC from 88b5de1 (main) · annals 0.0.148. Details: build_info.json
 
 # index.html.md
 
@@ -3553,7 +3553,7 @@ table row.
 | [`CONVERSATION`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.CONVERSATION)        | words that point at one message, and a #channel (letters, not a number)                                                                                                       |
 | [`DATE_RANGE`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.DATE_RANGE)          | a period between two dates, which names no single message                                                                                                                     |
 | [`MAX_LISTED`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.MAX_LISTED)          | how many mentions a warning lists before it says "and N more"                                                                                                                 |
-| [`MD_HREF`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.MD_HREF)             | a markdown link (not an image) `[text](target)`, its target captured                                                                                                          |
+| [`MD_HREF`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.MD_HREF)             | its text may hold brackets in pairs and run over a line's end, not over an empty line; a link inside it is the link, not what is around it                                    |
 | [`PATH_LINK_MAX_FILES`](_autosummary/annals.linkcheck.html.md#annals.linkcheck.PATH_LINK_MAX_FILES) | at most this many markdown files of a document, and this many bytes of them, are read for links to other documents on each view (a 13 MB folder took half a second otherwise) |
 
 ### Functions
@@ -3593,9 +3593,13 @@ digits (`#121212`, `#12121280`) is a colour far more often than an issue
 
 how many mentions a warning lists before it says “and N more”
 
-### annals.linkcheck.MD_HREF *= re.compile('(?<!!)\\\\[[^\\\\]]\*\\\\]\\\\(\\\\s\*<?([^)\\\\s>]+)>?(?:\\\\s+\\\\"[^\\\\"]\*\\\\")?\\\\s\*\\\\)')*
+### annals.linkcheck.MD_HREF *= re.compile('(?<!!)\\\\[(?:[^\\\\[\\\\]\\\\n]|\\\\n(?![ \\\\t]\*\\\\n)|\\\\[[^\\\\[\\\\]\\\\n]{0,300}\\\\](?!\\\\([ \\\\t]\*(?:\\\\n[ \\\\t]\*)?(?:<[^<>\\\\n]\*>|(?!<)(?:[^\\\\s()]|\\\\([^\\\\s()]\*\\\\))+)(?:(?=\\\\s)[ \\\\t]\*(?:\\\\n[ \\\\t]\*)?(?:"[^"]{0,1000}"|\\'[)*
 
-a markdown link (not an image) `[text](target)`, its target captured
+its text may hold brackets in pairs and run over a
+line’s end, not over an empty line; a link inside it is the link, not what is around it
+
+* **Type:**
+  a markdown link `[text](target)`
 
 ### annals.linkcheck.MD_LINK *= re.compile('!?\\\\[[^\\\\]]\*\\\\]\\\\([^)]\*\\\\)|<https?://[^>]+>')*
 
@@ -3673,12 +3677,19 @@ a file whose size cannot be told is not read. `store` is a
 
 Every relative markdown link target in `text`, with its line: what needs a file beside it.
 
-Web, mail and in-page (`#`) links are not relative; code is skipped.
+Web, mail and in-page (`#`) links are not relative; code is skipped. The target of a
+link by label (`[text][label]`) is on the line that defines the label.
 
 ```pycon
 >>> relative_links('''See [inventory](01-inventory.md#top) and [site](https://x.y).
 ... [top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`''')
 [(1, '01-inventory.md#top'), (2, '../notes/a.md')]
+>>> relative_links('''[a [n] b](b_(1).md) [c](<c d.md> 'T') and [the
+... plan][p]
+...
+... [p]: plan.md "The plan"
+... [unused]: old.md''')
+[(1, 'b_(1).md'), (1, 'c d.md'), (4, 'plan.md')]
 ```
 
 * **Return type:**
@@ -9756,18 +9767,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 18:04 UTC** from commit 21f1e85 on branch main, for **annals 0.0.147** (from pyproject.toml).
+This documentation was built on **2026-12-22 18:28 UTC** from commit 88b5de1 on branch main, for **annals 0.0.148** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.147) is behind the latest release on PyPI (0.0.148): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 21f1e854af6b879dcf2ec70ead6c8c170d4985df |
+| Commit              | 88b5de1250fdc6ae87688d9719e5a3018ff46910 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9778,9 +9787,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51128286768                                                                   |
+| Run          | 51134106237                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 21f1e854af6b879dcf2ec70ead6c8c170d4985df (in the history of the built commit) |
+| Event commit | 88b5de1250fdc6ae87688d9719e5a3018ff46910 (in the history of the built commit) |
 
 ## Tools
 
@@ -9805,13 +9814,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.148, newer than the documented version (0.0.147).
+Latest release: 0.0.148, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 21f1e854af6b879dcf2ec70ead6c8c170d4985df
+git checkout 88b5de1250fdc6ae87688d9719e5a3018ff46910
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

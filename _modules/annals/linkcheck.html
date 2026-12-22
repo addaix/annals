@@ -198,338 +198,408 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="41"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 </span><span data-line="42">
 </span><span data-line="43"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span data-line="44"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-</span><span data-line="45"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span>
-</span><span data-line="46">
-</span><span data-line="47"><span class="c1">#: a web address anywhere on a line</span>
-</span><span data-line="48"><span class="n">URL</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"https?://\S+"</span><span class="p">)</span>
-</span><span data-line="49"><span class="c1">#: a markdown link or image ``[text](url)``, or an autolink ``&lt;url&gt;``</span>
-</span><span data-line="50"><span class="n">MD_LINK</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"!?\[[^\]]*\]\([^)]*\)|&lt;https?://[^&gt;]+&gt;"</span><span class="p">)</span>
-</span><span data-line="51"><span class="c1">#: an inline code span</span>
-</span><span data-line="52"><span class="n">CODE_SPAN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"`[^`]*`"</span><span class="p">)</span>
-</span><span data-line="53"><span class="c1">#: a GitHub-style issue or PR reference, qualified or bare. A bare ``#`` and six or eight</span>
-</span><span data-line="54"><span class="c1">#: digits (``#121212``, ``#12121280``) is a colour far more often than an issue</span>
-</span><span data-line="55"><span class="n">ISSUE_REF</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span data-line="56">    <span class="sa">r</span><span class="s2">"(?&lt;![\w/&amp;#])(?:[A-Za-z0-9][\w.-]*/[\w.-]+#\d+|#(?!\d</span><span class="si">{6}</span><span class="s2">\b|\d</span><span class="si">{8}</span><span class="s2">\b)\d+)\b"</span>
-</span><span data-line="57"><span class="p">)</span>
-</span><span data-line="58"><span class="c1">#: words that point at one message, and a #channel (letters, not a number)</span>
-</span><span data-line="59"><span class="n">CONVERSATION</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span data-line="60">    <span class="sa">r</span><span class="s2">"\b(?:message|thread|DM|e-?mail|reply|replied|post|posted|asked|said|wrote)\b"</span>
-</span><span data-line="61">    <span class="sa">r</span><span class="s2">"|(?&lt;![\w&amp;/])#[a-z][\w-]*[a-z]\b"</span><span class="p">,</span>
-</span><span data-line="62">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
-</span><span data-line="63"><span class="p">)</span>
-</span><span data-line="64"><span class="c1">#: a date: 2026-10-29, or the short 10-29 form reports use within one year</span>
-</span><span data-line="65"><span class="n">_D</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"(?&lt;![\d-])\b(?:\d</span><span class="si">{4}</span><span class="s2">-)?(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b"</span>
-</span><span data-line="66"><span class="n">DATE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">_D</span><span class="p">)</span>
-</span><span data-line="67"><span class="c1">#: a period between two dates, which names no single message</span>
-</span><span data-line="68"><span class="n">DATE_RANGE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">_D</span> <span class="o">+</span> <span class="sa">r</span><span class="s2">"\s*(?:→|-&gt;|–|—|to|-)\s*"</span> <span class="o">+</span> <span class="n">_D</span><span class="p">)</span>
-</span><span data-line="69"><span class="n">_W</span> <span class="o">=</span> <span class="n">CONVERSATION</span><span class="o">.</span><span class="n">pattern</span>
-</span><span data-line="70"><span class="c1">#: how a conversation word is tied to the date of one message. Never across clause</span>
-</span><span data-line="71"><span class="c1">#: punctuation (``; . |``) and never over more than a few words, so "its documentation</span>
-</span><span data-line="72"><span class="c1">#: said ... released 2026-05-01" and table cells of a survey are not messages:</span>
-</span><span data-line="73"><span class="c1">#: "said on &lt;date&gt;", "the thread from &lt;date&gt;"; "&lt;date&gt;: Karl wrote"; "Karl's &lt;date&gt; email"</span>
-</span><span data-line="74"><span class="n">_GAP</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"[^\w;.|]+"</span>
-</span><span data-line="75"><span class="n">MESSAGE_DATE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span data-line="76">    <span class="sa">rf</span><span class="s2">"(?:</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">)(?:</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">[\w'’-]+)</span><span class="se">{{</span><span class="s2">0,3</span><span class="se">}}</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">(?P&lt;d&gt;</span><span class="si">{</span><span class="n">_D</span><span class="si">}</span><span class="s2">)(?![%\d])"</span>
-</span><span data-line="77">    <span class="sa">rf</span><span class="s2">"|(?:^\W*|\bon</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">)(?P&lt;d2&gt;</span><span class="si">{</span><span class="n">_D</span><span class="si">}</span><span class="s2">)(?:</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">[\w'’-]+)</span><span class="se">{{</span><span class="s2">0,2</span><span class="se">}}</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">(?:</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">)"</span>
-</span><span data-line="78">    <span class="sa">rf</span><span class="s2">"|(?P&lt;d3&gt;</span><span class="si">{</span><span class="n">_D</span><span class="si">}</span><span class="s2">)</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">(?:</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
-</span><span data-line="79">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
-</span><span data-line="80"><span class="p">)</span>
-</span><span data-line="81"><span class="c1">#: how many mentions a warning lists before it says "and N more"</span>
-</span><span data-line="82"><span class="n">MAX_LISTED</span> <span class="o">=</span> <span class="mi">5</span>
-</span><span data-line="83">
+</span><span data-line="44"><span class="kn">import</span><span class="w"> </span><span class="nn">string</span>
+</span><span data-line="45"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+</span><span data-line="46"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span>
+</span><span data-line="47">
+</span><span data-line="48"><span class="c1">#: a web address anywhere on a line</span>
+</span><span data-line="49"><span class="n">URL</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"https?://\S+"</span><span class="p">)</span>
+</span><span data-line="50"><span class="c1">#: a markdown link or image ``[text](url)``, or an autolink ``&lt;url&gt;``</span>
+</span><span data-line="51"><span class="n">MD_LINK</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"!?\[[^\]]*\]\([^)]*\)|&lt;https?://[^&gt;]+&gt;"</span><span class="p">)</span>
+</span><span data-line="52"><span class="c1">#: an inline code span</span>
+</span><span data-line="53"><span class="n">CODE_SPAN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"`[^`]*`"</span><span class="p">)</span>
+</span><span data-line="54"><span class="c1">#: a GitHub-style issue or PR reference, qualified or bare. A bare ``#`` and six or eight</span>
+</span><span data-line="55"><span class="c1">#: digits (``#121212``, ``#12121280``) is a colour far more often than an issue</span>
+</span><span data-line="56"><span class="n">ISSUE_REF</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="57">    <span class="sa">r</span><span class="s2">"(?&lt;![\w/&amp;#])(?:[A-Za-z0-9][\w.-]*/[\w.-]+#\d+|#(?!\d</span><span class="si">{6}</span><span class="s2">\b|\d</span><span class="si">{8}</span><span class="s2">\b)\d+)\b"</span>
+</span><span data-line="58"><span class="p">)</span>
+</span><span data-line="59"><span class="c1">#: words that point at one message, and a #channel (letters, not a number)</span>
+</span><span data-line="60"><span class="n">CONVERSATION</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="61">    <span class="sa">r</span><span class="s2">"\b(?:message|thread|DM|e-?mail|reply|replied|post|posted|asked|said|wrote)\b"</span>
+</span><span data-line="62">    <span class="sa">r</span><span class="s2">"|(?&lt;![\w&amp;/])#[a-z][\w-]*[a-z]\b"</span><span class="p">,</span>
+</span><span data-line="63">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
+</span><span data-line="64"><span class="p">)</span>
+</span><span data-line="65"><span class="c1">#: a date: 2026-10-29, or the short 10-29 form reports use within one year</span>
+</span><span data-line="66"><span class="n">_D</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"(?&lt;![\d-])\b(?:\d</span><span class="si">{4}</span><span class="s2">-)?(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b"</span>
+</span><span data-line="67"><span class="n">DATE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">_D</span><span class="p">)</span>
+</span><span data-line="68"><span class="c1">#: a period between two dates, which names no single message</span>
+</span><span data-line="69"><span class="n">DATE_RANGE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">_D</span> <span class="o">+</span> <span class="sa">r</span><span class="s2">"\s*(?:→|-&gt;|–|—|to|-)\s*"</span> <span class="o">+</span> <span class="n">_D</span><span class="p">)</span>
+</span><span data-line="70"><span class="n">_W</span> <span class="o">=</span> <span class="n">CONVERSATION</span><span class="o">.</span><span class="n">pattern</span>
+</span><span data-line="71"><span class="c1">#: how a conversation word is tied to the date of one message. Never across clause</span>
+</span><span data-line="72"><span class="c1">#: punctuation (``; . |``) and never over more than a few words, so "its documentation</span>
+</span><span data-line="73"><span class="c1">#: said ... released 2026-05-01" and table cells of a survey are not messages:</span>
+</span><span data-line="74"><span class="c1">#: "said on &lt;date&gt;", "the thread from &lt;date&gt;"; "&lt;date&gt;: Karl wrote"; "Karl's &lt;date&gt; email"</span>
+</span><span data-line="75"><span class="n">_GAP</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"[^\w;.|]+"</span>
+</span><span data-line="76"><span class="n">MESSAGE_DATE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="77">    <span class="sa">rf</span><span class="s2">"(?:</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">)(?:</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">[\w'’-]+)</span><span class="se">{{</span><span class="s2">0,3</span><span class="se">}}</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">(?P&lt;d&gt;</span><span class="si">{</span><span class="n">_D</span><span class="si">}</span><span class="s2">)(?![%\d])"</span>
+</span><span data-line="78">    <span class="sa">rf</span><span class="s2">"|(?:^\W*|\bon</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">)(?P&lt;d2&gt;</span><span class="si">{</span><span class="n">_D</span><span class="si">}</span><span class="s2">)(?:</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">[\w'’-]+)</span><span class="se">{{</span><span class="s2">0,2</span><span class="se">}}</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">(?:</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">)"</span>
+</span><span data-line="79">    <span class="sa">rf</span><span class="s2">"|(?P&lt;d3&gt;</span><span class="si">{</span><span class="n">_D</span><span class="si">}</span><span class="s2">)</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">(?:</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+</span><span data-line="80">    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
+</span><span data-line="81"><span class="p">)</span>
+</span><span data-line="82"><span class="c1">#: how many mentions a warning lists before it says "and N more"</span>
+</span><span data-line="83"><span class="n">MAX_LISTED</span> <span class="o">=</span> <span class="mi">5</span>
 </span><span data-line="84">
+</span><span data-line="85">
 <div class="viewcode-block" id="Mention">
 <a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.Mention">[docs]</a>
-</span><span data-line="85"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="86"><span class="k">class</span><span class="w"> </span><span class="nc">Mention</span><span class="p">:</span>
-</span><span data-line="87"><span class="w">    </span><span class="sd">"""One unlinked mention: the 1-based ``line``, its ``kind`` and the ``ref`` it names."""</span>
-</span><span data-line="88">
-</span><span data-line="89">    <span class="n">line</span><span class="p">:</span> <span class="nb">int</span>
-</span><span data-line="90">    <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="91">    <span class="n">ref</span><span class="p">:</span> <span class="nb">str</span></div>
+</span><span data-line="86"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="87"><span class="k">class</span><span class="w"> </span><span class="nc">Mention</span><span class="p">:</span>
+</span><span data-line="88"><span class="w">    </span><span class="sd">"""One unlinked mention: the 1-based ``line``, its ``kind`` and the ``ref`` it names."""</span>
+</span><span data-line="89">
+</span><span data-line="90">    <span class="n">line</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="91">    <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="92">    <span class="n">ref</span><span class="p">:</span> <span class="nb">str</span></div>
 
-</span><span data-line="92">
 </span><span data-line="93">
-</span><span data-line="94"><span class="k">def</span><span class="w"> </span><span class="nf">_prose_lines</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
-</span><span data-line="95"><span class="w">    </span><span class="sd">"""The lines outside fenced code blocks, with inline code removed, numbered from 1."""</span>
-</span><span data-line="96">    <span class="n">fenced</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="97">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span> <span class="mi">1</span><span class="p">):</span>
-</span><span data-line="98">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"```"</span><span class="p">,</span> <span class="s2">"~~~"</span><span class="p">)):</span>
-</span><span data-line="99">            <span class="n">fenced</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">fenced</span>
-</span><span data-line="100">            <span class="k">continue</span>
-</span><span data-line="101">        <span class="k">if</span> <span class="ow">not</span> <span class="n">fenced</span><span class="p">:</span>
-</span><span data-line="102">            <span class="k">yield</span> <span class="n">n</span><span class="p">,</span> <span class="n">CODE_SPAN</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
-</span><span data-line="103">
+</span><span data-line="94">
+</span><span data-line="95"><span class="k">def</span><span class="w"> </span><span class="nf">_prose_lines</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="96"><span class="w">    </span><span class="sd">"""The lines outside fenced code blocks, numbered from 1."""</span>
+</span><span data-line="97">    <span class="n">fenced</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="98">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="99">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"```"</span><span class="p">,</span> <span class="s2">"~~~"</span><span class="p">)):</span>
+</span><span data-line="100">            <span class="n">fenced</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">fenced</span>
+</span><span data-line="101">            <span class="k">continue</span>
+</span><span data-line="102">        <span class="k">if</span> <span class="ow">not</span> <span class="n">fenced</span><span class="p">:</span>
+</span><span data-line="103">            <span class="k">yield</span> <span class="n">n</span><span class="p">,</span> <span class="n">line</span>
 </span><span data-line="104">
-</span><span data-line="105"><span class="k">def</span><span class="w"> </span><span class="nf">_date_of_a_conversation</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="106"><span class="w">    </span><span class="sd">"""The date of the first conversation word tied to a date, else None."""</span>
-</span><span data-line="107">    <span class="n">m</span> <span class="o">=</span> <span class="n">MESSAGE_DATE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">DATE_RANGE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="n">line</span><span class="p">))</span>
-</span><span data-line="108">    <span class="k">return</span> <span class="n">m</span> <span class="ow">and</span> <span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s2">"d"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s2">"d2"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s2">"d3"</span><span class="p">))</span>
-</span><span data-line="109">
+</span><span data-line="105">
+</span><span data-line="106"><span class="k">def</span><span class="w"> </span><span class="nf">_date_of_a_conversation</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="107"><span class="w">    </span><span class="sd">"""The date of the first conversation word tied to a date, else None."""</span>
+</span><span data-line="108">    <span class="n">m</span> <span class="o">=</span> <span class="n">MESSAGE_DATE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">DATE_RANGE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="n">line</span><span class="p">))</span>
+</span><span data-line="109">    <span class="k">return</span> <span class="n">m</span> <span class="ow">and</span> <span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s2">"d"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s2">"d2"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s2">"d3"</span><span class="p">))</span>
 </span><span data-line="110">
+</span><span data-line="111">
 <div class="viewcode-block" id="unlinked_mentions">
 <a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.unlinked_mentions">[docs]</a>
-</span><span data-line="111"><span class="k">def</span><span class="w"> </span><span class="nf">unlinked_mentions</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Mention</span><span class="p">]:</span>
-</span><span data-line="112"><span class="w">    </span><span class="sd">"""Every issue reference and dated conversation mention in ``text`` that has no link."""</span>
-</span><span data-line="113">    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="114">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_prose_lines</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
-</span><span data-line="115">        <span class="n">bare</span> <span class="o">=</span> <span class="n">MD_LINK</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
-</span><span data-line="116">        <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">ISSUE_REF</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="n">URL</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">bare</span><span class="p">)):</span>
-</span><span data-line="117">            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Mention</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"issue"</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)))</span>
-</span><span data-line="118">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">ISSUE_REF</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()):</span>
-</span><span data-line="119">            <span class="k">continue</span>  <span class="c1"># a heading names a period or a subject, not one message</span>
-</span><span data-line="120">        <span class="k">if</span> <span class="ow">not</span> <span class="n">URL</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
-</span><span data-line="121">            <span class="n">date</span> <span class="o">=</span> <span class="n">_date_of_a_conversation</span><span class="p">(</span><span class="n">bare</span><span class="p">)</span>
-</span><span data-line="122">            <span class="k">if</span> <span class="n">date</span><span class="p">:</span>
-</span><span data-line="123">                <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Mention</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Slack/chat message of </span><span class="si">{</span><span class="n">date</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
-</span><span data-line="124">    <span class="k">return</span> <span class="n">found</span></div>
+</span><span data-line="112"><span class="k">def</span><span class="w"> </span><span class="nf">unlinked_mentions</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Mention</span><span class="p">]:</span>
+</span><span data-line="113"><span class="w">    </span><span class="sd">"""Every issue reference and dated conversation mention in ``text`` that has no link."""</span>
+</span><span data-line="114">    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="115">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_prose_lines</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+</span><span data-line="116">        <span class="n">line</span> <span class="o">=</span> <span class="n">CODE_SPAN</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+</span><span data-line="117">        <span class="n">bare</span> <span class="o">=</span> <span class="n">MD_LINK</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+</span><span data-line="118">        <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">ISSUE_REF</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="n">URL</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">bare</span><span class="p">)):</span>
+</span><span data-line="119">            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Mention</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"issue"</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)))</span>
+</span><span data-line="120">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">ISSUE_REF</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()):</span>
+</span><span data-line="121">            <span class="k">continue</span>  <span class="c1"># a heading names a period or a subject, not one message</span>
+</span><span data-line="122">        <span class="k">if</span> <span class="ow">not</span> <span class="n">URL</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+</span><span data-line="123">            <span class="n">date</span> <span class="o">=</span> <span class="n">_date_of_a_conversation</span><span class="p">(</span><span class="n">bare</span><span class="p">)</span>
+</span><span data-line="124">            <span class="k">if</span> <span class="n">date</span><span class="p">:</span>
+</span><span data-line="125">                <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Mention</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Slack/chat message of </span><span class="si">{</span><span class="n">date</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
+</span><span data-line="126">    <span class="k">return</span> <span class="n">found</span></div>
 
-</span><span data-line="125">
-</span><span data-line="126">
+</span><span data-line="127">
+</span><span data-line="128">
 <div class="viewcode-block" id="unlinked_warning">
 <a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.unlinked_warning">[docs]</a>
-</span><span data-line="127"><span class="k">def</span><span class="w"> </span><span class="nf">unlinked_warning</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_listed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">MAX_LISTED</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="128"><span class="w">    </span><span class="sd">"""A one-paragraph warning naming the unlinked mentions in ``text``, or None if there are none.</span>
-</span><span data-line="129">
-</span><span data-line="130"><span class="sd">    &gt;&gt;&gt; print(unlinked_warning("Fixed in #4."))</span>
-</span><span data-line="131"><span class="sd">    1 mention without a link (the reader clicks through from a phone): line 1 #4. Link each one: an issue or PR to its GitHub URL, a Slack/email/chat message to its permalink.</span>
-</span><span data-line="132"><span class="sd">    &gt;&gt;&gt; unlinked_warning("All linked: [#4](https://github.com/o/r/issues/4).") is None</span>
-</span><span data-line="133"><span class="sd">    True</span>
-</span><span data-line="134"><span class="sd">    """</span>
-</span><span data-line="135">    <span class="n">found</span> <span class="o">=</span> <span class="n">unlinked_mentions</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-</span><span data-line="136">    <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
-</span><span data-line="137">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="138">    <span class="n">listed</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">line</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">ref</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">found</span><span class="p">[:</span><span class="n">max_listed</span><span class="p">])</span>
-</span><span data-line="139">    <span class="n">more</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"; and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">max_listed</span><span class="si">}</span><span class="s2"> more"</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_listed</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span data-line="140">    <span class="n">s</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"s"</span>
-</span><span data-line="141">    <span class="k">return</span> <span class="p">(</span>
-</span><span data-line="142">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="si">}</span><span class="s2"> mention</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2"> without a link (the reader clicks through from a phone): "</span>
-</span><span data-line="143">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">listed</span><span class="si">}{</span><span class="n">more</span><span class="si">}</span><span class="s2">. Link each one: an issue or PR to its GitHub URL, "</span>
-</span><span data-line="144">        <span class="sa">f</span><span class="s2">"a Slack/email/chat message to its permalink."</span>
-</span><span data-line="145">    <span class="p">)</span></div>
+</span><span data-line="129"><span class="k">def</span><span class="w"> </span><span class="nf">unlinked_warning</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_listed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">MAX_LISTED</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="130"><span class="w">    </span><span class="sd">"""A one-paragraph warning naming the unlinked mentions in ``text``, or None if there are none.</span>
+</span><span data-line="131">
+</span><span data-line="132"><span class="sd">    &gt;&gt;&gt; print(unlinked_warning("Fixed in #4."))</span>
+</span><span data-line="133"><span class="sd">    1 mention without a link (the reader clicks through from a phone): line 1 #4. Link each one: an issue or PR to its GitHub URL, a Slack/email/chat message to its permalink.</span>
+</span><span data-line="134"><span class="sd">    &gt;&gt;&gt; unlinked_warning("All linked: [#4](https://github.com/o/r/issues/4).") is None</span>
+</span><span data-line="135"><span class="sd">    True</span>
+</span><span data-line="136"><span class="sd">    """</span>
+</span><span data-line="137">    <span class="n">found</span> <span class="o">=</span> <span class="n">unlinked_mentions</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="138">    <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
+</span><span data-line="139">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="140">    <span class="n">listed</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">line</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">ref</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">found</span><span class="p">[:</span><span class="n">max_listed</span><span class="p">])</span>
+</span><span data-line="141">    <span class="n">more</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"; and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">max_listed</span><span class="si">}</span><span class="s2"> more"</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_listed</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span data-line="142">    <span class="n">s</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"s"</span>
+</span><span data-line="143">    <span class="k">return</span> <span class="p">(</span>
+</span><span data-line="144">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="si">}</span><span class="s2"> mention</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2"> without a link (the reader clicks through from a phone): "</span>
+</span><span data-line="145">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">listed</span><span class="si">}{</span><span class="n">more</span><span class="si">}</span><span class="s2">. Link each one: an issue or PR to its GitHub URL, "</span>
+</span><span data-line="146">        <span class="sa">f</span><span class="s2">"a Slack/email/chat message to its permalink."</span>
+</span><span data-line="147">    <span class="p">)</span></div>
 
-</span><span data-line="146">
-</span><span data-line="147">
-</span><span data-line="148"><span class="c1">#: a markdown link (not an image) ``[text](target)``, its target captured</span>
-</span><span data-line="149"><span class="n">MD_HREF</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;!!)\[[^\]]*\]\(\s*&lt;?([^)\s&gt;]+)&gt;?(?:\s+</span><span class="se">\"</span><span class="s2">[^</span><span class="se">\"</span><span class="s2">]*</span><span class="se">\"</span><span class="s2">)?\s*\)"</span><span class="p">)</span>
-</span><span data-line="150">
-</span><span data-line="151">
-<div class="viewcode-block" id="relative_links">
-<a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.relative_links">[docs]</a>
-</span><span data-line="152"><span class="k">def</span><span class="w"> </span><span class="nf">relative_links</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
-</span><span data-line="153"><span class="w">    </span><span class="sd">"""Every relative markdown link target in ``text``, with its line: what needs a file beside it.</span>
-</span><span data-line="154">
-</span><span data-line="155"><span class="sd">    Web, mail and in-page (``#``) links are not relative; code is skipped.</span>
-</span><span data-line="156">
-</span><span data-line="157"><span class="sd">    &gt;&gt;&gt; relative_links('''See [inventory](01-inventory.md#top) and [site](https://x.y).</span>
-</span><span data-line="158"><span class="sd">    ... [top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`''')</span>
-</span><span data-line="159"><span class="sd">    [(1, '01-inventory.md#top'), (2, '../notes/a.md')]</span>
-</span><span data-line="160"><span class="sd">    """</span>
-</span><span data-line="161">    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="162">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_prose_lines</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
-</span><span data-line="163">        <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">MD_HREF</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
-</span><span data-line="164">            <span class="n">href</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="165">            <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[a-z][a-z0-9+.-]*:|//|/|#"</span><span class="p">,</span> <span class="n">href</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">):</span>
-</span><span data-line="166">                <span class="k">continue</span>
-</span><span data-line="167">            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">n</span><span class="p">,</span> <span class="n">href</span><span class="p">))</span>
-</span><span data-line="168">    <span class="k">return</span> <span class="n">found</span></div>
-
-</span><span data-line="169">
-</span><span data-line="170">
-<div class="viewcode-block" id="link_targets">
-<a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.link_targets">[docs]</a>
-</span><span data-line="171"><span class="k">def</span><span class="w"> </span><span class="nf">link_targets</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">rel</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
-</span><span data-line="172"><span class="w">    </span><span class="sd">"""``(line, href, target)`` for each relative link of the markdown file ``rel``: ``target``</span>
-</span><span data-line="173"><span class="sd">    is the path it names, relative to the document's root (``..`` kept where it leaves it).</span>
-</span><span data-line="174">
-</span><span data-line="175"><span class="sd">    &gt;&gt;&gt; link_targets("[b](b.md#x) [c](../notes/c%20d.md) [top](#top)", rel="sub/a.md")</span>
-</span><span data-line="176"><span class="sd">    [(1, 'b.md#x', 'sub/b.md'), (1, '../notes/c%20d.md', 'notes/c d.md')]</span>
-</span><span data-line="177"><span class="sd">    &gt;&gt;&gt; link_targets("[up](../../up.md)", rel="a.md")</span>
-</span><span data-line="178"><span class="sd">    [(1, '../../up.md', '../../up.md')]</span>
-</span><span data-line="179"><span class="sd">    """</span>
-</span><span data-line="180">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
-</span><span data-line="181">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">unquote</span>
-</span><span data-line="182">
-</span><span data-line="183">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="184">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">href</span> <span class="ow">in</span> <span class="n">relative_links</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
-</span><span data-line="185">        <span class="n">path</span> <span class="o">=</span> <span class="n">unquote</span><span class="p">(</span><span class="n">href</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
-</span><span data-line="186">        <span class="k">if</span> <span class="n">path</span><span class="p">:</span>
-</span><span data-line="187">            <span class="n">target</span> <span class="o">=</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">rel</span><span class="p">),</span> <span class="n">path</span><span class="p">))</span>
-</span><span data-line="188">            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">n</span><span class="p">,</span> <span class="n">href</span><span class="p">,</span> <span class="n">target</span><span class="p">))</span>
-</span><span data-line="189">    <span class="k">return</span> <span class="n">out</span></div>
-
-</span><span data-line="190">
+</span><span data-line="148">
+</span><span data-line="149">
+</span><span data-line="150"><span class="c1"># The patterns below read a text whose escapes and codes are marks already (`_marked`), so</span>
+</span><span data-line="151"><span class="c1"># a bracket they see is a bracket, and none of them has to look behind it.</span>
+</span><span data-line="152"><span class="c1">#: an image, whose target is not a link; it may stand inside a link's text</span>
+</span><span data-line="153"><span class="n">_IMAGE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"!\[[^\[\]]{0,1000}\](?:\([^()\n]*\)|\[[^\[\]]{0,1000}\])?"</span><span class="p">)</span>
+</span><span data-line="154"><span class="c1">#: where a link goes: ``&lt;b c.md&gt;``, or a word whose brackets are in pairs, ``b_(1).md``</span>
+</span><span data-line="155"><span class="n">_ANGLED</span><span class="p">,</span> <span class="n">_BARE</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"[^&lt;&gt;\n]*"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"(?!&lt;)(?:[^\s()]|\([^\s()]*\))+"</span>
+</span><span data-line="156"><span class="n">_DEST</span> <span class="o">=</span> <span class="sa">rf</span><span class="s2">"(?:&lt;(?P&lt;angled&gt;</span><span class="si">{</span><span class="n">_ANGLED</span><span class="si">}</span><span class="s2">)&gt;|(?P&lt;bare&gt;</span><span class="si">{</span><span class="n">_BARE</span><span class="si">}</span><span class="s2">))"</span>
+</span><span data-line="157"><span class="c1">#: the space around these: over one line's end, not over an empty line</span>
+</span><span data-line="158"><span class="n">_GAP</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"[ \t]*(?:\n[ \t]*)?"</span>
+</span><span data-line="159"><span class="n">_TITLE</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"""(?:"[^"]{0,1000}"|'[^']{0,1000}'|\([^()]{0,1000}\))"""</span>
+</span><span data-line="160"><span class="c1">#: a markdown link ``[text](target)``: its text may hold brackets in pairs and run over a</span>
+</span><span data-line="161"><span class="c1">#: line's end, not over an empty line; a link inside it is the link, not what is around it</span>
+</span><span data-line="162"><span class="n">MD_HREF</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="163">    <span class="sa">r</span><span class="s2">"(?&lt;!!)\[(?:[^\[\]\n]|\n(?![ \t]*\n)|\[[^\[\]\n]{0,300}\]"</span>
+</span><span data-line="164">    <span class="sa">rf</span><span class="s2">"(?!\(</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">(?:&lt;</span><span class="si">{</span><span class="n">_ANGLED</span><span class="si">}</span><span class="s2">&gt;|</span><span class="si">{</span><span class="n">_BARE</span><span class="si">}</span><span class="s2">)(?:(?=\s)</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}{</span><span class="n">_TITLE</span><span class="si">}</span><span class="s2">)?</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">\)))</span><span class="se">{{</span><span class="s2">0,1000</span><span class="se">}}</span><span class="s2">\]"</span>
+</span><span data-line="165">    <span class="sa">rf</span><span class="s2">"\(</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}{</span><span class="n">_DEST</span><span class="si">}</span><span class="s2">(?:(?=\s)</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}{</span><span class="n">_TITLE</span><span class="si">}</span><span class="s2">)?</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}</span><span class="s2">\)"</span>
+</span><span data-line="166"><span class="p">)</span>
+</span><span data-line="167"><span class="c1">#: where a link written ``[text][label]`` goes: a line ``[label]: target``. ``[^1]:`` is a note</span>
+</span><span data-line="168"><span class="n">_DEFINED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="169">    <span class="sa">rf</span><span class="s2">"^ </span><span class="se">{{</span><span class="s2">0,3</span><span class="se">}}</span><span class="s2">\[(?P&lt;label&gt;(?!\^)[^\[\]]</span><span class="se">{{</span><span class="s2">1,1000</span><span class="se">}}</span><span class="s2">)\]:</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}{</span><span class="n">_DEST</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="170">    <span class="sa">rf</span><span class="s2">"(?:(?=\s)</span><span class="si">{</span><span class="n">_GAP</span><span class="si">}{</span><span class="n">_TITLE</span><span class="si">}</span><span class="s2">)?[ \t]*$"</span><span class="p">,</span>
+</span><span data-line="171">    <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">,</span>
+</span><span data-line="172"><span class="p">)</span>
+</span><span data-line="173"><span class="n">_LABEL</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\[([^\[\]]{1,1000})\](?!\()"</span><span class="p">)</span>
+</span><span data-line="174"><span class="c1">#: a mark written with ``\`` before it is that mark</span>
+</span><span data-line="175"><span class="n">_ESCAPED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"</span><span class="se">\\</span><span class="s2">[!-/:-@\[-`{-~]"</span><span class="p">)</span>
+</span><span data-line="176"><span class="n">_CODE_OR_ESCAPED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"</span><span class="si">{</span><span class="n">_ESCAPED</span><span class="o">.</span><span class="n">pattern</span><span class="si">}</span><span class="s2">|</span><span class="si">{</span><span class="n">CODE_SPAN</span><span class="o">.</span><span class="n">pattern</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="177">
+</span><span data-line="178">
+</span><span data-line="179"><span class="k">def</span><span class="w"> </span><span class="nf">_marked</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="180"><span class="w">    </span><span class="sd">"""The prose of ``text``, line for line, each escape and each inline code in it one</span>
+</span><span data-line="181"><span class="sd">    character that ``text`` does not hold; and what each of these characters stands for."""</span>
+</span><span data-line="182">    <span class="n">here</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="183">    <span class="n">free</span> <span class="o">=</span> <span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">map</span><span class="p">(</span><span class="nb">chr</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="mh">0x100000</span><span class="p">,</span> <span class="mh">0x10FFFE</span><span class="p">))</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">here</span><span class="p">)</span>
+</span><span data-line="184">    <span class="c1"># the escapes first: however many codes there are, a target is read right</span>
+</span><span data-line="185">    <span class="n">marks</span> <span class="o">=</span> <span class="p">{</span><span class="sa">f</span><span class="s2">"</span><span class="se">\\</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="nb">next</span><span class="p">(</span><span class="n">free</span><span class="p">,</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">"</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">string</span><span class="o">.</span><span class="n">punctuation</span><span class="p">}</span>
+</span><span data-line="186">
+</span><span data-line="187">    <span class="k">def</span><span class="w"> </span><span class="nf">mark</span><span class="p">(</span><span class="n">m</span><span class="p">:</span> <span class="n">re</span><span class="o">.</span><span class="n">Match</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="188">        <span class="k">if</span> <span class="n">m</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">marks</span><span class="p">:</span>
+</span><span data-line="189">            <span class="n">marks</span><span class="p">[</span><span class="n">m</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">free</span><span class="p">,</span> <span class="s2">"</span><span class="se">\0</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># past 65,534 of them, codes share one</span>
+</span><span data-line="190">        <span class="k">return</span> <span class="n">marks</span><span class="p">[</span><span class="n">m</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
 </span><span data-line="191">
-</span><span data-line="192"><span class="c1">#: at most this many markdown files of a document, and this many bytes of them, are read</span>
-</span><span data-line="193"><span class="c1">#: for links to other documents on each view (a 13 MB folder took half a second otherwise)</span>
-</span><span data-line="194"><span class="n">PATH_LINK_MAX_FILES</span> <span class="o">=</span> <span class="mi">20</span>
-</span><span data-line="195"><span class="n">PATH_LINK_MAX_BYTES</span> <span class="o">=</span> <span class="mi">1_000_000</span>
+</span><span data-line="192">    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
+</span><span data-line="193">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_prose_lines</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+</span><span data-line="194">        <span class="n">lines</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">_CODE_OR_ESCAPED</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="n">mark</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+</span><span data-line="195">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span> <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="n">said</span> <span class="k">for</span> <span class="n">said</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">marks</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
 </span><span data-line="196">
 </span><span data-line="197">
+<div class="viewcode-block" id="relative_links">
+<a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.relative_links">[docs]</a>
+</span><span data-line="198"><span class="k">def</span><span class="w"> </span><span class="nf">relative_links</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="199"><span class="w">    </span><span class="sd">"""Every relative markdown link target in ``text``, with its line: what needs a file beside it.</span>
+</span><span data-line="200">
+</span><span data-line="201"><span class="sd">    Web, mail and in-page (``#``) links are not relative; code is skipped. The target of a</span>
+</span><span data-line="202"><span class="sd">    link by label (``[text][label]``) is on the line that defines the label.</span>
+</span><span data-line="203">
+</span><span data-line="204"><span class="sd">    &gt;&gt;&gt; relative_links('''See [inventory](01-inventory.md#top) and [site](https://x.y).</span>
+</span><span data-line="205"><span class="sd">    ... [top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`''')</span>
+</span><span data-line="206"><span class="sd">    [(1, '01-inventory.md#top'), (2, '../notes/a.md')]</span>
+</span><span data-line="207"><span class="sd">    &gt;&gt;&gt; relative_links('''[a [n] b](b_(1).md) [c](&lt;c d.md&gt; 'T') and [the</span>
+</span><span data-line="208"><span class="sd">    ... plan][p]</span>
+</span><span data-line="209"><span class="sd">    ...</span>
+</span><span data-line="210"><span class="sd">    ... [p]: plan.md "The plan"</span>
+</span><span data-line="211"><span class="sd">    ... [unused]: old.md''')</span>
+</span><span data-line="212"><span class="sd">    [(1, 'b_(1).md'), (1, 'c d.md'), (4, 'plan.md')]</span>
+</span><span data-line="213"><span class="sd">    """</span>
+</span><span data-line="214">    <span class="n">prose</span><span class="p">,</span> <span class="n">marks</span> <span class="o">=</span> <span class="n">_marked</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="215">    <span class="n">prose</span> <span class="o">=</span> <span class="n">_IMAGE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="k">lambda</span> <span class="n">m</span><span class="p">:</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^\n]"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">,</span> <span class="n">m</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">prose</span><span class="p">)</span>
+</span><span data-line="216">    <span class="n">used</span> <span class="o">=</span> <span class="p">{</span><span class="n">_label</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">_LABEL</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="n">_DEFINED</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">prose</span><span class="p">))}</span>
+</span><span data-line="217">    <span class="n">found</span> <span class="o">=</span> <span class="p">[(</span><span class="n">m</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">lastgroup</span><span class="p">),</span> <span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">MD_HREF</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="n">prose</span><span class="p">)]</span>
+</span><span data-line="218">    <span class="n">found</span> <span class="o">+=</span> <span class="p">[</span>
+</span><span data-line="219">        <span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">lastgroup</span><span class="p">),</span> <span class="n">m</span><span class="p">)</span>
+</span><span data-line="220">        <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">_DEFINED</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="n">prose</span><span class="p">)</span>
+</span><span data-line="221">        <span class="k">if</span> <span class="n">_label</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])</span> <span class="ow">in</span> <span class="n">used</span>
+</span><span data-line="222">    <span class="p">]</span>
+</span><span data-line="223">    <span class="n">out</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">at</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span>
+</span><span data-line="224">    <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">found</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="n">f</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+</span><span data-line="225">        <span class="n">n</span><span class="p">,</span> <span class="n">at</span> <span class="o">=</span> <span class="n">n</span> <span class="o">+</span> <span class="n">prose</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">at</span><span class="p">,</span> <span class="n">start</span><span class="p">),</span> <span class="n">start</span>
+</span><span data-line="226">        <span class="n">href</span> <span class="o">=</span> <span class="n">m</span><span class="p">[</span><span class="s2">"angled"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">m</span><span class="p">[</span><span class="s2">"bare"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span>
+</span><span data-line="227">        <span class="n">said</span> <span class="o">=</span> <span class="p">[</span><span class="n">marks</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">href</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">marks</span><span class="p">]</span>
+</span><span data-line="228">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_ESCAPED</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">,</span> <span class="n">said</span><span class="p">)):</span>
+</span><span data-line="229">            <span class="k">continue</span>  <span class="c1"># a code is no part of a target</span>
+</span><span data-line="230">        <span class="n">href</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">marks</span><span class="p">[</span><span class="n">c</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">marks</span> <span class="k">else</span> <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">href</span><span class="p">)</span>
+</span><span data-line="231">        <span class="k">if</span> <span class="n">href</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[a-z][a-z0-9+.-]*:|//|/|#"</span><span class="p">,</span> <span class="n">href</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">):</span>
+</span><span data-line="232">            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">n</span><span class="p">,</span> <span class="n">href</span><span class="p">))</span>
+</span><span data-line="233">    <span class="k">return</span> <span class="n">out</span></div>
+
+</span><span data-line="234">
+</span><span data-line="235">
+</span><span data-line="236"><span class="k">def</span><span class="w"> </span><span class="nf">_label</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="237"><span class="w">    </span><span class="sd">"""A label as markdown compares it: any case, any run of spaces."""</span>
+</span><span data-line="238">    <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">())</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span>
+</span><span data-line="239">
+</span><span data-line="240">
+<div class="viewcode-block" id="link_targets">
+<a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.link_targets">[docs]</a>
+</span><span data-line="241"><span class="k">def</span><span class="w"> </span><span class="nf">link_targets</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">rel</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="242"><span class="w">    </span><span class="sd">"""``(line, href, target)`` for each relative link of the markdown file ``rel``: ``target``</span>
+</span><span data-line="243"><span class="sd">    is the path it names, relative to the document's root (``..`` kept where it leaves it).</span>
+</span><span data-line="244">
+</span><span data-line="245"><span class="sd">    &gt;&gt;&gt; link_targets("[b](b.md#x) [c](../notes/c%20d.md) [top](#top)", rel="sub/a.md")</span>
+</span><span data-line="246"><span class="sd">    [(1, 'b.md#x', 'sub/b.md'), (1, '../notes/c%20d.md', 'notes/c d.md')]</span>
+</span><span data-line="247"><span class="sd">    &gt;&gt;&gt; link_targets("[up](../../up.md)", rel="a.md")</span>
+</span><span data-line="248"><span class="sd">    [(1, '../../up.md', '../../up.md')]</span>
+</span><span data-line="249"><span class="sd">    """</span>
+</span><span data-line="250">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
+</span><span data-line="251">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">unquote</span>
+</span><span data-line="252">
+</span><span data-line="253">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="254">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">href</span> <span class="ow">in</span> <span class="n">relative_links</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+</span><span data-line="255">        <span class="n">path</span> <span class="o">=</span> <span class="n">unquote</span><span class="p">(</span><span class="n">href</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="256">        <span class="k">if</span> <span class="n">path</span><span class="p">:</span>
+</span><span data-line="257">            <span class="n">target</span> <span class="o">=</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">rel</span><span class="p">),</span> <span class="n">path</span><span class="p">))</span>
+</span><span data-line="258">            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">n</span><span class="p">,</span> <span class="n">href</span><span class="p">,</span> <span class="n">target</span><span class="p">))</span>
+</span><span data-line="259">    <span class="k">return</span> <span class="n">out</span></div>
+
+</span><span data-line="260">
+</span><span data-line="261">
+</span><span data-line="262"><span class="c1">#: at most this many markdown files of a document, and this many bytes of them, are read</span>
+</span><span data-line="263"><span class="c1">#: for links to other documents on each view (a 13 MB folder took half a second otherwise)</span>
+</span><span data-line="264"><span class="n">PATH_LINK_MAX_FILES</span> <span class="o">=</span> <span class="mi">20</span>
+</span><span data-line="265"><span class="n">PATH_LINK_MAX_BYTES</span> <span class="o">=</span> <span class="mi">1_000_000</span>
+</span><span data-line="266">
+</span><span data-line="267">
 <div class="viewcode-block" id="link_paths">
 <a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.link_paths">[docs]</a>
-</span><span data-line="198"><span class="k">def</span><span class="w"> </span><span class="nf">link_paths</span><span class="p">(</span>
-</span><span data-line="199">    <span class="n">texts</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-</span><span data-line="200">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="201">    <span class="n">folders</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span data-line="202">    <span class="n">own</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span data-line="203">    <span class="n">skip</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span data-line="204"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
-</span><span data-line="205"><span class="w">    </span><span class="sd">"""``{target: [absolute path, ...]}`` for the relative links of a document's markdown files.</span>
-</span><span data-line="206">
-</span><span data-line="207"><span class="sd">    ``texts`` maps each file (relative to the document's root) to its text, ``folders`` are</span>
-</span><span data-line="208"><span class="sd">    the names of where that root was on the publishing machine</span>
-</span><span data-line="209"><span class="sd">    (:func:`annals.store.source_dirs`: one path for each). A target that is a file of the</span>
-</span><span data-line="210"><span class="sd">    document itself (``own``) or in ``skip`` is left out.</span>
-</span><span data-line="211">
-</span><span data-line="212"><span class="sd">    &gt;&gt;&gt; link_paths({"sub/a.md": "[b](b.md) [c](../../notes/c.md) [me](a.md)"},</span>
-</span><span data-line="213"><span class="sd">    ...            folders=["/w"], own=["sub/a.md"])</span>
-</span><span data-line="214"><span class="sd">    {'sub/b.md': ['/w/sub/b.md'], '../notes/c.md': ['/notes/c.md']}</span>
-</span><span data-line="215"><span class="sd">    """</span>
-</span><span data-line="216">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
-</span><span data-line="217">
-</span><span data-line="218">    <span class="n">own</span><span class="p">,</span> <span class="n">skip</span><span class="p">,</span> <span class="n">folders</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">own</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">skip</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">folders</span><span class="p">)</span>
-</span><span data-line="219">    <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="220">    <span class="k">for</span> <span class="n">rel</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">texts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="221">        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">link_targets</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="n">rel</span><span class="p">):</span>
-</span><span data-line="222">            <span class="k">if</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">own</span> <span class="ow">and</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">skip</span> <span class="ow">and</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
-</span><span data-line="223">                <span class="n">out</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="224">                    <span class="n">posixpath</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">target</span><span class="p">))</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">folders</span>
-</span><span data-line="225">                <span class="p">]</span>
-</span><span data-line="226">    <span class="k">return</span> <span class="n">out</span></div>
+</span><span data-line="268"><span class="k">def</span><span class="w"> </span><span class="nf">link_paths</span><span class="p">(</span>
+</span><span data-line="269">    <span class="n">texts</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+</span><span data-line="270">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="271">    <span class="n">folders</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span data-line="272">    <span class="n">own</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span data-line="273">    <span class="n">skip</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span data-line="274"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="275"><span class="w">    </span><span class="sd">"""``{target: [absolute path, ...]}`` for the relative links of a document's markdown files.</span>
+</span><span data-line="276">
+</span><span data-line="277"><span class="sd">    ``texts`` maps each file (relative to the document's root) to its text, ``folders`` are</span>
+</span><span data-line="278"><span class="sd">    the names of where that root was on the publishing machine</span>
+</span><span data-line="279"><span class="sd">    (:func:`annals.store.source_dirs`: one path for each). A target that is a file of the</span>
+</span><span data-line="280"><span class="sd">    document itself (``own``) or in ``skip`` is left out.</span>
+</span><span data-line="281">
+</span><span data-line="282"><span class="sd">    &gt;&gt;&gt; link_paths({"sub/a.md": "[b](b.md) [c](../../notes/c.md) [me](a.md)"},</span>
+</span><span data-line="283"><span class="sd">    ...            folders=["/w"], own=["sub/a.md"])</span>
+</span><span data-line="284"><span class="sd">    {'sub/b.md': ['/w/sub/b.md'], '../notes/c.md': ['/notes/c.md']}</span>
+</span><span data-line="285"><span class="sd">    """</span>
+</span><span data-line="286">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
+</span><span data-line="287">
+</span><span data-line="288">    <span class="n">own</span><span class="p">,</span> <span class="n">skip</span><span class="p">,</span> <span class="n">folders</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">own</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">skip</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">folders</span><span class="p">)</span>
+</span><span data-line="289">    <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="290">    <span class="k">for</span> <span class="n">rel</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">texts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="291">        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">link_targets</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="n">rel</span><span class="p">):</span>
+</span><span data-line="292">            <span class="k">if</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">own</span> <span class="ow">and</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">skip</span> <span class="ow">and</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
+</span><span data-line="293">                <span class="n">out</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="294">                    <span class="n">posixpath</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">target</span><span class="p">))</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">folders</span>
+</span><span data-line="295">                <span class="p">]</span>
+</span><span data-line="296">    <span class="k">return</span> <span class="n">out</span></div>
 
-</span><span data-line="227">
-</span><span data-line="228">
+</span><span data-line="297">
+</span><span data-line="298">
 <div class="viewcode-block" id="path_links">
 <a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.path_links">[docs]</a>
-</span><span data-line="229"><span class="k">def</span><span class="w"> </span><span class="nf">path_links</span><span class="p">(</span>
-</span><span data-line="230">    <span class="n">store</span><span class="p">,</span>
-</span><span data-line="231">    <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
-</span><span data-line="232">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="233">    <span class="n">skip</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span data-line="234">    <span class="n">max_files</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">PATH_LINK_MAX_FILES</span><span class="p">,</span>
-</span><span data-line="235">    <span class="n">max_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">PATH_LINK_MAX_BYTES</span><span class="p">,</span>
-</span><span data-line="236"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
-</span><span data-line="237"><span class="w">    </span><span class="sd">"""The documents the relative links of ``meta``'s markdown name by where they were published.</span>
-</span><span data-line="238">
-</span><span data-line="239"><span class="sd">    A link in ``a.md`` to ``b.md`` or ``../notes/c.md`` names a file beside it on the</span>
-</span><span data-line="240"><span class="sd">    publishing machine. When that file was published as a document of its own (another</span>
-</span><span data-line="241"><span class="sd">    call, no shared group), this maps the link's target (relative to the document's root,</span>
-</span><span data-line="242"><span class="sd">    ``..`` kept; :func:`link_targets`) to ``{"id", "file"?}``</span>
-</span><span data-line="243"><span class="sd">    (:meth:`annals.store.DocStore.published_from`, same host only), so the page can open</span>
-</span><span data-line="244"><span class="sd">    it. Targets that are the document's own files or in ``skip`` (already resolved) are not</span>
-</span><span data-line="245"><span class="sd">    looked up, and the store is listed only when one is left. When a target has several</span>
-</span><span data-line="246"><span class="sd">    names (the folder by its link and by its real path), the newest document published from</span>
-</span><span data-line="247"><span class="sd">    any of them wins. At most ``max_files`` markdown files and ``max_bytes`` of them are read,</span>
-</span><span data-line="248"><span class="sd">    by the sizes ``meta`` records or, for a document that recorded none, the files' own sizes;</span>
-</span><span data-line="249"><span class="sd">    a file whose size cannot be told is not read. ``store`` is a</span>
-</span><span data-line="250"><span class="sd">    :class:`~annals.store.DocStore` (any that hides documents never names one).</span>
-</span><span data-line="251"><span class="sd">    """</span>
-</span><span data-line="252">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">kind_of</span><span class="p">,</span> <span class="n">source_dirs</span>
-</span><span data-line="253">
-</span><span data-line="254">    <span class="n">folders</span><span class="p">,</span> <span class="n">host</span> <span class="o">=</span> <span class="n">source_dirs</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span> <span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"host"</span><span class="p">)</span>
-</span><span data-line="255">    <span class="k">if</span> <span class="ow">not</span> <span class="n">folders</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">host</span><span class="p">:</span>
-</span><span data-line="256">        <span class="k">return</span> <span class="p">{}</span>
-</span><span data-line="257">    <span class="n">files</span><span class="p">,</span> <span class="n">sizes</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[]),</span> <span class="nb">dict</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sizes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
-</span><span data-line="258">    <span class="n">markdown</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span> <span class="k">if</span> <span class="n">kind_of</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"md"</span><span class="p">][:</span><span class="n">max_files</span><span class="p">]</span>
-</span><span data-line="259">    <span class="k">if</span> <span class="n">unsized</span> <span class="o">:=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">markdown</span> <span class="k">if</span> <span class="n">f</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sizes</span><span class="p">]:</span>
-</span><span data-line="260">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="261">            <span class="n">sizes</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">file_sizes</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">unsized</span><span class="p">))</span>
-</span><span data-line="262">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span data-line="263">            <span class="k">pass</span>  <span class="c1"># left unread</span>
-</span><span data-line="264">    <span class="n">texts</span><span class="p">,</span> <span class="n">budget</span> <span class="o">=</span> <span class="p">{},</span> <span class="n">max_bytes</span>
-</span><span data-line="265">    <span class="k">for</span> <span class="n">rel</span> <span class="ow">in</span> <span class="n">markdown</span><span class="p">:</span>
-</span><span data-line="266">        <span class="k">if</span> <span class="n">rel</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sizes</span> <span class="ow">or</span> <span class="n">sizes</span><span class="p">[</span><span class="n">rel</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">budget</span><span class="p">:</span>
-</span><span data-line="267">            <span class="k">continue</span>
-</span><span data-line="268">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="269">            <span class="n">texts</span><span class="p">[</span><span class="n">rel</span><span class="p">]</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">rel</span><span class="p">)</span>
-</span><span data-line="270">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span data-line="271">            <span class="k">continue</span>
-</span><span data-line="272">        <span class="n">budget</span> <span class="o">-=</span> <span class="n">sizes</span><span class="p">[</span><span class="n">rel</span><span class="p">]</span>
-</span><span data-line="273">    <span class="n">wanted</span> <span class="o">=</span> <span class="n">link_paths</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">folders</span><span class="o">=</span><span class="n">folders</span><span class="p">,</span> <span class="n">own</span><span class="o">=</span><span class="n">files</span><span class="p">,</span> <span class="n">skip</span><span class="o">=</span><span class="n">skip</span><span class="p">)</span>
-</span><span data-line="274">    <span class="k">if</span> <span class="ow">not</span> <span class="n">wanted</span><span class="p">:</span>
-</span><span data-line="275">        <span class="k">return</span> <span class="p">{}</span>
-</span><span data-line="276">    <span class="n">found</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">published_from</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="p">{</span><span class="n">p</span> <span class="k">for</span> <span class="n">ps</span> <span class="ow">in</span> <span class="n">wanted</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">ps</span><span class="p">})</span>
-</span><span data-line="277">    <span class="n">me</span> <span class="o">=</span> <span class="p">{</span><span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"version_of"</span><span class="p">),</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"replaces"</span><span class="p">)}</span>
-</span><span data-line="278">    <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="279">    <span class="n">newest</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span><span class="p">:</span> <span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">found</span><span class="p">)}</span>  <span class="c1"># found is newest document first</span>
-</span><span data-line="280">    <span class="k">for</span> <span class="n">target</span><span class="p">,</span> <span class="n">paths</span> <span class="ow">in</span> <span class="n">wanted</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="281">        <span class="n">named</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
-</span><span data-line="282">            <span class="p">(</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span> <span class="k">if</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">found</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="n">newest</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span>
-</span><span data-line="283">        <span class="p">)</span>
-</span><span data-line="284">        <span class="n">hit</span> <span class="o">=</span> <span class="n">found</span><span class="p">[</span><span class="n">named</span><span class="p">]</span> <span class="k">if</span> <span class="n">named</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="285">        <span class="k">if</span> <span class="n">hit</span> <span class="ow">and</span> <span class="n">hit</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">me</span><span class="p">:</span>
-</span><span data-line="286">            <span class="n">out</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="n">hit</span>
-</span><span data-line="287">    <span class="k">return</span> <span class="n">out</span></div>
+</span><span data-line="299"><span class="k">def</span><span class="w"> </span><span class="nf">path_links</span><span class="p">(</span>
+</span><span data-line="300">    <span class="n">store</span><span class="p">,</span>
+</span><span data-line="301">    <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+</span><span data-line="302">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="303">    <span class="n">skip</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span data-line="304">    <span class="n">max_files</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">PATH_LINK_MAX_FILES</span><span class="p">,</span>
+</span><span data-line="305">    <span class="n">max_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">PATH_LINK_MAX_BYTES</span><span class="p">,</span>
+</span><span data-line="306"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="307"><span class="w">    </span><span class="sd">"""The documents the relative links of ``meta``'s markdown name by where they were published.</span>
+</span><span data-line="308">
+</span><span data-line="309"><span class="sd">    A link in ``a.md`` to ``b.md`` or ``../notes/c.md`` names a file beside it on the</span>
+</span><span data-line="310"><span class="sd">    publishing machine. When that file was published as a document of its own (another</span>
+</span><span data-line="311"><span class="sd">    call, no shared group), this maps the link's target (relative to the document's root,</span>
+</span><span data-line="312"><span class="sd">    ``..`` kept; :func:`link_targets`) to ``{"id", "file"?}``</span>
+</span><span data-line="313"><span class="sd">    (:meth:`annals.store.DocStore.published_from`, same host only), so the page can open</span>
+</span><span data-line="314"><span class="sd">    it. Targets that are the document's own files or in ``skip`` (already resolved) are not</span>
+</span><span data-line="315"><span class="sd">    looked up, and the store is listed only when one is left. When a target has several</span>
+</span><span data-line="316"><span class="sd">    names (the folder by its link and by its real path), the newest document published from</span>
+</span><span data-line="317"><span class="sd">    any of them wins. At most ``max_files`` markdown files and ``max_bytes`` of them are read,</span>
+</span><span data-line="318"><span class="sd">    by the sizes ``meta`` records or, for a document that recorded none, the files' own sizes;</span>
+</span><span data-line="319"><span class="sd">    a file whose size cannot be told is not read. ``store`` is a</span>
+</span><span data-line="320"><span class="sd">    :class:`~annals.store.DocStore` (any that hides documents never names one).</span>
+</span><span data-line="321"><span class="sd">    """</span>
+</span><span data-line="322">    <span class="kn">from</span><span class="w"> </span><span class="nn">annals.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">kind_of</span><span class="p">,</span> <span class="n">source_dirs</span>
+</span><span data-line="323">
+</span><span data-line="324">    <span class="n">folders</span><span class="p">,</span> <span class="n">host</span> <span class="o">=</span> <span class="n">source_dirs</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span> <span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"host"</span><span class="p">)</span>
+</span><span data-line="325">    <span class="k">if</span> <span class="ow">not</span> <span class="n">folders</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">host</span><span class="p">:</span>
+</span><span data-line="326">        <span class="k">return</span> <span class="p">{}</span>
+</span><span data-line="327">    <span class="n">files</span><span class="p">,</span> <span class="n">sizes</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="p">[]),</span> <span class="nb">dict</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sizes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+</span><span data-line="328">    <span class="n">markdown</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span> <span class="k">if</span> <span class="n">kind_of</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"md"</span><span class="p">][:</span><span class="n">max_files</span><span class="p">]</span>
+</span><span data-line="329">    <span class="k">if</span> <span class="n">unsized</span> <span class="o">:=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">markdown</span> <span class="k">if</span> <span class="n">f</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sizes</span><span class="p">]:</span>
+</span><span data-line="330">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="331">            <span class="n">sizes</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">file_sizes</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">unsized</span><span class="p">))</span>
+</span><span data-line="332">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="333">            <span class="k">pass</span>  <span class="c1"># left unread</span>
+</span><span data-line="334">    <span class="n">texts</span><span class="p">,</span> <span class="n">budget</span> <span class="o">=</span> <span class="p">{},</span> <span class="n">max_bytes</span>
+</span><span data-line="335">    <span class="k">for</span> <span class="n">rel</span> <span class="ow">in</span> <span class="n">markdown</span><span class="p">:</span>
+</span><span data-line="336">        <span class="k">if</span> <span class="n">rel</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sizes</span> <span class="ow">or</span> <span class="n">sizes</span><span class="p">[</span><span class="n">rel</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">budget</span><span class="p">:</span>
+</span><span data-line="337">            <span class="k">continue</span>
+</span><span data-line="338">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="339">            <span class="n">texts</span><span class="p">[</span><span class="n">rel</span><span class="p">]</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">rel</span><span class="p">)</span>
+</span><span data-line="340">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="341">            <span class="k">continue</span>
+</span><span data-line="342">        <span class="n">budget</span> <span class="o">-=</span> <span class="n">sizes</span><span class="p">[</span><span class="n">rel</span><span class="p">]</span>
+</span><span data-line="343">    <span class="n">wanted</span> <span class="o">=</span> <span class="n">link_paths</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">folders</span><span class="o">=</span><span class="n">folders</span><span class="p">,</span> <span class="n">own</span><span class="o">=</span><span class="n">files</span><span class="p">,</span> <span class="n">skip</span><span class="o">=</span><span class="n">skip</span><span class="p">)</span>
+</span><span data-line="344">    <span class="k">if</span> <span class="ow">not</span> <span class="n">wanted</span><span class="p">:</span>
+</span><span data-line="345">        <span class="k">return</span> <span class="p">{}</span>
+</span><span data-line="346">    <span class="n">found</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">published_from</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="p">{</span><span class="n">p</span> <span class="k">for</span> <span class="n">ps</span> <span class="ow">in</span> <span class="n">wanted</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">ps</span><span class="p">})</span>
+</span><span data-line="347">    <span class="n">me</span> <span class="o">=</span> <span class="p">{</span><span class="n">meta</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"version_of"</span><span class="p">),</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"replaces"</span><span class="p">)}</span>
+</span><span data-line="348">    <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="349">    <span class="n">newest</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span><span class="p">:</span> <span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">found</span><span class="p">)}</span>  <span class="c1"># found is newest document first</span>
+</span><span data-line="350">    <span class="k">for</span> <span class="n">target</span><span class="p">,</span> <span class="n">paths</span> <span class="ow">in</span> <span class="n">wanted</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="351">        <span class="n">named</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
+</span><span data-line="352">            <span class="p">(</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span> <span class="k">if</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">found</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="n">newest</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span>
+</span><span data-line="353">        <span class="p">)</span>
+</span><span data-line="354">        <span class="n">hit</span> <span class="o">=</span> <span class="n">found</span><span class="p">[</span><span class="n">named</span><span class="p">]</span> <span class="k">if</span> <span class="n">named</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="355">        <span class="k">if</span> <span class="n">hit</span> <span class="ow">and</span> <span class="n">hit</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">me</span><span class="p">:</span>
+</span><span data-line="356">            <span class="n">out</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="n">hit</span>
+</span><span data-line="357">    <span class="k">return</span> <span class="n">out</span></div>
 
-</span><span data-line="288">
-</span><span data-line="289">
+</span><span data-line="358">
+</span><span data-line="359">
 <div class="viewcode-block" id="unresolved_links">
 <a class="viewcode-back" href="../../_autosummary/annals.linkcheck.html#annals.linkcheck.unresolved_links">[docs]</a>
-</span><span data-line="290"><span class="k">def</span><span class="w"> </span><span class="nf">unresolved_links</span><span class="p">(</span>
-</span><span data-line="291">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="292">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="293">    <span class="n">rel</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="294">    <span class="n">files</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span data-line="295">    <span class="n">siblings</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span data-line="296">    <span class="n">grouped</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span data-line="297">    <span class="n">elsewhere</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span data-line="298">    <span class="n">is_dir</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="299"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="300"><span class="w">    </span><span class="sd">"""What is wrong with the relative links of the markdown file ``rel``, one line each.</span>
-</span><span data-line="301">
-</span><span data-line="302"><span class="sd">    ``files`` are the files of its own document, ``siblings`` the names of the files</span>
-</span><span data-line="303"><span class="sd">    published beside it as documents of their own. A link to a sibling opens it only when</span>
-</span><span data-line="304"><span class="sd">    they share a group, so without ``grouped`` it is reported too; a link to neither leads</span>
-</span><span data-line="305"><span class="sd">    nowhere, unless its target (as :func:`link_targets` gives it) is in ``elsewhere``: a</span>
-</span><span data-line="306"><span class="sd">    document published from that very file, which the page opens whatever the groups.</span>
-</span><span data-line="307"><span class="sd">    A link to a folder is said to be one: written as one (``sub/``, ``..``), or, where</span>
-</span><span data-line="308"><span class="sd">    ``is_dir`` can tell (given the target, it says whether it is a folder on disk: the</span>
-</span><span data-line="309"><span class="sd">    publish step, which has the files), with no trailing slash (``[x](sub)``).</span>
-</span><span data-line="310">
-</span><span data-line="311"><span class="sd">    &gt;&gt;&gt; text = "[a](a.md) [img](fig.png) [gone](missing.md)"</span>
-</span><span data-line="312"><span class="sd">    &gt;&gt;&gt; unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])</span>
-</span><span data-line="313"><span class="sd">    ['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']</span>
-</span><span data-line="314"><span class="sd">    &gt;&gt;&gt; unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)</span>
-</span><span data-line="315"><span class="sd">    ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']</span>
-</span><span data-line="316"><span class="sd">    &gt;&gt;&gt; unresolved_links("[x](sub)", rel="s.md", files=["s.md"], is_dir=lambda t: t == "sub")[0][:33]</span>
-</span><span data-line="317"><span class="sd">    'line 1 sub: a link to a folder; t'</span>
-</span><span data-line="318"><span class="sd">    """</span>
-</span><span data-line="319">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
-</span><span data-line="320">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">unquote</span>
-</span><span data-line="321">
-</span><span data-line="322">    <span class="n">own</span><span class="p">,</span> <span class="n">sibs</span><span class="p">,</span> <span class="n">found</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">files</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">siblings</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">elsewhere</span><span class="p">)</span>
-</span><span data-line="323">    <span class="n">sib_names</span> <span class="o">=</span> <span class="n">sibs</span> <span class="o">|</span> <span class="p">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sibs</span><span class="p">}</span>
-</span><span data-line="324">    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="325">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">href</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">link_targets</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="n">rel</span><span class="p">):</span>
-</span><span data-line="326">        <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">own</span> <span class="ow">or</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
-</span><span data-line="327">            <span class="k">continue</span>
-</span><span data-line="328">        <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">sib_names</span> <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span> <span class="ow">in</span> <span class="n">sib_names</span><span class="p">:</span>
-</span><span data-line="329">            <span class="k">if</span> <span class="ow">not</span> <span class="n">grouped</span><span class="p">:</span>
-</span><span data-line="330">                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="331">                    <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is published as its own "</span>
-</span><span data-line="332">                    <span class="s2">"document; publish them with --group (or --add-to) so the link opens it"</span>
-</span><span data-line="333">                <span class="p">)</span>
-</span><span data-line="334">            <span class="k">continue</span>
-</span><span data-line="335">        <span class="n">path</span> <span class="o">=</span> <span class="n">unquote</span><span class="p">(</span>
-</span><span data-line="336">            <span class="n">href</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="337">        <span class="p">)</span>  <span class="c1"># as the target is read: %2E%2E is ..</span>
-</span><span data-line="338">        <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="339">            <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span data-line="340">            <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"."</span><span class="p">)</span>
-</span><span data-line="341">            <span class="ow">or</span> <span class="p">(</span><span class="n">is_dir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">is_dir</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
-</span><span data-line="342">        <span class="p">):</span>
-</span><span data-line="343">            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="344">                <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: a link to a folder; the page opens files only "</span>
-</span><span data-line="345">                <span class="s2">"(link to a file in it, its index.md say)"</span>
-</span><span data-line="346">            <span class="p">)</span>
-</span><span data-line="347">            <span class="k">continue</span>
-</span><span data-line="348">        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="349">            <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: no such file in this document or among those published with it "</span>
-</span><span data-line="350">            <span class="sa">f</span><span class="s2">"(if </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is not published yet, publish it too)"</span>
-</span><span data-line="351">        <span class="p">)</span>
-</span><span data-line="352">    <span class="k">return</span> <span class="n">problems</span></div>
+</span><span data-line="360"><span class="k">def</span><span class="w"> </span><span class="nf">unresolved_links</span><span class="p">(</span>
+</span><span data-line="361">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="362">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="363">    <span class="n">rel</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="364">    <span class="n">files</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span data-line="365">    <span class="n">siblings</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span data-line="366">    <span class="n">grouped</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="367">    <span class="n">elsewhere</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span data-line="368">    <span class="n">is_dir</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="369"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="370"><span class="w">    </span><span class="sd">"""What is wrong with the relative links of the markdown file ``rel``, one line each.</span>
+</span><span data-line="371">
+</span><span data-line="372"><span class="sd">    ``files`` are the files of its own document, ``siblings`` the names of the files</span>
+</span><span data-line="373"><span class="sd">    published beside it as documents of their own. A link to a sibling opens it only when</span>
+</span><span data-line="374"><span class="sd">    they share a group, so without ``grouped`` it is reported too; a link to neither leads</span>
+</span><span data-line="375"><span class="sd">    nowhere, unless its target (as :func:`link_targets` gives it) is in ``elsewhere``: a</span>
+</span><span data-line="376"><span class="sd">    document published from that very file, which the page opens whatever the groups.</span>
+</span><span data-line="377"><span class="sd">    A link to a folder is said to be one: written as one (``sub/``, ``..``), or, where</span>
+</span><span data-line="378"><span class="sd">    ``is_dir`` can tell (given the target, it says whether it is a folder on disk: the</span>
+</span><span data-line="379"><span class="sd">    publish step, which has the files), with no trailing slash (``[x](sub)``).</span>
+</span><span data-line="380">
+</span><span data-line="381"><span class="sd">    &gt;&gt;&gt; text = "[a](a.md) [img](fig.png) [gone](missing.md)"</span>
+</span><span data-line="382"><span class="sd">    &gt;&gt;&gt; unresolved_links(text, rel="s.md", files=["s.md", "fig.png"], siblings=["a.md"])</span>
+</span><span data-line="383"><span class="sd">    ['line 1 missing.md: no such file in this document or among those published with it (if missing.md is not published yet, publish it too)']</span>
+</span><span data-line="384"><span class="sd">    &gt;&gt;&gt; unresolved_links("[a](a.md)", rel="s.md", files=["s.md"], siblings=["a.md"], grouped=False)</span>
+</span><span data-line="385"><span class="sd">    ['line 1 a.md: a.md is published as its own document; publish them with --group (or --add-to) so the link opens it']</span>
+</span><span data-line="386"><span class="sd">    &gt;&gt;&gt; unresolved_links("[x](sub)", rel="s.md", files=["s.md"], is_dir=lambda t: t == "sub")[0][:33]</span>
+</span><span data-line="387"><span class="sd">    'line 1 sub: a link to a folder; t'</span>
+</span><span data-line="388"><span class="sd">    """</span>
+</span><span data-line="389">    <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
+</span><span data-line="390">    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">unquote</span>
+</span><span data-line="391">
+</span><span data-line="392">    <span class="n">own</span><span class="p">,</span> <span class="n">sibs</span><span class="p">,</span> <span class="n">found</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">files</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">siblings</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">elsewhere</span><span class="p">)</span>
+</span><span data-line="393">    <span class="n">sib_names</span> <span class="o">=</span> <span class="n">sibs</span> <span class="o">|</span> <span class="p">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sibs</span><span class="p">}</span>
+</span><span data-line="394">    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="395">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">href</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">link_targets</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="n">rel</span><span class="p">):</span>
+</span><span data-line="396">        <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">own</span> <span class="ow">or</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
+</span><span data-line="397">            <span class="k">continue</span>
+</span><span data-line="398">        <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">sib_names</span> <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span> <span class="ow">in</span> <span class="n">sib_names</span><span class="p">:</span>
+</span><span data-line="399">            <span class="k">if</span> <span class="ow">not</span> <span class="n">grouped</span><span class="p">:</span>
+</span><span data-line="400">                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="401">                    <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is published as its own "</span>
+</span><span data-line="402">                    <span class="s2">"document; publish them with --group (or --add-to) so the link opens it"</span>
+</span><span data-line="403">                <span class="p">)</span>
+</span><span data-line="404">            <span class="k">continue</span>
+</span><span data-line="405">        <span class="n">path</span> <span class="o">=</span> <span class="n">unquote</span><span class="p">(</span>
+</span><span data-line="406">            <span class="n">href</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="407">        <span class="p">)</span>  <span class="c1"># as the target is read: %2E%2E is ..</span>
+</span><span data-line="408">        <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="409">            <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="410">            <span class="ow">or</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"."</span><span class="p">)</span>
+</span><span data-line="411">            <span class="ow">or</span> <span class="p">(</span><span class="n">is_dir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">is_dir</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
+</span><span data-line="412">        <span class="p">):</span>
+</span><span data-line="413">            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="414">                <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: a link to a folder; the page opens files only "</span>
+</span><span data-line="415">                <span class="s2">"(link to a file in it, its index.md say)"</span>
+</span><span data-line="416">            <span class="p">)</span>
+</span><span data-line="417">            <span class="k">continue</span>
+</span><span data-line="418">        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="419">            <span class="sa">f</span><span class="s2">"line </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">href</span><span class="si">}</span><span class="s2">: no such file in this document or among those published with it "</span>
+</span><span data-line="420">            <span class="sa">f</span><span class="s2">"(if </span><span class="si">{</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2"> is not published yet, publish it too)"</span>
+</span><span data-line="421">        <span class="p">)</span>
+</span><span data-line="422">    <span class="k">return</span> <span class="n">problems</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -558,7 +628,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=23ea6af5"></script>
+      <script src="../../_static/documentation_options.js?v=cbf0c937"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

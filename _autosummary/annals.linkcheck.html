@@ -246,7 +246,7 @@ table row.</p>
 <td><p>how many mentions a warning lists before it says &quot;and N more&quot;</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.linkcheck.MD_HREF" title="annals.linkcheck.MD_HREF"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MD_HREF</span></code></a></p></td>
-<td><p>a markdown link (not an image) <code class="docutils literal notranslate"><span class="pre">[text](target)</span></code>, its target captured</p></td>
+<td><p>its text may hold brackets in pairs and run over a line's end, not over an empty line; a link inside it is the link, not what is around it</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.linkcheck.PATH_LINK_MAX_FILES" title="annals.linkcheck.PATH_LINK_MAX_FILES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PATH_LINK_MAX_FILES</span></code></a></p></td>
 <td><p>at most this many markdown files of a document, and this many bytes of them, are read for links to other documents on each view (a 13 MB folder took half a second otherwise)</p></td>
@@ -325,8 +325,14 @@ digits (<code class="docutils literal notranslate"><span class="pre">#121212</sp
 
 <dl class="py data">
 <dt class="sig sig-object py" id="annals.linkcheck.MD_HREF">
-<span class="sig-prename descclassname"><span class="pre">annals.linkcheck.</span></span><span class="sig-name descname"><span class="pre">MD_HREF</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">re.compile('(?&lt;!!)\\[[^\\]]*\\]\\(\\s*&lt;?([^)\\s&gt;]+)&gt;?(?:\\s+\\&quot;[^\\&quot;]*\\&quot;)?\\s*\\)')</span></span><a class="headerlink" href="#annals.linkcheck.MD_HREF" title="Link to this definition">#</a></dt>
-<dd><p>a markdown link (not an image) <code class="docutils literal notranslate"><span class="pre">[text](target)</span></code>, its target captured</p>
+<span class="sig-prename descclassname"><span class="pre">annals.linkcheck.</span></span><span class="sig-name descname"><span class="pre">MD_HREF</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">re.compile('(?&lt;!!)\\[(?:[^\\[\\]\\n]|\\n(?![</span> <span class="pre">\\t]*\\n)|\\[[^\\[\\]\\n]{0,300}\\](?!\\([</span> <span class="pre">\\t]*(?:\\n[</span> <span class="pre">\\t]*)?(?:&lt;[^&lt;&gt;\\n]*&gt;|(?!&lt;)(?:[^\\s()]|\\([^\\s()]*\\))+)(?:(?=\\s)[</span> <span class="pre">\\t]*(?:\\n[</span> <span class="pre">\\t]*)?(?:&quot;[^&quot;]{0,1000}&quot;|\'[)</span></span><a class="headerlink" href="#annals.linkcheck.MD_HREF" title="Link to this definition">#</a></dt>
+<dd><p>its text may hold brackets in pairs and run over a
+line’s end, not over an empty line; a link inside it is the link, not what is around it</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a markdown link <code class="docutils literal notranslate"><span class="pre">[text](target)</span></code></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py data">
@@ -422,10 +428,17 @@ a file whose size cannot be told is not read. <code class="docutils literal notr
 <dt class="sig sig-object py" id="annals.linkcheck.relative_links">
 <span class="sig-prename descclassname"><span class="pre">annals.linkcheck.</span></span><span class="sig-name descname"><span class="pre">relative_links</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/linkcheck.html#relative_links"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.linkcheck.relative_links" title="Link to this definition">#</a></dt>
 <dd><p>Every relative markdown link target in <code class="docutils literal notranslate"><span class="pre">text</span></code>, with its line: what needs a file beside it.</p>
-<p>Web, mail and in-page (<code class="docutils literal notranslate"><span class="pre">#</span></code>) links are not relative; code is skipped.</p>
+<p>Web, mail and in-page (<code class="docutils literal notranslate"><span class="pre">#</span></code>) links are not relative; code is skipped. The target of a
+link by label (<code class="docutils literal notranslate"><span class="pre">[text][label]</span></code>) is on the line that defines the label.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">relative_links</span><span class="p">(</span><span class="s1">'''See [inventory](01-inventory.md#top) and [site](https://x.y).</span>
 </span><span data-line="2"><span class="gp">... </span><span class="s1">[top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`'''</span><span class="p">)</span>
 </span><span data-line="3"><span class="go">[(1, '01-inventory.md#top'), (2, '../notes/a.md')]</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">relative_links</span><span class="p">(</span><span class="s1">'''[a [n] b](b_(1).md) [c](&lt;c d.md&gt; 'T') and [the</span>
+</span><span data-line="5"><span class="gp">... </span><span class="s1">plan][p]</span>
+</span><span data-line="6"><span class="gp">...</span>
+</span><span data-line="7"><span class="gp">... </span><span class="s1">[p]: plan.md "The plan"</span>
+</span><span data-line="8"><span class="gp">... </span><span class="s1">[unused]: old.md'''</span><span class="p">)</span>
+</span><span data-line="9"><span class="go">[(1, 'b_(1).md'), (1, 'c d.md'), (4, 'plan.md')]</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">
@@ -533,7 +546,7 @@ publish step, which has the files), with no trailing slash (<code class="docutil
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=23ea6af5"></script>
+      <script src="../_static/documentation_options.js?v=cbf0c937"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -53,7 +53,7 @@ table row.
 | [`CONVERSATION`](#annals.linkcheck.CONVERSATION)        | words that point at one message, and a #channel (letters, not a number)                                                                                                       |
 | [`DATE_RANGE`](#annals.linkcheck.DATE_RANGE)          | a period between two dates, which names no single message                                                                                                                     |
 | [`MAX_LISTED`](#annals.linkcheck.MAX_LISTED)          | how many mentions a warning lists before it says "and N more"                                                                                                                 |
-| [`MD_HREF`](#annals.linkcheck.MD_HREF)             | a markdown link (not an image) `[text](target)`, its target captured                                                                                                          |
+| [`MD_HREF`](#annals.linkcheck.MD_HREF)             | its text may hold brackets in pairs and run over a line's end, not over an empty line; a link inside it is the link, not what is around it                                    |
 | [`PATH_LINK_MAX_FILES`](#annals.linkcheck.PATH_LINK_MAX_FILES) | at most this many markdown files of a document, and this many bytes of them, are read for links to other documents on each view (a 13 MB folder took half a second otherwise) |
 
 ### Functions
@@ -93,9 +93,13 @@ digits (`#121212`, `#12121280`) is a colour far more often than an issue
 
 how many mentions a warning lists before it says “and N more”
 
-### annals.linkcheck.MD_HREF *= re.compile('(?<!!)\\\\[[^\\\\]]\*\\\\]\\\\(\\\\s\*<?([^)\\\\s>]+)>?(?:\\\\s+\\\\"[^\\\\"]\*\\\\")?\\\\s\*\\\\)')*
+### annals.linkcheck.MD_HREF *= re.compile('(?<!!)\\\\[(?:[^\\\\[\\\\]\\\\n]|\\\\n(?![ \\\\t]\*\\\\n)|\\\\[[^\\\\[\\\\]\\\\n]{0,300}\\\\](?!\\\\([ \\\\t]\*(?:\\\\n[ \\\\t]\*)?(?:<[^<>\\\\n]\*>|(?!<)(?:[^\\\\s()]|\\\\([^\\\\s()]\*\\\\))+)(?:(?=\\\\s)[ \\\\t]\*(?:\\\\n[ \\\\t]\*)?(?:"[^"]{0,1000}"|\\'[)*
 
-a markdown link (not an image) `[text](target)`, its target captured
+its text may hold brackets in pairs and run over a
+line’s end, not over an empty line; a link inside it is the link, not what is around it
+
+* **Type:**
+  a markdown link `[text](target)`
 
 ### annals.linkcheck.MD_LINK *= re.compile('!?\\\\[[^\\\\]]\*\\\\]\\\\([^)]\*\\\\)|<https?://[^>]+>')*
 
@@ -173,12 +177,19 @@ a file whose size cannot be told is not read. `store` is a
 
 Every relative markdown link target in `text`, with its line: what needs a file beside it.
 
-Web, mail and in-page (`#`) links are not relative; code is skipped.
+Web, mail and in-page (`#`) links are not relative; code is skipped. The target of a
+link by label (`[text][label]`) is on the line that defines the label.
 
 ```pycon
 >>> relative_links('''See [inventory](01-inventory.md#top) and [site](https://x.y).
 ... [top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`''')
 [(1, '01-inventory.md#top'), (2, '../notes/a.md')]
+>>> relative_links('''[a [n] b](b_(1).md) [c](<c d.md> 'T') and [the
+... plan][p]
+...
+... [p]: plan.md "The plan"
+... [unused]: old.md''')
+[(1, 'b_(1).md'), (1, 'c d.md'), (4, 'plan.md')]
 ```
 
 * **Return type:**
