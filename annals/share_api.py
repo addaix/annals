@@ -651,9 +651,9 @@ def mk_share_api(
     @app.post("/{token}/unlock", include_in_schema=False)
     async def unlock(token: str, request: Request) -> Response:
         ui = f"{_root(request)}/ui"
-        state, rec = shares.status(token)
+        state, rec = await anyio.to_thread.run_sync(shares.status, token)
         if state != "ok":
-            return _page(token, request)
+            return await anyio.to_thread.run_sync(_page, token, request)
         link = _link(request, token)
         body = await request.body()
         form = parse_qs(body[:MAX_FORM_BYTES].decode("utf-8", "replace"))
@@ -827,8 +827,8 @@ def mk_share_api(
         base: str = "",
     ) -> Response:
         """The shared page as a ``.md`` or ``.pdf``: its filtered text, its included files."""
-        rec = _open(token, request)
-        meta, files = _shared_files(rec, doc_id)
+        rec = await anyio.to_thread.run_sync(_open, token, request)
+        meta, files = await anyio.to_thread.run_sync(_shared_files, rec, doc_id)
         rel = file or meta["main"]
         if rel not in files or kind_of(rel) != "md":
             raise HTTPException(404, "no markdown file to export in this share")

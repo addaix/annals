@@ -37,7 +37,9 @@ password or revoking the link ends every open session.
 from __future__ import annotations
 
 import json
+import logging
 import re
+import threading
 import time
 from dataclasses import dataclass
 from collections.abc import Iterator, Mapping, MutableMapping
@@ -60,6 +62,7 @@ from caplinks import (  # noqa: F401  (ScryptHasher, is_expired, parse_expires: 
 
 from annals.pagepdf import button_href, strip_button
 from annals.store import (
+    SWAP_STEP_S,
     DocStore,
     as_judged,
     check_id,
@@ -1209,6 +1212,9 @@ class TagFileError(ValueError):
         self.kind = kind
 
 
+#: How often a document that reads as private for the first time is asked about again.
+SWAP_TRIES = 3
+
 DFLT_TAGS_TTL_S = 2.0  # how stale a guard's read of the owner's tag file may be
 
 
@@ -1224,8 +1230,6 @@ def tags_reader(
     ``clock`` gives monotonic seconds (tests pin it). The mapping is read-only and so is
     each tag list in it (a tuple), since one read serves every caller.
     """
-    import threading
-
     clock = clock or time.monotonic
     lock = threading.Lock()
     last: list[tuple[float, Mapping | TagFileError]] = []
@@ -1247,6 +1251,35 @@ def tags_reader(
         return got
 
     return read
+
+
+class _Answers:
+    """An answer per question, kept for ``ttl_s`` from when it was ready. Of many who ask
+    the same at once, one works it out and the others wait for it; other questions go on.
+
+    >>> kept, asked = _Answers(ttl_s=60), []
+    >>> [kept.get("q", lambda last: asked.append(last) or 7) for _ in range(3)], asked
+    ([7, 7, 7], [frozenset()])
+    """
+
+    def __init__(self, *, ttl_s: float, most: int = 500):
+        self.ttl_s, self.most = ttl_s, most
+        self._lock = threading.Lock()
+        self._cells: dict[Any, list] = {}  # question: [its lock, ready at, answer]
+
+    def get(self, question, work_out: Callable[[Any], Any]):
+        """The answer; ``work_out(last)`` gives it anew, ``last`` being the one before."""
+        with self._lock:
+            if question not in self._cells and len(self._cells) >= self.most:
+                self._cells.clear()
+            cell = self._cells.setdefault(
+                question, [threading.Lock(), None, frozenset()]
+            )
+        with cell[0]:
+            if cell[1] is None or time.monotonic() - cell[1] >= self.ttl_s:
+                cell[2] = work_out(cell[2])
+                cell[1] = time.monotonic()
+            return cell[2]
 
 
 class Shares:
@@ -1274,8 +1307,10 @@ class Shares:
         self.store = store
         self.clock = clock
         self._tags = tags
-        self._tag_file = tags_reader(store.target, ttl_s=ttl_s)
-        self._ttl_s, self._closed_at = ttl_s, {}
+        # half each: an answer may rest on tags read that long before it
+        self._tag_file = tags_reader(store.target, ttl_s=ttl_s / 2)
+        self._answers = _Answers(ttl_s=ttl_s / 2)
+        self._refusing: str | None = None  # the tag file's last read error, logged once
         self.links = CapabilityLinks(
             _share_records(store.target), hasher=hasher, clock=clock
         )
@@ -1552,25 +1587,47 @@ class Shares:
             rec = {**rec, "docs": docs}
         return state, rec
 
-    def _closed(self, doc_ids: Iterable[str]) -> set[str]:
-        """Those of ``doc_ids`` that are private now; all, while nobody can read the
-        owner's tags (as a read token refuses then). An answer is kept for ``ttl_s``: a
-        page of many images asks once for each."""
-        ids, now = frozenset(doc_ids), time.monotonic()
-        at, closed = self._closed_at.get(ids, (None, ids))
-        if at is not None and now - at <= self._ttl_s:
-            return closed
+    def _closed(self, doc_ids: Iterable[str]) -> frozenset[str]:
+        """Those of ``doc_ids`` that are private now (kept for a moment: a page of many
+        images asks once for each)."""
+        ids = frozenset(doc_ids)
+        return self._answers.get(ids, lambda last: self._find_closed(ids, last))
+
+    def _find_closed(
+        self, ids: frozenset[str], last: frozenset[str] = frozenset()
+    ) -> frozenset[str]:
+        """Those of ``ids`` that are private; all, while nobody can read the owner's tags
+        (as a read token refuses then), which is logged once per cause. One that was open
+        (``last`` are those that were not) is asked about again for a moment: while a new
+        version of it, or of what it was made from, goes live, the old one cannot be read."""
         try:
             owners = [self._tag_file()]
-            if self._tags is not None:
-                owners.append(self._tags)
-            closed = {m["id"] for m in private_among(self.store, ids, owners)}
-        except TagFileError:
-            closed = set(ids)
-        if len(self._closed_at) > 500:
-            self._closed_at.clear()
-        self._closed_at[ids] = (now, closed)
+        except TagFileError as e:
+            if e.kind != self._refusing:
+                logging.getLogger(__name__).warning("share links are closed: %s", e)
+            self._refusing = e.kind
+            return ids
+        self._refusing = None
+        if self._tags is not None:
+            owners.append(self._tags)
+        closed = self._judge(ids, owners)
+        for _ in range(SWAP_TRIES):
+            if not (new := closed - last):
+                break
+            time.sleep(SWAP_STEP_S)
+            closed -= new - self._judge(new, owners)
         return closed
+
+    def _judge(self, ids: frozenset[str], owners: list) -> frozenset[str]:
+        """:func:`private_among`; a document whose record cannot be judged is closed, alone."""
+        try:
+            return frozenset(m["id"] for m in private_among(self.store, ids, owners))
+        except Exception:  # noqa: BLE001 -- a hand-edited record: whatever it raises
+            if len(ids) == 1:
+                return ids
+            return frozenset().union(
+                *(self._judge(frozenset([i]), owners) for i in ids)
+            )
 
     def is_live(self, token: str) -> bool:
         """Whether ``token`` opens a share now (not revoked, not expired, in sight)."""
@@ -1579,6 +1636,20 @@ class Shares:
     def list(self, *, all: bool = False) -> list[dict[str, Any]]:
         """Every share, newest first, without hashes; ``all`` adds revoked and expired."""
         return [r for r in self.links.list(include_inactive=all) if self._in_sight(r)]
+
+    def with_closed(self, records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+        """``records`` for the owner's list, with ``closed: True`` on each link that opens
+        nothing now, because what it was made for became private (:meth:`status`)."""
+        records = list(records)
+        asked = [r for r in records if r.get("allow_private") is False]
+        closed = self._closed(i for r in asked for i in r["docs"]) if asked else ()
+
+        def is_closed(r) -> bool:
+            return r.get("allow_private") is False and (
+                r["root"].get("id") in closed or all(i in closed for i in r["docs"])
+            )
+
+        return [{**r, "closed": True} if is_closed(r) else r for r in records]
 
     def revoke(self, token: str) -> dict[str, Any]:
         """End a link now (idempotent). The record stays, as a tombstone, for the list."""

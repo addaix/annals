@@ -1574,6 +1574,7 @@ def _share_out(settings: Settings, rec: dict[str, Any]) -> dict[str, Any]:
         "expires": rec.get("expires"),
         "protected": rec.get("protected", False),
         "revoked": rec.get("revoked"),
+        **({"closed": True} if rec.get("closed") else {}),
         "created": rec.get("created"),
     }
 
@@ -1691,9 +1692,11 @@ def shares(
     base_url: str | None = None,
     to: str | None = None,
 ) -> dict[str, Any]:
-    """List share links, newest first (``all``: revoked and expired ones too)."""
+    """List share links, newest first (``all``: revoked and expired ones too). ``closed``
+    is on a link that opens nothing now, because what it was made for became ``private``."""
     settings = load_settings(target=target, base_url=base_url, to=to)
-    recs = _shares(settings).list(all=all)
+    links = _shares(settings)
+    recs = links.with_closed(links.list(all=all))
     return {"shares": [_share_out(settings, r) for r in recs]}
 
 

@@ -1442,6 +1442,7 @@ def _mk_api(
         recs = [
             r for r in shares.list(all=all) if not ref or r["root"].get("id") == ref
         ]
+        recs = shares.with_closed(recs)  # ``closed``: what it opened became private
         return {"shares": [_with_link(r) for r in recs], "linkable": bool(share_base)}
 
     @api.post("/shares", dependencies=[Depends(_require_same_origin)])
