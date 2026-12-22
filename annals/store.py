@@ -316,6 +316,11 @@ def parents_of(meta: Mapping[str, Any]) -> list[tuple[str | None, int | None]]:
     [('a', 2)]
     >>> parents_of({"source": {"combines": ["a", "b@1"]}}), parents_of({"source": "x"})
     ([('a', None), ('b', 1)], [(None, None)])
+
+    An overview of a document that had no version yet says so with a null: its first.
+
+    >>> parents_of({"source": {"of": "a", "of_version": None}})
+    [('a', 1)]
     """
     src = meta.get("source") or {}
     ids = (src.get("combines") or []) if isinstance(src, dict) else None
@@ -324,7 +329,7 @@ def parents_of(meta: Mapping[str, Any]) -> list[tuple[str | None, int | None]]:
     ns = src.get("combines_versions")
     if not isinstance(ns, list) or len(ns) != len(ids):
         ns = [None] * len(ids)
-    of = [(src["of"], src.get("of_version"))] if src.get("of") else []
+    of = [(src["of"], src.get("of_version", "?") or 1)] if src.get("of") else []
     return [_as_parent(i, n) for i, n in [*zip(ids, ns), *of]]
 
 
@@ -461,14 +466,18 @@ def _next_carries(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[list[
 def _owner_withheld(store: DocStore, doc_id: str) -> list[str]:
     """The owner's tags that withhold ``doc_id`` now. They are kept by document, so a
     version that is archived takes them along (``owner_tags``): the owner may take them off
-    once the document is redacted. A tag file nobody can read withholds."""
+    once the document is redacted. A tag file nobody can read, twice, withholds."""
     from annals.share import TagFileError, tags_through
     from annals.sources import PUBLISHED, mk_key
 
-    try:
-        tags = tags_through(store.target).get(mk_key(PUBLISHED, doc_id)) or ()
-    except TagFileError:
-        return sorted(WITHHOLD_TAGS)
+    for last in (False, True):
+        try:
+            tags = tags_through(store.target).get(mk_key(PUBLISHED, doc_id)) or ()
+            break
+        except TagFileError:
+            if last:
+                return sorted(WITHHOLD_TAGS)
+            time.sleep(SWAP_STEP_S)
     return sorted({t.casefold() for t in split_tags(tags)} & WITHHOLD_TAGS)
 
 
@@ -1051,7 +1060,12 @@ class DocStore:
             "from_pending": prev.get("from_pending"),
         }
         if owner_tags := _owner_withheld(self, base):
+            # the tag is the document's: it closed every version it had, not the last alone
             entry["owner_tags"] = owner_tags
+            history = [
+                {**v, "owner_tags": sorted({*(v.get("owner_tags") or ()), *owner_tags})}
+                for v in history
+            ]
         tags, carries = _next_tags(new, prev), _next_carries(new, prev)
         for key in ("replaces", "pending_id", "drop_tags"):
             new.pop(key, None)

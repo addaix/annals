@@ -1385,14 +1385,16 @@ def _copy_doc(
                 raise _private_refusal([fetched])
             _leave_private_versions(src, doc_id, Path(td) / "doc", owners)
         if redact:  # every meta of it, its versions' too, before anything leaves here
+            top = Path(td) / "doc"
             for mp in (Path(td) / "doc").rglob(META):
                 m = json.loads(mp.read_text(encoding="utf-8"))
-                own = mp.parent == Path(td) / "doc" or mp.parent.parent.name == VERSIONS
+                own = mp.parent == top or mp.parent.parent == top / VERSIONS
                 if own and isinstance(m.get("versions"), list):
                     m["versions"] = [  # nothing of one that is not in the copy
                         {k: v[k] for k in v if k != "owner_tags"}
                         for v in m["versions"]
-                        if (Path(td) / "doc" / VERSIONS / str(v.get("n"))).is_dir()
+                        if isinstance(v, dict)
+                        and (top / VERSIONS / str(v.get("n"))).is_dir()
                     ]
                 mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
             if dst.target.exists(

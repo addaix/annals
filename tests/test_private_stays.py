@@ -265,6 +265,51 @@ def test_what_the_owner_closed_on_the_page_stays_closed_in_its_versions(
     assert len(metas) == 1 and json.loads(metas[0].read_text())["versions"] == []
 
 
+def test_the_owners_tag_closes_every_version_there_was(boxes, store, made):
+    """Version 1 has the secret, and so has 2; the owner sees it then, and 3 is clean."""
+    plan = doc(store, "Plan")
+    said = doc(store, "Said", tags=[OVERVIEW_TAG], of=plan, of_version=1)
+    store.add_to_group(made["group"], [said])
+    store.publish(text="# typo", title="Plan", replace=plan)
+    tags = mk_catalog(store)
+    tags.set_tags(mk_key(PUBLISHED, plan), ["private"])
+    store.publish(text="# clean", title="Plan", replace=plan)
+    tags.set_tags(mk_key(PUBLISHED, plan), [])
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(store), said)
+    assert reader(store, made["group"])(said) == 404
+    assert cli("copy", plan, "--to", "client")[0] == 0
+    assert len([*(boxes / "docs" / plan).rglob("meta.json")]) == 1
+
+
+@pytest.mark.parametrize("fails, closed", [(1, False), (2, True)])
+def test_one_failed_read_of_the_tags_closes_no_version(
+    store, made, monkeypatch, fails, closed
+):
+    from annals import share
+
+    read, left = share.tags_through, [fails]
+
+    def flaky(target):
+        if left[0]:
+            left[0] -= 1
+            raise share.TagFileError("no answer", kind="OSError")
+        return read(target)
+
+    monkeypatch.setattr(share, "tags_through", flaky)
+    store.publish(text="# 2", title="Alpha", replace=made["alpha"])
+    assert ("owner_tags" in store.meta(made["alpha"])["versions"][0]) == closed
+
+
+def test_an_overview_of_a_document_with_no_version_yet_is_of_its_first(store, made):
+    said = doc(store, "Said", tags=[OVERVIEW_TAG], of=made["alpha"], of_version=None)
+    store.publish(text="# 2", title="Alpha", tags=["private"], replace=made["alpha"])
+    with pytest.raises(PrivateShareError):  # the document is private now
+        make_share(Shares(store), said)
+    redact(store, made["alpha"])
+    make_share(Shares(store), said)
+
+
 def test_a_version_nobody_can_read_counts_as_private(boxes, store, made):
     """A crash between a swap and its archive, or a damaged meta."""
     said = doc(store, "Said", tags=[OVERVIEW_TAG], of=made["alpha"], of_version=1)
@@ -315,6 +360,10 @@ def test_a_waiting_replacement_of_a_private_document_is_as_closed(
     monkeypatch.setattr("annals.records.DocStore", lambda target, **k: away)
     got = {r["id"] for r in records(target=str(tmp_path / "data"))}
     assert got == {made["alpha"]}
+    away.trash(made["hush"])
+    away.purge(made["hush"])  # nothing says any more how it was tagged
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(away), wait)
 
 
 @pytest.mark.parametrize(
@@ -407,10 +456,23 @@ def test_a_source_replaced_while_it_is_combined_is_recorded_as_it_was_read(
 
 def test_an_odd_list_of_versions_breaks_nothing(boxes, store, made):
     path = store.target.root / "docs" / made["alpha"] / "meta.json"
-    path.write_text(json.dumps({**json.loads(path.read_text()), "versions": 5}))
     said = doc(store, "Said", tags=[OVERVIEW_TAG], of=made["alpha"])
-    make_share(Shares(store), said)
-    assert cli("copy", made["alpha"], "--to", "client")[0] == 0
+    for odd in (5, ["x"], None):
+        path.write_text(json.dumps({**json.loads(path.read_text()), "versions": odd}))
+        make_share(Shares(store), said)
+        assert cli("copy", made["alpha"], "--to", "client")[0] == 0
+
+
+def test_a_meta_file_of_the_documents_own_is_copied_as_it_is(boxes, store, tmp_path):
+    folder = tmp_path / "f"
+    mine = folder / "sub" / ".versions" / "3" / "meta.json"
+    mine.parent.mkdir(parents=True)
+    mine.write_text('{"versions": [{"n": 9}]}')
+    (folder / "a.md").write_text("# a")
+    got = store.publish(folder, title="F", exclude=())["id"]
+    assert cli("copy", got, "--to", "client")[0] == 0
+    (there,) = (boxes / "docs" / got).glob("**/sub/.versions/3/meta.json")
+    assert json.loads(there.read_text()) == {"versions": [{"n": 9}]}
 
 
 # A new version ----------------------------------------------------------------------------
