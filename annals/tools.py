@@ -460,6 +460,14 @@ def publish(
         source["session_url"] = check_artifact_url(session_url)
     if settings.room:  # an outside audience reads it: where it came from stays here
         source, artifact = {}, None
+        from annals.share import PRIVATE_TAG
+        from annals.tags import split_tags
+
+        if PRIVATE_TAG in {t.casefold() for t in split_tags(tag_list)}:
+            raise ValueError(
+                f"refused: a document tagged '{PRIVATE_TAG}' does not go to a room, "
+                "which shows what it holds to people outside. Publish it without that tag."
+            )
     docs = []
     link_warnings = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit

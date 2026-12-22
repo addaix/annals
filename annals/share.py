@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass
 from collections.abc import Iterator, Mapping, MutableMapping
 from html import escape as _escape
@@ -1224,7 +1225,6 @@ def tags_reader(
     each tag list in it (a tuple), since one read serves every caller.
     """
     import threading
-    import time
 
     clock = clock or time.monotonic
     lock = threading.Lock()
@@ -1268,11 +1268,14 @@ class Shares:
         hasher: PasswordHasher | None = None,
         clock: Callable[[], datetime] = now_utc,
         tags: Mapping[str, list[str]] | None = None,
+        ttl_s: float = DFLT_TAGS_TTL_S,
     ):
-        """Keep shares of ``store``'s documents; ``hasher`` checks share passwords and ``clock`` gives the current time (replaced in tests)."""
+        """Keep shares of ``store``'s documents; ``hasher`` checks share passwords, ``clock`` gives the current time (replaced in tests) and ``ttl_s`` is how long a link may still open a document that was just made private."""
         self.store = store
         self.clock = clock
         self._tags = tags
+        self._tag_file = tags_reader(store.target, ttl_s=ttl_s)
+        self._ttl_s, self._closed_at = ttl_s, {}
         self.links = CapabilityLinks(
             _share_records(store.target), hasher=hasher, clock=clock
         )
@@ -1479,6 +1482,8 @@ class Shares:
             "title": title or default_title or ref,
             "root": {"kind": kind, "id": ref},
             "docs": docs,
+            # said by who shares, so a document made private later closes (:meth:`status`)
+            "allow_private": bool(allow_private),
         }
         if feedback is not None:
             fields["feedback"] = dict(feedback)
@@ -1528,9 +1533,44 @@ class Shares:
         return rec if self._in_sight(rec) else None
 
     def status(self, token: str) -> tuple[str, dict[str, Any] | None]:
-        """``("ok" | "expired" | "missing", record)``; a revoked link is ``missing``."""
+        """``("ok" | "expired" | "missing", record)``; a revoked link is ``missing``.
+
+        The record of a live link holds the documents it reaches now: those that became
+        :data:`PRIVATE_TAG` since it was made are left out (by the owner, by a new version,
+        or because they were made from one), and with none left, or without the document it
+        was made for, the link is ``missing``. A link made with ``allow_private``, and one
+        from before links recorded that, reaches them still.
+        """
         state, rec = self.links.status(token)
-        return (state, rec) if self._in_sight(rec) else ("missing", None)
+        if not self._in_sight(rec):
+            return "missing", None
+        if state == "ok" and rec.get("allow_private") is False:
+            closed = self._closed(rec["docs"])
+            docs = {i: files for i, files in rec["docs"].items() if i not in closed}
+            if not docs or rec["root"].get("id") in closed:
+                return "missing", None
+            rec = {**rec, "docs": docs}
+        return state, rec
+
+    def _closed(self, doc_ids: Iterable[str]) -> set[str]:
+        """Those of ``doc_ids`` that are private now; all, while nobody can read the
+        owner's tags (as a read token refuses then). An answer is kept for ``ttl_s``: a
+        page of many images asks once for each."""
+        ids, now = frozenset(doc_ids), time.monotonic()
+        at, closed = self._closed_at.get(ids, (None, ids))
+        if at is not None and now - at <= self._ttl_s:
+            return closed
+        try:
+            owners = [self._tag_file()]
+            if self._tags is not None:
+                owners.append(self._tags)
+            closed = {m["id"] for m in private_among(self.store, ids, owners)}
+        except TagFileError:
+            closed = set(ids)
+        if len(self._closed_at) > 500:
+            self._closed_at.clear()
+        self._closed_at[ids] = (now, closed)
+        return closed
 
     def is_live(self, token: str) -> bool:
         """Whether ``token`` opens a share now (not revoked, not expired, in sight)."""

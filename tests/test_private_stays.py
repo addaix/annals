@@ -21,6 +21,7 @@ from annals.share import (
     tags_through,
 )
 from annals.sources import PUBLISHED, mk_key
+from annals.share_api import mk_share_api
 from annals.store import DocStore, GroupScopedStore, HidingStore, made_from
 from annals.tokens import ReadTokens
 
@@ -473,6 +474,109 @@ def test_a_meta_file_of_the_documents_own_is_copied_as_it_is(boxes, store, tmp_p
     assert cli("copy", got, "--to", "client")[0] == 0
     (there,) = (boxes / "docs" / got).glob("**/sub/.versions/3/meta.json")
     assert json.loads(there.read_text()) == {"versions": [{"n": 9}]}
+
+
+# A link made before ----------------------------------------------------------------------
+
+
+def opens(store, token, *ids, tags=None):
+    """What a link answers: its page, its list, and each document's page, text and file."""
+    shares = Shares(store, ttl_s=0, tags=tags)
+    client = TestClient(mk_share_api(store=store, shares=shares))
+    paths = [f"/{token}/", f"/{token}/share"]
+    for i in ids:
+        paths += [
+            f"/{token}/d/{i}",
+            f"/{token}/docs/{i}",
+            f"/{token}/raw/{i}/document.md",
+        ]
+    return [client.get(p).status_code for p in paths]
+
+
+def close(store, ref, how):
+    if how == "page":
+        mk_catalog(store).set_tags(mk_key(PUBLISHED, ref), ["Private, x"])
+    else:
+        title = store.meta(ref)["title"]
+        store.publish(text="# secret", title=title, tags=["private"], replace=ref)
+
+
+@pytest.mark.parametrize("how", ["page", "version"])
+def test_a_link_does_not_follow_a_document_into_private(store, made, how):
+    token = make_share(Shares(store), made["alpha"])["token"]
+    assert opens(store, token, made["alpha"]) == [200] * 5
+    close(store, made["alpha"], how)
+    assert opens(store, token, made["alpha"]) == [404] * 5
+    assert not Shares(store).is_live(token)
+    assert [r["token"] for r in Shares(store).list()] == [
+        token
+    ]  # the owner still sees it
+    Shares(store).revoke(token)
+    if how == "page":  # made public again, it is open again; unless it was turned off
+        mk_catalog(store).set_tags(mk_key(PUBLISHED, made["alpha"]), [])
+        assert opens(store, token) == [404] * 2
+
+
+def test_a_link_to_a_group_loses_the_one_that_became_private(store):
+    a, b = doc(store, "A"), doc(store, "B")
+    said = doc(store, "Said", tags=[OVERVIEW_TAG], of=b, of_version=1)
+    group = store.make_group("G", [a, b, said])["id"]
+    token = make_share(Shares(store), group)["token"]
+    close(store, b, "page")
+    assert opens(store, token, a) == [200] * 5
+    for gone in (b, said):
+        assert opens(store, token, gone)[2:] == [404] * 3
+    close(store, a, "page")
+    assert opens(store, token) == [404] * 2
+
+
+def test_a_link_made_for_private_text_goes_on(store, made):
+    token = make_share(Shares(store), made["hush"], allow_private=True)["token"]
+    assert opens(store, token, made["hush"]) == [200] * 5
+    before = make_share(Shares(store), made["alpha"])["token"]
+    path = store.target.root / "shares" / f"{before}.json"
+    rec = json.loads(path.read_text())
+    assert rec.pop("allow_private") is False
+    path.write_text(json.dumps(rec))  # as links were kept before they said so
+    close(store, made["alpha"], "page")
+    assert opens(store, before, made["alpha"]) == [200] * 5
+
+
+def test_a_link_is_closed_while_nobody_can_read_the_tags(store, made):
+    token = make_share(Shares(store), made["alpha"])["token"]
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, made["alpha"]), ["y"])
+    path = store.target.root / "tags" / "tags.json"
+    held = path.read_text()
+    path.write_text("{")
+    assert opens(store, token) == [404] * 2
+    path.write_text(held)
+    assert opens(store, token) == [200] * 2
+    given = {
+        mk_key(PUBLISHED, made["alpha"]): ["private"]
+    }  # the API's own tags count too
+    assert opens(store, token, tags=given) == [404] * 2
+
+
+def test_what_a_link_reaches_is_asked_once_for_many_requests(store, made, monkeypatch):
+    from annals import share
+
+    asked = []
+    monkeypatch.setattr(
+        share, "private_among", lambda s, ids, o: asked.append(sorted(ids)) or []
+    )
+    shares = Shares(store)
+    token = shares.create(made["alpha"])["token"]
+    asked.clear()
+    assert all(shares.is_live(token) for _ in range(9)) and len(asked) == 1
+
+
+def test_a_private_document_is_not_published_to_a_room(boxes, tmp_path):
+    (tmp_path / "x.md").write_text("# x")
+    argv = ["publish", str(tmp_path / "x.md"), "--to", "client", "--tags"]
+    code, said = cli(*argv, "a,Private")
+    assert code != 0 and "does not go to a room" in said
+    assert not [*boxes.rglob("meta.json")]
+    assert cli(*argv, "a")[0] == 0
 
 
 # A new version ----------------------------------------------------------------------------
