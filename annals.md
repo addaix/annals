@@ -1,4 +1,4 @@
-> built 2026-12-22 18:28 UTC from 88b5de1 (main) · annals 0.0.148. Details: build_info.json
+> built 2026-12-22 20:09 UTC from 1086513 (main) · annals 0.0.149. Details: build_info.json
 
 # index.html.md
 
@@ -110,7 +110,7 @@ A config file can name more places: `annals configure --to team --target host:/p
 
 ### A room for an outside audience (`--room`)
 
-A room is an annals for people outside (a client, a team): `annals configure --to client --target host:/path --base-url https://.../client_files --room`, then `annals copy <link> --to client` or `annals publish f.pdf --to client`, and nothing written there carries provenance (host, cwd, session, `--meta`). Serve it with `mk_api(data_dir=..., room=True)` behind the host’s login: read only, no bin, no ledgers, listening, overviews or shares, and only the meta fields a reader needs (no provenance) in any page or API answer, even for documents written by other means. Withdraw a document with `annals trash <id> --to client`. A copy to a room is refused, whole, when it holds a document tagged `private` or one made from it (a combined document, an overview); one that was private in an earlier version, by the publisher’s tag or yours, is copied without that version. `--allow-private` copies everything anyway.
+A room is an annals for people outside (a client, a team): `annals configure --to client --target host:/path --base-url https://.../client_files --room`, then `annals copy <link> --to client` or `annals publish f.pdf --to client`, and nothing written there carries provenance (host, cwd, session, `--meta`). Serve it with `mk_api(data_dir=..., room=True)` behind the host’s login: read only, no bin, no ledgers, listening, overviews or shares, and only the meta fields a reader needs (no provenance) in any page or API answer, even for documents written by other means. Withdraw a document with `annals trash <id> --to client`. `annals publish --tags private --to client` is refused. A copy to a room is refused, whole, when it holds a document tagged `private` or one made from it (a combined document, an overview); one that was private in an earlier version, by the publisher’s tag or yours, is copied without that version. `--allow-private` copies everything anyway.
 
 ## Hosting the page
 
@@ -273,7 +273,7 @@ annals shares                                                # live links (--all
 annals unshare <link-or-token>                               # off at once
 ```
 
-The link is `<share_base_url>/<token>/`: 128 random bits, `noindex`, `no-referrer`. Every request is checked against the share’s record (`shares/<token>.json` under the data root), so a file you did not choose is a 404 even beside the shared page, a revoke or an expiry takes effect on the next request, and references to anything outside the share (an image you left out, a link to another annals page or to anything else on your annals’ host, an annals id in the text) are removed from every text file before it is sent (markdown, html, plain text, svg). A linked page you tick goes with the files it shows, not every file beside it. The password is a gate on the link, not an account: at least 8 characters, stored hashed (stdlib scrypt), with attempts limited per client and per link, and a correct one earns a cookie scoped to that link. Links are read-only and last 7 days unless you say otherwise. A document tagged `private` (by you or by its publisher), or a group or chosen linked page holding one, is refused unless you pass `--allow-private` (the API’s `allow_private`; the Share sheet offers *Share it anyway*), and then the CLI warns which documents it reached.
+The link is `<share_base_url>/<token>/`: 128 random bits, `noindex`, `no-referrer`. A document that becomes `private` after the link was made (you tag it, or a new version is published with that tag) leaves the link within about two seconds, unless the link was made with `--allow-private`. Every request is checked against the share’s record (`shares/<token>.json` under the data root), so a file you did not choose is a 404 even beside the shared page, a revoke or an expiry takes effect on the next request, and references to anything outside the share (an image you left out, a link to another annals page or to anything else on your annals’ host, an annals id in the text) are removed from every text file before it is sent (markdown, html, plain text, svg). A linked page you tick goes with the files it shows, not every file beside it. The password is a gate on the link, not an account: at least 8 characters, stored hashed (stdlib scrypt), with attempts limited per client and per link, and a correct one earns a cookie scoped to that link. Links are read-only and last 7 days unless you say otherwise. A document tagged `private` (by you or by its publisher), or a group or chosen linked page holding one, is refused unless you pass `--allow-private` (the API’s `allow_private`; the Share sheet offers *Share it anyway*), and then the CLI warns which documents it reached.
 
 **One link, readable by people and agents.** The page a link opens is the shared text itself, rendered on the server, with no script: markdown rendered, a group’s documents one after another, audio and video with the browser’s players. A document that is an html page is served as itself, sandboxed, with its own scripts running as on your page (a canvas viewer stays interactive): only the references outside the share are taken out of its markup, never out of its script or a long inline image. So a person, NotebookLM, a link preview or `curl` all read the document, not only its title. The script viewer (galleries, downloads) is a link away (`<link>/?viewer`). The same link also answers as one file, under the same token, expiry, password and revocation:
 
@@ -6454,6 +6454,7 @@ password or revoking the link ends every open session.
 | [`FEEDBACK_PATH`](_autosummary/annals.share.html.md#annals.share.FEEDBACK_PATH)    | the path, under a share's link, of its feedback form ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback))                               |
 | [`SHARE_FILES`](_autosummary/annals.share.html.md#annals.share.SHARE_FILES)      | every file, or only its pages and what they show                                                                                                                             |
 | [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG)      | the tag that keeps a document out of a share unless the share is made with `allow_private`                                                                                   |
+| [`SWAP_TRIES`](_autosummary/annals.share.html.md#annals.share.SWAP_TRIES)       | How often a document that reads as private for the first time is asked about again.                                                                                          |
 
 ### Functions
 
@@ -6480,9 +6481,9 @@ password or revoking the link ends every open session.
 
 ### Classes
 
-| [`ShareRefs`](_autosummary/annals.share.html.md#annals.share.ShareRefs)(root, link, live)              | The share links a shared text may keep although they are on the owner's host.   |
-|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`Shares`](_autosummary/annals.share.html.md#annals.share.Shares)(store, \*[, hasher, clock, tags]) | Create, read, list and revoke shares of a `DocStore`'s documents.               |
+| [`ShareRefs`](_autosummary/annals.share.html.md#annals.share.ShareRefs)(root, link, live)                     | The share links a shared text may keep although they are on the owner's host.   |
+|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`Shares`](_autosummary/annals.share.html.md#annals.share.Shares)(store, \*[, hasher, clock, tags, ttl_s]) | Create, read, list and revoke shares of a `DocStore`'s documents.               |
 
 ### Exceptions
 
@@ -6555,6 +6556,10 @@ its scripts are html scripts again
 * **Type:**
   html inside svg (an “integration point”)
 
+### annals.share.SWAP_TRIES *= 3*
+
+How often a document that reads as private for the first time is asked about again.
+
 ### *class* annals.share.ShareRefs(root, link, live)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -6576,7 +6581,7 @@ it answers at the root), `link` this share’s address (`"<root>/<token>"`) and
 (None, None, None)
 ```
 
-### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>, tags=None)
+### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>, tags=None, ttl_s=2.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -6679,6 +6684,12 @@ End a link now (idempotent). The record stays, as a tombstone, for the list.
 
 `("ok" | "expired" | "missing", record)`; a revoked link is `missing`.
 
+The record of a live link holds the documents it reaches now: those that became
+[`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) since it was made are left out (by the owner, by a new version,
+or because they were made from one), and with none left, or without the document it
+was made for, the link is `missing`. A link made with `allow_private`, and one
+from before links recorded that, reaches them still.
+
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
@@ -6695,6 +6706,14 @@ Whether a cookie value is a live unlock of this record (no password: always).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### with_closed(records)
+
+`records` for the owner’s list, with `closed: True` on each link that opens
+nothing now, because what it was made for became private ([`status()`](_autosummary/annals.share.html.md#annals.share.Shares.status)).
+
+* **Return type:**
+  [`list`](_autosummary/annals.share.html.md#annals.share.Shares.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### *exception* annals.share.TagFileError(message, `*`, kind)
 
@@ -9642,7 +9661,8 @@ choices `annals share` takes for what a link may show.
 
 ### annals.tools.shares(`*`, all=False, target=None, base_url=None, to=None)
 
-List share links, newest first (`all`: revoked and expired ones too).
+List share links, newest first (`all`: revoked and expired ones too). `closed`
+is on a link that opens nothing now, because what it was made for became `private`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -9767,7 +9787,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 18:28 UTC** from commit 88b5de1 on branch main, for **annals 0.0.148** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:09 UTC** from commit 1086513 on branch main, for **annals 0.0.149** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9776,7 +9796,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 88b5de1250fdc6ae87688d9719e5a3018ff46910 |
+| Commit              | 1086513d3de0b002a426dc2547be1f4cc39df9c6 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9787,9 +9807,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51134106237                                                                   |
+| Run          | 51153841266                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 88b5de1250fdc6ae87688d9719e5a3018ff46910 (in the history of the built commit) |
+| Event commit | 1086513d3de0b002a426dc2547be1f4cc39df9c6 (in the history of the built commit) |
 
 ## Tools
 
@@ -9814,13 +9834,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.148, the same as the documented version.
+Latest release: 0.0.149, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 88b5de1250fdc6ae87688d9719e5a3018ff46910
+git checkout 1086513d3de0b002a426dc2547be1f4cc39df9c6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

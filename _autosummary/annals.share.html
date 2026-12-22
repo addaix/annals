@@ -136,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share.SHARE_ALTERNATES"><code class="docutils literal notranslate"><span class="pre">SHARE_ALTERNATES</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.SHARE_FILES"><code class="docutils literal notranslate"><span class="pre">SHARE_FILES</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.SVG_HTML_TAGS"><code class="docutils literal notranslate"><span class="pre">SVG_HTML_TAGS</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.SWAP_TRIES"><code class="docutils literal notranslate"><span class="pre">SWAP_TRIES</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.ShareRefs"><code class="docutils literal notranslate"><span class="pre">ShareRefs</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares"><code class="docutils literal notranslate"><span class="pre">Shares</span></code></a><ul>
 <li><a class="reference internal" href="#annals.share.Shares.check_password"><code class="docutils literal notranslate"><span class="pre">Shares.check_password()</span></code></a></li>
@@ -150,6 +151,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share.Shares.status"><code class="docutils literal notranslate"><span class="pre">Shares.status()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.unlock_value"><code class="docutils literal notranslate"><span class="pre">Shares.unlock_value()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.unlocked"><code class="docutils literal notranslate"><span class="pre">Shares.unlocked()</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.Shares.with_closed"><code class="docutils literal notranslate"><span class="pre">Shares.with_closed()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.share.TagFileError"><code class="docutils literal notranslate"><span class="pre">TagFileError</span></code></a></li>
@@ -281,6 +283,9 @@ password or revoking the link ends every open session.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.PRIVATE_TAG" title="annals.share.PRIVATE_TAG"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PRIVATE_TAG</span></code></a></p></td>
 <td><p>the tag that keeps a document out of a share unless the share is made with <code class="docutils literal notranslate"><span class="pre">allow_private</span></code></p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.SWAP_TRIES" title="annals.share.SWAP_TRIES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SWAP_TRIES</span></code></a></p></td>
+<td><p>How often a document that reads as private for the first time is asked about again.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -355,7 +360,7 @@ password or revoking the link ends every open session.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.ShareRefs" title="annals.share.ShareRefs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShareRefs</span></code></a>(root, link, live)</p></td>
 <td><p>The share links a shared text may keep although they are on the owner's host.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.Shares" title="annals.share.Shares"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shares</span></code></a>(store, *[, hasher, clock, tags])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.Shares" title="annals.share.Shares"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shares</span></code></a>(store, *[, hasher, clock, tags, ttl_s])</p></td>
 <td><p>Create, read, list and revoke shares of a <code class="xref py py-class docutils literal notranslate"><span class="pre">DocStore</span></code>'s documents.</p></td>
 </tr>
 </tbody>
@@ -471,6 +476,12 @@ their content is still filtered as markup, and a <code class="docutils literal n
 </dl>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.share.SWAP_TRIES">
+<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">SWAP_TRIES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#annals.share.SWAP_TRIES" title="Link to this definition">#</a></dt>
+<dd><p>How often a document that reads as private for the first time is asked about again.</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="annals.share.ShareRefs">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">ShareRefs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">link</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">live</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#ShareRefs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.ShareRefs" title="Link to this definition">#</a></dt>
@@ -495,7 +506,7 @@ it answers at the root), <code class="docutils literal notranslate"><span class=
 
 <dl class="py class">
 <dt class="sig sig-object py" id="annals.share.Shares">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">Shares</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hasher</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">now_utc&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">Shares</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hasher</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">now_utc&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ttl_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Create, read, list and revoke shares of a <code class="xref py py-class docutils literal notranslate"><span class="pre">DocStore</span></code>’s documents.</p>
 <p>What a share reaches (its scope) is decided here; the link itself is <code class="docutils literal notranslate"><span class="pre">links</span></code>, a
@@ -629,6 +640,11 @@ links; <code class="docutils literal notranslate"><span class="pre">pages</span>
 <dt class="sig sig-object py" id="annals.share.Shares.status">
 <span class="sig-name descname"><span class="pre">status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">token</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares.status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares.status" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">(&quot;ok&quot;</span> <span class="pre">|</span> <span class="pre">&quot;expired&quot;</span> <span class="pre">|</span> <span class="pre">&quot;missing&quot;,</span> <span class="pre">record)</span></code>; a revoked link is <code class="docutils literal notranslate"><span class="pre">missing</span></code>.</p>
+<p>The record of a live link holds the documents it reaches now: those that became
+<a class="reference internal" href="#annals.share.PRIVATE_TAG" title="annals.share.PRIVATE_TAG"><code class="xref py py-data docutils literal notranslate"><span class="pre">PRIVATE_TAG</span></code></a> since it was made are left out (by the owner, by a new version,
+or because they were made from one), and with none left, or without the document it
+was made for, the link is <code class="docutils literal notranslate"><span class="pre">missing</span></code>. A link made with <code class="docutils literal notranslate"><span class="pre">allow_private</span></code>, and one
+from before links recorded that, reaches them still.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span></p>
@@ -654,6 +670,18 @@ links; <code class="docutils literal notranslate"><span class="pre">pages</span>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.share.Shares.with_closed">
+<span class="sig-name descname"><span class="pre">with_closed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">records</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares.with_closed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares.with_closed" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">records</span></code> for the owner’s list, with <code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">True</span></code> on each link that opens
+nothing now, because what it was made for became private (<a class="reference internal" href="#annals.share.Shares.status" title="annals.share.Shares.status"><code class="xref py py-meth docutils literal notranslate"><span class="pre">status()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.share.Shares.list" title="annals.share.Shares.list"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1017,7 +1045,7 @@ kind of <a class="reference internal" href="annals.store.html#annals.store.kind_
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=cbf0c937"></script>
+      <script src="../_static/documentation_options.js?v=6f884d2e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

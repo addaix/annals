@@ -51,6 +51,7 @@ password or revoking the link ends every open session.
 | [`FEEDBACK_PATH`](#annals.share.FEEDBACK_PATH)    | the path, under a share's link, of its feedback form ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback))                               |
 | [`SHARE_FILES`](#annals.share.SHARE_FILES)      | every file, or only its pages and what they show                                                                                                                             |
 | [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG)      | the tag that keeps a document out of a share unless the share is made with `allow_private`                                                                                   |
+| [`SWAP_TRIES`](#annals.share.SWAP_TRIES)       | How often a document that reads as private for the first time is asked about again.                                                                                          |
 
 ### Functions
 
@@ -77,9 +78,9 @@ password or revoking the link ends every open session.
 
 ### Classes
 
-| [`ShareRefs`](#annals.share.ShareRefs)(root, link, live)              | The share links a shared text may keep although they are on the owner's host.   |
-|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`Shares`](#annals.share.Shares)(store, \*[, hasher, clock, tags]) | Create, read, list and revoke shares of a `DocStore`'s documents.               |
+| [`ShareRefs`](#annals.share.ShareRefs)(root, link, live)                     | The share links a shared text may keep although they are on the owner's host.   |
+|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`Shares`](#annals.share.Shares)(store, \*[, hasher, clock, tags, ttl_s]) | Create, read, list and revoke shares of a `DocStore`'s documents.               |
 
 ### Exceptions
 
@@ -152,6 +153,10 @@ its scripts are html scripts again
 * **Type:**
   html inside svg (an “integration point”)
 
+### annals.share.SWAP_TRIES *= 3*
+
+How often a document that reads as private for the first time is asked about again.
+
 ### *class* annals.share.ShareRefs(root, link, live)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -173,7 +178,7 @@ it answers at the root), `link` this share’s address (`"<root>/<token>"`) and
 (None, None, None)
 ```
 
-### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>, tags=None)
+### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>, tags=None, ttl_s=2.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -276,6 +281,12 @@ End a link now (idempotent). The record stays, as a tombstone, for the list.
 
 `("ok" | "expired" | "missing", record)`; a revoked link is `missing`.
 
+The record of a live link holds the documents it reaches now: those that became
+[`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) since it was made are left out (by the owner, by a new version,
+or because they were made from one), and with none left, or without the document it
+was made for, the link is `missing`. A link made with `allow_private`, and one
+from before links recorded that, reaches them still.
+
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
@@ -292,6 +303,14 @@ Whether a cookie value is a live unlock of this record (no password: always).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### with_closed(records)
+
+`records` for the owner’s list, with `closed: True` on each link that opens
+nothing now, because what it was made for became private ([`status()`](#annals.share.Shares.status)).
+
+* **Return type:**
+  [`list`](#annals.share.Shares.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 ### *exception* annals.share.TagFileError(message, `*`, kind)
 

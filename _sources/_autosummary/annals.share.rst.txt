@@ -19,6 +19,7 @@ annals.share
       FEEDBACK_PATH
       SHARE_FILES
       PRIVATE_TAG
+      SWAP_TRIES
    
    .. rubric:: Functions
 

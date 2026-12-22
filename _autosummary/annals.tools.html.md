@@ -508,7 +508,8 @@ choices `annals share` takes for what a link may show.
 
 ### annals.tools.shares(`*`, all=False, target=None, base_url=None, to=None)
 
-List share links, newest first (`all`: revoked and expired ones too).
+List share links, newest first (`all`: revoked and expired ones too). `closed`
+is on a link that opens nothing now, because what it was made for became `private`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
