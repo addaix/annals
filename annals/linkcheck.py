@@ -41,6 +41,7 @@ table row.
 from __future__ import annotations
 
 import re
+import string
 from dataclasses import dataclass
 from typing import Callable, Iterable, Iterator, Mapping
 
@@ -92,14 +93,14 @@ class Mention:
 
 
 def _prose_lines(text: str) -> Iterator[tuple[int, str]]:
-    """The lines outside fenced code blocks, with inline code removed, numbered from 1."""
+    """The lines outside fenced code blocks, numbered from 1."""
     fenced = False
     for n, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith(("```", "~~~")):
             fenced = not fenced
             continue
         if not fenced:
-            yield n, CODE_SPAN.sub("", line)
+            yield n, line
 
 
 def _date_of_a_conversation(line: str) -> str | None:
@@ -112,6 +113,7 @@ def unlinked_mentions(text: str) -> list[Mention]:
     """Every issue reference and dated conversation mention in ``text`` that has no link."""
     found = []
     for n, line in _prose_lines(text):
+        line = CODE_SPAN.sub("", line)
         bare = MD_LINK.sub("", line)
         for m in ISSUE_REF.finditer(URL.sub("", bare)):
             found.append(Mention(n, "issue", m.group(0)))
@@ -145,27 +147,95 @@ def unlinked_warning(text: str, *, max_listed: int = MAX_LISTED) -> str | None:
     )
 
 
-#: a markdown link (not an image) ``[text](target)``, its target captured
-MD_HREF = re.compile(r"(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+# The patterns below read a text whose escapes and codes are marks already (`_marked`), so
+# a bracket they see is a bracket, and none of them has to look behind it.
+#: an image, whose target is not a link; it may stand inside a link's text
+_IMAGE = re.compile(r"!\[[^\[\]]{0,1000}\](?:\([^()\n]*\)|\[[^\[\]]{0,1000}\])?")
+#: where a link goes: ``<b c.md>``, or a word whose brackets are in pairs, ``b_(1).md``
+_ANGLED, _BARE = r"[^<>\n]*", r"(?!<)(?:[^\s()]|\([^\s()]*\))+"
+_DEST = rf"(?:<(?P<angled>{_ANGLED})>|(?P<bare>{_BARE}))"
+#: the space around these: over one line's end, not over an empty line
+_GAP = r"[ \t]*(?:\n[ \t]*)?"
+_TITLE = r"""(?:"[^"]{0,1000}"|'[^']{0,1000}'|\([^()]{0,1000}\))"""
+#: a markdown link ``[text](target)``: its text may hold brackets in pairs and run over a
+#: line's end, not over an empty line; a link inside it is the link, not what is around it
+MD_HREF = re.compile(
+    r"(?<!!)\[(?:[^\[\]\n]|\n(?![ \t]*\n)|\[[^\[\]\n]{0,300}\]"
+    rf"(?!\({_GAP}(?:<{_ANGLED}>|{_BARE})(?:(?=\s){_GAP}{_TITLE})?{_GAP}\))){{0,1000}}\]"
+    rf"\({_GAP}{_DEST}(?:(?=\s){_GAP}{_TITLE})?{_GAP}\)"
+)
+#: where a link written ``[text][label]`` goes: a line ``[label]: target``. ``[^1]:`` is a note
+_DEFINED = re.compile(
+    rf"^ {{0,3}}\[(?P<label>(?!\^)[^\[\]]{{1,1000}})\]:{_GAP}{_DEST}"
+    rf"(?:(?=\s){_GAP}{_TITLE})?[ \t]*$",
+    re.MULTILINE,
+)
+_LABEL = re.compile(r"\[([^\[\]]{1,1000})\](?!\()")
+#: a mark written with ``\`` before it is that mark
+_ESCAPED = re.compile(r"\\[!-/:-@\[-`{-~]")
+_CODE_OR_ESCAPED = re.compile(rf"{_ESCAPED.pattern}|{CODE_SPAN.pattern}")
+
+
+def _marked(text: str) -> tuple[str, dict[str, str]]:
+    """The prose of ``text``, line for line, each escape and each inline code in it one
+    character that ``text`` does not hold; and what each of these characters stands for."""
+    here = set(text)
+    free = (c for c in map(chr, range(0x100000, 0x10FFFE)) if c not in here)
+    # the escapes first: however many codes there are, a target is read right
+    marks = {f"\\{c}": next(free, "\0") for c in string.punctuation}
+
+    def mark(m: re.Match) -> str:
+        if m[0] not in marks:
+            marks[m[0]] = next(free, "\0")  # past 65,534 of them, codes share one
+        return marks[m[0]]
+
+    lines = [""] * len(text.splitlines())
+    for n, line in _prose_lines(text):
+        lines[n - 1] = _CODE_OR_ESCAPED.sub(mark, line)
+    return "\n".join(lines), {c: said for said, c in marks.items()}
 
 
 def relative_links(text: str) -> list[tuple[int, str]]:
     """Every relative markdown link target in ``text``, with its line: what needs a file beside it.
 
-    Web, mail and in-page (``#``) links are not relative; code is skipped.
+    Web, mail and in-page (``#``) links are not relative; code is skipped. The target of a
+    link by label (``[text][label]``) is on the line that defines the label.
 
     >>> relative_links('''See [inventory](01-inventory.md#top) and [site](https://x.y).
     ... [top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`''')
     [(1, '01-inventory.md#top'), (2, '../notes/a.md')]
+    >>> relative_links('''[a [n] b](b_(1).md) [c](<c d.md> 'T') and [the
+    ... plan][p]
+    ...
+    ... [p]: plan.md "The plan"
+    ... [unused]: old.md''')
+    [(1, 'b_(1).md'), (1, 'c d.md'), (4, 'plan.md')]
     """
-    found = []
-    for n, line in _prose_lines(text):
-        for m in MD_HREF.finditer(line):
-            href = m.group(1)
-            if re.match(r"[a-z][a-z0-9+.-]*:|//|/|#", href, re.I):
-                continue
-            found.append((n, href))
-    return found
+    prose, marks = _marked(text)
+    prose = _IMAGE.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), prose)
+    used = {_label(m[1]) for m in _LABEL.finditer(_DEFINED.sub("", prose))}
+    found = [(m.start(m.lastgroup), m) for m in MD_HREF.finditer(prose)]
+    found += [
+        (m.start(m.lastgroup), m)
+        for m in _DEFINED.finditer(prose)
+        if _label(m["label"]) in used
+    ]
+    out, n, at = [], 1, 0
+    for start, m in sorted(found, key=lambda f: f[0]):
+        n, at = n + prose.count("\n", at, start), start
+        href = m["angled"] or m["bare"] or ""
+        said = [marks[c] for c in href if c in marks]
+        if not all(map(_ESCAPED.fullmatch, said)):
+            continue  # a code is no part of a target
+        href = "".join(marks[c][1] if c in marks else c for c in href)
+        if href and not re.match(r"[a-z][a-z0-9+.-]*:|//|/|#", href, re.I):
+            out.append((n, href))
+    return out
+
+
+def _label(text: str) -> str:
+    """A label as markdown compares it: any case, any run of spaces."""
+    return " ".join(text.split()).casefold()
 
 
 def link_targets(text: str, *, rel: str) -> list[tuple[int, str, str]]:
