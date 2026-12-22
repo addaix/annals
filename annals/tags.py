@@ -23,18 +23,37 @@ TAGS_DIR = "tags"
 TAGS_FILE = "tags.json"
 MAX_TAG_LEN = 64
 MAX_TAGS_PER_ITEM = 50
+#: a document with one of these tags (any case) is kept from an index and from a read token,
+#: and a new version of it keeps the tag unless it is dropped by name
+WITHHOLD_TAGS = frozenset({"noindex", "private"})
+
+
+def split_tags(tags: Iterable[str]) -> list[str]:
+    """Each tag of ``tags``, where one text may hold several between commas.
+
+    A tag never holds a comma: the command line reads ``private, report`` as two, so the
+    page, the API and a guard asked about a stored tag must too, or a document that looks
+    private is not.
+
+    >>> split_tags(["private, report", "x"])
+    ['private', 'report', 'x']
+    """
+    return [part.strip() for t in tags for part in t.split(",") if part.strip()]
 
 
 def normalize_tags(tags: Iterable[str]) -> list[str]:
     """Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.
+    A comma separates two tags (:func:`split_tags`).
 
     Raises ``ValueError`` for a tag that is not a string, is longer than ``MAX_TAG_LEN``,
     holds control characters, or for more than ``MAX_TAGS_PER_ITEM`` tags.
     """
     out: dict[str, str] = {}
-    for t in tags:
+    given = list(tags)
+    for t in given:
         if not isinstance(t, str):
             raise ValueError(f"a tag is a string, not {type(t).__name__}")
+    for t in split_tags(given):
         t = re.sub(r"\s+", " ", t).strip()
         if not t:
             continue
@@ -61,7 +80,9 @@ class JsonTagStore(JsonFileStore):
     """``{item key: [tags]}`` in one JSON file (see :class:`annals.jsonstore.JsonFileStore`).
 
     Safe with several server processes on one machine; a damaged file reads as empty and is
-    kept aside (``tags.json.damaged``) at the next write.
+    kept aside (``tags.json.damaged``) at the next write. While that copy is there, whatever
+    guards a private document (:func:`annals.share.tags_through`) refuses: its tags are gone
+    from the file that replaced it.
     """
 
     label = "annals tags"

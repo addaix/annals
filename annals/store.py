@@ -43,12 +43,14 @@ import unicodedata
 from contextlib import contextmanager, nullcontext, suppress
 from datetime import datetime, timezone
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Any, Callable, Iterable
 from urllib.parse import urlsplit
 
 from annals.pagepdf import DFLT as DFLT_RENDERER
 from annals.pagepdf import PdfRenderer, attach_pdf
 from annals.sessions import merged_sessions, sessions_of
+from annals.tags import WITHHOLD_TAGS, split_tags
 from annals.titles import is_generic, title_beside
 from annals.target import LOCK_NOTE, LocalTarget, Target
 
@@ -301,6 +303,47 @@ def check_artifact_url(url: str, *, hosts: Iterable[str] = ARTIFACT_HOSTS) -> st
     return url
 
 
+def parents_of(meta: Mapping[str, Any]) -> list[Any]:
+    """The ids a document's text was made from, as its meta gives them: the documents a
+    combined one joins, the one an overview is of."""
+    src = meta.get("source") or {}
+    return [*(src.get("combines") or []), *([src["of"]] if src.get("of") else [])]
+
+
+def made_from(store: DocStore, meta: dict[str, Any]) -> list[dict[str, Any]]:
+    """The metas of every document ``meta``'s text was made from, all the way up (an
+    overview of a combined document carries the text of each document in that one), without
+    ``meta`` itself. One that is gone for good is left out: nothing says how it was tagged."""
+    # a view that hides a document must not hide it from this question
+    whole = getattr(store, "whole", store)
+    out, seen, todo = [], {meta.get("id")}, parents_of(meta)
+    while todo:
+        parent = todo.pop()
+        if not isinstance(parent, str) or parent in seen:
+            continue
+        seen.add(parent)
+        try:
+            found = whole.meta(parent, settle=False)
+        except (KeyError, ValueError):
+            continue
+        out.append(found)
+        todo += parents_of(found)
+    return out
+
+
+def _next_tags(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[str]:
+    """The tags of a new version: its own, else the last one's; and what kept the last one
+    from an index or a token (:data:`annals.tags.WITHHOLD_TAGS`), unless ``new`` drops it
+    by name (``drop_tags``): a publisher who says ``report`` this time did not say that the
+    page may now be read by everyone."""
+    gone = {t.casefold() for t in new.get("drop_tags") or ()}
+    before = [t for t in prev.get("tags") or () if t.casefold() not in gone]
+    own = list(new.get("tags") or before)
+    have = {t.casefold() for t in own}
+    kept = [t for t in before if t.casefold() in WITHHOLD_TAGS - have]
+    return sorted([*own, *kept]) if kept else own
+
+
 def split_version(doc_id: str) -> tuple[str, int | None]:
     """``("<id>", n)`` from ``<id>@<n>`` (version ``n``), ``("<id>", None)`` from an id."""
     base, sep, n = doc_id.partition(VERSION_SEP)
@@ -483,6 +526,7 @@ class DocStore:
         artifact: str | None = None,
         pdf: bool = True,
         pdf_renderer: PdfRenderer | None | str = DFLT_RENDERER,
+        drop_tags: Iterable[str] = (),
     ) -> dict[str, Any]:
         """Publish files (or a directory, or ``text``) as ONE document; return its meta.
 
@@ -495,6 +539,8 @@ class DocStore:
         new document: same id, same link, the current files kept as a version. It is
         written as a pending replacement and applied at once when this store settles
         (otherwise where the store is read). The returned meta says ``pending`` until then.
+        A new version given no ``tags`` keeps the last one's; given some, it still keeps
+        ``private`` and ``noindex``, unless ``drop_tags`` names them.
 
         ``artifact`` (a claude.ai artifact link, see :func:`check_artifact_url`) is the
         interactive version of the page: the document's page links out to it. A
@@ -506,6 +552,11 @@ class DocStore:
         """
         if artifact is not None:
             artifact = check_artifact_url(artifact)
+        drop_tags = split_tags(drop_tags)
+        if drop_tags and replace is None:
+            raise ValueError(
+                "drop_tags is about a new version of a document: pass replace"
+            )
         if replace is not None:
             check_id(replace)
             if PENDING_SEP in replace and self._root_of(replace) is None:
@@ -556,7 +607,7 @@ class DocStore:
                 "kind": kind,
                 "main": str(main.relative_to(tmp)),
                 "files": files,
-                "tags": sorted({t.strip() for t in tags if t and t.strip()}),
+                "tags": sorted(set(split_tags(t for t in tags if t))),
                 "source": source or {},
                 "created": now_iso(),
                 "size": sum(sizes.values()),
@@ -576,6 +627,8 @@ class DocStore:
                 meta["pdf"] = page_pdf
             if replace is not None:
                 meta.update(replaces=replace, pending_id=mk_pending_id(replace))
+                if drop_tags:
+                    meta["drop_tags"] = drop_tags
             (tmp / META).write_text(json.dumps(meta, indent=1), encoding="utf-8")
             if replace is None:
                 self.target.put_tree(tmp, f"{DOCS}/{doc_id}")
@@ -856,12 +909,13 @@ class DocStore:
             "created": prev.get("updated") or prev.get("created", ""),
             "from_pending": prev.get("from_pending"),
         }
-        for key in ("replaces", "pending_id"):
+        tags = _next_tags(new, prev)
+        for key in ("replaces", "pending_id", "drop_tags"):
             new.pop(key, None)
         meta = {
             **new,
             "id": base,
-            "tags": new.get("tags") or prev.get("tags", []),
+            "tags": tags,
             "created": prev.get("created", new.get("created")),
             "updated": new.get("created"),
             # when it went live here: `updated` is stamped where it was published, and a
@@ -1530,21 +1584,30 @@ class GroupScopedStore(RoomStore):
 
         self.hide = hidden
 
-    def _derived_hidden(self, meta: dict[str, Any]) -> bool:
+    def _derived_hidden(
+        self, meta: dict[str, Any], *, below: frozenset[Any] = frozenset()
+    ) -> bool:
         """A combined document or an overview carries the text of the documents it was made
-        from: it is out of reach unless every one of them is in reach too."""
-        src = meta.get("source") or {}
-        parents = list(src.get("combines") or []) + (
-            [src["of"]] if src.get("of") else []
-        )
-        for parent in parents:
-            if not isinstance(parent, str) or parent not in self._members():
+        from, and of what those were made from: it is out of reach unless every one of them
+        is in reach too. ``below`` are the ids this one was reached from (a loop, in a meta
+        somebody wrote by hand, is out of reach)."""
+        below = below | {meta.get("id")}
+        for parent in parents_of(meta):
+            if (
+                not isinstance(parent, str)
+                or parent in below
+                or parent not in self._members()
+            ):
                 return True
             try:
                 pmeta = self.whole.meta(parent, settle=False)
             except (KeyError, ValueError):
                 return True
-            if pmeta.get("in_trash") or self._withheld(pmeta):
+            if (
+                pmeta.get("in_trash")
+                or self._withheld(pmeta)
+                or self._derived_hidden(pmeta, below=below)
+            ):
                 return True
         return False
 

@@ -1,0 +1,247 @@
+"""What was tagged private stays out of reach: through what was made from it, a new
+version, a room, a tag typed with a comma, and a tag file that broke."""
+
+import io
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from annals.__main__ import run
+from annals.api import mk_app
+from annals.auth import BasicAuth, no_auth
+from annals.catalog import default_tags, mk_catalog
+from annals.overview import COMBINED_TAG, TAG as OVERVIEW_TAG
+from annals.records import records
+from annals.share import PrivateShareError, Shares, TagFileError, make_share, tags_through
+from annals.sources import PUBLISHED, mk_key
+from annals.store import DocStore, HidingStore, made_from
+from annals.tokens import ReadTokens
+
+SECRET = "zebrawords"
+
+
+@pytest.fixture
+def store(tmp_path):
+    return DocStore(tmp_path / "data")
+
+
+def doc(store, title, *, tags=(), **source):
+    text = f"# {title}\n\n{SECRET if title != 'Alpha' else 'open words'}"
+    return store.publish(text=text, title=title, tags=tags, source=source)["id"]
+
+
+@pytest.fixture
+def made(store):
+    """A private document, a combined one that holds it, an overview of that, one group."""
+    alpha, hush = doc(store, "Alpha"), doc(store, "Hush", tags=["private"])
+    both = doc(store, "Both", tags=[COMBINED_TAG], combines=[alpha, hush])
+    said = doc(store, "Said", tags=[OVERVIEW_TAG], of=both)
+    group = store.make_group("G", [alpha, hush, both, said])["id"]
+    return {"alpha": alpha, "hush": hush, "both": both, "said": said, "group": group}
+
+
+def reader(store, group):
+    """The API as a read token of ``group`` reaches it."""
+    token, _ = ReadTokens(store).create(group, name="x")
+    client = TestClient(mk_app(store=store, authorizer=BasicAuth("o", "pw")))
+    client.headers["Authorization"] = f"Bearer {token}"
+    return lambda ref: client.get(f"/annals/api/docs/{ref}").status_code
+
+
+# What was made from it --------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("ref", ["hush", "both", "said"])
+def test_a_share_of_what_was_made_from_a_private_document_is_refused(store, made, ref):
+    with pytest.raises(PrivateShareError) as refused:
+        make_share(Shares(store), made[ref])
+    assert "or made from a document that is" in str(refused.value)
+    rec = make_share(Shares(store), made[ref], allow_private=True)
+    assert rec["private"] == [made[ref]]
+
+
+def test_leaving_the_private_one_out_of_a_group_does_not_share_its_text(store, made):
+    with pytest.raises(PrivateShareError) as refused:
+        make_share(Shares(store), made["group"], exclude=[made["hush"]])
+    assert refused.value.titles == ["Both", "Said"]
+    rec = make_share(
+        Shares(store), made["group"], exclude=[made[k] for k in ("hush", "both", "said")]
+    )
+    client = TestClient(mk_app(store=store, authorizer=no_auth))
+    assert SECRET not in client.get(f"/annals/shared/{rec['token']}/share.md").text
+
+
+def test_a_view_that_hides_the_private_one_does_not_make_its_text_shareable(store, made):
+    view = HidingStore(store, hide=lambda meta: meta["id"] == made["hush"])
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(view), made["both"])
+
+
+def test_a_token_reaches_nothing_made_from_a_private_document(store, made):
+    reach = reader(store, made["group"])
+    assert [reach(made[k]) for k in ("alpha", "hush", "both", "said")] == [200, 404, 404, 404]
+
+
+def test_the_owners_tag_counts_for_what_was_made_from_it(store):
+    alpha = doc(store, "Alpha")
+    both = doc(store, "Both", tags=[COMBINED_TAG], combines=[alpha])
+    make_share(Shares(store), both)
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, alpha), ["Private"])
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(store), both)
+
+
+def test_an_index_that_takes_derived_documents_takes_none_made_from_a_private_one(
+    store, made, tmp_path
+):
+    open_one = doc(store, "Open", tags=[OVERVIEW_TAG], of=made["alpha"])
+    got = {r["id"] for r in records(target=str(tmp_path / "data"), include_derived=True)}
+    assert got == {made["alpha"], open_one}
+
+
+def test_documents_that_name_each_other_are_walked_once(store, made):
+    path = store.target.root / "docs" / made["hush"] / "meta.json"
+    meta = json.loads(path.read_text())
+    path.write_text(json.dumps({**meta, "tags": [], "source": {"of": made["said"]}}))
+    up = made_from(store, store.meta(made["said"]))
+    assert sorted(m["id"] for m in up) == sorted(made[k] for k in ("alpha", "hush", "both"))
+    make_share(Shares(store), made["said"])  # none of them is private now
+    assert reader(store, made["group"])(made["said"]) == 404  # a loop is out of reach
+
+
+# A new version ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("tag", ["private", "NoIndex"])
+def test_a_new_version_with_other_tags_keeps_what_withheld_the_last(store, made, tag):
+    ref = doc(store, "Plan", tags=[tag, "draft"])
+    store.add_to_group(made["group"], [ref])
+    new = store.publish(text="# Plan\n\nv2", title="Plan", tags=["report"], replace=ref)
+    assert new["tags"] == sorted([tag, "report"])
+    assert reader(store, made["group"])(ref) == 404
+
+
+def test_a_new_version_drops_it_when_told_by_name(store):
+    ref = doc(store, "Plan", tags=["private", "draft"])
+    same = store.publish(text="# 2", title="Plan", replace=ref)
+    assert same["tags"] == ["draft", "private"]
+    new = store.publish(text="# 3", title="Plan", replace=ref, drop_tags=["Private"])
+    assert new["tags"] == ["draft"] and "drop_tags" not in new
+    make_share(Shares(store), ref)
+    with pytest.raises(ValueError, match="pass replace"):
+        store.publish(text="# 4", title="Plan", drop_tags=["private"])
+
+
+def test_it_is_dropped_where_the_version_is_applied(store):
+    """Published into an outbox, or from a machine that does not read the store."""
+    ref = doc(store, "Plan", tags=["private"])
+    away = DocStore(store.target, settle=False)
+    for text, more in (("# 2", {}), ("# 3", {"drop_tags": ["private"]})):
+        sent = away.publish(text=text, title="Plan", tags=["x"], replace=ref, **more)
+        assert sent["pending"]
+        said = store.meta(ref)
+        assert said["tags"] == (["x"] if more else ["private", "x"])
+        assert "drop_tags" not in said
+
+
+# From the command line --------------------------------------------------------------------
+
+
+@pytest.fixture
+def boxes(tmp_path, monkeypatch):
+    for name in ("ANNALS_TARGET", "ANNALS_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ANNALS_CONFIG", str(tmp_path / "cfg" / "config.toml"))
+    main, room = tmp_path / "data", tmp_path / "room"
+    cli("configure", "--target", str(main), "--base-url", "https://a.test/annals")
+    to = ("--target", str(room), "--base-url", "https://a.test/client", "--room")
+    cli("configure", "--to", "client", *to)
+    to = ("--target", str(tmp_path / "other"), "--base-url", "https://b.test/annals")
+    cli("configure", "--to", "other", *to)
+    return room
+
+
+def cli(*argv):
+    out, err = io.StringIO(), io.StringIO()
+    return run(list(argv), out=out, err=err), err.getvalue()
+
+
+@pytest.mark.parametrize("ref", ["hush", "both", "group"])
+def test_a_room_gets_no_private_document_unasked(boxes, store, made, ref):
+    code, said = cli("copy", made["alpha"], made[ref], "--to", "client")
+    assert code != 0 and "tagged 'private'" in said and "--allow-private" in said
+    assert not list(boxes.rglob("meta.json"))  # not even the one before it
+    assert cli("copy", made[ref], "--to", "client", "--allow-private")[0] == 0
+    assert list(boxes.rglob("meta.json"))
+
+
+def test_a_room_gets_the_rest_and_another_annals_gets_all(boxes, store, made):
+    assert cli("copy", made["alpha"], "--to", "client")[0] == 0
+    assert cli("copy", made["group"], "--to", "other")[0] == 0
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, made["alpha"]), ["private"])
+    code, said = cli("copy", made["alpha"], "--to", "client")
+    assert code != 0 and "'Alpha' is tagged 'private'" in said
+
+
+def test_drop_tags_goes_with_a_new_version(boxes, store, made, tmp_path):
+    page = tmp_path / "hush.md"
+    page.write_text("# Hush\n\nfor all now")
+    code, said = cli("publish", str(page), "--drop-tags", "private")
+    assert code != 0 and "--replace" in said
+    assert cli("publish", str(page), "--tags", "x", "--replace", made["hush"])[0] == 0
+    assert store.meta(made["hush"])["tags"] == ["private", "x"]
+    drop = ("--replace", made["hush"], "--drop-tags", "private")
+    assert cli("publish", str(page), "--tags", "x", *drop)[0] == 0
+    assert store.meta(made["hush"])["tags"] == ["x"]
+
+
+# A tag with a comma -----------------------------------------------------------------------
+
+
+def test_a_comma_makes_two_tags_wherever_they_are_typed(store):
+    ref = doc(store, "Plan")
+    client = TestClient(mk_app(store=store, authorizer=no_auth))
+    op = {"key": mk_key(PUBLISHED, ref), "add": ["private, report"]}
+    done = client.post("/annals/api/bulk/tags", json={"ops": [op]}).json()["done"]
+    assert done[0]["tags"] == ["private", "report"]
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(store), ref)
+    assert store.publish(text="# x", title="x", tags=["a, b"])["tags"] == ["a", "b"]
+
+
+def test_one_stored_with_a_comma_counts_and_can_be_taken_off(store):
+    """As an earlier version of the page stored it."""
+    ref = doc(store, "Plan")
+    path = store.target.root / "tags" / "tags.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({mk_key(PUBLISHED, ref): ["private, report"]}))
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(store), ref)
+    cat = mk_catalog(store)
+    cat.edit_tags(mk_key(PUBLISHED, ref), remove=["private, report"])
+    make_share(Shares(store), ref)
+
+
+# A tag file that broke --------------------------------------------------------------------
+
+
+def test_a_tag_written_after_the_file_broke_opens_nothing(store, made, tmp_path):
+    tags = default_tags(store)
+    tags[mk_key(PUBLISHED, made["alpha"])] = ["private"]
+    path = store.target.root / "tags" / "tags.json"
+    path.write_text(path.read_text() + "}")  # a hand edit gone wrong
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, made["said"]), ["x"])
+    aside = path.with_name("tags.json.damaged")
+    assert aside.exists() and list(json.loads(path.read_text())) == [
+        mk_key(PUBLISHED, made["said"])
+    ]
+    with pytest.raises(TagFileError, match="tags.json.damaged.*set aside.*put its tags back"):
+        tags_through(store.target)
+    with pytest.raises(ValueError):
+        make_share(Shares(store), made["alpha"])
+    assert reader(store, made["group"])(made["alpha"]) == 404
+    with pytest.raises(ValueError):
+        list(records(target=str(tmp_path / "data")))
+    aside.rename(tmp_path / "looked-at")  # the owner put the tags back, or gave them up
+    make_share(Shares(store), made["alpha"])

@@ -15,7 +15,8 @@ text or html document brings its text (html without its markup); a folder or a d
 several markdown files brings them as one text, as ``annals aggregate`` makes it; any other
 kind (an image, a PDF) brings its title and excerpt, so it can still be found. Overviews and
 combined documents duplicate their sources, so they are left out unless asked for. A document
-the owner or the publisher tagged ``noindex`` or ``private`` (any case) is never yielded.
+the owner or the publisher tagged ``noindex`` or ``private`` (any case) is never yielded, nor
+is one made from it.
 
 Run it where the documents are: it refuses an outbox and a remote target, because the
 owner's tags (the privacy gate) live beside the documents, and an index built from a partial
@@ -39,16 +40,16 @@ from __future__ import annotations
 from typing import Any
 from collections.abc import Iterable, Iterator, Mapping
 
-from annals.catalog import default_tags
 from annals.config import MAX_INLINE_TEXT_BYTES, load_settings
 from annals.overview import COMBINED_TAG, TAG as OVERVIEW_TAG
 from annals.sources import PUBLISHED, mk_key
-from annals.store import DocStore
+from annals.store import DocStore, made_from
+from annals.tags import WITHHOLD_TAGS, split_tags
 from annals.target import LocalTarget, parse_target
 from annals.text import document_text
 
 #: a document with one of these tags (any case) is never indexed
-DFLT_SKIP_TAGS = frozenset({"noindex", "private"})
+DFLT_SKIP_TAGS = WITHHOLD_TAGS
 #: the tags of documents made from other documents: overviews and combined files
 DERIVED_TAGS = frozenset({OVERVIEW_TAG, COMBINED_TAG})
 #: the record fields that are filters in the index (``ir``'s ``metadata_keys``)
@@ -64,7 +65,7 @@ def is_withheld(
     (any case) by the owner or, still, by the publisher. ``owner`` is the owner's tag store."""
     own = owner.get(mk_key(PUBLISHED, meta["id"]))
     tags = list(own) if own is not None else list(meta.get("tags") or [])
-    every = {t.casefold() for t in [*tags, *(meta.get("tags") or [])]}
+    every = {t.casefold() for t in split_tags([*tags, *(meta.get("tags") or [])])}
     return bool({t.casefold() for t in skip} & every)
 
 
@@ -93,12 +94,22 @@ def records(
             "index the documents where they are: this target is remote or an outbox, "
             "so the owner's tags (what keeps a document out) and some documents are not here"
         )
-    owner = default_tags(store)
+    from annals.share import (
+        tags_through,
+    )  # it imports this module when it judges a share
+
+    # a tag file that cannot be read is an error here, not a file without tags
+    owner = tags_through(store.target)
+    gate = {t.casefold() for t in skip_tags}
     skip = {t.casefold() for t in skip_tags} | (
         set() if include_derived else {t.casefold() for t in DERIVED_TAGS}
     )
     for meta in store.list():
         if is_withheld(meta, owner, skip):  # the publisher's tag counts after a retag
+            continue
+        if include_derived and any(
+            is_withheld(m, owner, gate) for m in made_from(store, meta)
+        ):  # it carries the text of what it was made from
             continue
         own = owner.get(mk_key(PUBLISHED, meta["id"]))
         tags = list(own) if own is not None else list(meta.get("tags") or [])
