@@ -58,7 +58,14 @@ from caplinks import (  # noqa: F401  (ScryptHasher, is_expired, parse_expires: 
 )
 
 from annals.pagepdf import button_href, strip_button
-from annals.store import DocStore, check_id, kind_of, made_from, meta_reader
+from annals.store import (
+    DocStore,
+    as_judged,
+    check_id,
+    kind_of,
+    made_from,
+    meta_reader,
+)
 
 SHARES = "shares"
 #: an annals id (doc or group) as :func:`annals.store.mk_id` makes them
@@ -1104,21 +1111,33 @@ def private_among(
     (``owners``: each place the owner's tags may be) or the publisher, or that carry the
     text of one that is: a combined document, an overview
     (:func:`annals.store.made_from`)."""
-    from annals.records import is_withheld
-
     owners, out, read = list(owners), [], meta_reader(store)
     for doc_id in doc_ids:
         try:
             meta = store.meta(doc_id)
         except (KeyError, ValueError):
             continue
-        if any(
-            is_withheld(m, owner, (PRIVATE_TAG,))
-            for m in (meta, *made_from(store, meta, read=read))
-            for owner in owners
-        ):
+        if is_private(store, meta, owners, read=read):
             out.append(meta)
     return out
+
+
+def is_private(
+    store: DocStore,
+    meta: dict[str, Any],
+    owners: Iterable[Mapping[str, Any]],
+    *,
+    read=None,
+) -> bool:
+    """Whether the document of ``meta`` is private, as :func:`private_among` says it."""
+    from annals.records import is_withheld
+
+    read, owners = read or meta_reader(store), list(owners)
+    return any(
+        is_withheld(m, owner, (PRIVATE_TAG,))
+        for m in (*as_judged(read, meta), *made_from(store, meta, read=read))
+        for owner in owners
+    )
 
 
 class PrivateShareError(ValueError):

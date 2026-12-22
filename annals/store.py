@@ -371,17 +371,52 @@ def _as_used(
     read: Callable[[str], dict[str, Any] | None], doc_id: str, n: int | None
 ) -> list[dict[str, Any]]:
     """The metas that say how the text taken from ``doc_id`` was tagged: the document's now,
-    and that of the version it was taken from (``n``; not known, every earlier one)."""
+    and that of the version it was taken from (``n``; not known, every earlier one), with
+    the tags of the owner's that withheld it then. A version nobody can read is unknown."""
     now = read(doc_id)
     if now is None:
         return []
+    past = now.get("versions")
+    past = [v for v in past if isinstance(v, dict)] if isinstance(past, list) else []
+    owned = {v.get("n"): v.get("owner_tags") or [] for v in past}
     if n is None:
-        past = now.get("versions")
-        ns = [v.get("n") for v in past or () if isinstance(v, dict)]
+        ns = list(owned)
     else:
         ns = [n] if n != now.get("version", 1) else []
-    then = (read(f"{doc_id}{VERSION_SEP}{k}") for k in ns)
-    return [now, *(m for m in then if m is not None)]
+    then = []
+    for k in ns:
+        m = read(f"{doc_id}{VERSION_SEP}{k}") or UNKNOWN_PARENT
+        then.append({**m, "tags": [*(m.get("tags") or ()), *owned.get(k, ())]})
+    return [now, *then]
+
+
+def as_judged(
+    read: Callable[[str], dict[str, Any] | None], meta: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The metas whose tags close ``meta`` itself: its own, and for a version or a waiting
+    replacement those of the document it belongs to."""
+    n, of = meta.get("version"), meta.get("version_of")
+    if isinstance(of, str) and isinstance(n, int):
+        return _as_used(read, of, n) or [meta]
+    if isinstance(of := meta.get("replaces"), str):
+        return [meta, read(of) or UNKNOWN_PARENT]
+    return [meta]
+
+
+def _sources_of(
+    read: Callable[[str], dict[str, Any] | None], meta: Mapping[str, Any]
+) -> list[tuple[str | None, int | None]]:
+    """:func:`parents_of` and :func:`carried_by`. A combined document made before versions
+    were recorded kept a key of them: while its sources are at those versions, they are
+    the ones it was made from."""
+    own = parents_of(meta)
+    if own and all(i is not None and n is None for i, n in own):
+        from annals.overview import combined_key
+
+        now = [{"id": i, "version": (read(i) or {}).get("version")} for i, _ in own]
+        if meta["source"].get("combines_key") == combined_key(now):
+            own = [(m["id"], m["version"] or 1) for m in now]
+    return [*own, *carried_by(meta)]
 
 
 def made_from(
@@ -398,7 +433,7 @@ def made_from(
     :func:`meta_reader` to share between several calls."""
     read = read or meta_reader(store)
     out: dict[str, dict[str, Any]] = {}
-    seen, todo = set(), [*parents_of(meta), *carried_by(meta)]
+    seen, todo = set(), _sources_of(read, meta)
     while todo:
         parent = todo.pop()
         if parent in seen:
@@ -408,7 +443,7 @@ def made_from(
         for m in found:
             if m["id"] not in out:
                 out[m["id"]] = m
-                todo += [*parents_of(m), *carried_by(m)]
+                todo += _sources_of(read, m)
     out.pop(meta.get("id"), None)
     return list(out.values())
 
@@ -421,6 +456,20 @@ def _next_carries(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[list[
     own = set(parents_of(new))
     before = dict.fromkeys([*parents_of(prev), *carried_by(prev)])
     return [list(p) for p in before if p not in own]
+
+
+def _owner_withheld(store: DocStore, doc_id: str) -> list[str]:
+    """The owner's tags that withhold ``doc_id`` now. They are kept by document, so a
+    version that is archived takes them along (``owner_tags``): the owner may take them off
+    once the document is redacted. A tag file nobody can read withholds."""
+    from annals.share import TagFileError, tags_through
+    from annals.sources import PUBLISHED, mk_key
+
+    try:
+        tags = tags_through(store.target).get(mk_key(PUBLISHED, doc_id)) or ()
+    except TagFileError:
+        return sorted(WITHHOLD_TAGS)
+    return sorted({t.casefold() for t in split_tags(tags)} & WITHHOLD_TAGS)
 
 
 def _next_tags(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[str]:
@@ -1001,6 +1050,8 @@ class DocStore:
             "created": prev.get("updated") or prev.get("created", ""),
             "from_pending": prev.get("from_pending"),
         }
+        if owner_tags := _owner_withheld(self, base):
+            entry["owner_tags"] = owner_tags
         tags, carries = _next_tags(new, prev), _next_carries(new, prev)
         for key in ("replaces", "pending_id", "drop_tags"):
             new.pop(key, None)
@@ -1666,7 +1717,8 @@ class GroupScopedStore(RoomStore):
         self.gid, self._ttl, self._clock = gid, ttl_s, clock or time.monotonic
         self._members_at: tuple[float, frozenset[str]] | None = None
         self._read_at: tuple[float, Callable[[str], Any]] | None = None
-        super().__init__(store)
+        # a token opens no ``<id>@<n>``, and the title of one may be what was redacted
+        super().__init__(store, keys=ROOM_META_KEYS - {"versions"})
         outer = self.hide
         self._withheld = withheld
 

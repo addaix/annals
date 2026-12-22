@@ -43,7 +43,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from annals.config import MAX_INLINE_TEXT_BYTES, load_settings
 from annals.overview import COMBINED_TAG, TAG as OVERVIEW_TAG
 from annals.sources import PUBLISHED, mk_key
-from annals.store import DocStore, made_from, meta_reader
+from annals.store import DocStore, as_judged, made_from, meta_reader
 from annals.tags import WITHHOLD_TAGS, split_tags
 from annals.target import LocalTarget, parse_target
 from annals.text import document_text
@@ -106,7 +106,8 @@ def records(
     )
     read = meta_reader(store)
     for meta in store.list():
-        if is_withheld(meta, owner, skip):  # the publisher's tag counts after a retag
+        # the publisher's tag counts after a retag
+        if any(is_withheld(m, owner, skip) for m in as_judged(read, meta)):
             continue
         if include_derived and any(
             is_withheld(m, owner, gate) for m in made_from(store, meta, read=read)

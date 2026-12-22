@@ -812,12 +812,19 @@ def combined_document(
     docs = _members(store, docs)
     key = combined_key(docs)
     with _combine_lock(store):
-        if meta := find_combined(store, key):
-            return meta
-        try:
-            pairs = list(_combined_pairs(store, docs, max_bytes=max_bytes))
-        except TooLarge as e:
-            raise ValueError(str(e)) from None
+        for _ in range(3):
+            if meta := find_combined(store, key):
+                return meta
+            try:
+                pairs = list(_combined_pairs(store, docs, max_bytes=max_bytes))
+            except TooLarge as e:
+                raise ValueError(str(e)) from None
+            # the versions recorded are those of the text, not of the metas read before it
+            docs, read = _as_they_are(store, docs), key
+            if (key := combined_key(docs)) == read:
+                break
+        else:
+            raise ValueError("these documents are being replaced: ask again")
         if not pairs:
             raise ValueError("none of these documents has text to speak")
         text = aggregate_markdown(pairs, title=title, order=None)
@@ -837,6 +844,17 @@ def combined_document(
         if group:
             store.add_to_group(group, [meta["id"]])
         return meta
+
+
+def _as_they_are(store, docs: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The metas of ``docs`` read again; one that is gone stays as it was."""
+    out = []
+    for meta in docs:
+        try:
+            out.append(store.meta(meta["id"]))
+        except (KeyError, ValueError):
+            out.append(meta)
+    return out
 
 
 def find_combined(store, key: str) -> dict[str, Any] | None:

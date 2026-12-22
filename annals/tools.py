@@ -1357,6 +1357,8 @@ def _copy_doc(
     its earlier versions that are private stay behind: a room shows each at ``<id>@<n>``."""
     import tempfile
 
+    from annals.share import is_private
+
     if split_version(doc_id)[1] is not None:
         raise ValueError(
             f"{doc_id} is a version; copy the document (it keeps its versions)"
@@ -1376,15 +1378,22 @@ def _copy_doc(
         ]
         if odd:
             raise ValueError(f"refusing to copy {doc_id}: not regular files: {odd[:3]}")
-        closed = set()
         if owners is not None:
-            closed = _leave_private_versions(src, doc_id, Path(td) / "doc", owners)
+            # what is copied, not what was there when the copy was asked for
+            fetched = json.loads((Path(td) / "doc" / META).read_text(encoding="utf-8"))
+            if is_private(src, fetched, owners):
+                raise _private_refusal([fetched])
+            _leave_private_versions(src, doc_id, Path(td) / "doc", owners)
         if redact:  # every meta of it, its versions' too, before anything leaves here
             for mp in (Path(td) / "doc").rglob(META):
                 m = json.loads(mp.read_text(encoding="utf-8"))
-                if closed:
-                    past = m.get("versions") or ()
-                    m["versions"] = [v for v in past if str(v.get("n")) not in closed]
+                own = mp.parent == Path(td) / "doc" or mp.parent.parent.name == VERSIONS
+                if own and isinstance(m.get("versions"), list):
+                    m["versions"] = [  # nothing of one that is not in the copy
+                        {k: v[k] for k in v if k != "owner_tags"}
+                        for v in m["versions"]
+                        if (Path(td) / "doc" / VERSIONS / str(v.get("n"))).is_dir()
+                    ]
                 mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
             if dst.target.exists(
                 f"docs/{doc_id}"
@@ -1396,14 +1405,14 @@ def _copy_doc(
 
 def _leave_private_versions(
     src: DocStore, doc_id: str, copied: Path, owners: list[dict[str, Any]]
-) -> set[str]:
+) -> None:
     """Take the private earlier versions of ``doc_id`` out of its copy in the folder
-    ``copied``, and one that says nothing readable of itself; their numbers."""
+    ``copied``, and one that says nothing readable of itself."""
     import shutil
 
     from annals.share import private_among
 
-    closed, past = set(), copied / VERSIONS
+    past = copied / VERSIONS
     for folder in list(past.iterdir()) if past.is_dir() else ():
         ref = f"{doc_id}{VERSION_SEP}{folder.name}"
         try:
@@ -1413,23 +1422,26 @@ def _leave_private_versions(
             private = True
         if private:
             shutil.rmtree(folder)
-            closed.add(folder.name)
-    return closed
 
 
 def _refuse_private(
     store: DocStore, doc_ids: list[str], owners: list[dict[str, Any]]
 ) -> None:
     """``ValueError`` when one of ``doc_ids`` may not go to a room unasked."""
-    from annals.share import private_among, said_private
+    from annals.share import private_among
 
-    private = private_among(store, doc_ids, owners)
-    if private:
-        said = said_private([m.get("title") or m["id"] for m in private])
-        raise ValueError(
-            f"refused: {said}, and a room shows what it holds to people outside. "
-            "To copy anyway: --allow-private."
-        )
+    if private := private_among(store, doc_ids, owners):
+        raise _private_refusal(private)
+
+
+def _private_refusal(metas: list[dict[str, Any]]) -> ValueError:
+    from annals.share import said_private
+
+    said = said_private([m.get("title") or m["id"] for m in metas])
+    return ValueError(
+        f"refused: {said}, and a room shows what it holds to people outside. "
+        "To copy anyway: --allow-private."
+    )
 
 
 def copy(
