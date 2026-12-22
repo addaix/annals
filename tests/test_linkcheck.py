@@ -125,8 +125,17 @@ def test_eight_digit_colours_too():
         ("[see [a](b.md) for more](c.md)", [(1, "b.md")]),
         ("in [0, 1) see\n[a](b.md) then ](z.md)", [(2, "b.md")]),
         ("[a]`x`(b.md) [a](`b.md`)", []),
+        ("[a](\n\nb.md) [a](b.md\n\n'T')", []),
+        ("[a](\nb.md\n'T'\n)", [(2, "b.md")]),
         ("[`a.py`]\n\n[`a.py`]: a.md\n[`b.py`]: b.md", [(3, "a.md")]),
-        ("[r]\n\n[r]: b.md\n[r]: c.md", [(3, "b.md")]),
+        ("[`b.py`]\n\n[`a.py`]: a.md\n[`b.py`]: b.md", [(4, "b.md")]),
+        ("[a](\U00100000.md) `x`", [(1, "\U00100000.md")]),
+        ('[a](b.md "a \\" b") \\`[b](c.md)\\`', [(1, "b.md"), (1, "c.md")]),
+        ("\\\\\\[a](b.md) \\\\\\\\[a](c.md)", [(1, "c.md")]),
+        (
+            "[Array[int](N, M) docs](b.md) [f[0](see below)](c.md)",
+            [(1, "b.md"), (1, "c.md")],
+        ),
         ("![a\nb](i.png) [x](c.md)", [(2, "c.md")]),
         (r"[a](b(\)).md) [a \] b](c.md)", [(1, "b()).md"), (1, "c.md")]),
         ("[r]\n\n  [r]: b.md", [(3, "b.md")]),
@@ -148,9 +157,12 @@ def test_each_way_markdown_writes_a_link_is_seen(text, found):
         ("[x](", j)
         for j in ("[", "[a](", '[x](a "', "[[a]", "![", "[a]: b\n", "[a\n", "\\(")
     ]
-    + [("", "[a\\]"), ("", "[  \\] "), ("[a]:", " "), ("[a]: b", " "), ("[a](", " ")],
+    + [("", "[a\\]"), ("", "[  \\] "), ("[a]:", " "), ("[a]: b", " "), ("[a](", " ")]
+    + [("", "\\\\\\["), ("", "\\\\\\[[" + "x" * 298 + "]"), ("", "`a` [`b`]")],
 )
 def test_a_long_run_of_openers_is_read_in_a_moment(start, junk):
     began = time.perf_counter()
-    relative_links(start + junk * (40_000 // len(junk)))
-    assert time.perf_counter() - began < 5
+    relative_links(start + junk * (300_000 // len(junk)))
+    assert (
+        time.perf_counter() - began < 5
+    )  # 0.1 s; a time that grows as a square, minutes
