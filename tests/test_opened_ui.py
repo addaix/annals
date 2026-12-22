@@ -222,3 +222,32 @@ def test_an_older_version_and_the_bin_leave_changed_since_read_alone(
         )  # changed since read, but in the bin
     finally:
         ctx.close()
+
+
+def test_a_new_version_drawn_in_its_place_counts_as_read(tmp_path, serve, chromium):
+    """A version that arrives while the document is on the screen is seen when another of
+    its files is opened: the list must not call it changed since read."""
+    folder = tmp_path / "Notes"
+    folder.mkdir()
+    for name in ("a.md", "b.md"):
+        (folder / name).write_text(f"# {name}\n\nfirst words")
+    store = DocStore(tmp_path / "data")
+    doc = store.publish(folder, title="Notes")
+    base = serve(store)
+    ctx = chromium.new_context(viewport={"width": 1280, "height": 900})
+    page = ctx.new_page()
+    try:
+        page.goto(f"{base}/d/{doc['id']}?f=a.md")
+        page.get_by_text("first words", exact=True).wait_for()
+        page.wait_for_timeout(1100)  # the clock of an open counts whole seconds
+        for name in ("a.md", "b.md"):
+            (folder / name).write_text(f"# {name}\n\nsecond words")
+        store.publish(folder, title="Notes", replace=doc["id"])
+        page.locator("[data-step=next]:not([disabled])").click()
+        page.get_by_text("second words", exact=True).wait_for()
+        page.wait_for_timeout(300)
+        page.goto(f"{base}/")
+        _card(page, "Notes").wait_for()
+        assert _card(page, "Notes").locator(".tag.unread").count() == 0
+    finally:
+        ctx.close()

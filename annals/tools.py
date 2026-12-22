@@ -33,6 +33,8 @@ from annals.store import (
     DOCS,
     META,
     SIDECAR_MEDIA_KINDS,
+    VERSION_SEP,
+    VERSIONS,
     DocStore,
     check_artifact_url,
     check_id,
@@ -352,6 +354,7 @@ def publish(
     no_pdf: bool = False,
     meta: list[str] | None = None,
     upsert: str | None = None,
+    drop_tags: str = "",
 ) -> dict[str, Any]:
     """Publish one document and print its link; several paths become several documents.
 
@@ -374,7 +377,9 @@ def publish(
     ``annals configure --to``) instead of the default one. ``replace`` (a document's link or
     id) publishes ONE path as a new version of that document: the link stays the same, the
     page shows the new version and offers the earlier ones. That is how a living page (a
-    guide, a status page) keeps one link. ``artifact`` (a claude.ai artifact link) is the
+    guide, a status page) keeps one link. A new version given no ``tags`` keeps the last
+    one's; given some, it still keeps ``private`` and ``noindex``: to lift one, name it in
+    ``drop_tags`` (comma separated). ``artifact`` (a claude.ai artifact link) is the
     interactive version of the page: the document's page shows an "Open the interactive
     version" button. Publish the Artifact first, then the same page here with its link.
     A markdown or text document that mentions an issue or a Slack/email/chat message
@@ -423,6 +428,9 @@ def publish(
         except (KeyError, ValueError):
             raise ValueError(f"no such group: {add_to}")
     tag_list = [t for t in tags.split(",") if t.strip()]
+    dropped = _split(drop_tags)
+    if dropped and not (replace or upsert):
+        raise ValueError("--drop-tags is about a new version: use it with --replace")
     source = _default_source()
     source.update(parse_meta(meta))
     if upsert is not None:
@@ -484,6 +492,7 @@ def publish(
                     source=source,
                     text=text,
                     replace=replace_id,
+                    drop_tags=dropped if replace_id else (),
                     artifact=artifact,
                     pdf=not no_pdf,
                 )
@@ -497,6 +506,7 @@ def publish(
                     tags=tag_list,
                     source=_with_path(source, Path(p)) if source else source,
                     replace=replace_id,
+                    drop_tags=dropped if replace_id else (),
                     artifact=artifact,
                     pdf=not no_pdf,
                     **({"exclude": ()} if all_files else {}),
@@ -1336,9 +1346,18 @@ def _binned(store: DocStore, doc_id: str) -> bool:
 
 
 def _copy_doc(
-    src: DocStore, dst: DocStore, doc_id: str, *, redact: bool = False
+    src: DocStore,
+    dst: DocStore,
+    doc_id: str,
+    *,
+    redact: bool = False,
+    owners: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    """Copy one document whole; ``redact`` for a room. With ``owners`` (the owner's tags),
+    its earlier versions that are private stay behind: a room shows each at ``<id>@<n>``."""
     import tempfile
+
+    from annals.share import is_private
 
     if split_version(doc_id)[1] is not None:
         raise ValueError(
@@ -1359,9 +1378,24 @@ def _copy_doc(
         ]
         if odd:
             raise ValueError(f"refusing to copy {doc_id}: not regular files: {odd[:3]}")
+        if owners is not None:
+            # what is copied, not what was there when the copy was asked for
+            fetched = json.loads((Path(td) / "doc" / META).read_text(encoding="utf-8"))
+            if is_private(src, fetched, owners):
+                raise _private_refusal([fetched])
+            _leave_private_versions(src, doc_id, Path(td) / "doc", owners)
         if redact:  # every meta of it, its versions' too, before anything leaves here
+            top = Path(td) / "doc"
             for mp in (Path(td) / "doc").rglob(META):
                 m = json.loads(mp.read_text(encoding="utf-8"))
+                own = mp.parent == top or mp.parent.parent == top / VERSIONS
+                if own and isinstance(m.get("versions"), list):
+                    m["versions"] = [  # nothing of one that is not in the copy
+                        {k: v[k] for k in v if k != "owner_tags"}
+                        for v in m["versions"]
+                        if isinstance(v, dict)
+                        and (top / VERSIONS / str(v.get("n"))).is_dir()
+                    ]
                 mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
             if dst.target.exists(
                 f"docs/{doc_id}"
@@ -1371,6 +1405,47 @@ def _copy_doc(
     return meta
 
 
+def _leave_private_versions(
+    src: DocStore, doc_id: str, copied: Path, owners: list[dict[str, Any]]
+) -> None:
+    """Take the private earlier versions of ``doc_id`` out of its copy in the folder
+    ``copied``, and one that says nothing readable of itself."""
+    import shutil
+
+    from annals.share import private_among
+
+    past = copied / VERSIONS
+    for folder in list(past.iterdir()) if past.is_dir() else ():
+        ref = f"{doc_id}{VERSION_SEP}{folder.name}"
+        try:
+            src.meta(ref)
+            private = private_among(src, [ref], owners)
+        except (KeyError, ValueError):
+            private = True
+        if private:
+            shutil.rmtree(folder)
+
+
+def _refuse_private(
+    store: DocStore, doc_ids: list[str], owners: list[dict[str, Any]]
+) -> None:
+    """``ValueError`` when one of ``doc_ids`` may not go to a room unasked."""
+    from annals.share import private_among
+
+    if private := private_among(store, doc_ids, owners):
+        raise _private_refusal(private)
+
+
+def _private_refusal(metas: list[dict[str, Any]]) -> ValueError:
+    from annals.share import said_private
+
+    said = said_private([m.get("title") or m["id"] for m in metas])
+    return ValueError(
+        f"refused: {said}, and a room shows what it holds to people outside. "
+        "To copy anyway: --allow-private."
+    )
+
+
 def copy(
     refs: list[str],
     *,
@@ -1378,6 +1453,7 @@ def copy(
     source: str | None = None,
     target: str | None = None,
     base_url: str | None = None,
+    allow_private: bool = False,
 ) -> dict[str, Any]:
     """Copy documents or groups to a named target, keeping their ids; print the new link.
 
@@ -1387,6 +1463,10 @@ def copy(
     is copied with its documents and keeps its id and title. Copying again refreshes the
     copy. The source must be readable from this machine (a directory, or ``host:/path``).
     ``target``/``base_url`` override the DESTINATION's location, as in ``publish``.
+    A copy to a room, whose readers are outside, is refused when it holds a document tagged
+    ``private`` or made from one (nothing is copied), unless ``allow_private``: the tags
+    you gave on your own page stay there, so the room could not tell. An earlier version
+    that was private is left out of the copy, unless ``allow_private``.
     """
     src_settings = load_settings(to=source)
     dst_settings = load_settings(target=target, base_url=base_url, to=to)
@@ -1397,7 +1477,9 @@ def copy(
     src, dst = _store(src_settings), _store(dst_settings)
     copied: list[dict[str, Any]] = []
     group_out: dict[str, Any] | None = None
-    for ref in _as_list(refs):
+
+    def resolved(ref: str) -> tuple[str, dict[str, Any] | None]:
+        """``(document id, None)``, or ``(group id, the group as it is copied)``."""
         kind, ident = _parse_ref(ref)
         if kind == "id":
             try:
@@ -1405,13 +1487,26 @@ def copy(
                 kind = "group"
             except KeyError:
                 kind = "doc"
-        if kind == "group":
-            g = src.group(ident)
-            check_id(g["id"])
-            if dst_settings.room:  # what the owner binned stays out of a room
-                g = {**g, "docs": [i for i in g["docs"] if not _binned(src, i)]}
+        if kind != "group":
+            return ident, None
+        g = src.group(ident)
+        check_id(g["id"])
+        if dst_settings.room:  # what the owner binned stays out of a room
+            g = {**g, "docs": [i for i in g["docs"] if not _binned(src, i)]}
+        return ident, g
+
+    wanted = [resolved(ref) for ref in _as_list(refs)]
+    owners = None
+    if dst_settings.room and not allow_private:
+        from annals.share import tags_through
+
+        owners = [tags_through(src.target)]
+        ids = [i for ident, g in wanted for i in (g["docs"] if g else [ident])]
+        _refuse_private(src, ids, owners)
+    for ident, g in wanted:
+        if g is not None:
             for doc_id in g["docs"]:
-                m = _copy_doc(src, dst, doc_id, redact=dst_settings.room)
+                m = _copy_doc(src, dst, doc_id, redact=dst_settings.room, owners=owners)
                 copied.append(
                     {
                         "id": doc_id,
@@ -1425,7 +1520,7 @@ def copy(
                 "group_url": _group_url(dst_settings, g["id"]),
             }
         else:
-            m = _copy_doc(src, dst, ident, redact=dst_settings.room)
+            m = _copy_doc(src, dst, ident, redact=dst_settings.room, owners=owners)
             copied.append(
                 {"id": ident, "title": m["title"], "url": _doc_url(dst_settings, ident)}
             )
