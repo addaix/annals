@@ -91,15 +91,16 @@ class Mention:
     ref: str
 
 
-def _prose_lines(text: str) -> Iterator[tuple[int, str]]:
-    """The lines outside fenced code blocks, with inline code removed, numbered from 1."""
+def _prose_lines(text: str, *, code: str = "") -> Iterator[tuple[int, str]]:
+    """The lines outside fenced code blocks, with ``code`` for each piece of inline code,
+    numbered from 1."""
     fenced = False
     for n, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith(("```", "~~~")):
             fenced = not fenced
             continue
         if not fenced:
-            yield n, CODE_SPAN.sub("", line)
+            yield n, CODE_SPAN.sub(code, line)
 
 
 def _date_of_a_conversation(line: str) -> str | None:
@@ -145,27 +146,65 @@ def unlinked_warning(text: str, *, max_listed: int = MAX_LISTED) -> str | None:
     )
 
 
-#: a markdown link (not an image) ``[text](target)``, its target captured
-MD_HREF = re.compile(r"(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+#: an image, whose target is not a link; it may stand inside a link's text
+_IMAGE = re.compile(r"(?<!\\)!\[[^\[\]]{0,1000}\](?:\([^()\n]*\)|\[[^\[\]]{0,1000}\])?")
+#: where a link goes: ``<b c.md>``, or a word whose brackets are in pairs, ``b_(1).md``
+_DEST = r"(?:<(?P<angled>[^<>\n]*)>|(?P<bare>(?!<)(?:[^\s()\\]|\\\S|\((?:[^\s()\\]|\\\S)*\))+))"
+_TITLE = r"""(?:"[^"]{0,1000}"|'[^']{0,1000}'|\([^()]{0,1000}\))"""
+#: a markdown link ``[text](target)``: its text may hold brackets in pairs and run over a
+#: line's end, not over an empty line
+MD_HREF = re.compile(
+    r"(?:(?<![!\\])|(?<=\\[!\\]))\[(?:[^\[\]\\\n]|\n(?![ \t]*\n)|\\.|\[[^\[\]\n]{0,300}\]){0,1000}\]"
+    rf"\(\s*{_DEST}(?:\s+{_TITLE})?\s*\)"
+)
+#: where a link written ``[text][label]`` goes: a line ``[label]: target``. ``[^1]:`` is a note
+_DEFINED = re.compile(
+    rf"^ {{0,3}}\[(?P<label>(?!\^)[^\[\]]{{1,1000}})\]:[ \t]*\n?[ \t]*{_DEST}"
+    rf"(?:\s+{_TITLE})?[ \t]*$",
+    re.MULTILINE,
+)
+_LABEL = re.compile(r"\[([^\[\]]{1,1000})\](?!\()")
+#: a mark written with ``\`` before it is that mark
+_ESCAPED = re.compile(r"\\([!-/:-@\[-`{-~])")
 
 
 def relative_links(text: str) -> list[tuple[int, str]]:
     """Every relative markdown link target in ``text``, with its line: what needs a file beside it.
 
-    Web, mail and in-page (``#``) links are not relative; code is skipped.
+    Web, mail and in-page (``#``) links are not relative; code is skipped. The target of a
+    link by label (``[text][label]``) is on the line that defines the label.
 
     >>> relative_links('''See [inventory](01-inventory.md#top) and [site](https://x.y).
     ... [top](#top) [mail](mailto:a@b.c) [up](../notes/a.md) `[no](code.md)`''')
     [(1, '01-inventory.md#top'), (2, '../notes/a.md')]
+    >>> relative_links('''[a [n] b](b_(1).md) [c](<c d.md> 'T') and [the
+    ... plan][p]
+    ...
+    ... [p]: plan.md "The plan"
+    ... [unused]: old.md''')
+    [(1, 'b_(1).md'), (1, 'c d.md'), (4, 'plan.md')]
     """
-    found = []
-    for n, line in _prose_lines(text):
-        for m in MD_HREF.finditer(line):
-            href = m.group(1)
-            if re.match(r"[a-z][a-z0-9+.-]*:|//|/|#", href, re.I):
-                continue
-            found.append((n, href))
-    return found
+    lines = [""] * len(text.splitlines())
+    for n, line in _prose_lines(text, code=" "):
+        lines[n - 1] = line
+    prose = _IMAGE.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), "\n".join(lines))
+    used = {_label(m[1]) for m in _LABEL.finditer(_DEFINED.sub("", prose))}
+    found = [(m.start(m.lastgroup), m) for m in MD_HREF.finditer(prose)]
+    for m in _DEFINED.finditer(prose):
+        if _label(m["label"]) in used:
+            found.append((m.start(m.lastgroup), m))
+    out, n, at = [], 1, 0
+    for start, m in sorted(found, key=lambda f: f[0]):
+        n, at = n + prose.count("\n", at, start), start
+        href = _ESCAPED.sub(r"\1", m["angled"] or m["bare"] or "")
+        if href and not re.match(r"[a-z][a-z0-9+.-]*:|//|/|#", href, re.I):
+            out.append((n, href))
+    return out
+
+
+def _label(text: str) -> str:
+    """A label as markdown compares it: any case, any run of spaces."""
+    return " ".join(text.split()).casefold()
 
 
 def link_targets(text: str, *, rel: str) -> list[tuple[int, str, str]]:

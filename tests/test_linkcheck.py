@@ -1,9 +1,12 @@
 """Publishing warns about issues and messages a document mentions without a link, and still publishes."""
 
 import io
+import time
+
+import pytest
 
 from annals.__main__ import run
-from annals.linkcheck import unlinked_mentions
+from annals.linkcheck import relative_links, unlinked_mentions
 
 
 def _env(tmp_path, monkeypatch):
@@ -96,3 +99,39 @@ def test_prose_with_a_date_and_a_conversation_word_far_apart_is_not_flagged():
 
 def test_eight_digit_colours_too():
     assert unlinked_mentions("Overlay #12121280 on #121212.") == []
+
+
+@pytest.mark.parametrize(
+    "text, found",
+    [
+        ("[it][r]\n\n[r]: b.md", [(3, "b.md")]),
+        ("[R][] and [ r ]\n\n[r]:\n  <b c.md> 'T'", [(4, "b c.md")]),
+        ("[a [n] b](b.md)", [(1, "b.md")]),
+        ("[it](b.md 'T') [it](c.md (T))", [(1, "b.md"), (1, "c.md")]),
+        ("[it](<b c.md>)", [(1, "b c.md")]),
+        ("[it\nover](b.md)", [(2, "b.md")]),
+        ("[it](b_(1).md) (see [it](c.md))", [(1, "b_(1).md"), (1, "c.md")]),
+        (
+            r"[it](b\_c.md) \![it](d.md) \\[it](e.md)",
+            [(1, n) for n in ("b_c.md", "d.md", "e.md")],
+        ),
+        ("[![a picture](i.png)](b.md)", [(1, "b.md")]),
+        ("```\n[no](a.md)\n```\n[`code`](b.md)", [(4, "b.md")]),
+        ("![no](i.png) ![no][r] ![r]\n\n[r]: i.png", []),
+        ("[r]: unused.md", []),
+        ("a note[^1] and [a tick]\n\n[^1]: note.md", []),
+        (r"\[no](b.md)", []),
+        ("[no\n\nlink](b.md) `[r]`\n\n[r]: b.md", []),
+    ],
+)
+def test_each_way_markdown_writes_a_link_is_seen(text, found):
+    assert relative_links(text) == found
+
+
+@pytest.mark.parametrize(
+    "junk", ["[", "[a](", '[x](a "', "[[a]", "![", "[a]: b\n", "[a\n", "\\("]
+)
+def test_a_long_run_of_openers_is_read_in_a_moment(junk):
+    start = time.perf_counter()
+    relative_links("[x](" + junk * (40_000 // len(junk)))
+    assert time.perf_counter() - start < 5
