@@ -3609,7 +3609,7 @@
     if (n) bits.push(n + (n === 1 ? " file" : " files"));
     if (s.revoked) bits = ["revoked " + when(s.revoked)];
     else if (s.active === false) bits = ["expired " + until(s.expires)];
-    else if (s.closed) bits = ["closed: private now"];
+    else if (s.closed) bits = ["closed: private now, or the tags cannot be read"];
     return bits.join(" · ");
   }
   function shareRow(s, onChange) {

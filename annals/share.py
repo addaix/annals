@@ -1122,7 +1122,7 @@ def private_among(
         except (KeyError, ValueError):
             continue
         if is_private(store, meta, owners, read=read):
-            out.append(meta)
+            out.append({**meta, "id": doc_id})  # as asked: a hand-edited one may differ
     return out
 
 
@@ -1645,8 +1645,10 @@ class Shares:
         closed = self._closed(i for r in asked for i in r["docs"]) if asked else ()
 
         def is_closed(r) -> bool:
+            made_for = r["root"].get("id")
             return r.get("allow_private") is False and (
-                r["root"].get("id") in closed or all(i in closed for i in r["docs"])
+                (isinstance(made_for, str) and made_for in closed)
+                or all(i in closed for i in r["docs"])
             )
 
         return [{**r, "closed": True} if is_closed(r) else r for r in records]

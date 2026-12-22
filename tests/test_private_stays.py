@@ -685,6 +685,47 @@ def test_a_link_stays_open_while_its_source_is_replaced(store, made, monkeypatch
     assert Shares(store).is_live(token) and len(times) == 2
 
 
+def test_a_document_back_in_place_between_two_questions_is_found(
+    store, made, monkeypatch
+):
+    """Where is it? Nowhere. Is it being replaced? Not any more: so ask again (else what
+    is private would count as gone, and a page made from it as open)."""
+    real, asked = store._root_of, []
+    monkeypatch.setattr(
+        store,
+        "_root_of",
+        lambda i: asked.append(i) and None or (len(asked) > 1 and real(i)) or None,
+    )
+    assert store.meta(made["alpha"], settle=False)["title"]
+
+
+def test_a_new_version_seen_as_it_goes_live_is_read_again(store, made, monkeypatch):
+    """Its waiting record has no tags of the document's yet."""
+    real, read = type(store.target).read_text, []
+
+    def read_text(self, rel):
+        text = real(self, rel)
+        if rel.endswith(f"/{made['alpha']}/meta.json"):
+            read.append(rel)
+            if len(read) == 1:
+                return json.dumps({**json.loads(text), "replaces": made["alpha"]})
+        return text
+
+    monkeypatch.setattr(type(store.target), "read_text", read_text)
+    assert "replaces" not in store.meta(made["alpha"], settle=False)
+
+
+def test_hand_edited_records_close_themselves_only(store, made):
+    links = Shares(store, ttl_s=0)
+    token = make_share(links, made["alpha"])["token"]
+    path = store.target.root / "docs" / made["alpha"] / "meta.json"
+    meta = json.loads(path.read_text())
+    path.write_text(json.dumps({**meta, "id": "x", "tags": ["private"]}))
+    assert not links.is_live(token)
+    odd = {**links.record(token), "root": {"kind": "doc", "id": ["x"]}}
+    assert "closed" in links.with_closed([odd])[0]  # and no error for the whole list
+
+
 def test_closed_links_are_said_to_the_owner(boxes, store, made, caplog):
     token = make_share(Shares(store), made["alpha"])["token"]
     make_share(Shares(store), made["hush"], allow_private=True)
