@@ -632,15 +632,18 @@ def test_no_answer_waits_on_the_event_loop():
 
 
 def test_a_link_kept_open_closes_within_two_seconds(store, made):
+    """Also when its answer rests on tags that were read a while before it."""
     from annals import share
 
     assert share.DFLT_TAGS_TTL_S == 2.0
-    token = make_share(Shares(store), made["alpha"])["token"]
-    shares = Shares(store, ttl_s=0.6)
+    token, other = (
+        make_share(Shares(store), i)["token"]
+        for i in (made["alpha"], doc(store, "Other"))
+    )
+    shares = Shares(store, ttl_s=0.8)
+    assert shares.is_live(other)  # the tags are read
+    time.sleep(0.3)
     assert shares.is_live(token)
-    other = make_share(shares, doc(store, "Other"))["token"]
-    time.sleep(0.25)
-    assert shares.is_live(other)
     close(store, made["alpha"], "page")
     time.sleep(0.6)
     assert not shares.is_live(token)
