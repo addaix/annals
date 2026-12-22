@@ -1,9 +1,12 @@
 """Publishing warns about issues and messages a document mentions without a link, and still publishes."""
 
 import io
+import time
+
+import pytest
 
 from annals.__main__ import run
-from annals.linkcheck import unlinked_mentions
+from annals.linkcheck import relative_links, unlinked_mentions
 
 
 def _env(tmp_path, monkeypatch):
@@ -96,3 +99,84 @@ def test_prose_with_a_date_and_a_conversation_word_far_apart_is_not_flagged():
 
 def test_eight_digit_colours_too():
     assert unlinked_mentions("Overlay #12121280 on #121212.") == []
+
+
+@pytest.mark.parametrize(
+    "text, found",
+    [
+        ("[it][r]\n\n[r]: b.md", [(3, "b.md")]),
+        ("[R][] and [ r ]\n\n[r]:\n  <b c.md> 'T'", [(4, "b c.md")]),
+        ("[a [n] b](b.md)", [(1, "b.md")]),
+        ("[it](b.md 'T') [it](c.md (T))", [(1, "b.md"), (1, "c.md")]),
+        ("[it](<b c.md>)", [(1, "b c.md")]),
+        ("[it\nover](b.md)", [(2, "b.md")]),
+        ("[it](b_(1).md) (see [it](c.md))", [(1, "b_(1).md"), (1, "c.md")]),
+        (
+            r"[it](b\_c.md) \![it](d.md) \\[it](e.md)",
+            [(1, n) for n in ("b_c.md", "d.md", "e.md")],
+        ),
+        ("[![a picture](i.png)](b.md)", [(1, "b.md")]),
+        ("```\n[no](a.md)\n```\n[`code`](b.md)", [(4, "b.md")]),
+        ("![no](i.png) ![no][r] ![r]\n\n[r]: i.png", []),
+        ("[r]: unused.md", []),
+        ("a note[^1] and [a tick]\n\n[^1]: note.md", []),
+        (r"\[no](b.md)", []),
+        ("[no\n\nlink](b.md) `[r]`\n\n[r]: b.md", []),
+        ("[see [a](b.md) for more](c.md)", [(1, "b.md")]),
+        ("in [0, 1) see\n[a](b.md) then ](z.md)", [(2, "b.md")]),
+        ("[a]`x`(b.md) [a](`b.md`)", []),
+        ("[a](\n\nb.md) [a](b.md\n\n'T')", []),
+        ("[a](\nb.md\n'T'\n)", [(2, "b.md")]),
+        ("![a [b] c](i.png)", []),
+        ('[see [a](b.md "T") for](c.md)', [(1, "b.md")]),
+        ("[see [a](<b c.md>) for](c.md)", [(1, "b c.md")]),
+        ("[see [a]( b.md ) for](c.md)", [(1, "b.md")]),
+        ('[a](b.md"x y") [r]\n\n[r]: b.md"x y"', []),
+        ("[a](<b.md)", []),
+        ("[`a.py`]\n\n[`a.py`]: a.md\n[`b.py`]: b.md", [(3, "a.md")]),
+        ("[`b.py`]\n\n[`a.py`]: a.md\n[`b.py`]: b.md", [(4, "b.md")]),
+        ("[a](\U00100000.md) `x`", [(1, "\U00100000.md")]),
+        ('[a](b.md "a \\" b") \\`[b](c.md)\\`', [(1, "b.md"), (1, "c.md")]),
+        ("\\\\\\[a](b.md) \\\\\\\\[a](c.md)", [(1, "c.md")]),
+        (
+            "[Array[int](N, M) docs](b.md) [f[0](see below)](c.md)",
+            [(1, "b.md"), (1, "c.md")],
+        ),
+        ("![a\nb](i.png) [x](c.md)", [(2, "c.md")]),
+        (r"[a](b(\)).md) [a \] b](c.md)", [(1, "b()).md"), (1, "c.md")]),
+        ("[r]\n\n  [r]: b.md", [(3, "b.md")]),
+        ("[r]\n\n    [r]: b.md", []),
+        ("[r]\n\n[r]: see the plan", []),
+        ("[x](https://a.b)\n\n[x]: old.md", []),
+        ("[r]: b.md\n\n[r] [x](c.md)", [(1, "b.md"), (3, "c.md")]),
+        ("[R] [a  b]\n\n[r]: b.md\n[a b]: c.md", [(3, "b.md"), (4, "c.md")]),
+        ("[a](<>)", []),
+    ],
+)
+def test_each_way_markdown_writes_a_link_is_seen(text, found):
+    assert relative_links(text) == found
+
+
+def test_more_codes_than_there_are_marks_change_no_target():
+    codes = " ".join(f"`{n}`" for n in range(65_600))
+    text = codes + r" [a](e\_f.md) [b\]](g.md)"
+    assert relative_links(text) == [(1, "e_f.md"), (1, "g.md")]
+    taken = "".join(map(chr, range(0x100000, 0x10FFFE)))
+    assert relative_links(f"{taken} `x` [a](b.md)") == [(1, "b.md")]
+
+
+@pytest.mark.parametrize(
+    "start, junk",
+    [
+        ("[x](", j)
+        for j in ("[", "[a](", '[x](a "', "[[a]", "![", "[a]: b\n", "[a\n", "\\(")
+    ]
+    + [("", "[a\\]"), ("", "[  \\] "), ("[a]:", " "), ("[a]: b", " "), ("[a](", " ")]
+    + [("", "\\\\\\["), ("", "\\\\\\[[" + "x" * 298 + "]"), ("", "`a` [`b`]")],
+)
+def test_a_long_run_of_openers_is_read_in_a_moment(start, junk):
+    began = time.perf_counter()
+    relative_links(start + junk * (300_000 // len(junk)))
+    assert (
+        time.perf_counter() - began < 5
+    )  # 0.1 s; a time that grows as a square, minutes
