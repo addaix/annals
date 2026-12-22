@@ -91,9 +91,11 @@ class Mention:
     ref: str
 
 
-def _prose_lines(text: str, *, code: str = "") -> Iterator[tuple[int, str]]:
-    """The lines outside fenced code blocks, with ``code`` for each piece of inline code,
-    numbered from 1."""
+def _prose_lines(
+    text: str, *, code: str | Callable[[re.Match], str] = ""
+) -> Iterator[tuple[int, str]]:
+    """The lines outside fenced code blocks, numbered from 1, with ``code`` (what
+    ``re.sub`` takes) for each piece of inline code."""
     fenced = False
     for n, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith(("```", "~~~")):
@@ -152,14 +154,14 @@ _IMAGE = re.compile(r"(?<!\\)!\[[^\[\]]{0,1000}\](?:\([^()\n]*\)|\[[^\[\]]{0,100
 _DEST = r"(?:<(?P<angled>[^<>\n]*)>|(?P<bare>(?!<)(?:[^\s()\\]|\\\S|\((?:[^\s()\\]|\\\S)*\))+))"
 _TITLE = r"""(?:"[^"]{0,1000}"|'[^']{0,1000}'|\([^()]{0,1000}\))"""
 #: a markdown link ``[text](target)``: its text may hold brackets in pairs and run over a
-#: line's end, not over an empty line
+#: line's end, not over an empty line; a link inside it is the link, not what is around it
 MD_HREF = re.compile(
-    r"(?:(?<![!\\])|(?<=\\[!\\]))\[(?:[^\[\]\\\n]|\n(?![ \t]*\n)|\\.|\[[^\[\]\n]{0,300}\]){0,1000}\]"
+    r"(?:(?<![!\\])|(?<=\\[!\\]))\[(?:[^\[\]\\\n]|\n(?![ \t]*\n)|\\.|\[(?:[^\[\]\\\n]|\\.){0,300}\](?!\()){0,1000}\]"
     rf"\(\s*{_DEST}(?:\s+{_TITLE})?\s*\)"
 )
 #: where a link written ``[text][label]`` goes: a line ``[label]: target``. ``[^1]:`` is a note
 _DEFINED = re.compile(
-    rf"^ {{0,3}}\[(?P<label>(?!\^)[^\[\]]{{1,1000}})\]:[ \t]*\n?[ \t]*{_DEST}"
+    rf"^ {{0,3}}\[(?P<label>(?!\^)[^\[\]]{{1,1000}})\]:[ \t]*(?:\n[ \t]*)?{_DEST}"
     rf"(?:\s+{_TITLE})?[ \t]*$",
     re.MULTILINE,
 )
@@ -185,19 +187,29 @@ def relative_links(text: str) -> list[tuple[int, str]]:
     [(1, 'b_(1).md'), (1, 'c d.md'), (4, 'plan.md')]
     """
     lines = [""] * len(text.splitlines())
-    for n, line in _prose_lines(text, code=" "):
+    codes: dict[
+        str, str
+    ] = {}  # each code by a mark that is in no text: one may be a label
+
+    def mark(m: re.Match) -> str:
+        return codes.setdefault(m[0], chr(0xF0000 + len(codes) % 0xFFFE))
+
+    for n, line in _prose_lines(text, code=mark):
         lines[n - 1] = line
     prose = _IMAGE.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), "\n".join(lines))
     used = {_label(m[1]) for m in _LABEL.finditer(_DEFINED.sub("", prose))}
     found = [(m.start(m.lastgroup), m) for m in MD_HREF.finditer(prose)]
     for m in _DEFINED.finditer(prose):
-        if _label(m["label"]) in used:
+        if (label := _label(m["label"])) in used:
+            used.remove(label)  # defined twice, the first counts
             found.append((m.start(m.lastgroup), m))
     out, n, at = [], 1, 0
     for start, m in sorted(found, key=lambda f: f[0]):
         n, at = n + prose.count("\n", at, start), start
         href = _ESCAPED.sub(r"\1", m["angled"] or m["bare"] or "")
-        if href and not re.match(r"[a-z][a-z0-9+.-]*:|//|/|#", href, re.I):
+        if href and not re.match(
+            r"[a-z][a-z0-9+.-]*:|//|/|#|.*[\U000F0000-\U000FFFFD]", href, re.I
+        ):
             out.append((n, href))
     return out
 

@@ -122,6 +122,20 @@ def test_eight_digit_colours_too():
         ("a note[^1] and [a tick]\n\n[^1]: note.md", []),
         (r"\[no](b.md)", []),
         ("[no\n\nlink](b.md) `[r]`\n\n[r]: b.md", []),
+        ("[see [a](b.md) for more](c.md)", [(1, "b.md")]),
+        ("in [0, 1) see\n[a](b.md) then ](z.md)", [(2, "b.md")]),
+        ("[a]`x`(b.md) [a](`b.md`)", []),
+        ("[`a.py`]\n\n[`a.py`]: a.md\n[`b.py`]: b.md", [(3, "a.md")]),
+        ("[r]\n\n[r]: b.md\n[r]: c.md", [(3, "b.md")]),
+        ("![a\nb](i.png) [x](c.md)", [(2, "c.md")]),
+        (r"[a](b(\)).md) [a \] b](c.md)", [(1, "b()).md"), (1, "c.md")]),
+        ("[r]\n\n  [r]: b.md", [(3, "b.md")]),
+        ("[r]\n\n    [r]: b.md", []),
+        ("[r]\n\n[r]: see the plan", []),
+        ("[x](https://a.b)\n\n[x]: old.md", []),
+        ("[r]: b.md\n\n[r] [x](c.md)", [(1, "b.md"), (3, "c.md")]),
+        ("[R] [a  b]\n\n[r]: b.md\n[a b]: c.md", [(3, "b.md"), (4, "c.md")]),
+        ("[a](<>)", []),
     ],
 )
 def test_each_way_markdown_writes_a_link_is_seen(text, found):
@@ -129,9 +143,14 @@ def test_each_way_markdown_writes_a_link_is_seen(text, found):
 
 
 @pytest.mark.parametrize(
-    "junk", ["[", "[a](", '[x](a "', "[[a]", "![", "[a]: b\n", "[a\n", "\\("]
+    "start, junk",
+    [
+        ("[x](", j)
+        for j in ("[", "[a](", '[x](a "', "[[a]", "![", "[a]: b\n", "[a\n", "\\(")
+    ]
+    + [("", "[a\\]"), ("", "[  \\] "), ("[a]:", " "), ("[a]: b", " "), ("[a](", " ")],
 )
-def test_a_long_run_of_openers_is_read_in_a_moment(junk):
-    start = time.perf_counter()
-    relative_links("[x](" + junk * (40_000 // len(junk)))
-    assert time.perf_counter() - start < 5
+def test_a_long_run_of_openers_is_read_in_a_moment(start, junk):
+    began = time.perf_counter()
+    relative_links(start + junk * (40_000 // len(junk)))
+    assert time.perf_counter() - began < 5
