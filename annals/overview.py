@@ -829,6 +829,7 @@ def combined_document(
             source={
                 "session": COMBINED_SESSION,
                 "combines": [m["id"] for m in docs],
+                "combines_versions": [m.get("version") or 1 for m in docs],
                 "combines_key": key,
                 **({"group": group} if group else {}),
             },

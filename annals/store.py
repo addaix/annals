@@ -303,32 +303,124 @@ def check_artifact_url(url: str, *, hosts: Iterable[str] = ARTIFACT_HOSTS) -> st
     return url
 
 
-def parents_of(meta: Mapping[str, Any]) -> list[Any]:
-    """The ids a document's text was made from, as its meta gives them: the documents a
-    combined one joins, the one an overview is of."""
+#: what a document whose sources nobody can read counts as made from: nothing says it is open
+UNKNOWN_PARENT = {"id": "?", "tags": sorted(WITHHOLD_TAGS)}
+
+
+def parents_of(meta: Mapping[str, Any]) -> list[tuple[str | None, int | None]]:
+    """``(id, version)`` of each document a document's text was made from, as its meta gives
+    them: the documents a combined one joins, the one an overview is of. The version is
+    ``None`` where the meta does not say it, the id where nobody could read it.
+
+    >>> parents_of({"source": {"of": "a", "of_version": 2}})
+    [('a', 2)]
+    >>> parents_of({"source": {"combines": ["a", "b@1"]}}), parents_of({"source": "x"})
+    ([('a', None), ('b', 1)], [(None, None)])
+    """
     src = meta.get("source") or {}
-    return [*(src.get("combines") or []), *([src["of"]] if src.get("of") else [])]
+    ids = (src.get("combines") or []) if isinstance(src, dict) else None
+    if not isinstance(ids, list):
+        return [(None, None)]
+    ns = src.get("combines_versions")
+    if not isinstance(ns, list) or len(ns) != len(ids):
+        ns = [None] * len(ids)
+    of = [(src["of"], src.get("of_version"))] if src.get("of") else []
+    return [_as_parent(i, n) for i, n in [*zip(ids, ns), *of]]
 
 
-def made_from(store: DocStore, meta: dict[str, Any]) -> list[dict[str, Any]]:
+def carried_by(meta: Mapping[str, Any]) -> list[tuple[str | None, int | None]]:
+    """What the earlier versions of a document were made from (``carries``, as
+    :func:`parents_of`): a new version may hold the same text and no longer say so."""
+    found = meta.get("carries") or []
+    if not isinstance(found, list) or not all(
+        isinstance(p, list) and len(p) == 2 for p in found
+    ):
+        return [(None, None)]
+    return [_as_parent(i, n) for i, n in found]
+
+
+def _as_parent(doc_id: Any, n: Any) -> tuple[str | None, int | None]:
+    if not isinstance(doc_id, str):
+        return None, None
+    with suppress(ValueError):
+        base, at = split_version(doc_id)
+        if at is not None:
+            return base, at
+    return doc_id, n if isinstance(n, int) else None
+
+
+def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
+    """A function giving the meta of a document or of a version of it (``<id>@<n>``), read
+    once each; ``None`` for one that is not there. It sees what a view hides: a view that
+    hides a document must not hide it from the question of what was made from it."""
+    whole = getattr(store, "whole", store)
+    seen: dict[str, dict[str, Any] | None] = {}
+
+    def read(ref: str) -> dict[str, Any] | None:
+        if ref not in seen:
+            try:
+                seen[ref] = whole.meta(ref, settle=False)
+            except (KeyError, ValueError):
+                seen[ref] = None
+        return seen[ref]
+
+    return read
+
+
+def _as_used(
+    read: Callable[[str], dict[str, Any] | None], doc_id: str, n: int | None
+) -> list[dict[str, Any]]:
+    """The metas that say how the text taken from ``doc_id`` was tagged: the document's now,
+    and that of the version it was taken from (``n``; not known, every earlier one)."""
+    now = read(doc_id)
+    if now is None:
+        return []
+    if n is None:
+        past = now.get("versions")
+        ns = [v.get("n") for v in past or () if isinstance(v, dict)]
+    else:
+        ns = [n] if n != now.get("version", 1) else []
+    then = (read(f"{doc_id}{VERSION_SEP}{k}") for k in ns)
+    return [now, *(m for m in then if m is not None)]
+
+
+def made_from(
+    store: DocStore,
+    meta: dict[str, Any],
+    *,
+    read: Callable[[str], dict[str, Any] | None] | None = None,
+) -> list[dict[str, Any]]:
     """The metas of every document ``meta``'s text was made from, all the way up (an
     overview of a combined document carries the text of each document in that one), without
-    ``meta`` itself. One that is gone for good is left out: nothing says how it was tagged."""
-    # a view that hides a document must not hide it from this question
-    whole = getattr(store, "whole", store)
-    out, seen, todo = [], {meta.get("id")}, parents_of(meta)
+    ``meta`` itself. The version a text was taken from is there beside the document as it is
+    now: a page made from private text stays so when its source is redacted. A document that
+    is gone for good is left out: nothing says how it was tagged. ``read`` is a
+    :func:`meta_reader` to share between several calls."""
+    read = read or meta_reader(store)
+    out: dict[str, dict[str, Any]] = {}
+    seen, todo = set(), [*parents_of(meta), *carried_by(meta)]
     while todo:
         parent = todo.pop()
-        if not isinstance(parent, str) or parent in seen:
+        if parent in seen:
             continue
         seen.add(parent)
-        try:
-            found = whole.meta(parent, settle=False)
-        except (KeyError, ValueError):
-            continue
-        out.append(found)
-        todo += parents_of(found)
-    return out
+        found = [UNKNOWN_PARENT] if parent[0] is None else _as_used(read, *parent)
+        for m in found:
+            if m["id"] not in out:
+                out[m["id"]] = m
+                todo += [*parents_of(m), *carried_by(m)]
+    out.pop(meta.get("id"), None)
+    return list(out.values())
+
+
+def _next_carries(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[list[Any]]:
+    """What the version before ``new`` was made from (:func:`carried_by`), until a version
+    drops ``private`` by name: as with its tags, silence does not open it."""
+    if "private" in {t.casefold() for t in new.get("drop_tags") or ()}:
+        return []
+    own = set(parents_of(new))
+    before = dict.fromkeys([*parents_of(prev), *carried_by(prev)])
+    return [list(p) for p in before if p not in own]
 
 
 def _next_tags(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[str]:
@@ -337,7 +429,7 @@ def _next_tags(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[str]:
     by name (``drop_tags``): a publisher who says ``report`` this time did not say that the
     page may now be read by everyone."""
     gone = {t.casefold() for t in new.get("drop_tags") or ()}
-    before = [t for t in prev.get("tags") or () if t.casefold() not in gone]
+    before = [t for t in split_tags(prev.get("tags") or ()) if t.casefold() not in gone]
     own = list(new.get("tags") or before)
     have = {t.casefold() for t in own}
     kept = [t for t in before if t.casefold() in WITHHOLD_TAGS - have]
@@ -909,7 +1001,7 @@ class DocStore:
             "created": prev.get("updated") or prev.get("created", ""),
             "from_pending": prev.get("from_pending"),
         }
-        tags = _next_tags(new, prev)
+        tags, carries = _next_tags(new, prev), _next_carries(new, prev)
         for key in ("replaces", "pending_id", "drop_tags"):
             new.pop(key, None)
         meta = {
@@ -926,6 +1018,8 @@ class DocStore:
             "versions": [*history, entry],
             "from_pending": name,
         }
+        if carries:
+            meta["carries"] = carries
         if not meta.get("artifact") and prev.get("artifact"):
             meta["artifact"] = prev["artifact"]  # kept when the replacement names none
         made_by = merged_sessions(sessions_of(prev), sessions_of(new))
@@ -1447,8 +1541,9 @@ class HidingStore(DocStore):
 #: what a document's meta says about where it came from: ``source`` (the publisher's host,
 #: cwd, session and ``--meta`` keys), ``artifact`` (a claude.ai link only the owner can
 #: open) and ``sessions`` (the sessions that made it, with their claude.ai links:
-#: :mod:`annals.sessions`). ``copy`` to a room drops them from what it writes.
-PROVENANCE_KEYS = ("source", "artifact", "sessions")
+#: :mod:`annals.sessions`), and ``carries`` (:func:`carried_by`). ``copy`` to a room drops
+#: them from what it writes.
+PROVENANCE_KEYS = ("source", "artifact", "sessions", "carries")
 #: the fields of a document's meta an outside audience may see (a room): everything a
 #: reader's page needs, and nothing else, so a field added later stays out until named here
 ROOM_META_KEYS = frozenset(
@@ -1570,6 +1665,7 @@ class GroupScopedStore(RoomStore):
 
         self.gid, self._ttl, self._clock = gid, ttl_s, clock or time.monotonic
         self._members_at: tuple[float, frozenset[str]] | None = None
+        self._read_at: tuple[float, Callable[[str], Any]] | None = None
         super().__init__(store)
         outer = self.hide
         self._withheld = withheld
@@ -1584,32 +1680,32 @@ class GroupScopedStore(RoomStore):
 
         self.hide = hidden
 
-    def _derived_hidden(
-        self, meta: dict[str, Any], *, below: frozenset[Any] = frozenset()
-    ) -> bool:
+    def _derived_hidden(self, meta: dict[str, Any]) -> bool:
         """A combined document or an overview carries the text of the documents it was made
         from, and of what those were made from: it is out of reach unless every one of them
-        is in reach too. ``below`` are the ids this one was reached from (a loop, in a meta
-        somebody wrote by hand, is out of reach)."""
-        below = below | {meta.get("id")}
-        for parent in parents_of(meta):
-            if (
-                not isinstance(parent, str)
-                or parent in below
-                or parent not in self._members()
-            ):
+        is in reach too (one made from itself, in a meta somebody wrote by hand, is not),
+        and unless none of the texts it was made from was withheld when it was made."""
+        members, seen = self._members(), set()
+        todo = [i for i, _ in parents_of(meta)]
+        while todo:
+            parent = todo.pop()
+            if parent in seen:
+                continue
+            seen.add(parent)
+            if parent == meta.get("id") or parent not in members:
                 return True
-            try:
-                pmeta = self.whole.meta(parent, settle=False)
-            except (KeyError, ValueError):
+            pmeta = self._read(parent)
+            if pmeta is None or pmeta.get("in_trash"):
                 return True
-            if (
-                pmeta.get("in_trash")
-                or self._withheld(pmeta)
-                or self._derived_hidden(pmeta, below=below)
-            ):
-                return True
-        return False
+            todo += [i for i, _ in parents_of(pmeta)]
+        return any(map(self._withheld, made_from(self, meta, read=self._read)))
+
+    def _read(self, ref: str) -> dict[str, Any] | None:
+        """The meta of a document something was made from, read at most once per ``ttl_s``."""
+        now = self._clock()
+        if self._read_at is None or now - self._read_at[0] > self._ttl:
+            self._read_at = (now, meta_reader(self.whole))
+        return self._read_at[1](ref)
 
     def _members(self) -> frozenset[str]:
         now = self._clock()

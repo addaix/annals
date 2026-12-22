@@ -135,7 +135,12 @@ class JsonFileStore(MutableMapping[str, Any]):
     def _save(self, data: dict[str, Any]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self._damaged and self.path.exists():
-            os.replace(self.path, self.path.with_name(self.path.name + DAMAGED_SUFFIX))
+            aside = self.path.with_name(self.path.name + DAMAGED_SUFFIX)
+            n = 1
+            while aside.exists():  # it may be the only copy of what an earlier one held
+                n += 1
+                aside = self.path.with_name(f"{self.path.name}{DAMAGED_SUFFIX}.{n}")
+            os.replace(self.path, aside)
             self._damaged = False
         fd, tmp = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp")
         try:

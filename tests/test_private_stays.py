@@ -11,11 +11,17 @@ from annals.__main__ import run
 from annals.api import mk_app
 from annals.auth import BasicAuth, no_auth
 from annals.catalog import default_tags, mk_catalog
-from annals.overview import COMBINED_TAG, TAG as OVERVIEW_TAG
+from annals.overview import COMBINED_TAG, TAG as OVERVIEW_TAG, combined_document
 from annals.records import records
-from annals.share import PrivateShareError, Shares, TagFileError, make_share, tags_through
+from annals.share import (
+    PrivateShareError,
+    Shares,
+    TagFileError,
+    make_share,
+    tags_through,
+)
 from annals.sources import PUBLISHED, mk_key
-from annals.store import DocStore, HidingStore, made_from
+from annals.store import DocStore, GroupScopedStore, HidingStore, made_from
 from annals.tokens import ReadTokens
 
 SECRET = "zebrawords"
@@ -66,13 +72,17 @@ def test_leaving_the_private_one_out_of_a_group_does_not_share_its_text(store, m
         make_share(Shares(store), made["group"], exclude=[made["hush"]])
     assert refused.value.titles == ["Both", "Said"]
     rec = make_share(
-        Shares(store), made["group"], exclude=[made[k] for k in ("hush", "both", "said")]
+        Shares(store),
+        made["group"],
+        exclude=[made[k] for k in ("hush", "both", "said")],
     )
     client = TestClient(mk_app(store=store, authorizer=no_auth))
     assert SECRET not in client.get(f"/annals/shared/{rec['token']}/share.md").text
 
 
-def test_a_view_that_hides_the_private_one_does_not_make_its_text_shareable(store, made):
+def test_a_view_that_hides_the_private_one_does_not_make_its_text_shareable(
+    store, made
+):
     view = HidingStore(store, hide=lambda meta: meta["id"] == made["hush"])
     with pytest.raises(PrivateShareError):
         make_share(Shares(view), made["both"])
@@ -80,7 +90,12 @@ def test_a_view_that_hides_the_private_one_does_not_make_its_text_shareable(stor
 
 def test_a_token_reaches_nothing_made_from_a_private_document(store, made):
     reach = reader(store, made["group"])
-    assert [reach(made[k]) for k in ("alpha", "hush", "both", "said")] == [200, 404, 404, 404]
+    assert [reach(made[k]) for k in ("alpha", "hush", "both", "said")] == [
+        200,
+        404,
+        404,
+        404,
+    ]
 
 
 def test_the_owners_tag_counts_for_what_was_made_from_it(store):
@@ -96,7 +111,9 @@ def test_an_index_that_takes_derived_documents_takes_none_made_from_a_private_on
     store, made, tmp_path
 ):
     open_one = doc(store, "Open", tags=[OVERVIEW_TAG], of=made["alpha"])
-    got = {r["id"] for r in records(target=str(tmp_path / "data"), include_derived=True)}
+    got = {
+        r["id"] for r in records(target=str(tmp_path / "data"), include_derived=True)
+    }
     assert got == {made["alpha"], open_one}
 
 
@@ -105,9 +122,107 @@ def test_documents_that_name_each_other_are_walked_once(store, made):
     meta = json.loads(path.read_text())
     path.write_text(json.dumps({**meta, "tags": [], "source": {"of": made["said"]}}))
     up = made_from(store, store.meta(made["said"]))
-    assert sorted(m["id"] for m in up) == sorted(made[k] for k in ("alpha", "hush", "both"))
+    assert sorted(m["id"] for m in up) == sorted(
+        made[k] for k in ("alpha", "hush", "both")
+    )
     make_share(Shares(store), made["said"])  # none of them is private now
     assert reader(store, made["group"])(made["said"]) == 404  # a loop is out of reach
+
+
+# What it was made from, since redacted ----------------------------------------------------
+
+
+def redact(store, ref, **more):
+    more = {"drop_tags": ["private"], **more}
+    return store.publish(text="# Hush\n\nclean", title="Hush", replace=ref, **more)
+
+
+def test_redacting_a_source_does_not_open_what_was_made_before(store, made, tmp_path):
+    """The combined one says no version, as before they were kept; the overview says 1."""
+    of_1 = doc(store, "Of 1", tags=[OVERVIEW_TAG], of=made["hush"], of_version=1)
+    store.add_to_group(made["group"], [of_1])
+    redact(store, made["hush"])
+    make_share(Shares(store), made["hush"])
+    reach = reader(store, made["group"])
+    assert reach(made["hush"]) == 200 and reach(made["hush"] + "@1") == 404
+    for ref in (made["both"], made["said"], of_1):
+        with pytest.raises(PrivateShareError):
+            make_share(Shares(store), ref)
+        assert reach(ref) == 404
+    got = {
+        r["id"] for r in records(target=str(tmp_path / "data"), include_derived=True)
+    }
+    assert got == {made["alpha"], made["hush"]}
+
+
+def test_what_is_made_of_the_redacted_version_is_open(store, made):
+    redact(store, made["hush"])
+    metas = [store.meta(made[k]) for k in ("alpha", "hush")]
+    both = combined_document(store, metas, title="New", group=made["group"])
+    assert both["source"]["combines_versions"] == [1, 2]
+    said = doc(store, "Alpha", tags=[OVERVIEW_TAG], of=made["hush"], of_version=2)
+    store.add_to_group(made["group"], [said])
+    redact(store, made["hush"])  # and a later version changes nothing
+    for ref in (both["id"], said):
+        make_share(Shares(store), ref)
+        assert reader(store, made["group"])(ref) == 200
+
+
+def test_a_new_version_of_a_combined_document_stays_made_from_the_private_one(
+    store, made
+):
+    new = store.publish(text="# Both\n\nas is", title="Both", replace=made["both"])
+    assert new["source"].get("combines") is None
+    store.publish(
+        text="# Both\n\nagain", title="Both", tags=["x"], replace=made["both"]
+    )
+    of_3 = doc(store, "Of 3", tags=[OVERVIEW_TAG], of=made["both"], of_version=3)
+    store.add_to_group(made["group"], [of_3])
+    reach = reader(store, made["group"])
+    for ref in (made["both"], made["said"], of_3):
+        with pytest.raises(PrivateShareError):
+            make_share(Shares(store), ref)
+        assert reach(ref) == 404
+    drop = {"replace": made["both"], "drop_tags": ["private"]}
+    store.publish(text="# Both\n\nclean", title="Both", **drop)
+    make_share(Shares(store), made["both"])
+    assert reader(store, made["group"])(made["both"]) == 200
+
+
+@pytest.mark.parametrize(
+    "source", ["x", {"combines": 3}, {"of": 5}, {"combines": [None]}]
+)
+def test_a_source_nobody_can_read_closes_that_document_alone(
+    store, made, tmp_path, source
+):
+    path = store.target.root / "docs" / made["alpha"] / "meta.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "source": source}))
+    fine = doc(store, "Fine")
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(store), made["alpha"])
+    assert reader(store, made["group"])(made["alpha"]) == 404
+    got = {
+        r["id"] for r in records(target=str(tmp_path / "data"), include_derived=True)
+    }
+    assert got == {fine}
+
+
+def test_layers_of_combined_documents_are_read_once_each(store, monkeypatch):
+    layer = [doc(store, "Alpha"), doc(store, "Alpha")]
+    every = [*layer]
+    for _ in range(12):  # 4,096 ways from the top to the bottom
+        layer = [doc(store, "L", tags=[COMBINED_TAG], combines=layer) for _ in "ab"]
+        every += layer
+    view = GroupScopedStore(store, store.make_group("G", every)["id"])
+    asked, meta = [], store.meta
+    monkeypatch.setattr(
+        store, "meta", lambda ref, **k: asked.append(ref) or meta(ref, **k)
+    )
+    assert len(view.list()) == len(every)
+    assert len(asked) <= len(every)
+    asked.clear()
+    make_share(Shares(store), layer[0])
+    assert max(map(asked.count, set(asked) - {layer[0]})) == 1
 
 
 # A new version ----------------------------------------------------------------------------
@@ -131,6 +246,19 @@ def test_a_new_version_drops_it_when_told_by_name(store):
     make_share(Shares(store), ref)
     with pytest.raises(ValueError, match="pass replace"):
         store.publish(text="# 4", title="Plan", drop_tags=["private"])
+
+
+def test_a_tag_stored_with_a_comma_stays_and_can_be_dropped(store):
+    """As a program that wrote the meta itself may have stored it."""
+    ref = doc(store, "Plan")
+    path = store.target.root / "docs" / ref / "meta.json"
+    path.write_text(
+        json.dumps({**json.loads(path.read_text()), "tags": ["private, a"]})
+    )
+    new = store.publish(text="# 2", title="Plan", tags=["x"], replace=ref)
+    assert new["tags"] == ["private", "x"]
+    new = store.publish(text="# 3", title="Plan", replace=ref, drop_tags=["private"])
+    assert new["tags"] == ["x"]
 
 
 def test_it_is_dropped_where_the_version_is_applied(store):
@@ -196,6 +324,53 @@ def test_drop_tags_goes_with_a_new_version(boxes, store, made, tmp_path):
     assert store.meta(made["hush"])["tags"] == ["x"]
 
 
+def test_drop_tags_with_upsert_and_with_a_page_from_stdin(
+    boxes, store, made, tmp_path, monkeypatch
+):
+    page = tmp_path / "new.md"
+    page.write_text("# New")
+    drop = ("--drop-tags", "private")
+    assert (
+        cli("publish", str(page), "--tags", "private", "--upsert", "k=1", *drop)[0] == 0
+    )
+    (ref,) = (m["id"] for m in store.list() if m["title"] == "New")
+    assert store.meta(ref)["tags"] == ["private"]  # a first version has none to drop
+    assert cli("publish", str(page), "--tags", "x", "--upsert", "k=1", *drop)[0] == 0
+    assert store.meta(ref)["tags"] == ["x"]
+    monkeypatch.setattr("sys.stdin", io.StringIO("# Hush\n\nclean"))
+    more = ("--title", "Hush", "--tags", "y", "--replace", made["hush"], *drop)
+    assert cli("publish", "-", *more)[0] == 0
+    assert store.meta(made["hush"])["tags"] == ["y"]
+
+
+def test_a_room_gets_the_open_versions_only(boxes, store, made):
+    redact(store, made["hush"], tags=["x"])
+    redact(store, made["hush"], tags=["x"])
+    store.publish(
+        text="# clean", title="B", replace=made["both"], drop_tags=["private"]
+    )
+    for ref, open_ones in ((made["hush"], ["2"]), (made["both"], [])):
+        assert cli("copy", ref, "--to", "client", "--allow-private")[0] == 0
+        assert (boxes / "docs" / ref / ".versions" / "1").is_dir()
+        assert cli("copy", ref, "--to", "client")[0] == 0  # a fresh copy, without it
+        past = boxes / "docs" / ref / ".versions"
+        assert [p.name for p in past.iterdir()] == open_ones
+        for meta in (boxes / "docs" / ref).rglob("meta.json"):
+            kept = [str(v["n"]) for v in json.loads(meta.read_text())["versions"]]
+            assert "1" not in kept and "carries" not in json.loads(meta.read_text())
+    assert not [p for p in boxes.rglob("*.md") if SECRET in p.read_text()]
+    assert store.meta(made["hush"] + "@1")["title"] == "Hush"  # still here
+
+
+def test_a_room_is_not_told_what_an_earlier_version_was_made_from(boxes, store, made):
+    ref = doc(store, "Alpha", tags=[COMBINED_TAG], combines=[made["alpha"]])
+    store.publish(text="# 2", title="Alpha", replace=ref)
+    assert store.meta(ref)["carries"] == [[made["alpha"], None]]
+    assert cli("copy", ref, "--to", "client")[0] == 0
+    metas = [p.read_text() for p in (boxes / "docs" / ref).rglob("meta.json")]
+    assert len(metas) == 2 and not [m for m in metas if made["alpha"] in m]
+
+
 # A tag with a comma -----------------------------------------------------------------------
 
 
@@ -236,7 +411,9 @@ def test_a_tag_written_after_the_file_broke_opens_nothing(store, made, tmp_path)
     assert aside.exists() and list(json.loads(path.read_text())) == [
         mk_key(PUBLISHED, made["said"])
     ]
-    with pytest.raises(TagFileError, match="tags.json.damaged.*set aside.*put its tags back"):
+    with pytest.raises(
+        TagFileError, match="tags.json.damaged.*set aside.*put its tags back"
+    ):
         tags_through(store.target)
     with pytest.raises(ValueError):
         make_share(Shares(store), made["alpha"])
@@ -245,3 +422,19 @@ def test_a_tag_written_after_the_file_broke_opens_nothing(store, made, tmp_path)
         list(records(target=str(tmp_path / "data")))
     aside.rename(tmp_path / "looked-at")  # the owner put the tags back, or gave them up
     make_share(Shares(store), made["alpha"])
+
+
+def test_a_second_accident_keeps_what_the_first_set_aside(store, made):
+    path = store.target.root / "tags" / "tags.json"
+    for k in ("alpha", "both", "said"):
+        mk_catalog(store).set_tags(mk_key(PUBLISHED, made[k]), ["private"])
+        path.write_text(path.read_text() + "}")
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, made["hush"]), ["x"])
+    left = sorted(path.parent.glob("tags.json.damaged*"))
+    assert [p.name for p in left] == [f"tags.json.damaged{n}" for n in ("", ".2", ".3")]
+    assert made["alpha"] in left[0].read_text() and made["said"] in left[2].read_text()
+    for p in left:
+        with pytest.raises(TagFileError, match=p.name):
+            tags_through(store.target)
+        p.rename(path.parent / f"seen{p.suffix}")
+    tags_through(store.target)
