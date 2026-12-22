@@ -41,8 +41,9 @@ table row.
 from __future__ import annotations
 
 import re
+import string
 from dataclasses import dataclass
-from typing import Iterable, Iterator, Mapping
+from typing import Callable, Iterable, Iterator, Mapping
 
 #: a web address anywhere on a line
 URL = re.compile(r"https?://\S+")
@@ -180,7 +181,8 @@ def _marked(text: str) -> tuple[str, dict[str, str]]:
     character that ``text`` does not hold; and what each of these characters stands for."""
     here = set(text)
     free = (c for c in map(chr, range(0x100000, 0x10FFFE)) if c not in here)
-    marks: dict[str, str] = {}
+    # the escapes first: however many codes there are, a target is read right
+    marks = {f"\\{c}": next(free, "\0") for c in string.punctuation}
 
     def mark(m: re.Match) -> str:
         if m[0] not in marks:

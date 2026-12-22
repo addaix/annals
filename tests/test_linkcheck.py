@@ -127,6 +127,12 @@ def test_eight_digit_colours_too():
         ("[a]`x`(b.md) [a](`b.md`)", []),
         ("[a](\n\nb.md) [a](b.md\n\n'T')", []),
         ("[a](\nb.md\n'T'\n)", [(2, "b.md")]),
+        ("![a [b] c](i.png)", []),
+        ('[see [a](b.md "T") for](c.md)', [(1, "b.md")]),
+        ("[see [a](<b c.md>) for](c.md)", [(1, "b c.md")]),
+        ("[see [a]( b.md ) for](c.md)", [(1, "b.md")]),
+        ('[a](b.md"x y") [r]\n\n[r]: b.md"x y"', []),
+        ("[a](<b.md)", []),
         ("[`a.py`]\n\n[`a.py`]: a.md\n[`b.py`]: b.md", [(3, "a.md")]),
         ("[`b.py`]\n\n[`a.py`]: a.md\n[`b.py`]: b.md", [(4, "b.md")]),
         ("[a](\U00100000.md) `x`", [(1, "\U00100000.md")]),
@@ -149,6 +155,14 @@ def test_eight_digit_colours_too():
 )
 def test_each_way_markdown_writes_a_link_is_seen(text, found):
     assert relative_links(text) == found
+
+
+def test_more_codes_than_there_are_marks_change_no_target():
+    codes = " ".join(f"`{n}`" for n in range(65_600))
+    text = codes + r" [a](e\_f.md) [b\]](g.md)"
+    assert relative_links(text) == [(1, "e_f.md"), (1, "g.md")]
+    taken = "".join(map(chr, range(0x100000, 0x10FFFE)))
+    assert relative_links(f"{taken} `x` [a](b.md)") == [(1, "b.md")]
 
 
 @pytest.mark.parametrize(
