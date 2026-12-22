@@ -3,6 +3,7 @@ version, a room, a tag typed with a comma, and a tag file that broke."""
 
 import io
 import json
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,6 +22,7 @@ from annals.share import (
     tags_through,
 )
 from annals.sources import PUBLISHED, mk_key
+from annals.share_api import mk_share_api
 from annals.store import DocStore, GroupScopedStore, HidingStore, made_from
 from annals.tokens import ReadTokens
 
@@ -473,6 +475,279 @@ def test_a_meta_file_of_the_documents_own_is_copied_as_it_is(boxes, store, tmp_p
     assert cli("copy", got, "--to", "client")[0] == 0
     (there,) = (boxes / "docs" / got).glob("**/sub/.versions/3/meta.json")
     assert json.loads(there.read_text()) == {"versions": [{"n": 9}]}
+
+
+# A link made before ----------------------------------------------------------------------
+
+
+def opens(store, token, *ids, tags=None):
+    """What a link answers: its page, its list, and each document's page, text and file."""
+    shares = Shares(store, ttl_s=0, tags=tags)
+    client = TestClient(mk_share_api(store=store, shares=shares))
+    paths = [f"/{token}/", f"/{token}/share"]
+    for i in ids:
+        paths += [
+            f"/{token}/d/{i}",
+            f"/{token}/docs/{i}",
+            f"/{token}/raw/{i}/document.md",
+        ]
+    return [client.get(p).status_code for p in paths]
+
+
+def close(store, ref, how):
+    if how == "page":
+        mk_catalog(store).set_tags(mk_key(PUBLISHED, ref), ["Private, x"])
+    else:
+        title = store.meta(ref)["title"]
+        store.publish(text="# secret", title=title, tags=["private"], replace=ref)
+
+
+@pytest.mark.parametrize("how", ["page", "version"])
+def test_a_link_does_not_follow_a_document_into_private(store, made, how):
+    token = make_share(Shares(store), made["alpha"])["token"]
+    assert opens(store, token, made["alpha"]) == [200] * 5
+    close(store, made["alpha"], how)
+    assert opens(store, token, made["alpha"]) == [404] * 5
+    assert not Shares(store).is_live(token)
+    assert [r["token"] for r in Shares(store).list()] == [
+        token
+    ]  # the owner still sees it
+    Shares(store).revoke(token)
+    if how == "page":  # made public again, it is open again; unless it was turned off
+        mk_catalog(store).set_tags(mk_key(PUBLISHED, made["alpha"]), [])
+        assert opens(store, token) == [404] * 2
+
+
+def test_a_link_to_a_group_loses_the_one_that_became_private(store):
+    a, b = doc(store, "A"), doc(store, "B")
+    said = doc(store, "Said", tags=[OVERVIEW_TAG], of=b, of_version=1)
+    group = store.make_group("G", [a, b, said])["id"]
+    token = make_share(Shares(store), group)["token"]
+    close(store, b, "page")
+    assert opens(store, token, a) == [200] * 5
+    for gone in (b, said):
+        assert opens(store, token, gone)[2:] == [404] * 3
+    close(store, a, "page")
+    assert opens(store, token) == [404] * 2
+
+
+def test_a_link_made_for_private_text_goes_on(store, made):
+    token = make_share(Shares(store), made["hush"], allow_private=True)["token"]
+    assert opens(store, token, made["hush"]) == [200] * 5
+    before = make_share(Shares(store), made["alpha"])["token"]
+    path = store.target.root / "shares" / f"{before}.json"
+    rec = json.loads(path.read_text())
+    assert rec.pop("allow_private") is False
+    path.write_text(json.dumps(rec))  # as links were kept before they said so
+    close(store, made["alpha"], "page")
+    assert opens(store, before, made["alpha"]) == [200] * 5
+
+
+def test_a_link_is_closed_while_nobody_can_read_the_tags(store, made):
+    token = make_share(Shares(store), made["alpha"])["token"]
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, made["alpha"]), ["y"])
+    path = store.target.root / "tags" / "tags.json"
+    held = path.read_text()
+    path.write_text("{")
+    assert opens(store, token) == [404] * 2
+    path.write_text(held)
+    assert opens(store, token) == [200] * 2
+    given = {
+        mk_key(PUBLISHED, made["alpha"]): ["private"]
+    }  # the API's own tags count too
+    assert opens(store, token, tags=given) == [404] * 2
+
+
+def counted(monkeypatch, *, takes=0.0, raises=None):
+    """How often, and of which documents, a share asks whether they are private."""
+    from annals import share
+
+    asked, real = [], share.private_among
+
+    def private_among(store, ids, owners):
+        asked.append(sorted(ids))
+        time.sleep(takes)
+        return real(store, ids, owners)
+
+    monkeypatch.setattr(share, "private_among", private_among)
+    return asked
+
+
+@pytest.mark.parametrize("ttl_s", [60, 0.2])
+def test_many_requests_at_once_ask_once(store, made, monkeypatch, ttl_s):
+    """Also when asking takes longer than an answer is kept."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    token = make_share(Shares(store), made["alpha"])["token"]
+    shares, asked = Shares(store, ttl_s=ttl_s), counted(monkeypatch, takes=0.3)
+    with ThreadPoolExecutor(12) as pool:
+        assert all(pool.map(lambda _: shares.is_live(token), range(12)))
+    assert len(asked) == 1
+    if ttl_s < 1:
+        time.sleep(ttl_s)
+        assert shares.is_live(token) and len(asked) == 2  # and an answer grows old
+
+
+def test_a_slow_link_holds_up_no_other(store, made, monkeypatch):
+    import threading
+
+    from annals import share
+
+    slow, quick = (make_share(Shares(store), doc(store, t))["token"] for t in "AB")
+    shares, real, let_go = Shares(store), share.private_among, threading.Event()
+    slow_id = shares.record(slow)["root"]["id"]
+
+    def private_among(store, ids, owners):
+        if slow_id in ids:
+            let_go.wait(20)
+        return real(store, ids, owners)
+
+    monkeypatch.setattr(share, "private_among", private_among)
+    waits = threading.Thread(target=shares.is_live, args=(slow,))
+    waits.start()
+    try:
+        assert shares.is_live(quick)
+        assert waits.is_alive()
+    finally:
+        let_go.set()
+        waits.join()
+
+
+def test_no_answer_waits_on_the_event_loop():
+    """`status` may read hundreds of files: no `async def` route calls it itself."""
+    import ast
+    import inspect
+
+    from annals import share_api
+
+    tree = ast.parse(inspect.getsource(share_api))
+    for route in ast.walk(tree):
+        if isinstance(route, ast.AsyncFunctionDef):
+            calls = {
+                ast.unparse(n.func) for n in ast.walk(route) if isinstance(n, ast.Call)
+            }
+            assert not calls & {"_open", "_page", "_shared_files", "shares.status"}, (
+                route.name
+            )
+
+
+def test_a_link_kept_open_closes_within_two_seconds(store, made):
+    """Also when its answer rests on tags that were read a while before it."""
+    from annals import share
+
+    assert share.DFLT_TAGS_TTL_S == 2.0
+    token, other = (
+        make_share(Shares(store), i)["token"]
+        for i in (made["alpha"], doc(store, "Other"))
+    )
+    shares = Shares(store, ttl_s=0.8)
+    assert shares.is_live(other)  # the tags are read
+    time.sleep(0.3)
+    assert shares.is_live(token)
+    close(store, made["alpha"], "page")
+    time.sleep(0.6)
+    assert not shares.is_live(token)
+
+
+def test_the_page_a_link_was_made_for_closes_what_it_links_to(store):
+    linked = doc(store, "Linked")
+    page = store.publish(text=f"# P\n\n[more](/d/{linked})", title="P")["id"]
+    token = make_share(Shares(store), page, include=[linked])["token"]
+    assert opens(store, token, linked) == [200] * 5
+    close(store, page, "page")
+    assert opens(store, token, linked) == [404] * 5
+
+
+def test_a_document_nobody_can_judge_is_closed_alone(store):
+    a, b = doc(store, "A"), doc(store, "B")
+    token = make_share(Shares(store), store.make_group("G", [a, b])["id"])["token"]
+    path = store.target.root / "docs" / b / "meta.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "tags": 5}))
+    assert opens(store, token, a) == [200] * 5
+    assert opens(store, token, b)[2:] == [404] * 3
+
+
+def test_a_link_stays_open_while_its_source_is_replaced(store, made, monkeypatch):
+    from annals import share
+
+    token = make_share(Shares(store), made["alpha"])["token"]
+    real, times = share.private_among, []
+
+    def private_among(store_, ids, owners):  # the old version is not in its place yet
+        times.append(1)
+        return (
+            [store.meta(i) for i in ids]
+            if len(times) == 1
+            else real(store_, ids, owners)
+        )
+
+    monkeypatch.setattr(share, "private_among", private_among)
+    assert Shares(store).is_live(token) and len(times) == 2
+
+
+def test_a_document_back_in_place_between_two_questions_is_found(
+    store, made, monkeypatch
+):
+    """Where is it? Nowhere. Is it being replaced? Not any more: so ask again (else what
+    is private would count as gone, and a page made from it as open)."""
+    real, asked = store._root_of, []
+    monkeypatch.setattr(
+        store,
+        "_root_of",
+        lambda i: asked.append(i) and None or (len(asked) > 1 and real(i)) or None,
+    )
+    assert store.meta(made["alpha"], settle=False)["title"]
+
+
+def test_a_new_version_seen_as_it_goes_live_is_read_again(store, made, monkeypatch):
+    """Its waiting record has no tags of the document's yet."""
+    real, read = type(store.target).read_text, []
+
+    def read_text(self, rel):
+        text = real(self, rel)
+        if rel.endswith(f"/{made['alpha']}/meta.json"):
+            read.append(rel)
+            if len(read) == 1:
+                return json.dumps({**json.loads(text), "replaces": made["alpha"]})
+        return text
+
+    monkeypatch.setattr(type(store.target), "read_text", read_text)
+    assert "replaces" not in store.meta(made["alpha"], settle=False)
+
+
+def test_hand_edited_records_close_themselves_only(store, made):
+    links = Shares(store, ttl_s=0)
+    token = make_share(links, made["alpha"])["token"]
+    path = store.target.root / "docs" / made["alpha"] / "meta.json"
+    meta = json.loads(path.read_text())
+    path.write_text(json.dumps({**meta, "id": "x", "tags": ["private"]}))
+    assert not links.is_live(token)
+    odd = {**links.record(token), "root": {"kind": "doc", "id": ["x"]}}
+    assert "closed" in links.with_closed([odd])[0]  # and no error for the whole list
+
+
+def test_closed_links_are_said_to_the_owner(boxes, store, made, caplog):
+    token = make_share(Shares(store), made["alpha"])["token"]
+    make_share(Shares(store), made["hush"], allow_private=True)
+    links = Shares(store, ttl_s=0)
+    assert not [r for r in links.with_closed(links.list()) if "closed" in r]
+    close(store, made["alpha"], "page")
+    assert [r["token"] for r in links.with_closed(links.list()) if "closed" in r] == [
+        token
+    ]
+    (store.target.root / "tags" / "tags.json").write_text("{")
+    assert not [links.is_live(token) for _ in range(3) if links.is_live(token)]
+    said = [r.message for r in caplog.records if "share links are closed" in r.message]
+    assert len(said) == 1
+
+
+def test_a_private_document_is_not_published_to_a_room(boxes, tmp_path):
+    (tmp_path / "x.md").write_text("# x")
+    argv = ["publish", str(tmp_path / "x.md"), "--to", "client", "--tags"]
+    code, said = cli(*argv, "a,Private")
+    assert code != 0 and "does not go to a room" in said
+    assert not [*boxes.rglob("meta.json")]
+    assert cli(*argv, "a")[0] == 0
 
 
 # A new version ----------------------------------------------------------------------------

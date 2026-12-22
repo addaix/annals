@@ -1191,6 +1191,8 @@ class DocStore:
         while root is None and time.monotonic() < deadline and self._swapping(doc_id):
             time.sleep(SWAP_STEP_S)  # a replacement is going live: wait out the rename
             root = self._root_of(doc_id)
+        if root is None:  # it may have come back between the two questions
+            root = self._root_of(doc_id)
         if root is None:
             raise KeyError(doc_id)
         return root
@@ -1230,6 +1232,9 @@ class DocStore:
                 and self._swapping(base)
             ):
                 time.sleep(SWAP_STEP_S)
+                with suppress(OSError, RuntimeError, ValueError):
+                    meta = json.loads(self.target.read_text(f"{rel}/{META}"))
+            if "replaces" in meta and n is None and PENDING_SEP not in base:
                 with suppress(OSError, RuntimeError, ValueError):
                     meta = json.loads(self.target.read_text(f"{rel}/{META}"))
             break

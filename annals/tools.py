@@ -460,6 +460,14 @@ def publish(
         source["session_url"] = check_artifact_url(session_url)
     if settings.room:  # an outside audience reads it: where it came from stays here
         source, artifact = {}, None
+        from annals.share import PRIVATE_TAG
+        from annals.tags import split_tags
+
+        if PRIVATE_TAG in {t.casefold() for t in split_tags(tag_list)}:
+            raise ValueError(
+                f"refused: a document tagged '{PRIVATE_TAG}' does not go to a room, "
+                "which shows what it holds to people outside. Publish it without that tag."
+            )
     docs = []
     link_warnings = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
@@ -1566,6 +1574,7 @@ def _share_out(settings: Settings, rec: dict[str, Any]) -> dict[str, Any]:
         "expires": rec.get("expires"),
         "protected": rec.get("protected", False),
         "revoked": rec.get("revoked"),
+        **({"closed": True} if rec.get("closed") else {}),
         "created": rec.get("created"),
     }
 
@@ -1683,9 +1692,11 @@ def shares(
     base_url: str | None = None,
     to: str | None = None,
 ) -> dict[str, Any]:
-    """List share links, newest first (``all``: revoked and expired ones too)."""
+    """List share links, newest first (``all``: revoked and expired ones too). ``closed``
+    is on a link that opens nothing now, because what it was made for became ``private``."""
     settings = load_settings(target=target, base_url=base_url, to=to)
-    recs = _shares(settings).list(all=all)
+    links = _shares(settings)
+    recs = links.with_closed(links.list(all=all))
     return {"shares": [_share_out(settings, r) for r in recs]}
 
 
