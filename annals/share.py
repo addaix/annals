@@ -58,7 +58,14 @@ from caplinks import (  # noqa: F401  (ScryptHasher, is_expired, parse_expires: 
 )
 
 from annals.pagepdf import button_href, strip_button
-from annals.store import DocStore, check_id, kind_of
+from annals.store import (
+    DocStore,
+    as_judged,
+    check_id,
+    kind_of,
+    made_from,
+    meta_reader,
+)
 
 SHARES = "shares"
 #: an annals id (doc or group) as :func:`annals.store.mk_id` makes them
@@ -1085,6 +1092,54 @@ def _share_records(target) -> JsonRecords:
 PRIVATE_TAG = "private"
 
 
+def said_private(titles: list[str]) -> str:
+    """Which documents were refused, and why, for every surface that hands documents out."""
+    named = ", ".join(repr(t) for t in titles[:3]) + (
+        f" and {len(titles) - 3} more" if len(titles) > 3 else ""
+    )
+    return (
+        f"{named} {'is' if len(titles) == 1 else 'are'} tagged '{PRIVATE_TAG}' (by the "
+        "owner, or by the publisher: that tag still counts after a retag), or made from a "
+        "document that is"
+    )
+
+
+def private_among(
+    store: DocStore, doc_ids: Iterable[str], owners: Iterable[Mapping[str, Any]]
+) -> list[dict[str, Any]]:
+    """The metas of those of ``doc_ids`` that are tagged :data:`PRIVATE_TAG` by the owner
+    (``owners``: each place the owner's tags may be) or the publisher, or that carry the
+    text of one that is: a combined document, an overview
+    (:func:`annals.store.made_from`)."""
+    owners, out, read = list(owners), [], meta_reader(store)
+    for doc_id in doc_ids:
+        try:
+            meta = store.meta(doc_id)
+        except (KeyError, ValueError):
+            continue
+        if is_private(store, meta, owners, read=read):
+            out.append(meta)
+    return out
+
+
+def is_private(
+    store: DocStore,
+    meta: dict[str, Any],
+    owners: Iterable[Mapping[str, Any]],
+    *,
+    read=None,
+) -> bool:
+    """Whether the document of ``meta`` is private, as :func:`private_among` says it."""
+    from annals.records import is_withheld
+
+    read, owners = read or meta_reader(store), list(owners)
+    return any(
+        is_withheld(m, owner, (PRIVATE_TAG,))
+        for m in (*as_judged(read, meta), *made_from(store, meta, read=read))
+        for owner in owners
+    )
+
+
 class PrivateShareError(ValueError):
     """A share would reach documents tagged :data:`PRIVATE_TAG` and was not made with ``allow_private``.
 
@@ -1094,14 +1149,7 @@ class PrivateShareError(ValueError):
 
     def __init__(self, titles: list[str]):
         self.titles = titles
-        named = ", ".join(repr(t) for t in titles[:3]) + (
-            f" and {len(titles) - 3} more" if len(titles) > 3 else ""
-        )
-        self.reason = (
-            f"refused: {named} {'is' if len(titles) == 1 else 'are'} tagged "
-            f"'{PRIVATE_TAG}' (by the owner, or by the publisher: that tag still counts "
-            "after a retag), and a share hands out everything it reaches."
-        )
+        self.reason = f"refused: {said_private(titles)}, and a share hands out everything it reaches."
         super().__init__(
             f"{self.reason} To share anyway: --allow-private (command line), "
             "allow_private (API, MCP)."
@@ -1113,15 +1161,28 @@ def tags_through(target) -> dict[str, list[str]]:
 
     No tag file is no tags; a file that cannot be read or is not a JSON object is a
     ``ValueError``, so a guard that needs the tags refuses rather than passes (the tag
-    store itself reads a damaged file as empty). An entry that is not a list of text tags
-    is skipped, as the tag store skips it.
+    store itself reads a damaged file as empty). So is a damaged file that was set aside:
+    the tag store does that when a tag is next written, and the file that takes its place
+    holds none of the tags that kept documents private. An entry that is not a list of text
+    tags is skipped, as the tag store skips it.
     """
+    from annals.jsonstore import DAMAGED_SUFFIX
     from annals.tags import TAGS_DIR, TAGS_FILE, is_tag_list
 
     rel = f"{TAGS_DIR}/{TAGS_FILE}"
     # what to do next is the caller's to say (share again; a read token's gate, nothing)
-    fix = "; repair or move that file (tagging anything on the page rewrites it)"
+    fix = "; repair that file"
     try:
+        aside = f"{TAGS_FILE}{DAMAGED_SUFFIX}"  # and .2, .3: one for each accident
+        if left := [f for f in target.list_files(TAGS_DIR) if f.startswith(aside)]:
+            rel = f"{TAGS_DIR}/{left[0]}"
+            fix = (
+                f", under the data root; put its tags back in {TAGS_FILE} (what was "
+                "tagged since is there), then move it away"
+            )
+            raise ValueError(
+                "a damaged tag file was set aside, and its tags do not count"
+            )
         if not target.exists(rel):
             return {}
         data = json.loads(target.read_text(rel))
@@ -1226,20 +1287,8 @@ class Shares:
             raise TagFileError(f"{e}, then share again", kind=e.kind) from e
 
     def private(self, doc_ids: Iterable[str]) -> list[dict[str, Any]]:
-        """The metas of ``doc_ids`` tagged :data:`PRIVATE_TAG` by the owner or the publisher
-        (as an index or a read token judges it, :func:`annals.records.is_withheld`)."""
-        from annals.records import is_withheld
-
-        owners = self._owner_tags()
-        out = []
-        for doc_id in doc_ids:
-            try:
-                meta = self.store.meta(doc_id)
-            except (KeyError, ValueError):
-                continue
-            if any(is_withheld(meta, o, (PRIVATE_TAG,)) for o in owners):
-                out.append(meta)
-        return out
+        """The metas of ``doc_ids`` a share may not reach unasked (:func:`private_among`)."""
+        return private_among(self.store, doc_ids, self._owner_tags())
 
     # -- what can be shared --
 

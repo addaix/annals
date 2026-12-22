@@ -668,10 +668,10 @@
   }
   /* an older version is not the document as it is now: opening it records nothing; nor
      does drawing the same document again (another of its files, a restore): one open */
-  var notedDoc = null;
+  var notedDoc = null, notedVersion = null;   /* a new version drawn in its place is another open */
   function noteOpened(m) {
-    if (!OPENED || SHARE || m.version_of || m.id === notedDoc) return;
-    notedDoc = m.id;
+    if (!OPENED || SHARE || m.version_of || (m.id === notedDoc && (m.version || 1) === notedVersion)) return;
+    notedDoc = m.id; notedVersion = m.version || 1;
     api("/opened/" + encodeURIComponent(m.id), { method: "POST" }).then(function (rec) {
       if (!rec || !rec.last) return;
       openedMine[m.id] = rec;
