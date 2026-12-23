@@ -481,6 +481,23 @@ def _owner_withheld(store: DocStore, doc_id: str) -> list[str]:
     return sorted({t.casefold() for t in split_tags(tags)} & WITHHOLD_TAGS)
 
 
+def _version_stamps(meta: Mapping[str, Any]) -> set[tuple[int, str, int]]:
+    """``(number, when it was made, size)`` of every version of a document, the current one too.
+
+    >>> meta = {"version": 2, "updated": "b", "size": 7, "versions": [{"n": 1, "created": "a"}]}
+    >>> sorted(_version_stamps(meta))
+    [(1, 'a', 0), (2, 'b', 7)]
+    """
+    made = meta.get("updated") or meta.get("created", "")
+    return {
+        (meta.get("version", 1), made, meta.get("size", 0)),
+        *(
+            (v["n"], v.get("created", ""), v.get("size", 0))
+            for v in meta.get("versions") or []
+        ),
+    }
+
+
 def _next_tags(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[str]:
     """The tags of a new version: its own, else the last one's; and what kept the last one
     from an index or a token (:data:`annals.tags.WITHHOLD_TAGS`), unless ``new`` drops it
@@ -1283,11 +1300,12 @@ class DocStore:
     # -- the recycle bin --------------------------------------------------------------
 
     def trash(self, doc_id: str) -> dict[str, Any]:
-        """Move a document into the bin (idempotent)."""
+        """Move a document into the bin (idempotent), in place of an earlier copy of it there."""
         meta = self._whole(doc_id)
         if not meta["in_trash"]:
             with self._locked(DOCS, doc_id):  # read and write the meta under the lock
                 meta = self.meta(doc_id, settle=False)
+                self._make_way_in_bin(doc_id, meta)
                 self.target.move(f"{DOCS}/{doc_id}", f"{TRASH}/{doc_id}")
                 meta["trashed"] = now_iso()
                 meta.pop("in_trash", None)
@@ -1296,6 +1314,62 @@ class DocStore:
                 )
         meta["in_trash"] = True
         return meta
+
+    def _make_way_in_bin(self, doc_id: str, meta: Mapping[str, Any]) -> None:
+        """Free ``trash/<id>`` for the live document (``meta``), whose lock the caller holds.
+
+        A document copied here again after it was binned is in both places, and the live one
+        takes the binned one's place. When that would lose something (the binned copy has a
+        version the live one lacks, or a file of the live one is missing), the binned copy
+        stays in the bin under an id of its own instead, with the owner's withholding tags.
+        A binned copy that cannot be read now stops the call; one whose meta is missing or
+        damaged is set aside as it is.
+        """
+        live, binned = f"{DOCS}/{doc_id}", f"{TRASH}/{doc_id}"
+        if not self.target.exists(binned):
+            return
+        old = None
+        if self.target.exists(f"{binned}/{META}"):
+            try:  # not text, not json, or no history to read: damaged; any other error stops
+                old = json.loads(self.target.read_text(f"{binned}/{META}"))
+                old_versions = _version_stamps(old)
+            except (ValueError, TypeError, AttributeError, KeyError):
+                old = None
+        if old is None:
+            self.target.move(binned, f"{TRASH}/{mk_id(doc_id)}")
+            return
+        files, sizes = meta.get("files") or [], meta.get("sizes") or {}
+        there = self.target.file_sizes(live, files)
+        whole = all(f in there and sizes.get(f, there[f]) == there[f] for f in files)
+        archived = set(self.target.list_dirs(f"{live}/{VERSIONS}"))
+        try:
+            live_versions = _version_stamps(meta)
+        except (TypeError, AttributeError, KeyError):
+            live_versions = set()  # a history nobody can read vouches for nothing
+        # the live one's versions, less any whose folder is not there
+        kept = {
+            stamp
+            for stamp in live_versions
+            if stamp[0] == meta.get("version", 1) or str(stamp[0]) in archived
+        }
+        binned_dirs = set(self.target.list_dirs(f"{binned}/{VERSIONS}"))
+        if whole and old_versions <= kept and binned_dirs <= archived:
+            self.target.remove_tree(binned)
+            return
+        withheld = _owner_withheld(self, doc_id)
+        aside = mk_id(old.get("title") or doc_id)
+        old.update(
+            id=aside, tags=sorted({*split_tags(old.get("tags") or ()), *withheld})
+        )
+        if withheld:
+            old["versions"] = [
+                {**v, "owner_tags": sorted({*(v.get("owner_tags") or ()), *withheld})}
+                for v in old.get("versions") or []
+            ]
+        # the note first: cut short here, the copy is already withheld, and the next call
+        # moves it (until then the bin lists it under an id that is not its folder's)
+        self.target.write_text(f"{binned}/{META}", json.dumps(old, indent=1))
+        self.target.move(binned, f"{TRASH}/{aside}")
 
     def restore(self, doc_id: str) -> dict[str, Any]:
         """Move a document out of the bin (idempotent)."""
