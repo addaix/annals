@@ -71,6 +71,7 @@ password or revoking the link ends every open session.
 | [`said_private`](#annals.share.said_private)(titles)                              | Which documents were refused, and why, for every surface that hands documents out.                                                                                                                                                                                                                                                                                     |
 | [`script_bodies`](#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                                                                                                 |
 | [`share_links`](#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured.                                                                               |
+| [`share_token`](#annals.share.share_token)(ref, known)                           | The share token in `ref`: a token, or any link under a share's ([`share_links()`](#annals.share.share_links), one of its documents or files), with whatever punctuation a sentence left at its ends.                                                                                                                                                 |
 | [`share_url`](#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                                                                                              |
 | [`tags_reader`](#annals.share.tags_reader)(target, \*[, ttl_s, clock])           | A function giving [`tags_through()`](#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.                                                                                                                                                                                                                                     |
 | [`tags_through`](#annals.share.tags_through)(target)                              | The owner's tags under `target`'s root, read once through the target (over ssh too).                                                                                                                                                                                                                                                                                   |
@@ -510,6 +511,25 @@ no share server is configured. [`annals.share_page`](annals.share_page.html.md#m
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### annals.share.share_token(ref, known)
+
+The share token in `ref`: a token, or any link under a share’s ([`share_links()`](#annals.share.share_links),
+one of its documents or files), with whatever punctuation a sentence left at its ends.
+`known` says whether a path segment is a token; when none is, the last segment is
+returned, for the caller to look up as something else.
+
+```pycon
+>>> share_token("https://x.com/shared/tok/feedback?a=1", {"tok"}.__contains__)
+'tok'
+>>> share_token("(https://x.com/shared/tok).", {"tok"}.__contains__)
+'tok'
+>>> share_token("https://x.com/annals/d/some-page", {"tok"}.__contains__)
+'some-page'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.share.share_url(base, token)
 

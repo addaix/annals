@@ -56,7 +56,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`tokens`](#annals.tools.tokens)(\*[, all, target, to])                      | List read tokens, newest first (`all`: revoked and expired ones too); never the token.                    |
 | [`tools_with`](#annals.tools.tools_with)([effects])                              | The operations whose effect is in `effects`, in the CLI's order: the list a caller-facing surface serves. |
 | [`trash`](#annals.tools.trash)(doc_ids, \*[, target, to])                   | Move documents to the recycle bin (restorable).                                                           |
-| [`unshare`](#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token or full link): they stop working at once.                                 |
+| [`unshare`](#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token, or any form of the link): they stop working at once.                     |
 
 ### annals.tools.DFLT_EFFECTS *= frozenset({'read', 'write'})*
 
@@ -590,7 +590,7 @@ Move documents to the recycle bin (restorable).
 
 ### annals.tools.unshare(links, `*`, target=None, to=None)
 
-Revoke share links (their token or full link): they stop working at once.
+Revoke share links (their token, or any form of the link): they stop working at once.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

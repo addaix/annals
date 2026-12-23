@@ -1,4 +1,4 @@
-> built 2026-12-22 20:09 UTC from 1086513 (main) · annals 0.0.149. Details: build_info.json
+> built 2026-12-23 15:45 UTC from a311b82 (main) · annals 0.0.150. Details: build_info.json
 
 # index.html.md
 
@@ -270,7 +270,7 @@ annals share <id> --expires 2026-11-30                       # or 12h, 30d, an I
 annals share <id> --include img/chart.png,img/map.png        # only these files (the page always goes)
 annals share <id> --allow-private                           # a document tagged `private`, or made from one, is refused without it
 annals shares                                                # live links (--all: revoked and expired too)
-annals unshare <link-or-token>                               # off at once
+annals unshare <link-or-token>                               # off at once (any form of the link: page, feedback, share.md…)
 ```
 
 The link is `<share_base_url>/<token>/`: 128 random bits, `noindex`, `no-referrer`. A document that becomes `private` after the link was made (you tag it, or a new version is published with that tag) leaves the link within about two seconds, unless the link was made with `--allow-private`. Every request is checked against the share’s record (`shares/<token>.json` under the data root), so a file you did not choose is a 404 even beside the shared page, a revoke or an expiry takes effect on the next request, and references to anything outside the share (an image you left out, a link to another annals page or to anything else on your annals’ host, an annals id in the text) are removed from every text file before it is sent (markdown, html, plain text, svg). A linked page you tick goes with the files it shows, not every file beside it. The password is a gate on the link, not an account: at least 8 characters, stored hashed (stdlib scrypt), with attempts limited per client and per link, and a correct one earns a cookie scoped to that link. Links are read-only and last 7 days unless you say otherwise. A document tagged `private` (by you or by its publisher), or a group or chosen linked page holding one, is refused unless you pass `--allow-private` (the API’s `allow_private`; the Share sheet offers *Share it anyway*), and then the CLI warns which documents it reached.
@@ -669,7 +669,7 @@ share is ambiguous and left out, as is anything of `doc_id` itself.
 
 #### trash(doc_id)
 
-Move a document into the bin (idempotent).
+Move a document into the bin (idempotent), in place of an earlier copy of it there.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -6474,6 +6474,7 @@ password or revoking the link ends every open session.
 | [`said_private`](_autosummary/annals.share.html.md#annals.share.said_private)(titles)                              | Which documents were refused, and why, for every surface that hands documents out.                                                                                                                                                                                                                                                                                     |
 | [`script_bodies`](_autosummary/annals.share.html.md#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                                                                                                 |
 | [`share_links`](_autosummary/annals.share.html.md#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured.                                                                               |
+| [`share_token`](_autosummary/annals.share.html.md#annals.share.share_token)(ref, known)                           | The share token in `ref`: a token, or any link under a share's ([`share_links()`](_autosummary/annals.share.html.md#annals.share.share_links), one of its documents or files), with whatever punctuation a sentence left at its ends.                                                                                                                                                 |
 | [`share_url`](_autosummary/annals.share.html.md#annals.share.share_url)(base, token)                            | The link a recipient opens, or `None` when no share server is configured.                                                                                                                                                                                                                                                                                              |
 | [`tags_reader`](_autosummary/annals.share.html.md#annals.share.tags_reader)(target, \*[, ttl_s, clock])           | A function giving [`tags_through()`](_autosummary/annals.share.html.md#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.                                                                                                                                                                                                                                     |
 | [`tags_through`](_autosummary/annals.share.html.md#annals.share.tags_through)(target)                              | The owner's tags under `target`'s root, read once through the target (over ssh too).                                                                                                                                                                                                                                                                                   |
@@ -6913,6 +6914,25 @@ no share server is configured. [`annals.share_page`](_autosummary/annals.share_p
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### annals.share.share_token(ref, known)
+
+The share token in `ref`: a token, or any link under a share’s ([`share_links()`](_autosummary/annals.share.html.md#annals.share.share_links),
+one of its documents or files), with whatever punctuation a sentence left at its ends.
+`known` says whether a path segment is a token; when none is, the last segment is
+returned, for the caller to look up as something else.
+
+```pycon
+>>> share_token("https://x.com/shared/tok/feedback?a=1", {"tok"}.__contains__)
+'tok'
+>>> share_token("(https://x.com/shared/tok).", {"tok"}.__contains__)
+'tok'
+>>> share_token("https://x.com/annals/d/some-page", {"tok"}.__contains__)
+'some-page'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.share.share_url(base, token)
 
@@ -7819,7 +7839,7 @@ share is ambiguous and left out, as is anything of `doc_id` itself.
 
 #### trash(doc_id)
 
-Move a document into the bin (idempotent).
+Move a document into the bin (idempotent), in place of an earlier copy of it there.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -9209,7 +9229,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`tokens`](_autosummary/annals.tools.html.md#annals.tools.tokens)(\*[, all, target, to])                      | List read tokens, newest first (`all`: revoked and expired ones too); never the token.                    |
 | [`tools_with`](_autosummary/annals.tools.html.md#annals.tools.tools_with)([effects])                              | The operations whose effect is in `effects`, in the CLI's order: the list a caller-facing surface serves. |
 | [`trash`](_autosummary/annals.tools.html.md#annals.tools.trash)(doc_ids, \*[, target, to])                   | Move documents to the recycle bin (restorable).                                                           |
-| [`unshare`](_autosummary/annals.tools.html.md#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token or full link): they stop working at once.                                 |
+| [`unshare`](_autosummary/annals.tools.html.md#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token, or any form of the link): they stop working at once.                     |
 
 ### annals.tools.DFLT_EFFECTS *= frozenset({'read', 'write'})*
 
@@ -9743,7 +9763,7 @@ Move documents to the recycle bin (restorable).
 
 ### annals.tools.unshare(links, `*`, target=None, to=None)
 
-Revoke share links (their token or full link): they stop working at once.
+Revoke share links (their token, or any form of the link): they stop working at once.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -9787,7 +9807,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 20:09 UTC** from commit 1086513 on branch main, for **annals 0.0.149** (from pyproject.toml).
+This documentation was built on **2026-12-23 15:45 UTC** from commit a311b82 on branch main, for **annals 0.0.150** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9796,7 +9816,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 1086513d3de0b002a426dc2547be1f4cc39df9c6 |
+| Commit              | a311b826b667db0ff1c7e59618739ea827309cd5 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9807,15 +9827,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51153841266                                                                   |
+| Run          | 51370893488                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 1086513d3de0b002a426dc2547be1f4cc39df9c6 (in the history of the built commit) |
+| Event commit | a311b826b667db0ff1c7e59618739ea827309cd5 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.28  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -9834,14 +9854,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.149, the same as the documented version.
+Latest release: 0.0.150, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 1086513d3de0b002a426dc2547be1f4cc39df9c6
-pip install "epythet==0.2.26"
+git checkout a311b826b667db0ff1c7e59618739ea827309cd5
+pip install "epythet==0.2.28"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

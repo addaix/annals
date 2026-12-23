@@ -255,7 +255,7 @@ share is ambiguous and left out, as is anything of `doc_id` itself.
 
 #### trash(doc_id)
 
-Move a document into the bin (idempotent).
+Move a document into the bin (idempotent), in place of an earlier copy of it there.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
