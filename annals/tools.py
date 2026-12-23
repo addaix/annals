@@ -1723,18 +1723,18 @@ def feedback(
         comments_of,
         count_comments,
     )
+    from annals.share import share_token
 
     settings = load_settings(target=target, base_url=base_url, to=to)
     where = parse_target(settings.target)
     if isinstance(where, SshTarget):
         out = _remote_feedback(where, ref)  # annoquest's data is there, not here
     else:
-        wanted = ref.strip().rstrip("/").split("/")[-1].split("?")[0]
-        recs = [
-            r
-            for r in _shares(settings).list()
-            if r.get("feedback") and wanted in (r["token"], r["root"].get("id"))
-        ]
+        shares = _shares(settings)
+        asked = [r for r in shares.list() if r.get("feedback")]
+        # any share's token, so a link under another share is not read as its document's
+        wanted = share_token(ref, lambda t: shares.links.record(t) is not None)
+        recs = [r for r in asked if wanted in (r["token"], r["root"].get("id"))]
         if not recs:
             raise ValueError(
                 f"no live feedback share for {ref!r} (see `annals shares`)"
@@ -1783,10 +1783,19 @@ def unshare(
     target: str | None = None,
     to: str | None = None,
 ) -> dict[str, Any]:
-    """Revoke share links (their token or full link): they stop working at once."""
+    """Revoke share links (their token, or any form of the link): they stop working at once."""
+    from annals.share import share_token
+
     settings = load_settings(target=target, to=to)
     s = _shares(settings)
-    tokens = [x.strip().rstrip("/").split("/")[-1] for x in _as_list(links)]
+
+    def known(token: str) -> bool:
+        return s.links.record(token) is not None
+
+    tokens = [share_token(x, known) for x in _as_list(links)]
+    for link, token in zip(_as_list(links), tokens):
+        if not known(token):
+            raise KeyError(f"no share for {link!r} (see `annals shares`)")
     return {"revoked": [s.revoke(t)["token"] for t in tokens]}
 
 

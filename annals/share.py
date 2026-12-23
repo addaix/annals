@@ -48,6 +48,7 @@ from types import MappingProxyType
 from html.parser import HTMLParser
 from datetime import datetime
 from typing import Any, Callable, Iterable
+from urllib.parse import unquote, urlsplit
 
 from caplinks import (  # noqa: F401  (ScryptHasher, is_expired, parse_expires: re-exported)
     DFLT_EXPIRES,
@@ -757,7 +758,6 @@ def ref_decider(
     host would otherwise remove; without it every link to the owner's host goes.
     """
     from html import unescape
-    from urllib.parse import urlsplit
 
     hosts = {h.lower() for h in private_hosts if h}
 
@@ -976,6 +976,29 @@ def share_links(
     if feedback:
         out["feedback"] = page + FEEDBACK_PATH
     return out
+
+
+#: what is not a token's character, at either end of a path segment
+_NOT_IN_TOKEN_ENDS = re.compile(r"^[^A-Za-z0-9_-]+|[^A-Za-z0-9_-]+$")
+
+
+def share_token(ref: str, known: Callable[[str], bool]) -> str:
+    """The share token in ``ref``: a token, or any link under a share's (:func:`share_links`,
+    one of its documents or files), with whatever punctuation a sentence left at its ends.
+    ``known`` says whether a path segment is a token; when none is, the last segment is
+    returned, for the caller to look up as something else.
+
+    >>> share_token("https://x.com/shared/tok/feedback?a=1", {"tok"}.__contains__)
+    'tok'
+    >>> share_token("(https://x.com/shared/tok).", {"tok"}.__contains__)
+    'tok'
+    >>> share_token("https://x.com/annals/d/some-page", {"tok"}.__contains__)
+    'some-page'
+    """
+    path = re.split(r"[?#]", ref, maxsplit=1)[0]
+    parts = [_NOT_IN_TOKEN_ENDS.sub("", unquote(p)) for p in path.split("/")]
+    parts = [p for p in parts if p]
+    return next((p for p in parts if known(p)), parts[-1] if parts else "")
 
 
 def feedback_of(record: dict[str, Any]) -> dict[str, Any] | None:
