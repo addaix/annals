@@ -382,6 +382,92 @@ def test_a_page_withdrawn_while_its_copy_arrives_stays_out(places, monkeypatch):
     assert not list((room.target.root / "docs").glob(".*"))  # nothing left behind
 
 
+def test_a_page_named_by_itself_and_withdrawn_meanwhile_stays_out(places, monkeypatch):
+    from annals.target import LocalTarget
+
+    main, room = places
+    prices, _ = pages(main, "prices")
+    ok("copy", prices, "--to", "client")
+    put_tree = LocalTarget.put_tree
+
+    def meanwhile(self, src, rel):
+        put_tree(self, src, rel)
+        ok("trash", prices, "--to", "client")
+
+    monkeypatch.setattr(LocalTarget, "put_tree", meanwhile)
+    _, err = ok("copy", prices, "--to", "client")
+    assert "left out" in err and prices in err and seen_in(room, prices) == set()
+
+
+class Stopped(BaseException):
+    """As a Ctrl-C."""
+
+
+@pytest.mark.parametrize("error", [RuntimeError, Stopped])
+@pytest.mark.parametrize("done", [False, True], ids=["before", "after"])
+@pytest.mark.parametrize("at", [1, 2])
+def test_a_copy_cut_between_its_renames_loses_no_page(
+    places, monkeypatch, error, done, at
+):
+    from annals.target import LocalTarget
+
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    main.publish(title="prices", text="new", replace=prices)
+    move, moves = LocalTarget.move, []
+
+    def cut(self, src, dst):
+        if ".copying-" in src or dst.endswith("/old"):
+            moves.append(src)
+            if len(moves) == at:
+                if done:
+                    move(self, src, dst)
+                raise error("cut")
+        move(self, src, dst)
+
+    monkeypatch.setattr(LocalTarget, "move", cut)
+    with pytest.raises((RuntimeError, Stopped)) as caught:
+        room.take_in(main.target.root / "docs" / prices, prices)
+    assert "cut" in str(caught.value) and len(moves) == at
+    assert seen_in(room, prices) == {prices}
+    new = room.read_text(prices) == "new"
+    assert new == (at == 2 and done)
+    assert not list((room.target.root / "docs").glob(".*"))
+    ok("copy", pack, "--to", "client")
+    assert room.read_text(prices) == "new"
+
+
+def test_a_copy_that_a_crash_cut_is_put_right_by_the_next_reader(places, monkeypatch):
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    docs = room.target.root / "docs"
+    lock, half = docs / f".lock-{prices}", docs / f".copying-0-ab-{prices}"
+    lock.mkdir()
+    (lock / "lock.json").write_text(json.dumps({"since": 0, "copied": True}))
+    (docs / prices).rename(lock / "old")
+    (half / "next").mkdir(parents=True)
+    assert seen_in(room, prices) == {prices} and not lock.exists()
+    ok("copy", pack, "--to", "client")  # sweeps what was left beside it
+    assert not half.exists()
+    (half / "next").mkdir(parents=True)
+    ok("trash", prices, "--to", "client")
+    ok("purge", prices, "--to", "client")
+    assert not half.exists()
+
+
+def test_an_outbox_that_was_emptied_takes_the_group_again(places, tmp_path):
+    main, _ = places
+    offer, pack = pages(main, "offer")
+    to = ("--target", str(tmp_path / "out"), "--base-url", "https://a.test/far")
+    ok("configure", "--to", "far", *to, "--room", "--outbox")
+    ok("copy", pack, "--to", "far")
+    (tmp_path / "out" / "docs").rename(tmp_path / "pulled")
+    ok("copy", pack, "--to", "far")
+    assert (tmp_path / "out" / "docs" / offer).is_dir()
+
+
 def test_a_copy_that_does_not_arrive_changes_nothing(places, monkeypatch):
     from annals.target import LocalTarget
 

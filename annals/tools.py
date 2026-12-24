@@ -498,9 +498,9 @@ def publish(
         from annals.share import PRIVATE_TAG
         from annals.tags import split_tags
 
-        if any(_reads_as(PRIVATE_TAG, t) for t in split_tags(tag_list)):
+        if said := [t for t in split_tags(tag_list) if _reads_as(PRIVATE_TAG, t)]:
             raise ValueError(
-                f"refused: a document tagged '{PRIVATE_TAG}' does not go to a room, "
+                f"refused: a document tagged '{said[0]}' does not go to a room, "
                 "which shows what it holds to people outside. Publish it without that tag."
             )
         store = _writable(settings)
@@ -993,6 +993,7 @@ def tag(
         raise ValueError(
             f"refused: a room shows what it holds to people outside, whatever its tags. "
             f"To withdraw the document from it, its links too: annals trash {document}{there}"
+            + (f". ({marked}.)" if (marked := _only_marked(settings)) else "")
         )
     if settings.outbox or not isinstance(store.target, LocalTarget):
         raise ValueError(
@@ -1591,10 +1592,12 @@ def copy(
         _whole_document(src, i, to_room=room)
 
     def stays_out(doc_id: str) -> bool:
-        """Withdrawn from the room, and not named by itself."""
-        return room and doc_id not in named and dst.withdrawn(doc_id)
+        """Withdrawn from the room, and not to be brought back: one that is withdrawn
+        only now, whoever named it, is not."""
+        return room and doc_id not in back and dst.withdrawn(doc_id)
 
-    gone = dst.taken_out() if room else set()
+    # an outbox is emptied by who pulls it: what is not there was not withdrawn
+    gone = dst.taken_out() if room and not dst_settings.outbox else set()
     back = {i for i in named if mark_of(i) in gone}
     members = {i for _, g in wanted if g for i in g["docs"]}
     left_out = {i for i in members - named if mark_of(i) in gone}
@@ -1634,7 +1637,7 @@ def copy(
     except Exception as e:
         opened = {d["id"] for d in copied}
         with suppress(OSError, RuntimeError):  # what is open now, however far it went
-            opened |= {i for i in back if not dst.withdrawn(i)}
+            opened |= {i for i in back if dst.target.exists(f"{DOCS}/{i}/{META}")}
         if opened := sorted(back & opened):
             raise RuntimeError(f"{e!r}; before that, {_said_back(opened)}") from e
         raise

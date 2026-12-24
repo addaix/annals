@@ -86,8 +86,9 @@ PENDING_SEP = ".r"
 #: the working directory, holding ``next`` (the replacement) and ``old`` (the version
 #: being archived) between renames, and ``lock.json`` (what a recovery needs to know)
 LOCK_PREFIX = ".lock-"
-#: ``docs/.incoming-<random>-<id>/`` holds a copy while it arrives (:meth:`DocStore.take_in`)
-INCOMING_PREFIX = ".incoming-"
+#: ``docs/.copying-<when>-<random>-<id>/`` holds a copy while it arrives
+#: (:meth:`DocStore.take_in`); one older than this was left by a crash
+COPYING_PREFIX, COPYING_STALE_S = ".copying-", 24 * 3600
 LOCK_INFO = LOCK_NOTE
 #: a lock older than this was left by a crash: its work is finished or undone
 LOCK_STALE_S = 600
@@ -994,26 +995,48 @@ class DocStore:
                 self.target.remove_tree(live)
             self.target.put_tree(folder, live)
             return True
+        self._sweep_copies(doc_id, older_than_s=COPYING_STALE_S)
         # one level down, as in a lock: nothing lists what is not a folder's own meta
-        beside = f"{DOCS}/{INCOMING_PREFIX}{secrets.token_hex(4)}-{doc_id}"
+        when = f"{int(time.time()):x}-{secrets.token_hex(4)}"
+        beside = f"{DOCS}/{COPYING_PREFIX}{when}-{doc_id}"
         try:
             self.target.put_tree(folder, f"{beside}/next")
-            with self._locked(DOCS, doc_id):
+            with self._locked(DOCS, doc_id) as lock:
                 if unless(doc_id):
                     return False
-                if self.target.exists(live):
-                    self.target.move(live, f"{beside}/old")
+                self._lock_note(lock, {"copied": True})
                 try:
+                    if self.target.exists(live):
+                        self.target.move(live, f"{lock}/old")
                     self.target.move(f"{beside}/next", live)
-                except (OSError, RuntimeError):
-                    if self.target.exists(f"{beside}/old"):
-                        self.target.move(f"{beside}/old", live)
-                    raise
+                finally:  # what fails here too is left in the lock, for its recovery
+                    with suppress(OSError, RuntimeError):
+                        self._settle_copy(lock, live)
             return True
         finally:
             with suppress(OSError, RuntimeError):
                 if self.target.exists(beside):
                     self.target.remove_tree(beside)
+
+    def _settle_copy(self, lock: str, live: str) -> None:
+        """After the renames of :meth:`take_in`, wherever they stopped: one document is
+        live, the new one if it got there, else the one before it."""
+        old = f"{lock}/old"
+        if not self.target.exists(old):
+            return
+        if self.target.exists(f"{live}/{META}"):
+            self.target.remove_tree(old)
+        else:
+            self.target.move(old, live)
+
+    def _sweep_copies(self, doc_id: str, *, older_than_s: float) -> None:
+        """Delete what copies of ``doc_id`` that stopped half way left beside it."""
+        for name in self.target.list_dirs(DOCS):
+            when, _, rest = name.removeprefix(COPYING_PREFIX).partition("-")
+            if name.startswith(COPYING_PREFIX) and rest.partition("-")[2] == doc_id:
+                with suppress(OSError, RuntimeError, ValueError):
+                    if time.time() - int(when, 16) >= older_than_s:
+                        self.target.remove_tree(f"{DOCS}/{name}")
 
     def withdrawn(self, doc_id: str) -> bool:
         """Whether a document was taken out of here and is not back: it is in the bin
@@ -1132,7 +1155,7 @@ class DocStore:
         if lock is None:
             raise RuntimeError(f"{base} is being replaced right now; try again")
         try:
-            yield
+            yield lock
         finally:
             self._unlock(lock)
 
@@ -1200,6 +1223,10 @@ class DocStore:
         live = f"{root}/{base}"
         nxt, old = f"{lock}/next", f"{lock}/old"
         try:
+            if info.get("copied"):
+                self._settle_copy(lock, live)
+                self._drop_lock(lock)
+                return True
             pend = f"{DOCS}/{info['pending']}" if "pending" in info else None
             if self.target.exists(nxt):  # interrupted before the new version went live
                 if not self.target.exists(f"{live}/{META}") and self.target.exists(old):
@@ -1708,6 +1735,7 @@ class DocStore:
         if marks:  # before what it is read from goes
             self.target.write_text(_purged_rel(doc_id), json.dumps(marks))
         self.target.remove_tree(f"{TRASH}/{doc_id}")
+        self._sweep_copies(doc_id, older_than_s=0)
 
     def _purge_record(self, rel: str) -> dict[str, dict[str, Any]]:
         """The :func:`_marks_of` that :meth:`purge` wrote at ``rel``; one that nobody can read
