@@ -469,6 +469,29 @@ class SshTarget:
         out = self._ssh(f"test -e {_q(self._abs(rel))} && echo yes || echo no")
         return out.strip() == "yes"
 
+    def read_first(
+        self, asked: list[tuple[list[str], str]]
+    ) -> list[tuple[int, str] | None]:
+        """For each ``(markers, sub)`` of ``asked``: the first marker file that exists picks
+        a folder, and the file of the same name under that folder plus ``sub`` is read, all
+        in one remote call. Each answer is ``(which marker, text)``, or ``None``."""
+        script = []
+        for markers, sub in asked:
+            tests = []
+            for i, marker in enumerate(markers):
+                folder, name = marker.rsplit("/", 1)
+                path = _q(self._abs(f"{folder}{sub}/{name}"))
+                tests.append(
+                    f"[ -f {_q(self._abs(marker))} ]; then [ -f {path} ] && "
+                    f"{{ printf {i}; cat {path}; }}"
+                )
+            script.append(f"if {'; elif '.join(tests)}; fi; printf '\\036'")
+        out = self._ssh("sh -s", stdin="\n".join(script) + "\ntrue\n")
+        chunks = out.split(RECORD_SEP)
+        if len(chunks) != len(asked) + 1:  # a record holds the separator: read one by one
+            return [None] * len(asked)
+        return [(int(c[0]), c[1:]) if c else None for c in chunks[:-1]]
+
     def read_text(self, rel: str) -> str:
         """The text of the remote file at ``rel``."""
         return self._ssh(f"cat {_q(self._abs(rel))}")
