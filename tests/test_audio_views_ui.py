@@ -447,6 +447,8 @@ def test_a_poll_updates_the_status_buttons_in_place(device, site):
     phone.route("**/api/audio*", making)
     phone.reload()
     phone.locator(".audio-row").first.wait_for()
+    # the saved views load apart from the list: their buttons must be there before marking
+    _views(phone).get_by_role("button", name="Sea").wait_for()
     status = phone.get_by_role("group", name="Show").get_by_role(
         "button", name="Done 0"
     )
