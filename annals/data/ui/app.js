@@ -1540,10 +1540,50 @@
     attrs.type = "button"; attrs.onclick = function () { close(); a.run(returnTo); };
     return h("button", attrs, inner);
   }
+  /* While `panel` is open, a finger on it or on its scrim (all inside `root`) never moves the
+     page behind: a drag scrolls the panel where it can, and is refused otherwise. The style
+     sheet's overflow: hidden does that too, except on iOS, which scrolls past it. On a phone,
+     where the panel is a sheet with a grabber, a swipe down from its top closes it.
+     The listeners sit on `root`, so they go with it when the page is drawn again. */
+  var SWIPE = { top: 48 /* px of the sheet it may start in */, close: 60 /* px down that close it */ };
+  function holdPage(root, panel, isOpen, close) {
+    var from = null;   /* the touch under way: {y, last, swipe, by} */
+    function room(el, down) {   /* can anything from `el` up to the panel still scroll that way? */
+      for (; el && root.contains(el); el = el.parentElement) {
+        var gap = el.scrollHeight - el.clientHeight;
+        if (gap > 0 && /auto|scroll/.test(getComputedStyle(el).overflowY) && (down ? el.scrollTop > 0 : el.scrollTop < gap - 1)) return true;
+        if (el === panel) return false;
+      }
+      return false;
+    }
+    function drop() { from = null; panel.style.transform = ""; }
+    root.addEventListener("touchstart", function (e) {
+      drop();
+      if (!isOpen() || e.touches.length > 1) return;
+      var y = e.touches[0].clientY;
+      from = { y: y, last: y, by: 0, swipe: phoneSheet() && panel.contains(e.target) && panel.scrollTop <= 0 && y - panel.getBoundingClientRect().top <= SWIPE.top };
+    }, { passive: true });
+    root.addEventListener("touchmove", function (e) {
+      if (!isOpen() || !from || e.touches.length > 1) return;   /* two fingers zoom */
+      var y = e.touches[0].clientY, down = y > from.last;
+      from.last = y;
+      from.by = from.swipe ? Math.max(0, y - from.y) : 0;
+      if (from.by) panel.style.transform = "translateY(" + from.by + "px)";
+      if (e.cancelable && (from.by || !room(e.target, down))) e.preventDefault();
+    }, { passive: false });
+    root.addEventListener("touchend", function () {
+      var closes = from && from.by >= SWIPE.close;
+      drop();
+      if (closes) close();
+    });
+    root.addEventListener("touchcancel", drop);
+  }
+  /* the width at which style.css makes a menu a sheet from the bottom */
+  function phoneSheet() { return window.matchMedia("(max-width: 640px)").matches; }
   function actionMenu(actions) {
     if (prefsLive()) actions = actions.concat([ARRANGE_ACTION]);
     if (!actions.length) return null;
-    var open = false, root = h("div", { class: "menu-wrap" });
+    var open = false, openedAt = 0, root = h("div", { class: "menu-wrap" });
     var btn = h("button", { class: "btn menu-btn", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "More actions" }, [icon("more"), h("span", { class: "lbl" }, ["More"])]);
     var menu = h("div", { class: "menu", role: "menu", "aria-label": "More actions", hidden: "" });
     var scrim = h("div", { class: "menu-scrim", hidden: "", onclick: function () { setOpen(false); } });
@@ -1555,8 +1595,12 @@
     function items() { return Array.prototype.slice.call(menu.querySelectorAll("[role=menuitem]")); }
     function setOpen(v, keepFocus) {
       open = v; btn.setAttribute("aria-expanded", String(v)); menu.hidden = !v; scrim.hidden = !v;
-      if (v) { document.addEventListener("keydown", onKey, true); document.addEventListener("pointerdown", onOutside, true); }
-      else { document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onOutside, true); if (!keepFocus) btn.focus(); }
+      if (v) { openedAt = window.scrollY; document.addEventListener("keydown", onKey, true); document.addEventListener("pointerdown", onOutside, true); }
+      else {
+        document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onOutside, true);
+        if (!keepFocus) btn.focus();
+        if (root.isConnected && phoneSheet() && window.scrollY !== openedAt) window.scrollTo(0, openedAt);
+      }
     }
     function onOutside(e) { if (!root.contains(e.target)) setOpen(false, true); }
     function onKey(e) {
@@ -1572,6 +1616,7 @@
     btn.addEventListener("click", function () { setOpen(!open); if (!open) return; items()[0].focus(); });
     btn.addEventListener("keydown", function (e) { if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); items()[0].focus(); } });
     root.appendChild(btn); root.appendChild(scrim); root.appendChild(menu);
+    holdPage(root, menu, function () { return open; }, function () { setOpen(false); });
     return root;
   }
   /* A bin action that ignores a second press while the first runs, and says why it failed. */
