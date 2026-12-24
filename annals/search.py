@@ -320,7 +320,8 @@ class IndexedSearch:
 
         Nothing is dropped here: a query only ever answers with the rows it was given, so
         an item listed elsewhere (in the bin, behind a hiding store, or gone) simply does
-        not come back. :meth:`forget` drops an item for good.
+        not come back. :meth:`forget` drops an item for good; the catalog calls it for
+        each indexed item its source no longer has.
         """
         with self._syncing:
             with self._lock:
@@ -358,18 +359,28 @@ class IndexedSearch:
                             (rowid, *fields, body),
                         )
 
+    def _keys(self) -> set[str]:
+        """The key of every indexed item, listed now or not."""
+        with self._lock:
+            return {k for (k,) in self._connect().execute("SELECT key FROM stamps")}
+
     def forget(self, key: str) -> None:
         """Drop an item from the index (it is gone for good)."""
+        self._forget_all([key])
+
+    def _forget_all(self, keys: Iterable[str]) -> None:
+        """:meth:`forget` for each of ``keys``, in one write."""
         with self._lock:
             db = self._connect()
             with _write(db):
-                found = db.execute(
-                    "SELECT id FROM stamps WHERE key=?", (key,)
-                ).fetchone()
-                if found:
-                    for table in self._tables:
-                        db.execute(f"DELETE FROM {table} WHERE rowid=?", found)
-                    db.execute("DELETE FROM stamps WHERE id=?", found)
+                for key in keys:
+                    found = db.execute(
+                        "SELECT id FROM stamps WHERE key=?", (key,)
+                    ).fetchone()
+                    if found:
+                        for table in self._tables:
+                            db.execute(f"DELETE FROM {table} WHERE rowid=?", found)
+                        db.execute("DELETE FROM stamps WHERE id=?", found)
 
     # -- the strategy --------------------------------------------------------------
 

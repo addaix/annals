@@ -31,6 +31,7 @@ from pathlib import Path
 
 from annals.config import ENV_SOURCES
 from annals.sources import (
+    KEY_SEP,
     SourceGroup,
     PUBLISHED,
     PublishedSource,
@@ -163,7 +164,11 @@ class Catalog:
         if superseded is not None and superseded():
             return []
         listed = time.monotonic()
+        # taken now: a strategy may change the rows it is given
+        keys = {row["key"] for row in rows}
         found = self.search(q, rows, lambda row: now[row["source"]].text(row["id"]))
+        if not trash:
+            self._forget_gone({n: now[n] for n in names if n in now}, listed=keys)
         if (done := time.monotonic()) - started > SLOW_QUERY_S:
             log.warning(
                 "slow search %r: %.1f s (listing %d items %.1f s, search %.1f s)",
@@ -188,7 +193,47 @@ class Catalog:
         sync = getattr(self.search, "sync", None)
         if sync is not None:
             sync(rows, lambda row: now[row["source"]].text(row["id"]))
+            self._forget_gone(now, listed={row["key"] for row in rows})
         return len(rows)
+
+    def _forget_gone(self, sources: Mapping[str, Source], *, listed: set[str]) -> None:
+        """Drop from the search index what ``sources`` no longer have.
+
+        :meth:`forget` does that for what is purged through this catalog; an item can also
+        go without it (a purge from another machine, a deleted file), and its text must
+        not stay indexed. Only an item that was not ``listed`` is asked about, and its
+        source answers (``_gone``): one that cannot tell, cannot be read or is not among
+        ``sources`` keeps its items. (An empty folder reads as one whose files were deleted;
+        should they come back, the next search indexes them again.)
+        """
+        indexed = getattr(self.search, "_keys", None)
+        forget_all = getattr(self.search, "_forget_all", None)
+        if not (callable(indexed) and callable(forget_all)):
+            return
+        try:
+            unlisted: dict[str, list[str]] = {}
+            for key in indexed() - listed:
+                source, _, item_id = key.partition(KEY_SEP)
+                unlisted.setdefault(source, []).append(item_id)
+            keys = [
+                mk_key(name, item_id)
+                for name in unlisted.keys() & sources.keys()
+                for item_id in self._gone_from(sources[name], unlisted[name])
+            ]
+            if keys:
+                forget_all(keys)
+        except Exception:  # noqa: BLE001 - the search has its answer: tried again next time
+            log.warning("search: could not drop what is gone", exc_info=True)
+
+    @staticmethod
+    def _gone_from(source: Source, ids: list[str]) -> Iterable[str]:
+        """Those of ``ids`` that ``source`` says it has no more: none when it cannot tell."""
+        gone = getattr(source, "_gone", None)
+        try:
+            return list(gone(ids)) if callable(gone) else ()
+        except Exception:  # noqa: BLE001 - its own trouble, not the other sources'
+            log.warning("search: could not drop what is gone", exc_info=True)
+            return ()
 
     def refresh(self) -> None:
         """Forget the listings kept for searches: call it after changing a source (publish, bin,

@@ -25,6 +25,7 @@ of folder is a new class or a new keyword argument, never a change to the API.
 
 from __future__ import annotations
 
+import errno
 import fnmatch
 import hashlib
 import json
@@ -43,7 +44,10 @@ from annals.config import DFLT_MAX_CACHED_TEXTS, MAX_INLINE_TEXT_BYTES
 from annals.store import (
     DFLT_EXCLUDE,
     HEAD_CHARS,
+    DOCS,
+    ID_RE,
     TEXT_KINDS,
+    TRASH,
     DocStore,
     kind_of,
     title_and_excerpt,
@@ -224,6 +228,35 @@ class PublishedSource:
             self._texts.pop(item_id, None)
             self._stamps.pop(item_id, None)
 
+    def _gone(self, ids: Iterable[str]) -> set[str]:
+        """Those of ``ids`` that are neither live nor in the bin, as the data root says.
+
+        The disk is asked, not a listing: a listing leaves out what its reader may not see
+        (:class:`~annals.store.HidingStore`) and what is in the bin, and both are still
+        here. A root that is not on this machine or cannot be read tells nothing: none.
+        """
+        root = self.store.target.local_path(".")
+        if root is None:
+            return set()
+        try:
+            folders = [DOCS] + [TRASH] * (TRASH in os.listdir(root))
+            held = {name for f in folders for name in os.listdir(root / f)}
+        except OSError:
+            return set()
+
+        def moving(i: str) -> bool:
+            # a replacement going live, or a move to or from the bin, is in neither listing
+            # for a moment; asked in this order, one that ends meanwhile is seen in its place
+            try:
+                return self.store._swapping(i) or self.store._root_of(i) is not None
+            except (OSError, ValueError):
+                return True
+
+        # (no replacement is ever made for a name that is not a document id)
+        return {
+            i for i in ids if i not in held and not (ID_RE.fullmatch(i) and moving(i))
+        }
+
 
 # -- a folder read in place ------------------------------------------------------------
 
@@ -388,7 +421,7 @@ class FolderSource(Mapping[str, Any]):
             path = (self.root / rel).resolve()
             if not self._inside(path) or not path.is_file():
                 raise KeyError(rel)
-        except (OSError, ValueError):
+        except (OSError, ValueError, RuntimeError):  # RuntimeError: a link to itself
             raise KeyError(rel)
         return path
 
@@ -435,6 +468,57 @@ class FolderSource(Mapping[str, Any]):
         with self._lock:
             self._texts[rel] = (stamp, text)
         return text
+
+    def _gone(self, ids: Iterable[str]) -> set[str]:
+        """Those of ``ids`` with no file of that name any more; none when the folder cannot
+        be read, nor what is in a sub-folder that cannot.
+
+        The names are looked for in the folders' listings: a file system that ignores case
+        still answers for the old name of a renamed file. These hold no text either, as the
+        walk does not list them: a folder, a link to nothing, one that leads out of the root
+        or to a hidden name, and what is behind a linked folder. (A file that is there and
+        that the walk leaves out for another reason, such as ``exclude``, is not gone.)
+        """
+        listings: dict[str, set[str] | None] = {}
+
+        def names(folder: str) -> set[str] | None:
+            """The names in a folder: empty when it is gone, ``None`` when it cannot be read."""
+            if folder not in listings:
+                parent, _, name = folder.rpartition("/")
+                above = names(parent) if folder else None
+                if folder and (
+                    (above is not None and name not in above)
+                    or os.path.islink(self.root / folder)
+                ):
+                    listings[folder] = set()
+                else:
+                    try:
+                        listings[folder] = set(os.listdir(self.root / folder))
+                    except (FileNotFoundError, NotADirectoryError):
+                        listings[folder] = set() if folder else None
+                    except (OSError, ValueError):
+                        listings[folder] = None
+            return listings[folder]
+
+        def absent(rel: str) -> bool:
+            folder, _, name = rel.rpartition("/")
+            if (there := names(folder)) is None:
+                return False
+            if name not in there:
+                return True
+            path = self.root / rel
+            try:
+                if os.path.islink(path) and not self._inside(
+                    Path(os.path.realpath(path))
+                ):
+                    return True
+                return stat.S_ISDIR(os.stat(path).st_mode)
+            except (FileNotFoundError, NotADirectoryError):
+                return True
+            except (OSError, ValueError) as e:  # not allowed to look: it may be there
+                return getattr(e, "errno", None) == errno.ELOOP  # (a link to itself)
+
+        return set() if names("") is None else {rel for rel in ids if absent(rel)}
 
 
 MIRROR_INFO = "_mirror.json"

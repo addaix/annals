@@ -118,6 +118,20 @@ class IrSearch:
         if forget:
             forget(key)
 
+    def _forget_all(self, keys: Iterable[str]) -> None:
+        """:meth:`forget` for each of ``keys``, in one write where the index can."""
+        together = getattr(self.fallback, "_forget_all", None)
+        if callable(together):
+            together(keys)
+        else:
+            for key in keys:
+                self.forget(key)
+
+    def _keys(self) -> set[str]:
+        """The keys the full-text index holds (the corpus is rebuilt elsewhere)."""
+        keys = getattr(self.fallback, "_keys", None)
+        return keys() if callable(keys) else set()
+
     def sync(self, rows: Sequence[dict[str, Any]], text_of: TextOf) -> int:
         """Bring the full-text index up to date (what ``Catalog.warm`` asks of a strategy)."""
         sync = getattr(self.fallback, "sync", None)
