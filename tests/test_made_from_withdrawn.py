@@ -1,0 +1,345 @@
+"""What was made from a page follows it into the bin: for a share, a room and a read token."""
+
+import io
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from annals.__main__ import run
+from annals.api import mk_api, mk_app
+from annals.auth import BasicAuth
+from annals.catalog import mk_catalog, purge_document
+from annals.overview import combined_document
+from annals.records import records, title_records
+from annals.share import PrivateShareError, Shares, make_share
+from annals.share_api import mk_share_api
+from annals.sources import PUBLISHED, mk_key
+from annals.store import DocStore
+from annals.tokens import ReadTokens
+
+
+@pytest.fixture
+def places(tmp_path, monkeypatch):
+    """The owner's annals, another one, and a room, all in a temporary folder."""
+    for name in ("ANNALS_TARGET", "ANNALS_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ANNALS_CONFIG", str(tmp_path / "cfg" / "config.toml"))
+    at = {n: str(tmp_path / n) for n in ("main", "other", "room")}
+    ok("configure", "--target", at["main"], "--base-url", "https://a.test/annals")
+    ok("configure", "--to", "other", "--target", at["other"], "--base-url", "https://b.test/annals")  # fmt: skip
+    ok("configure", "--to", "client", "--target", at["room"], "--base-url", "https://a.test/client", "--room")  # fmt: skip
+    return tuple(DocStore(at[n]) for n in ("main", "other", "room"))
+
+
+@pytest.fixture
+def main(places):
+    return places[0]
+
+
+@pytest.fixture
+def room(places):
+    return places[2]
+
+
+def cli(*argv):
+    out, err = io.StringIO(), io.StringIO()
+    return run(list(argv), out=out, err=err), out.getvalue(), err.getvalue()
+
+
+def ok(*argv):
+    code, out, err = cli(*argv)
+    assert code == 0, err
+    return out, err
+
+
+def page(store, word, **more):
+    return store.publish(title=word, text=f"# {word}\n\ntext-{word}", **more)["id"]
+
+
+def combined(store, *refs, title="Both"):
+    return combined_document(store, [store.meta(i) for i in refs], title=title)["id"]
+
+
+@pytest.fixture
+def made(main):
+    """Two open pages, one of both, an overview of one, and a group of them all."""
+    offer, prices = page(main, "offer"), page(main, "prices")
+    both = combined(main, offer, prices)
+    said = page(main, "said", source={"of": prices, "of_version": 1})
+    pack = main.make_group("Pack", [offer, prices, both, said])["id"]
+    return {"offer": offer, "prices": prices, "both": both, "said": said, "pack": pack}
+
+
+def visitor_reads(store, token, ref):
+    client = TestClient(mk_share_api(shares=Shares(store, ttl_s=0)), base_url="https://s.test")
+    codes = {client.get(f"/{token}/{p}").status_code for p in (f"d/{ref}", f"docs/{ref}")}
+    assert len(codes) == 1
+    return codes == {200}
+
+
+def room_shows(store, *refs):
+    client = TestClient(mk_api(store=store, room=True))
+    listed = {d["id"] for d in client.get("/docs").json()["docs"]}
+    opened = {i for i in refs if client.get(f"/docs/{i}").status_code == 200}
+    assert opened == listed & set(refs)
+    return opened
+
+
+def token_reads(store, group, ref):
+    token, _ = ReadTokens(store).create(group, name="x")
+    client = TestClient(mk_app(store=store, authorizer=BasicAuth("o", "pw")))
+    client.headers["Authorization"] = f"Bearer {token}"
+    return client.get(f"/annals/api/docs/{ref}").status_code == 200
+
+
+# A share ----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("ref", ["both", "said"])
+@pytest.mark.parametrize("allow_private", [False, True])
+def test_a_link_closes_when_a_source_is_binned_and_opens_when_it_is_back(
+    main, made, ref, allow_private
+):
+    link = make_share(Shares(main), made[ref], allow_private=allow_private)["token"]
+    whole = make_share(Shares(main), made["pack"], allow_private=allow_private)["token"]
+    for token in (link, whole):
+        assert visitor_reads(main, token, made[ref])
+    main.trash(made["prices"])
+    for token in (link, whole):
+        assert not visitor_reads(main, token, made[ref])
+    assert visitor_reads(main, whole, made["offer"])  # the rest of the group stays
+    assert [r["token"] for r in Shares(main).with_closed(Shares(main).list()) if r.get("closed")] == [link]
+    assert not token_reads(main, made["pack"], made[ref])  # one rule for the two
+    main.restore(made["prices"])
+    for token in (link, whole):
+        assert visitor_reads(main, token, made[ref])
+
+
+def test_a_link_made_before_links_recorded_who_shared_closes_too(main, made):
+    token = make_share(Shares(main), made["both"])["token"]
+    path = main.target.root / "shares" / f"{token}.json"
+    record = json.loads(path.read_text())
+    del record["allow_private"]
+    path.write_text(json.dumps(record))
+    assert visitor_reads(main, token, made["both"])
+    main.trash(made["prices"])
+    assert not visitor_reads(main, token, made["both"])
+
+
+@pytest.mark.parametrize("ref", ["both", "said"])
+def test_no_link_is_made_to_one_whose_source_is_in_the_bin(main, made, ref):
+    main.trash(made["prices"])
+    for more in ((), ("--allow-private",)):
+        code, _, err = cli("share", made[ref], *more)
+        assert code != 0 and "in the bin" in err and made["prices"] in err
+    rec = make_share(Shares(main), made["pack"])  # a group goes without them
+    assert set(rec["docs"]) == {made["offer"]}
+
+
+def test_what_combines_a_page_that_was_deleted_stays_closed(main, made):
+    token = make_share(Shares(main), made["both"])["token"]
+    main.trash(made["prices"])
+    purge_document(main, mk_catalog(main), made["prices"])
+    assert not visitor_reads(main, token, made["both"])
+    with pytest.raises(ValueError):
+        make_share(Shares(main), made["both"])
+
+
+def test_what_was_made_from_a_combined_page_follows_too(main, made):
+    top = page(main, "top", source={"of": made["both"], "of_version": 1})
+    token = make_share(Shares(main), top)["token"]
+    assert visitor_reads(main, token, top)
+    main.trash(made["prices"])
+    assert not visitor_reads(main, token, top)
+
+
+def test_a_new_version_of_a_combined_page_follows_what_it_was_made_from(main, made):
+    main.publish(title="Both", text="# Both\n\nedited", tags=["report"], replace=made["both"])
+    token = make_share(Shares(main), made["both"])["token"]
+    main.trash(made["prices"])
+    assert not visitor_reads(main, token, made["both"])
+
+
+def test_combining_again_leaves_the_binned_page_out(main, made):
+    offer, more = made["offer"], page(main, "more")
+    main.trash(made["prices"])
+    again = combined(main, made["both"], more, title="Again")
+    text = main.read_text(again)
+    assert "text-offer" in text and "text-more" in text and "text-prices" not in text
+    assert main.meta(again)["source"]["combines"] == [offer, more]
+    assert make_share(Shares(main), again)
+
+
+# A room -----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("ref", ["both", "said"])
+def test_a_room_closes_what_was_made_from_a_page_withdrawn_there(main, room, made, ref):
+    ok("copy", made["pack"], "--to", "client")
+    assert room_shows(room, *made.values()) == set(made.values()) - {made["pack"]}
+    link = Shares(room).create(made[ref])["token"]
+    ok("trash", made["prices"], "--to", "client")
+    assert room_shows(room, *made.values()) == {made["offer"]}
+    assert not visitor_reads(room, link, made[ref])
+    ok("purge", made["prices"], "--to", "client")
+    assert room_shows(room, *made.values()) == {made["offer"]}
+    assert not visitor_reads(room, link, made[ref])
+
+
+def test_a_room_is_not_told_what_a_page_was_made_from(main, room, made):
+    ok("copy", made["both"], "--to", "client")
+    text = "".join(p.read_text() for p in room.target.root.glob("docs/*/meta.json"))
+    assert made["prices"] not in text and made["offer"] not in text
+    client = TestClient(mk_api(store=room, room=True))
+    assert "made_of" in text and "made_of" not in client.get("/docs").text
+
+
+def test_a_group_copied_to_a_room_leaves_out_what_holds_a_withdrawn_page(main, room, made):
+    ok("copy", made["pack"], "--to", "client")
+    ok("trash", made["prices"], "--to", "client")
+    _, err = ok("copy", made["pack"], "--to", "client")
+    assert room_shows(room, *made.values()) == {made["offer"]}
+    assert all(made[k] in err for k in ("prices", "both", "said"))
+
+
+@pytest.mark.parametrize("binned_at", ["here", "there"])
+@pytest.mark.parametrize("ref", ["both", "said"])
+@pytest.mark.parametrize("to", ["client", "other"])
+def test_one_that_holds_a_binned_page_is_not_copied_by_itself(places, made, binned_at, ref, to):
+    main, other, room = places
+    there = room if to == "client" else other
+    ok("copy", made["pack"], "--to", to)
+    ok("trash", made[ref], "--to", to)
+    (main if binned_at == "here" else there).trash(made["prices"])
+    code, _, err = cli("copy", made[ref], "--to", to)
+    assert code != 0 and "in the bin" in err and made["prices"] in err
+    assert there.meta(made[ref])["in_trash"]
+    ok("restore", made["prices"], *([] if binned_at == "here" else ["--to", to]))
+    ok("copy", made[ref], "--to", to)
+    assert not there.meta(made[ref])["in_trash"]
+
+
+@pytest.mark.parametrize("to", ["client", "other"])
+def test_what_was_left_out_for_its_source_goes_once_that_is_back(main, made, to):
+    main.trash(made["prices"])
+    _, err = ok("copy", made["pack"], "--to", to)
+    assert made["both"] in err and made["said"] in err
+    main.restore(made["prices"])
+    said = json.loads(ok("copy", made["pack"], "--to", to, "--json")[0])
+    assert {d["id"] for d in said["docs"]} == {made[k] for k in ("offer", "prices", "both", "said")}  # fmt: skip
+    assert "left_out" not in said
+
+
+def test_an_earlier_version_in_a_room_follows_what_it_was_made_from(main, room, made):
+    plan = page(main, "plan", source={"of": made["prices"], "of_version": 1})
+    ok("copy", made["prices"], plan, "--to", "client")
+    main.publish(title="plan", text="# plan", replace=plan, drop_tags=["private"])
+    ok("copy", plan, "--to", "client")
+    assert room_shows(room, plan)
+    ok("trash", made["prices"], "--to", "client")
+    client = TestClient(mk_api(store=room, room=True))
+    assert client.get(f"/docs/{plan}@1").status_code == 404
+    assert room_shows(room, plan) == {plan}
+
+
+# A source nobody can read -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("record", [None, "", "{", "null", "[]", b"\xff\xfe"])
+def test_what_was_made_from_a_source_nobody_can_read_counts_as_private(main, record):
+    offer, pay = page(main, "offer"), page(main, "pay", tags=["private"])
+    both = combined(main, offer, pay)
+    said = page(main, "said", source={"of": pay, "of_version": 1})
+    path = main.target.root / "docs" / pay / "meta.json"
+    good = path.read_bytes()
+    if record is None:
+        path.unlink()
+    else:
+        path.write_bytes(record if isinstance(record, bytes) else record.encode())
+    for ref in (both, said):
+        with pytest.raises(PrivateShareError):
+            make_share(Shares(main), ref)
+    path.write_bytes(good.replace(b'"private"', b""))
+    assert make_share(Shares(main), said)
+
+
+@pytest.mark.parametrize("ref", ["both", "said"])
+@pytest.mark.parametrize("record", [None, "", "{", "null", "[]"])
+def test_one_in_the_bin_is_there_whatever_its_record_says(main, made, ref, record):
+    main.trash(made["prices"])
+    path = main.target.root / "trash" / made["prices"] / "meta.json"
+    path.unlink() if record is None else path.write_text(record)
+    with pytest.raises(ValueError, match="in the bin"):
+        make_share(Shares(main), made[ref], allow_private=True)
+    client = TestClient(mk_api(store=main, room=True))
+    assert client.get(f"/docs/{made[ref]}").status_code == 404
+    assert client.get(f"/docs/{made['offer']}").status_code == 200
+
+
+# Deleted, and copied back -----------------------------------------------------------------
+
+
+def test_a_page_deleted_and_copied_back_has_no_open_link(places):
+    main, other, _ = places
+    offer, pay = page(main, "offer"), page(main, "pay")
+    pack = main.make_group("Pack", [offer, pay])["id"]
+    ok("copy", pay, "--to", "other")
+    own = make_share(Shares(main), pay)["token"]
+    ofall = make_share(Shares(main), pack, password="a long password")["token"]
+    kept = make_share(Shares(main), offer)["token"]
+    main.trash(pay)
+    ok("purge", pay)
+    here = ("--target", str(main.target.root), "--base-url", "https://a.test/annals")
+    ok("configure", "--to", "home", *here)
+    ok("copy", pay, "--to", "home", "--source", "other")
+    assert not main.meta(pay)["in_trash"]
+    assert Shares(main).status(own)[0] == "missing"
+    state, record = Shares(main).status(ofall)
+    assert state == "ok" and set(record["docs"]) == {offer} and record.get("password")
+    assert visitor_reads(main, kept, offer)
+    assert make_share(Shares(main), pay)  # a new one can be made
+
+
+# The index --------------------------------------------------------------------------------
+
+
+def test_the_index_follows_what_a_page_was_made_from_whatever_its_tags(main):
+    offer, pay = page(main, "offer"), page(main, "pay", tags=["private"])
+    both = combined(main, offer, pay)
+    text = "# Both\n\ntext-offer text-pay"
+    main.publish(title="Both", text=text, tags=["report"], replace=both)
+    root = str(main.target.root)
+    for made in (records(target=root), title_records(target=root)):
+        assert {r["id"] for r in made} == {offer}
+
+
+def test_the_index_takes_an_open_page_made_from_open_ones(main):
+    offer = page(main, "offer")
+    plan = page(main, "plan", source={"of": offer, "of_version": 1})
+    found = {r["id"] for r in records(target=str(main.target.root))}
+    assert found == {offer, plan}
+
+
+# The owner's tag, for the record of the copy ----------------------------------------------
+
+
+def test_a_private_page_in_a_room_by_the_owners_word_is_shown(main, room):
+    pay = page(main, "pay")
+    mk_catalog(main).set_tags(mk_key(PUBLISHED, pay), ["private"])
+    both = combined(main, page(main, "offer"), pay)
+    ok("copy", both, "--to", "client", "--allow-private")
+    assert room_shows(room, both) == {both}
+
+
+@pytest.mark.parametrize("record", [None, "{", "null", "[]", '{"title": "\xff"}'])
+def test_read_ahead_a_source_nobody_can_read_counts_as_private_too(main, record):
+    from annals.store import UNKNOWN_PARENT, meta_reader
+
+    offer, pay = page(main, "offer"), page(main, "pay")
+    path = main.target.root / "docs" / pay / "meta.json"
+    path.unlink() if record is None else path.write_bytes(record.encode("latin-1"))
+    read = meta_reader(main)
+    read.prime([offer, pay, "20260101-000000-nope-ab12"])
+    assert read(offer)["id"] == offer and read("20260101-000000-nope-ab12") is None
+    assert read(pay)["tags"] == UNKNOWN_PARENT["tags"]

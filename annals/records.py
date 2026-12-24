@@ -164,9 +164,8 @@ def _indexable(
         # the publisher's tag counts after a retag
         if any(is_withheld(m, owner, skip) for m in as_judged(read, meta)):
             continue
-        if include_derived and any(
-            is_withheld(m, owner, gate) for m in made_from(store, meta, read=read)
-        ):  # it carries the text of what it was made from
+        # it carries the text of what it was made from, whatever its own tags say
+        if any(is_withheld(m, owner, gate) for m in made_from(store, meta, read=read)):
             continue
         own = owner.get(mk_key(PUBLISHED, meta["id"]))
         yield meta, list(own) if own is not None else list(meta.get("tags") or [])
