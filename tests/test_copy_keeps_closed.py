@@ -387,3 +387,63 @@ def test_a_room_keeps_out_of_an_index_what_is_kept_out_here(places, by):
     ok("copy", ref, "--to", "client")
     assert room.meta(ref)["tags"] == []
     assert [r["id"] for r in records(to="client", include_derived=True)]
+
+
+@pytest.mark.parametrize("by", ["owner", "publisher", "source"])
+def test_a_private_page_sent_to_a_room_on_request_stays_out_of_an_index(places, by):
+    from annals.records import records
+
+    main, _ = places
+    prices = page(main, "prices", tags=["private"] if by == "publisher" else [])
+    ref = page(main, "said", source={"of": prices}) if by == "source" else prices
+    if by != "publisher":
+        tag(main, prices, "private")
+    ok("copy", ref, "--to", "client", "--allow-private")
+    assert not list(records(to="client", include_derived=True, skip_tags=["noindex"]))
+
+
+def test_a_version_made_there_from_a_private_page_stays_closed(places):
+    main, other = places
+    prices, secret = page(main, "prices"), page(other, "secret", tags=["private"])
+    ok("copy", prices, "--to", "other")
+    other.publish(title="prices", text="x", replace=prices, source={"of": secret})
+    assert not can_share(other, prices)
+    _, err = ok("copy", prices, "--to", "other")
+    assert not can_share(other, prices) and prices in err and "private" in err
+
+
+def test_tagging_another_page_meanwhile_does_not_send_a_page_again(places, monkeypatch):
+    main, other = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    main.publish(title="prices", text="second", replace=prices)
+    take_in, times = DocStore.take_in, []
+
+    def meanwhile(self, folder, doc_id, **kw):
+        times.append(doc_id)
+        tag(main, offer, f"t{len(times)}")
+        return take_in(self, folder, doc_id, **kw)
+
+    monkeypatch.setattr(DocStore, "take_in", meanwhile)
+    ok("copy", prices, "--to", "other")
+    assert times == [prices] and is_live(other, prices)
+
+
+def test_a_page_in_the_bin_there_without_a_record_comes_back_closed(places):
+    main, other = places
+    prices = page(main, "prices")
+    ok("copy", prices, "--to", "other")
+    other.trash(prices)
+    (other.target.root / "trash" / prices / "meta.json").unlink()
+    _, err = ok("copy", prices, "--to", "other")
+    assert not can_share(other, prices) and prices in err
+
+
+@pytest.mark.parametrize("by_group", [False, True])
+def test_an_outbox_says_what_it_cannot_see(places, tmp_path, by_group):
+    main, _ = places
+    prices = page(main, "prices")
+    pack = main.make_group("Pack", [prices])["id"]
+    to = ("--target", str(tmp_path / "out"), "--base-url", "https://a.test/far")
+    ok("configure", "--to", "far", *to, "--outbox")
+    _, err = ok("copy", pack if by_group else prices, "--to", "far")
+    assert "outbox" in err and "withdrawn or closed" in err

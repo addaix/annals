@@ -37,6 +37,7 @@ from annals.store import (
     COPIED,
     META,
     ROOM,
+    TRASH,
     SIDECAR_MEDIA_KINDS,
     VERSION_SEP,
     UNKNOWN_PARENT,
@@ -1475,8 +1476,14 @@ def _copy_doc(
         def not_now(i: str) -> bool:
             if stays_out(i):
                 return True
-            if _not_copied(src, i) or before != _closing_now(
-                src, dst, i, untold=allow_private
+            if _not_copied(src, i):
+                changed.append(i)
+                return True
+            now = _closing_now(src, dst, i, untold=allow_private)
+            if now != before or (
+                now.owners != before.owners
+                and _past_closing(src, i, now.owners)
+                != _past_closing(src, i, before.owners)
             ):
                 changed.append(i)
             return bool(changed)
@@ -1533,12 +1540,29 @@ def _redact_copy(folder: Path) -> None:
 class _Closing:
     """What closes a document as it is copied: the tags (of
     :data:`annals.tags.WITHHOLD_TAGS`) that close it ``here``, those it was given ``there``,
-    and which version of it that is about."""
+    and which version of it that is about. ``owners`` are the owner's tags this was read
+    from, of every page: a change there may be about another one."""
 
     here: frozenset[str]
     there: frozenset[str]
     updated: tuple[Any, ...]
-    owners: list[dict[str, Any]]
+    owners: list[dict[str, Any]] = dataclasses.field(compare=False)
+
+
+def _past_closing(
+    src: DocStore, doc_id: str, owners: list[dict[str, Any]]
+) -> list[set[str]]:
+    """The tags that close each earlier version of ``doc_id``."""
+    from annals.records import closing_tags
+
+    read, past = meta_reader(src), src.meta(doc_id).get("versions")
+    refs = [
+        f"{doc_id}{VERSION_SEP}{v.get('n')}" for v in past or () if isinstance(v, dict)
+    ]
+    read.prime(refs)
+    return [
+        closing_tags(src, read(r) or UNKNOWN_PARENT, owners, read=read) for r in refs
+    ]
 
 
 def _closing_now(
@@ -1568,14 +1592,16 @@ def _closing_now(
 def _closed_there(dst: DocStore, doc_id: str) -> frozenset[str]:
     """The tags that close ``doc_id`` in ``dst`` and that a copy did not bring: it was
     closed there, so a copy does not open it. All of them when its record cannot be read."""
+    from annals.records import closing_tags
+
     try:
         meta = dst.meta(doc_id)
+        if COPIED not in meta:  # published there, by what it was made from too
+            return frozenset(closing_tags(dst, meta, [{}]))
         tags = {t.casefold() for t in split_tags(meta.get("tags") or ())}
-        return frozenset((tags & WITHHOLD_TAGS) - set((meta.get(COPIED) or {})["tags"]))
-    except KeyError as e:
-        if e.args == ("tags",):  # not a copy, or from before they recorded it
-            return frozenset(tags & WITHHOLD_TAGS)
-        there = dst.target.exists(f"{DOCS}/{doc_id}")
+        return frozenset((tags & WITHHOLD_TAGS) - set(meta[COPIED]["tags"]))
+    except KeyError:
+        there = any(dst.target.exists(f"{r}/{doc_id}") for r in (DOCS, TRASH))
     except (AttributeError, TypeError, ValueError):
         there = True
     return frozenset(WITHHOLD_TAGS) if there else frozenset()
@@ -1587,8 +1613,8 @@ def _tag_as_closed(
     """Write into the copy of ``doc_id`` in ``folder``, and into each of its versions, the
     tags that close it here: the owner's, which are kept apart from it, and those of what it
     was made from, which may not be where it goes; and into the copy those it was given
-    there. A room shows a page whatever its tags, and its readers see them, so of the
-    owner's it gets ``noindex`` only."""
+    there. A room shows a page whatever its tags, and its readers see them, so for the
+    owner's it gets ``noindex``, which keeps it from an index as here."""
     from annals.records import closing_tags
 
     read, versions = meta_reader(src), [*(folder / VERSIONS).glob(f"*/{META}")]
@@ -1612,7 +1638,7 @@ def _tag_as_closed(
                 set(),
             )
         if room:
-            closed = closed & {"noindex"}
+            closed = {"noindex"} if closed else set()
         tags = split_tags(meta.get("tags") or ())
         if missing := (closed | given) - {t.casefold() for t in tags}:
             meta["tags"] = sorted([*tags, *missing])
@@ -1810,9 +1836,9 @@ def copy(
         room=room,
         to=_to_flag(to),
     )
-    if dst_settings.outbox and members:
+    if dst_settings.outbox:
         unseen = (
-            "this target is an outbox, so what was withdrawn where it is read cannot be "
+            "this target is an outbox, so what was withdrawn or closed where it is read cannot be "
             "seen from here: look there for a page that should not be back"
         )
         said["warning"] = _joined([unseen, *filter(None, [said.get("warning")])])
