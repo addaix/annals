@@ -42,7 +42,7 @@ import logging
 import re
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from collections.abc import Iterator, Mapping, MutableMapping
 from html import escape as _escape
 from types import MappingProxyType
@@ -943,10 +943,35 @@ def filter_refs(
     return remove_unshared_ids(text, shared)
 
 
+def _coded(chars: str, codes: str) -> str:
+    """A pattern for one of ``chars``, as it is or percent-encoded (more than once, even)."""
+    return rf"(?:[{chars}]|%(?:25)*(?:{codes}))"
+
+
+_DIGIT, _DASH = _coded("0-9", "3[0-9]"), _coded("-", "2[dD]")
+_ALNUM = _coded("a-z0-9", "3[0-9]|6[1-9a-fA-F]|7[0-9aA]")
+#: an annals id (:data:`ANNALS_ID`) with any of its characters percent-encoded
+_CODED_ID_RE = re.compile(
+    rf"(?<!\d){_DIGIT}{{8}}{_DASH}{_DIGIT}{{6}}{_DASH}{_ALNUM}+(?:{_DASH}{_ALNUM}+)*"
+)
+
+
+def _decoded(text: str) -> str:
+    while (plain := unquote(text)) != text:
+        text = plain
+    return text
+
+
 def remove_unshared_ids(text: str, shared: Callable[[str], str | None]) -> str:
-    """``text`` with every annals id that ``shared`` does not map replaced by a marker."""
-    return _ANNALS_ID_RE.sub(
+    """``text`` with every annals id that ``shared`` does not map replaced by a marker, also
+    one that is percent-encoded."""
+    text = _ANNALS_ID_RE.sub(
         lambda m: m.group(0) if shared(m.group("id")) else REMOVED_ID, text
+    )
+    if "%" not in text:
+        return text
+    return _CODED_ID_RE.sub(
+        lambda m: m.group(0) if shared(_decoded(m.group(0))) else REMOVED_ID, text
     )
 
 
@@ -1357,13 +1382,21 @@ def tags_reader(
     return read
 
 
+@dataclass(frozen=True)
+class _Closed:
+    """The closed documents among those asked about, and what each said then."""
+
+    ids: frozenset[str] = frozenset()
+    at: Mapping[str, Any] = field(default_factory=dict)
+
+
 class _Answers:
     """An answer per question, kept for ``ttl_s`` from when it was ready. Of many who ask
     the same at once, one works it out and the others wait for it; other questions go on.
 
     >>> kept, asked = _Answers(ttl_s=60), []
     >>> [kept.get("q", lambda last: asked.append(last) or 7) for _ in range(3)], asked
-    ([7, 7, 7], [frozenset()])
+    ([7, 7, 7], [None])
     """
 
     def __init__(self, *, ttl_s: float, most: int = 500):
@@ -1371,16 +1404,22 @@ class _Answers:
         self._lock = threading.Lock()
         self._cells: dict[Any, list] = {}  # question: [its lock, ready at, answer]
 
-    def get(self, question, work_out: Callable[[Any], Any]):
-        """The answer; ``work_out(last)`` gives it anew, ``last`` being the one before."""
+    def get(
+        self,
+        question,
+        work_out: Callable[[Any], Any],
+        *,
+        fits: Callable[[Any], bool] = lambda answer: True,
+    ):
+        """The answer; ``work_out(last)`` gives it anew, ``last`` being the one before, when
+        that has grown old or no longer ``fits``."""
         with self._lock:
             if question not in self._cells and len(self._cells) >= self.most:
                 self._cells.clear()
-            cell = self._cells.setdefault(
-                question, [threading.Lock(), None, frozenset()]
-            )
+            cell = self._cells.setdefault(question, [threading.Lock(), None, None])
         with cell[0]:
-            if cell[1] is None or time.monotonic() - cell[1] >= self.ttl_s:
+            old = cell[1] is None or time.monotonic() - cell[1] >= self.ttl_s
+            if old or not fits(cell[2]):
                 cell[2] = work_out(cell[2])
                 cell[1] = time.monotonic()
             return cell[2]
@@ -1678,7 +1717,19 @@ class Shares:
         rec = self.links.record(token)
         return rec if self._in_sight(rec) else None
 
-    def status(self, token: str) -> tuple[str, dict[str, Any] | None]:
+    def state_of(self, doc_ids: Iterable[str]) -> dict[str, Any]:
+        """What each document says of itself now: another value, another version."""
+        out = {}
+        for i in doc_ids:
+            try:
+                out[i] = self.store.meta(i, settle=False)
+            except (AttributeError, KeyError, OSError, TypeError, ValueError):
+                out[i] = None
+        return out
+
+    def status(
+        self, token: str, *, at: Mapping[str, Any] | None = None
+    ) -> tuple[str, dict[str, Any] | None]:
         """``("ok" | "expired" | "missing", record)``; a revoked link is ``missing``.
 
         The record of a live link holds the documents it reaches now: those that became
@@ -1687,26 +1738,43 @@ class Shares:
         was made for, the link is ``missing``. A link made with ``allow_private``, and one
         from before links recorded that, reaches them still. No link reaches what was made
         from a document that is in the bin (:func:`annals.store.withdrawn_from`).
+
+        ``at`` (:meth:`state_of`) are the versions the caller is about to read: an answer
+        kept from before one of them does not count.
         """
         state, rec = self.links.status(token)
         if not self._in_sight(rec):
             return "missing", None
         if state == "ok":
-            closed = self._closed(rec["docs"], private=_heeds_private(rec))
+            closed = self._closed(rec["docs"], private=_heeds_private(rec), at=at)
             docs = {i: files for i, files in rec["docs"].items() if i not in closed}
             if not docs or rec["root"].get("id") in closed:
                 return "missing", None
             rec = {**rec, "docs": docs}
         return state, rec
 
-    def _closed(self, doc_ids: Iterable[str], *, private: bool) -> frozenset[str]:
+    def _closed(
+        self,
+        doc_ids: Iterable[str],
+        *,
+        private: bool,
+        at: Mapping[str, Any] | None = None,
+    ) -> frozenset[str]:
         """Those of ``doc_ids`` that were made from a withdrawn document or, where
         ``private`` counts, are private now (kept for a moment: a page of many images asks
         once for each)."""
         ids = frozenset(doc_ids)
-        return self._answers.get(
-            (ids, private), lambda last: self._find_closed(ids, last, private=private)
-        )
+        at = {i: v for i, v in (at or {}).items() if i in ids}
+
+        def work_out(last: _Closed | None) -> _Closed:
+            last = last or _Closed()
+            before = self.state_of(ids)
+            return _Closed(self._find_closed(ids, last.ids, private=private), before)
+
+        def fits(answer: _Closed) -> bool:
+            return all(answer.at.get(i) == v for i, v in at.items())
+
+        return self._answers.get((ids, private), work_out, fits=fits).ids
 
     def _find_closed(
         self,

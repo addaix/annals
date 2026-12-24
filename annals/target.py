@@ -237,8 +237,8 @@ class LocalTarget:
         return out
 
     def exists(self, rel: str) -> bool:
-        """Whether anything exists at ``rel``."""
-        return self._abs(rel).exists()
+        """Whether anything exists at ``rel``, a link to nothing too."""
+        return os.path.lexists(self._abs(rel))
 
     def read_text(self, rel: str) -> str:
         """The text of the file at ``rel``; a symlink pointing out of the root is refused."""
@@ -465,8 +465,9 @@ class SshTarget:
         return {f: n for f, n in zip(files, sizes) if n >= 0}
 
     def exists(self, rel: str) -> bool:
-        """Whether anything exists at ``rel`` on the host."""
-        out = self._ssh(f"test -e {_q(self._abs(rel))} && echo yes || echo no")
+        """Whether anything exists at ``rel`` on the host, a link to nothing too."""
+        path = _q(self._abs(rel))
+        out = self._ssh(f"test -e {path} -o -L {path} && echo yes || echo no")
         return out.strip() == "yes"
 
     def read_first(

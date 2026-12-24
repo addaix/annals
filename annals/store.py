@@ -1020,8 +1020,10 @@ class DocStore:
                 raise ValueError(f"{replace} is a pending replacement, not a document")
             if self.auto_settle and self._root_of(replace) is None:
                 self.settle(replace)  # a crash may have left it in its lock
-                if self._root_of(replace) is None:
-                    raise KeyError(f"no document {replace} to replace")
+                try:  # one that is being replaced is out of its place for a moment
+                    self._where(replace)
+                except KeyError:
+                    raise KeyError(f"no document {replace} to replace") from None
         with tempfile.TemporaryDirectory(prefix="annals-") as td:
             tmp = Path(td) / "doc"
             tmp.mkdir()
