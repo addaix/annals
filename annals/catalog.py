@@ -50,6 +50,7 @@ from annals.tags import (
     TAGS_FILE,
     JsonTagStore,
     normalize_tags,
+    reads_as,
 )
 
 #: a query slower than this is logged, with where its time went (listing or search)
@@ -292,8 +293,28 @@ class Catalog:
         """Replace an item's tags (in the tag store); the item's row, with them."""
         source, item_id = split_key(key)
         self._source(source).item(item_id)  # KeyError for an item that does not exist
-        self.tags[mk_key(source, item_id)] = normalize_tags(tags)
+        tags = normalize_tags(tags)
+        self._refuse_in_room(source, item_id, tags)
+        self.tags[mk_key(source, item_id)] = tags
         return self.item(key)
+
+    def _refuse_in_room(self, source: str, item_id: str, tags: list[str]) -> None:
+        """``ValueError`` when one of ``tags`` is new and would read as closing a document of
+        a room, which shows what it holds whatever its tags."""
+        from annals.share import PRIVATE_TAG
+
+        if source != PUBLISHED or not any(reads_as(PRIVATE_TAG, t) for t in tags):
+            return
+        store = getattr(self._source(source), "store", None)
+        if store is None or not store.is_room:
+            return
+        have = {_fold(t) for t in self.item(mk_key(source, item_id))["tags"]}
+        if any(reads_as(PRIVATE_TAG, t) and _fold(t) not in have for t in tags):
+            raise ValueError(
+                "a room shows what it holds to people outside, whatever its tags. "
+                f"To withdraw the document from it, its links too: annals trash {item_id}, "
+                "with the --to of that room"
+            )
 
     def edit_tags(
         self, key: str, *, add: Iterable[str] = (), remove: Iterable[str] = ()
@@ -333,6 +354,7 @@ class Catalog:
                 source, item_id = split_key(key)
                 base = _publisher_tags(self._source(source), item_id)
                 adding = normalize_tags(add)
+                self._refuse_in_room(source, item_id, adding)
             except (KeyError, ValueError, TypeError) as e:
                 out.append(
                     {
