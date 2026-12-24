@@ -408,11 +408,13 @@ def _tag_list(value) -> list[str]:
 
 def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict[str, Any]:
     """Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
+    What was made from it stays withheld if it was (:meth:`annals.store.DocStore.purge`).
 
     ``PermissionError`` for one that is not in the bin. Every surface purges through here.
     """
-    store.purge(doc_id)
-    catalog.forget(mk_key(PUBLISHED, doc_id))
+    key = mk_key(PUBLISHED, doc_id)
+    store._purge(doc_id, owner_tags=catalog.tags.get(key) or ())
+    catalog.forget(key)
     catalog.refresh()
     root = store.target.local_path(".")
     if root is not None:

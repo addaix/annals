@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from annals.__main__ import run
 from annals.api import doctype_guard, mk_app
 from annals.auth import no_auth
+from annals.opened import read_state
 from annals.pagepdf import strip_button
 from annals.store import DocStore, VERSIONS
 from annals.store import made_from, meta_reader
@@ -277,7 +278,38 @@ def test_the_sources_of_a_document_are_read_in_one_go_over_ssh(tmp_path, loopbac
     monkeypatch.setattr(store.target, "_ssh", lambda script, **kw: calls.append(script) or ssh(script, **kw))
     got = sorted(made_from(store, combined), key=lambda m: m["id"])
     assert got == expected and len(got) == 13
-    assert len(calls) == 2, calls  # the documents, then the one older version
+    # the documents, what purges kept, then the one older version
+    assert len(calls) == 3, calls
+
+
+def test_a_replacement_is_dated_by_the_clock_of_the_machine_it_goes_live_on(
+    tmp_path, loopback_ssh, monkeypatch
+):
+    ahead = "2099-01-01T00:00:00+00:00"
+    monkeypatch.setattr("annals.store.now_iso", lambda: ahead)  # the publisher's
+    store = DocStore(SshTarget("loop", str(tmp_path / "remote")))
+    _write(tmp_path / "a.md", "# A\n")
+    doc_id = store.publish(tmp_path / "a.md")["id"]
+    meta = store.publish(tmp_path / "a.md", replace=doc_id)
+    assert meta["updated"] == ahead > meta["applied"] and meta["applied"].endswith("+00:00")
+    opened = {"first": meta["applied"], "last": meta["applied"], "n": 1}
+    assert read_state(meta, opened, since=meta["applied"]) == "read"
+    # a machine that does not say its time: this one's
+    monkeypatch.setattr(store.target, "run", lambda *a, **k: "no such command")
+    assert store.publish(tmp_path / "a.md", replace=doc_id)["applied"] == ahead
+
+
+def test_a_purge_over_ssh_keeps_what_was_made_from_it_closed(tmp_path, loopback_ssh):
+    remote = tmp_path / "remote"
+    local = DocStore(remote)
+    hush = local.publish(text="# Hush", title="Hush", tags=["private"])["id"]
+    both = local.publish(text="# Both", title="Both", source={"combines": [hush]})["id"]
+    local.trash(hush)
+    store = DocStore(SshTarget("loop", str(remote)), settle=False)
+    store.purge(hush)
+    for one in (store, local):
+        (m,) = made_from(one, one.meta(both))
+        assert m["tags"] == ["private"] and m["in_trash"]
 
 
 def test_reading_ahead_says_what_a_single_read_says(tmp_path, loopback_ssh):
