@@ -8,15 +8,17 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 from __future__ import annotations
 
-from collections.abc import Container
+from collections.abc import Callable, Container
 from typing import Any
 import dataclasses
 import json
 import os
 import hashlib
+import re
 import socket
 import time
 from contextlib import contextmanager, suppress
+from dataclasses import replace as _with
 from pathlib import Path
 
 from annals.catalog import owner_tags, with_owner_tags
@@ -26,12 +28,14 @@ from annals.config import (
     link_target,
     load_settings,
     named_targets,
+    room_targets,
     write_config,
 )
 from annals.docfilter import DocFilter, parse_meta
 from annals.store import (
     DOCS,
     META,
+    ROOM,
     SIDECAR_MEDIA_KINDS,
     VERSION_SEP,
     VERSIONS,
@@ -41,6 +45,7 @@ from annals.store import (
     clean_title,
     is_sidecar_of,
     kind_of,
+    mark_of,
     split_version,
     without_provenance,
 )
@@ -54,6 +59,36 @@ _dispatch_funcs: list[
 
 def _store(settings: Settings) -> DocStore:
     return DocStore(parse_target(settings.target), settle=not settings.outbox)
+
+
+def _load_there(**where) -> Settings:
+    """:func:`load_settings` for a command that changes what is there: a room is one by
+    whatever name or path it is reached, and says so in its own data once written to."""
+    settings = load_settings(**where)
+    if settings.room or settings.outbox:
+        return settings
+    if any(_same_place(settings.target, r) for r in room_targets()):
+        return _with(settings, room=True)
+    return _with(settings, room=_store(settings).is_room)
+
+
+def _only_marked(settings: Settings) -> str:
+    """What to say when only the place itself says that it is a room; else nothing."""
+    rooms = room_targets() if settings.room else []
+    if not settings.room or any(_same_place(settings.target, r) for r in rooms):
+        return ""
+    return (
+        f"{settings.target} says of itself that it is a room (its {ROOM}), so nothing "
+        "written there says where it came from. If it is not one, remove that file"
+    )
+
+
+def _writable(settings: Settings) -> DocStore:
+    """:func:`_store`, for what changes it: a room is marked as one in its own data."""
+    store = _store(settings)
+    if settings.room and not settings.outbox:
+        store.mark_room()
+    return store
 
 
 def _doc_url(settings: Settings, doc_id: str) -> str:
@@ -410,7 +445,7 @@ def publish(
     ``"created": true`` or ``false``, and ``group`` / ``add_to`` apply only when the
     document is new. It takes the place of ``replace``; not together.
     """
-    settings = load_settings(target=target, base_url=base_url, to=to)
+    settings = _load_there(target=target, base_url=base_url, to=to)
     if artifact is not None:
         artifact = check_artifact_url(artifact)
         if len(_with_sidecars(_as_list(paths))) > 1:
@@ -463,11 +498,12 @@ def publish(
         from annals.share import PRIVATE_TAG
         from annals.tags import split_tags
 
-        if PRIVATE_TAG in {t.casefold() for t in split_tags(tag_list)}:
+        if said := [t for t in split_tags(tag_list) if _reads_as(PRIVATE_TAG, t)]:
             raise ValueError(
-                f"refused: a document tagged '{PRIVATE_TAG}' does not go to a room, "
+                f"refused: a document tagged '{said[0]}' does not go to a room, "
                 "which shows what it holds to people outside. Publish it without that tag."
             )
+        store = _writable(settings)
     docs = []
     link_warnings = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
@@ -561,6 +597,8 @@ def publish(
                 f"host:/path --base-url https://.../annals` (see `annals configure`)."
             ),
         )
+    if marked := _only_marked(settings):
+        warnings.append(marked)
     if warnings:
         result["warning"] = "\nannals: warning: ".join(warnings)
     if group and not created:
@@ -848,17 +886,19 @@ def trash(
     doc_ids: list[str], *, target: str | None = None, to: str | None = None
 ) -> dict[str, Any]:
     """Move documents to the recycle bin (restorable)."""
-    store = _store(load_settings(target=target, to=to))
+    store = _writable(_load_there(target=target, to=to))
     return {"trashed": [store.trash(i)["id"] for i in _as_list(doc_ids)]}
 
 
 def purge(
     doc_ids: list[str], *, target: str | None = None, to: str | None = None
 ) -> dict[str, Any]:
-    """Delete documents that are in the bin for good (not restorable). One that is not in the bin is refused."""
+    """Delete documents that are in the bin for good (not restorable). One that is not in the bin is refused.
+
+    A room (``to``) remembers that it was withdrawn, so a copy of its group leaves it out."""
     from annals.catalog import mk_catalog, purge_document
 
-    store = _store(load_settings(target=target, to=to))
+    store = _writable(_load_there(target=target, to=to))
     ids = _as_list(doc_ids)
     in_bin = {m["id"] for m in store.list(trash=True)}
     if missing := [
@@ -929,20 +969,36 @@ def tag(
     The tags are the owner's overlay, kept apart from the document and shown by ``ls`` and
     ``show`` in place of the publisher's. They live where the documents do, so this refuses an
     outbox or a remote target. ``doc_id`` may be the document's link. Returns ``{id, tags}``.
+    ``private`` is refused in a room, where a page is withdrawn with ``annals trash``, which
+    closes its links too.
     """
     from annals.catalog import mk_catalog
+    from annals.share import PRIVATE_TAG
     from annals.sources import PUBLISHED, mk_key
+    from annals.tags import split_tags
     from annals.target import LocalTarget
 
-    settings = load_settings(target=target, to=to)
+    settings = _load_there(target=target, to=to)
     store = _store(settings)
+    kind, ref = _parse_ref(doc_id)
+    if kind == "group":
+        raise ValueError("annals tag names a document, not a group")
+    if settings.room and any(_reads_as(PRIVATE_TAG, t) for t in split_tags([tags])):
+        document = split_version(ref)[0]
+        if isinstance(
+            store.target, LocalTarget
+        ):  # else not worth a call: refused anyway
+            _document_meta(store, document)  # the bare id of a group withdraws nothing
+        there = _to_flag(to) or (f" --target {target}" if target else "")
+        raise ValueError(
+            f"refused: a room shows what it holds to people outside, whatever its tags. "
+            f"To withdraw the document from it, its links too: annals trash {document}{there}"
+            + (f". ({marked}.)" if (marked := _only_marked(settings)) else "")
+        )
     if settings.outbox or not isinstance(store.target, LocalTarget):
         raise ValueError(
             "the owner's tags are kept where the documents are: this target is not local (or is an outbox)"
         )
-    kind, ref = _parse_ref(doc_id)
-    if kind == "group":
-        raise ValueError("annals tag names a document, not a group")
     store.meta(
         ref
     )  # a document that does not exist raises here, before anything is written
@@ -955,9 +1011,39 @@ def tag(
 def restore(
     doc_ids: list[str], *, target: str | None = None, to: str | None = None
 ) -> dict[str, Any]:
-    """Bring documents back from the recycle bin."""
-    store = _store(load_settings(target=target, to=to))
-    return {"restored": [store.restore(i)["id"] for i in _as_list(doc_ids)]}
+    """Bring documents back from the recycle bin. In a room its readers can then open them
+    again, and the command says so."""
+    settings = _load_there(target=target, to=to)
+    store = _writable(settings)
+    # nothing comes back unless every one can
+    ids = [_document_meta(store, i)["id"] for i in _as_list(doc_ids)]
+    restored: list[str] = []
+    try:
+        for i in ids:
+            restored.append(store.restore(i)["id"])
+    except Exception as e:
+        if settings.room and restored:
+            raise RuntimeError(f"{e!r}; before that, {_said_back(restored)}") from e
+        raise
+    out: dict[str, Any] = {"restored": restored}
+    if settings.room:
+        out["note"] = f"the room's readers can open {', '.join(restored)} again"
+    return out
+
+
+def _reads_as(tag: str, given: str) -> bool:
+    """Whether a person who wrote ``given`` meant ``tag``: other punctuation, letters of
+    another width or a space nobody sees make another tag of it, not another meaning."""
+    import unicodedata
+
+    text = unicodedata.normalize("NFKC", given).casefold()
+    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return tag in (w.strip("-_") for w in re.split(r"[^\w-]+", text))
+
+
+def _to_flag(to: str | None) -> str:
+    """`` --to <name>``, to end a command that a message suggests."""
+    return f" --to {to}" if to else ""
 
 
 def group(
@@ -1360,22 +1446,16 @@ def _copy_doc(
     *,
     redact: bool = False,
     owners: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
+    stays_out: Callable[[str], bool] = lambda doc_id: False,
+) -> dict[str, Any] | None:
     """Copy one document whole; ``redact`` for a room. With ``owners`` (the owner's tags),
-    its earlier versions that are private stay behind: a room shows each at ``<id>@<n>``."""
+    its earlier versions that are private stay behind: a room shows each at ``<id>@<n>``.
+    ``None``, and nothing written, when it ``stays_out`` by the time it was fetched."""
     import tempfile
 
     from annals.share import is_private
 
-    if split_version(doc_id)[1] is not None:
-        raise ValueError(
-            f"{doc_id} is a version; copy the document (it keeps its versions)"
-        )
-    meta = src.meta(doc_id)
-    if redact and meta.get("in_trash"):
-        raise ValueError(
-            f"{doc_id} is in the bin; restore it before copying it to a room"
-        )
+    meta = _whole_document(src, doc_id, to_room=redact)
     rel = src.doc_rel(doc_id)
     with tempfile.TemporaryDirectory(prefix="annals-copy-") as td:
         src.target.get_tree(rel, Path(td) / "doc")
@@ -1405,11 +1485,9 @@ def _copy_doc(
                         and (top / VERSIONS / str(v.get("n"))).is_dir()
                     ]
                 mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
-            if dst.target.exists(
-                f"docs/{doc_id}"
-            ):  # no earlier copy's files left behind
-                dst.target.remove_tree(f"docs/{doc_id}")
-        dst.target.put_tree(Path(td) / "doc", f"docs/{doc_id}")
+        # asked again as it goes live: fetching and sending it may have taken minutes
+        if not dst.take_in(Path(td) / "doc", doc_id, unless=stays_out):
+            return None
     return meta
 
 
@@ -1475,15 +1553,21 @@ def copy(
     ``private`` or made from one (nothing is copied), unless ``allow_private``: the tags
     you gave on your own page stay there, so the room could not tell. An earlier version
     that was private is left out of the copy, unless ``allow_private``.
+
+    A document withdrawn from a room (in its bin, or deleted from there) is left out when a
+    group is copied, and named in ``left_out`` and in a warning. To bring one back, name it
+    by itself: ``annals copy <id> --to <room>``, or ``annals restore <id> --to <room>`` as it
+    was. ``brought_back`` and a warning then say so.
     """
     src_settings = load_settings(to=source)
-    dst_settings = load_settings(target=target, base_url=base_url, to=to)
+    dst_settings = _load_there(target=target, base_url=base_url, to=to)
     if _same_place(src_settings.target, dst_settings.target):
         raise ValueError(
             f"source and destination are the same place: {src_settings.target}"
         )
-    src, dst = _store(src_settings), _store(dst_settings)
+    src, dst, room = _store(src_settings), _store(dst_settings), dst_settings.room
     copied: list[dict[str, Any]] = []
+    done: set[str] = set()  # each goes once, also when named and in a group
     group_out: dict[str, Any] | None = None
 
     def resolved(ref: str) -> tuple[str, dict[str, Any] | None]:
@@ -1499,42 +1583,105 @@ def copy(
             return ident, None
         g = src.group(ident)
         check_id(g["id"])
-        if dst_settings.room:  # what the owner binned stays out of a room
+        if room:  # what the owner binned stays out of a room
             g = {**g, "docs": [i for i in g["docs"] if not _binned(src, i)]}
         return ident, g
 
     wanted = [resolved(ref) for ref in _as_list(refs)]
+    named = {ident for ident, g in wanted if g is None}
+    for i in named:  # nothing is written unless every one is there
+        _whole_document(src, i, to_room=room)
+
+    def stays_out(doc_id: str) -> bool:
+        """Withdrawn from the room, and not to be brought back: one that is withdrawn
+        only now, whoever named it, is not."""
+        return room and doc_id not in back and dst.withdrawn(doc_id)
+
+    # an outbox is emptied by who pulls it: what is not there was not withdrawn
+    gone = dst.taken_out() if room and not dst_settings.outbox else set()
+    back = {i for i in named if room and (mark_of(i) in gone or dst.withdrawn(i))}
+    members = {i for _, g in wanted if g for i in g["docs"]}
+    left_out = {i for i in members - named if mark_of(i) in gone}
     owners = None
-    if dst_settings.room and not allow_private:
+    if room and not allow_private:
         from annals.share import tags_through
 
         owners = [tags_through(src.target)]
         ids = [i for ident, g in wanted for i in (g["docs"] if g else [ident])]
-        _refuse_private(src, ids, owners)
-    for ident, g in wanted:
-        if g is not None:
+        _refuse_private(src, [i for i in ids if i not in left_out], owners)
+    if room and not dst_settings.outbox:
+        dst.mark_room()
+
+    def put(doc_id: str) -> None:
+        if doc_id in left_out or doc_id in done:
+            return
+        done.add(doc_id)
+        m = _copy_doc(src, dst, doc_id, redact=room, owners=owners, stays_out=stays_out)
+        if m is None:
+            left_out.add(doc_id)
+            return
+        url = _doc_url(dst_settings, doc_id)
+        copied.append({"id": doc_id, "title": m["title"], "url": url})
+
+    try:
+        for ident, g in wanted:
+            if g is None:
+                put(ident)
+                continue
             for doc_id in g["docs"]:
-                m = _copy_doc(src, dst, doc_id, redact=dst_settings.room, owners=owners)
-                copied.append(
-                    {
-                        "id": doc_id,
-                        "title": m["title"],
-                        "url": _doc_url(dst_settings, doc_id),
-                    }
-                )
+                put(doc_id)
+            # one that was withdrawn keeps its place: a room shows no id it has no page for
             dst.target.write_text(f"groups/{g['id']}.json", json.dumps(g, indent=1))
             group_out = {
                 "group_id": g["id"],
                 "group_url": _group_url(dst_settings, g["id"]),
             }
-        else:
-            m = _copy_doc(src, dst, ident, redact=dst_settings.room, owners=owners)
-            copied.append(
-                {"id": ident, "title": m["title"], "url": _doc_url(dst_settings, ident)}
-            )
+    except Exception as e:
+        opened = {d["id"] for d in copied}
+        with suppress(OSError, RuntimeError):  # what is open now, however far it went
+            opened |= {i for i in back if dst.target.exists(f"{DOCS}/{i}/{META}")}
+        if opened := sorted(back & opened):
+            raise RuntimeError(f"{e!r}; before that, {_said_back(opened)}") from e
+        raise
+    said: dict[str, Any] = {}
+    warnings = []
+    if room and dst_settings.outbox and members:
+        warnings.append(
+            "this target is an outbox, so what was withdrawn where it is read cannot be "
+            "seen from here: look there for a page that should not be back"
+        )
+    if back:
+        said["brought_back"] = sorted(back)
+        warnings.append(_said_back(said["brought_back"]))
+    if left_out:
+        said["left_out"] = sorted(left_out)
+        warnings.append(
+            f"left out, withdrawn from there: {', '.join(said['left_out'])}. "
+            f"To bring one back, name it by itself: annals copy <id>{_to_flag(to)}"
+        )
+    if warnings:
+        said["warning"] = "\nannals: warning: ".join(warnings)
     if group_out:
-        return {**group_out, "url": group_out["group_url"], "docs": copied}
-    return copied[0] if len(copied) == 1 else {"docs": copied}
+        return {**group_out, "url": group_out["group_url"], "docs": copied, **said}
+    return {**(copied[0] if len(copied) == 1 else {"docs": copied}), **said}
+
+
+def _said_back(doc_ids: list[str]) -> str:
+    return f"open to its readers again, withdrawn until now: {', '.join(doc_ids)}"
+
+
+def _whole_document(store: DocStore, doc_id: str, *, to_room: bool) -> dict[str, Any]:
+    """The meta of a document named to be copied; a version is refused, and one in the bin."""
+    if split_version(doc_id)[1] is not None:
+        raise ValueError(
+            f"{doc_id} is a version; copy the document (it keeps its versions)"
+        )
+    meta = store.meta(doc_id)
+    if to_room and meta.get("in_trash"):
+        raise ValueError(
+            f"{doc_id} is in the bin; restore it before copying it to a room"
+        )
+    return meta
 
 
 def _shares(settings: Settings):

@@ -61,6 +61,8 @@ GROUPS = "groups"
 #: what is kept of a document deleted for good that was withheld, or made from others: see
 #: :func:`_marks_of`
 PURGED = "purged"
+#: marks a data root that an outside audience reads (:meth:`DocStore.mark_room`)
+ROOM = "room.json"
 META = "meta.json"
 #: how many metas one ssh call reads ahead
 READ_BATCH = 200
@@ -84,6 +86,9 @@ PENDING_SEP = ".r"
 #: the working directory, holding ``next`` (the replacement) and ``old`` (the version
 #: being archived) between renames, and ``lock.json`` (what a recovery needs to know)
 LOCK_PREFIX = ".lock-"
+#: ``docs/.copying-<when>-<random>-<id>/`` holds a copy while it arrives
+#: (:meth:`DocStore.take_in`); one older than this was left by a crash
+COPYING_PREFIX, COPYING_STALE_S = ".copying-", 24 * 3600
 LOCK_INFO = LOCK_NOTE
 #: a lock older than this was left by a crash: its work is finished or undone
 LOCK_STALE_S = 600
@@ -580,11 +585,16 @@ _UNKNOWN_MARKS = {"": {"tags": UNKNOWN_PARENT["tags"], "carries": []}}
 
 
 def _marks_of(
-    read: Callable[[str], dict[str, Any] | None], doc_id: str, owner_tags: Iterable[str]
+    read: Callable[[str], dict[str, Any] | None],
+    doc_id: str,
+    owner_tags: Iterable[str],
+    *,
+    always: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """What a purge keeps of ``doc_id``: for it (``""``) and each of its versions (``"<n>"``),
     the tags that withheld it and what it was made from, in the fields a meta has them in.
-    No title and no text. Empty when no version was withheld or made from anything.
+    No title and no text. Empty when no version was withheld or made from anything, unless
+    ``always``.
     ``owner_tags`` are the owner's; they closed every version there was."""
     now = read(doc_id) or {}
     past = now.get("versions")
@@ -598,7 +608,7 @@ def _marks_of(
             "tags": sorted({t.casefold() for t in tags} & WITHHOLD_TAGS),
             "carries": [list(p) for p in dict.fromkeys(_sources_of(read, m))],
         }
-    if not any(m["tags"] or m["carries"] for m in found.values()):
+    if not always and not any(m["tags"] or m["carries"] for m in found.values()):
         return {}
     found[""]["versions"] = [{"n": n} for n in owned]
     if "version" in now:
@@ -640,7 +650,12 @@ def _purged_rel(doc_id: str) -> str:
     """Where a purge keeps its record of ``doc_id``: an id holds words of the title, which
     was deleted too, so the name does not say it. (The record of a document made from others
     names those by id, as the documents made from it do.)"""
-    return f"{PURGED}/{hashlib.sha256(doc_id.encode()).hexdigest()[:32]}.json"
+    return f"{PURGED}/{mark_of(doc_id)}.json"
+
+
+def mark_of(doc_id: str) -> str:
+    """Names a document without a word of its title."""
+    return hashlib.sha256(doc_id.encode()).hexdigest()[:32]
 
 
 def split_version(doc_id: str) -> tuple[str, int | None]:
@@ -861,7 +876,9 @@ class DocStore:
             if PENDING_SEP in replace and self._root_of(replace) is None:
                 raise ValueError(f"{replace} is a pending replacement, not a document")
             if self.auto_settle and self._root_of(replace) is None:
-                raise KeyError(f"no document {replace} to replace")
+                self.settle(replace)  # a crash may have left it in its lock
+                if self._root_of(replace) is None:
+                    raise KeyError(f"no document {replace} to replace")
         with tempfile.TemporaryDirectory(prefix="annals-") as td:
             tmp = Path(td) / "doc"
             tmp.mkdir()
@@ -959,12 +976,130 @@ class DocStore:
             f"{GROUPS}/{base}.json"
         )
 
+    def take_in(
+        self,
+        folder: Path,
+        doc_id: str,
+        *,
+        unless: Callable[[str], bool] = lambda doc_id: False,
+    ) -> bool:
+        """Put the document in ``folder`` here as ``doc_id``, in place of the one that is.
+
+        It arrives beside it, however long that takes, and goes live by renames under the
+        document's lock. ``unless(doc_id)`` is asked there, just before: true, and nothing
+        changes (``False`` is returned). An outbox is pulled as it is, so nothing waits
+        beside a document there."""
+        live = f"{DOCS}/{check_id(doc_id)}"
+        if not self.auto_settle:
+            if unless(doc_id):
+                return False
+            if self.target.exists(live):  # none of its files left behind
+                self.target.remove_tree(live)
+            self.target.put_tree(folder, live)
+            return True
+        self._sweep_copies(doc_id, older_than_s=COPYING_STALE_S)
+        # one level down, as in a lock: nothing lists what is not a folder's own meta
+        when = f"{int(time.time()):x}-{secrets.token_hex(4)}"
+        beside = f"{DOCS}/{COPYING_PREFIX}{when}-{doc_id}"
+        try:
+            self.target.put_tree(folder, f"{beside}/next")
+            with self._locked(DOCS, doc_id) as lock:
+                if unless(doc_id):
+                    return False
+                self._lock_note(lock, {"copied": True})
+                try:
+                    if self.target.exists(live):
+                        self.target.move(live, f"{lock}/old")
+                    self.target.move(f"{beside}/next", live)
+                finally:  # what fails here too is left in the lock, for its recovery
+                    with suppress(OSError, RuntimeError):
+                        self._settle_copy(lock, live)
+            return True
+        finally:
+            with suppress(OSError, RuntimeError):
+                if self.target.exists(beside):
+                    self.target.remove_tree(beside)
+
+    def _settle_copy(self, lock: str, live: str) -> None:
+        """After the renames of :meth:`take_in`, wherever they stopped: one document is
+        live, the new one if it got there, else the one before it."""
+        old = f"{lock}/old"
+        if not self.target.exists(old):
+            return
+        if self.target.exists(f"{live}/{META}"):
+            self.target.remove_tree(old)
+        else:
+            self.target.move(old, live)
+
+    def _sweep_copies(self, doc_id: str, *, older_than_s: float) -> None:
+        """Delete what copies of ``doc_id`` that stopped half way left beside it."""
+        for name in self.target.list_dirs(DOCS):
+            when, _, rest = name.removeprefix(COPYING_PREFIX).partition("-")
+            if name.startswith(COPYING_PREFIX) and rest.partition("-")[2] == doc_id:
+                with suppress(OSError, RuntimeError, ValueError):
+                    if time.time() - int(when, 16) >= older_than_s:
+                        self.target.remove_tree(f"{DOCS}/{name}")
+
+    def withdrawn(self, doc_id: str) -> bool:
+        """Whether a document was taken out of here and is not back: it is in the bin
+        (readable or not), or was deleted from it and a record of that is kept."""
+        if self._is_live(check_id(doc_id)):
+            return False
+        return (
+            self.target.exists(f"{TRASH}/{doc_id}")
+            or self.target.exists(f"{TRASH}/{LOCK_PREFIX}{doc_id}/old")
+            or self.target.exists(_purged_rel(doc_id))
+        )
+
+    def _is_live(self, doc_id: str) -> bool:
+        """In the documents, or out of its place there between two renames."""
+        live = f"{DOCS}/{doc_id}/{META}"
+        return (
+            self.target.exists(live)
+            or self.target.exists(f"{DOCS}/{LOCK_PREFIX}{doc_id}/old")
+            or self.target.exists(live)  # it arrived between the two questions
+        )
+
+    def taken_out(self) -> set[str]:
+        """The marks (:func:`mark_of`) of every document that is :meth:`withdrawn`, in a few
+        calls to the target: also of one that a group here names and that is not here."""
+        here = {mark_of(i): i for i in self.target.list_dirs(DOCS)}
+        for name in list(here.values()):  # one that is between two renames is here too
+            base = name.removeprefix(LOCK_PREFIX)
+            if base != name and self._is_live(base):
+                here[mark_of(base)] = base
+        gone = {
+            mark_of(n.removeprefix(LOCK_PREFIX)) for n in self.target.list_dirs(TRASH)
+        }
+        gone |= {n.removesuffix(".json") for n in self.target.list_files(PURGED)}
+        gone = {m for m in gone if m not in here or self.withdrawn(here[m])}
+        named = {i for g in self.list_groups() for i in g["docs"] if isinstance(i, str)}
+        return gone | (({mark_of(i) for i in named} - here.keys()) if named else set())
+
+    @property
+    def is_room(self) -> bool:
+        """Whether this data root was marked as one that an outside audience reads."""
+        return self.target.exists(ROOM)
+
+    def mark_room(self) -> None:
+        """Say in the data root itself that an outside audience reads it, so that whatever
+        deletes a document from it, by any name, remembers that it was withdrawn."""
+        if not self.is_room:
+            self.target.write_text(ROOM, json.dumps({"room": True}))
+
     def _root_of(self, doc_id: str) -> str | None:
-        """``docs`` or ``trash``: where a document (not a version) lives, if anywhere."""
-        for root in (DOCS, TRASH):
-            if self.target.exists(f"{root}/{doc_id}/{META}"):
-                return root
-        return None
+        """``docs`` or ``trash``: where a document (not a version) lives, if anywhere. One
+        that is out of its place between two renames is not the earlier copy of it that may
+        be in the bin."""
+        live = f"{DOCS}/{doc_id}/{META}"
+        if self.target.exists(live):
+            return DOCS
+        if not self.target.exists(f"{TRASH}/{doc_id}/{META}"):
+            return None
+        if self.target.exists(f"{DOCS}/{LOCK_PREFIX}{doc_id}/old"):
+            return None
+        # it may have arrived between the two questions
+        return DOCS if self.target.exists(live) else TRASH
 
     def pending(
         self, doc_id: str | None = None, *, names: list[str] | None = None
@@ -1045,7 +1180,7 @@ class DocStore:
         if lock is None:
             raise RuntimeError(f"{base} is being replaced right now; try again")
         try:
-            yield
+            yield lock
         finally:
             self._unlock(lock)
 
@@ -1113,6 +1248,10 @@ class DocStore:
         live = f"{root}/{base}"
         nxt, old = f"{lock}/next", f"{lock}/old"
         try:
+            if info.get("copied"):
+                self._settle_copy(lock, live)
+                self._drop_lock(lock)
+                return True
             pend = f"{DOCS}/{info['pending']}" if "pending" in info else None
             if self.target.exists(nxt):  # interrupted before the new version went live
                 if not self.target.exists(f"{live}/{META}") and self.target.exists(old):
@@ -1549,7 +1688,8 @@ class DocStore:
         """Move a document out of the bin (idempotent)."""
         meta = self._whole(doc_id)
         if meta["in_trash"]:
-            with self._locked(TRASH, doc_id):
+            # both: nothing may take its place in the documents before its meta is written
+            with self._locked(DOCS, doc_id), self._locked(TRASH, doc_id):
                 meta = self.meta(doc_id, settle=False)
                 self.target.move(f"{TRASH}/{doc_id}", f"{DOCS}/{doc_id}")
                 meta.pop("trashed", None)
@@ -1606,7 +1746,8 @@ class DocStore:
 
     def _purge(self, doc_id: str, *, owner_tags: Iterable[str] = ()) -> None:
         """:meth:`purge`, with the owner's tags of the document where they are not kept
-        under the data root."""
+        under the data root. A room keeps a record of any document, so that
+        :meth:`withdrawn` still knows it."""
         meta = self._whole(doc_id)
         if not meta["in_trash"]:
             raise PermissionError(f"{doc_id} is not in the trash; trash it first")
@@ -1614,12 +1755,13 @@ class DocStore:
         read = meta_reader(self)
         try:
             _prime_parents(read, [(doc_id, None)])
-            marks = _marks_of(read, doc_id, owner_tags)
+            marks = _marks_of(read, doc_id, owner_tags, always=self.is_room)
         except (AttributeError, KeyError, TypeError, ValueError):
             marks = _UNKNOWN_MARKS  # a meta nobody can make sense of can be deleted too
         if marks:  # before what it is read from goes
             self.target.write_text(_purged_rel(doc_id), json.dumps(marks))
         self.target.remove_tree(f"{TRASH}/{doc_id}")
+        self._sweep_copies(doc_id, older_than_s=0)
 
     def _purge_record(self, rel: str) -> dict[str, dict[str, Any]]:
         """The :func:`_marks_of` that :meth:`purge` wrote at ``rel``; one that nobody can read
@@ -1867,13 +2009,17 @@ class HidingStore(DocStore):
             raise KeyError(doc_id)
         return meta
 
+    def _unlisted(self, doc_id: str) -> bool:
+        """Whether a group leaves ``doc_id`` out."""
+        return self.hides(doc_id)
+
     def _without_hidden(self, groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """The groups with their hidden ids left out; each id is looked at once."""
         seen: dict[str, bool] = {}
 
         def hidden(i: str) -> bool:
             if i not in seen:
-                seen[i] = self.hides(i)
+                seen[i] = self._unlisted(i)
             return seen[i]
 
         return [{**g, "docs": [i for i in g["docs"] if not hidden(i)]} for g in groups]
@@ -1982,6 +2128,13 @@ class RoomStore(HidingStore):
     def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
         """The meta of ``doc_id`` reduced to the room's fields."""
         return room_meta(super().meta(doc_id, settle=settle), keys=self.keys)
+
+    def _unlisted(self, doc_id: str) -> bool:
+        """Also one that is not there or cannot be read: its id holds words of its title."""
+        try:
+            return self._hidden(self.whole.meta(doc_id, settle=False))
+        except (AttributeError, KeyError, TypeError, ValueError):
+            return True
 
     def group(self, gid: str) -> dict[str, Any]:
         """The group ``gid``; ``KeyError`` if none of its documents is visible."""
