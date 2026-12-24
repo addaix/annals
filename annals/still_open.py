@@ -11,31 +11,33 @@ from __future__ import annotations
 
 import json
 import shlex
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any
 
-from annals.records import closing_tags
+from annals.records import closing_tags, is_withheld
 from annals.share import PRIVATE_TAG, Shares, _heeds_private, tags_through
-from annals.sources import PUBLISHED, mk_key
 from annals.store import (
     COPIED,
     DOCS,
     LOCK_PREFIX,
     META,
     PENDING_SEP,
+    READ_BATCH,
+    TRASH,
     VERSION_SEP,
     VERSIONS,
     DocStore,
+    carried_by,
     is_record,
     made_of,
     mark_of,
     meta_reader,
+    parents_of,
     split_version,
     withdrawn_from,
 )
-from annals.tags import reads_as, split_tags
 from annals.target import SshTarget
 
 IN_BIN_HERE = "it is in the bin here"
@@ -44,6 +46,10 @@ UNREADABLE_THERE = "its record cannot be read there"
 PRIVATE_HERE = "private here"
 PRIVATE_SOON = "private here, in a version that is about to go live"
 PRIVATE_THERE = "private there, which closes nothing in a room"
+ODD_RECORD = "one of its records cannot be read"
+
+#: what a field that annals did not write that way raises where it is used
+_ODD = (AttributeError, KeyError, OverflowError, TypeError, ValueError)
 
 
 @dataclass
@@ -61,6 +67,8 @@ class _Side:
         self.owners = tags_through(self.store.target)
         self.metas = {m["id"]: m for m in self.store.list() if is_record(m)}
         self.read = meta_reader(self.store)
+        #: the id of every document that is here, by its :func:`annals.store.mark_of`
+        self.marks = {mark_of(i): i for i in self.store.target.list_dirs(DOCS)}
 
     def is_private(self, meta: dict[str, Any]) -> bool:
         tags = {PRIVATE_TAG}
@@ -79,6 +87,21 @@ class _Side:
         return self.read(f"{doc_id}{VERSION_SEP}{n}")
 
 
+@dataclass
+class _Page:
+    """A page the other place serves: its id there, the folder it is in, and its record."""
+
+    id: str
+    folder: str
+    meta: dict[str, Any] | None
+    #: the records of its earlier versions, by number
+    past: dict[int, dict[str, Any] | None] = field(default_factory=dict)
+
+    @property
+    def doc_id(self) -> str:
+        return self.id.rpartition(PENDING_SEP)[0] or self.id
+
+
 def still_open(src: DocStore, dst: DocStore, *, room: bool) -> dict[str, Any]:
     """The pages of ``dst`` that its readers can open and that are withdrawn or closed in
     ``src``: ``{"looked_at", "pages": [{"id", "why"}], "only_there": [id]}``.
@@ -88,7 +111,7 @@ def still_open(src: DocStore, dst: DocStore, *, room: bool) -> dict[str, Any]:
     deleted here since. Pass stores that do not settle, and nothing is written."""
     here, there = _Side(src), _Side(dst)
     by_link = set() if room else _opened_by_links(dst)
-    pages: list[dict[str, Any]] = []
+    why: dict[str, list[str]] = {}
     only_there: list[str] = []
 
     def is_open(meta: dict[str, Any], doc_id: str) -> bool:
@@ -96,82 +119,144 @@ def still_open(src: DocStore, dst: DocStore, *, room: bool) -> dict[str, Any]:
             return False
         return room or doc_id in by_link or not there.is_private(meta)
 
-    def add(ref: str, why: list[str]) -> bool:
-        if why:
-            pages.append({"id": ref, "why": list(dict.fromkeys(why))})
-        return bool(why)
+    def said_there(meta: dict[str, Any], doc_id: str) -> list[str]:
+        named = {**meta, "id": doc_id}
+        private = room and is_withheld(named, there.owners, (PRIVATE_TAG,))
+        return [PRIVATE_THERE] if private else []
 
-    served = dict(_served(there))
-    versions = _versions(dst, served)
-    here.read.prime([*served, *_refs(versions)])
-    there.read.prime([*served, *_refs(versions)])
-    for shown, meta in served.items():
-        doc_id = shown.rpartition(PENDING_SEP)[0] or shown
+    def judge(page: _Page) -> None:
+        meta, doc_id = page.meta, page.doc_id
         if meta is None:
-            add(shown, [UNREADABLE_THERE])
-        if meta is None or not is_open(meta, doc_id):
-            continue
-        said = _said_there(there, doc_id, meta) if room else []
-        if _is_unknown(here, doc_id) and COPIED not in meta:
-            if not add(shown, [*_made_from_withdrawn(here, there, meta), *said]):
-                only_there.append(shown)
-            continue
-        if add(shown, [*_closed_here(here, there, doc_id, meta), *said]):
-            continue
-        for n in versions.get(shown, ()):
-            ref = f"{shown}{VERSION_SEP}{n}"
-            past = there.read(ref)
-            if past is None or not is_record(past):
-                add(ref, [UNREADABLE_THERE])
+            why[page.id] = [UNREADABLE_THERE]
+        elif is_open(meta, doc_id):
+            n, unknown = meta.get("version", 1), _is_unknown(here, doc_id)
+            made = _made_from_closed(here, there, doc_id, n, meta)
+            if unknown and COPIED not in meta:
+                if not (found := [*made, *said_there(meta, doc_id)]):
+                    only_there.append(page.id)
+            else:
+                found = _closed_here(here, doc_id, meta) or made
+                found = [*found, *said_there(meta, doc_id)]
+            if found:
+                why[page.id] = found
+        elif not room:
+            return  # a link opens the versions of a page with the page
+        if page.id in why:
+            return
+        for n, past in page.past.items():
+            ref = f"{page.id}{VERSION_SEP}{n}"
+            if past is None:
+                why[ref] = [UNREADABLE_THERE]
             elif is_open(past, doc_id):
-                why = _version_closed_here(here, doc_id, n, copied=COPIED in meta)
-                add(ref, [*why, *(_said_there(there, doc_id, past) if room else [])])
+                copied = COPIED in past or COPIED in (meta or {})
+                found = _version_closed_here(here, doc_id, n, copied=copied)
+                found = found or _made_from_closed(here, there, doc_id, n, past)
+                if found := [*found, *said_there(past, doc_id)]:
+                    why[ref] = found
+
+    pages = _served(there)
+    refs = [f"{p.doc_id}{VERSION_SEP}{n}" for p in pages for n in p.past]
+    for side in (here, there):
+        side.read.prime([*(p.doc_id for p in pages), *refs])
+    for page in pages:
+        try:
+            judge(page)
+        except _ODD:  # a field is not what annals writes there: say so, and go on
+            why[page.id] = [ODD_RECORD]
+    found = ({"id": i, "why": list(dict.fromkeys(w))} for i, w in sorted(why.items()))
     return {
-        "looked_at": len(served),
-        "pages": sorted(pages, key=lambda p: p["id"]),
-        "only_there": sorted(only_there),
+        "looked_at": len(pages),
+        "pages": list(found),
+        "only_there": sorted(i for i in only_there if i not in why),
     }
 
 
-def _served(there: _Side) -> Iterator[tuple[str, dict[str, Any] | None]]:
-    """``(id, record)`` of every page that the place serves now, or at its next reading: one
-    between two renames, and a new version of a page that is gone, are there too."""
+def _served(there: _Side) -> list[_Page]:
+    """Every page that the place serves now, or at its next reading: one between two
+    renames, and a new version of a page that is gone, are there too."""
     target = there.store.target
     names = target.list_dirs(DOCS)
     live = {n for n in names if not n.startswith(".") and PENDING_SEP not in n}
-    for name in sorted(live):
-        yield name, there.metas.get(name)
+    versions = _versions(there.store)
+    pages = []
     for name in names:
-        if name.startswith(LOCK_PREFIX):
-            doc_id, old = name.removeprefix(LOCK_PREFIX), f"{DOCS}/{name}/old/{META}"
-            if doc_id not in live and target.exists(old):
-                meta = None
-                with suppress(OSError, RuntimeError, ValueError):
-                    meta = json.loads(target.read_text(old))
-                yield doc_id, meta if is_record(meta) else None
+        folder = f"{DOCS}/{name}"
+        if name in live:
+            meta = there.metas.get(name)
+            if meta is None and name not in versions:
+                if not target.exists(f"{folder}/{META}"):
+                    continue  # a folder, no page
+            pages.append(_Page(name, folder, meta))
+        elif name.startswith(LOCK_PREFIX):
+            doc_id, folder = name.removeprefix(LOCK_PREFIX), f"{folder}/old"
+            if doc_id not in live and target.exists(f"{folder}/{META}"):
+                meta = _records(target, [folder])[folder]
+                pages.append(_Page(doc_id, folder, meta))
         elif not name.startswith(".") and PENDING_SEP in name:
-            if name.rpartition(PENDING_SEP)[0] not in live:
-                yield name, there.metas.get(name)
+            doc_id = name.rpartition(PENDING_SEP)[0]
+            if doc_id not in live and not target.exists(f"{TRASH}/{doc_id}"):
+                pages.append(_Page(name, folder, there.metas.get(name)))
+    at = {
+        f"{p.folder}/{VERSIONS}/{n}": (p, n)
+        for p in pages
+        for n in versions.get(p.folder.removeprefix(f"{DOCS}/"), ())
+    }
+    for folder, meta in _records(target, at).items():
+        page, n = at[folder]
+        if meta is not None:
+            ref = f"{page.doc_id}{VERSION_SEP}{n}"
+            meta = {**meta, "id": ref, "version_of": page.doc_id, "version": n}
+        page.past[n] = meta
+    return pages
 
 
-def _versions(store: DocStore, ids: Iterable[str]) -> dict[str, list[str]]:
-    """The names of the earlier versions that are there, by document; one call over ssh."""
-    if not isinstance(store.target, SshTarget):
-        found = ((i, store.target.list_dirs(f"{DOCS}/{i}/{VERSIONS}")) for i in ids)
-        return {i: ns for i, ns in found if ns}
-    docs = shlex.quote(f"{store.target.root}/{DOCS}")
-    out: dict[str, list[str]] = {}
-    for line in store.target.run(
-        f"cd {docs} && for d in */{VERSIONS}/*/; do "
+def _versions(store: DocStore) -> dict[str, list[int]]:
+    """The numbers of the earlier versions that are there, by the folder (in ``docs/``) of
+    the document; one call over ssh."""
+    out: dict[str, list[int]] = {}
+
+    def add(folder: str, name: str) -> None:
+        if name.isdecimal() and str(int(name)) == name:  # what ``<id>@<n>`` can name
+            out.setdefault(folder, []).append(int(name))
+
+    target = store.target
+    if not isinstance(target, SshTarget):
+        for name in target.list_dirs(DOCS):
+            folder = f"{name}/old" if name.startswith(LOCK_PREFIX) else name
+            for n in target.list_dirs(f"{DOCS}/{folder}/{VERSIONS}"):
+                add(folder, n)
+        return out
+    listed = target.run(
+        f"cd {shlex.quote(f'{target.root}/{DOCS}')} && "
+        f"for d in */{VERSIONS}/*/ {LOCK_PREFIX}*/old/{VERSIONS}/*/; do "
         '[ -d "$d" ] && printf "%s\\n" "$d"; done; true'
-    ).splitlines():
-        doc_id, _, n = line.rstrip("/").partition(f"/{VERSIONS}/")
-        out.setdefault(doc_id, []).append(n)
+    )
+    for line in listed.splitlines():
+        folder, _, n = line.rstrip("/").partition(f"/{VERSIONS}/")
+        add(folder, n)
     return out
 
 
-def _refs(versions: dict[str, list[str]]) -> list[str]:
-    return [f"{i}{VERSION_SEP}{n}" for i, ns in versions.items() for n in ns]
+def _records(target: Any, folders: Iterable[str]) -> dict[str, dict[str, Any] | None]:
+    """The record in each of ``folders`` as it is written there, ``None`` for one that
+    cannot be read; in batches over ssh."""
+    folders, texts = list(folders), {}
+    if isinstance(target, SshTarget):
+        for start in range(0, len(folders), READ_BATCH):
+            batch = folders[start : start + READ_BATCH]
+            with suppress(ValueError):  # not text: each is then read alone
+                got = target.read_first([([f"{f}/{META}"], "") for f in batch])
+                texts |= {f: g[1] for f, g in zip(batch, got) if g is not None}
+    out = {}
+    for folder in folders:
+        meta = None
+        with suppress(OSError, RuntimeError, ValueError):
+            text = texts.get(folder)
+            if text is None:
+                text = target.read_text(f"{folder}/{META}")
+            meta = json.loads(text)
+        out[folder] = {**meta, "in_trash": False} if is_record(meta) else None
+    return out
 
 
 def _opened_by_links(store: DocStore) -> set[str]:
@@ -185,15 +270,13 @@ def _is_unknown(here: _Side, doc_id: str) -> bool:
     return here.read(doc_id) is None and mark_of(doc_id) not in here.read.taken_out()
 
 
-def _closed_here(
-    here: _Side, there: _Side, doc_id: str, meta: dict[str, Any]
-) -> list[str]:
+def _closed_here(here: _Side, doc_id: str, meta: dict[str, Any]) -> list[str]:
     """Why the page that ``meta`` is the record of there is not open here."""
     own = here.read(doc_id)
     if own is None or own.get("purged"):
         return ["not here" if _is_unknown(here, doc_id) else "deleted here"]
     if own.get("unreadable"):
-        return [UNREADABLE_HERE, *_made_from_withdrawn(here, there, meta)]
+        return [UNREADABLE_HERE]
     why = [IN_BIN_HERE] if own.get("in_trash") else []
     if here.is_private(own):
         why.append(PRIVATE_HERE)
@@ -201,8 +284,7 @@ def _closed_here(
         m.get("replaces") == doc_id and here.is_private(m) for m in here.metas.values()
     ):
         why.append(PRIVATE_SOON)
-    if found := here.withdrawn_from(own):
-        why.append(f"made from {', '.join(found)}")
+    why += _made_from(here.withdrawn_from(own))
     n = meta.get("version", 1)
     if why or str(n) == str(own.get("version", 1)):
         return why
@@ -221,20 +303,31 @@ def _version_closed_here(
         if here.store.target.exists(ref):
             return [UNREADABLE_HERE]
         return ["not here"] if copied else []
+    if own.get("purged"):
+        return ["deleted here"]
     why = [PRIVATE_HERE] if here.is_private(own) else []
-    if found := here.withdrawn_from(own):
-        why.append(f"made from {', '.join(found)}")
-    return why
+    return [*why, *_made_from(here.withdrawn_from(own))]
 
 
-def _made_from_withdrawn(here: _Side, there: _Side, meta: dict[str, Any]) -> list[str]:
-    """For a page that nothing readable here tells of: what its record there says."""
-    marks = made_of(there.store, meta, read=there.read)
-    gone = here.read.taken_out().intersection(marks)
-    return ["made from a page withdrawn here"] if gone else []
+def _made_from_closed(
+    here: _Side, there: _Side, doc_id: str, n: Any, meta: dict[str, Any]
+) -> list[str]:
+    """Why what version ``n`` was made from there is not open here, for the documents that
+    this annals does not know it was made from: a version may have been published there. Of
+    one whose version is not known, each version counts, as for any source."""
+    own = here.version(doc_id, n)
+    known = made_of(here.store, own, read=here.read) if own is not None else ()
+    marks = {*made_of(there.store, meta, read=there.read)}.difference(known)
+    if marks & here.read.taken_out():
+        return ["made there from a page withdrawn here"]
+    ids = {here.marks[m] for m in marks if m in here.marks}
+    said = [(i, v) for i, v in (*parents_of(meta), *carried_by(meta)) if i in ids]
+    said += [(i, None) for i in ids.difference(i for i, _ in said)]
+    as_here = {"id": doc_id, "tags": [], "carries": [list(pair) for pair in said]}
+    if said and (here.is_private(as_here) or here.withdrawn_from(as_here)):
+        return ["made there from a page closed here"]
+    return []
 
 
-def _said_there(there: _Side, doc_id: str, meta: dict[str, Any]) -> list[str]:
-    owners = there.owners.get(mk_key(PUBLISHED, doc_id), ())
-    tags = [*split_tags(meta.get("tags") or ()), *owners]
-    return [PRIVATE_THERE] if any(reads_as(PRIVATE_TAG, t) for t in tags) else []
+def _made_from(ids: list[str]) -> list[str]:
+    return [f"made from {', '.join(ids)}"] if ids else []

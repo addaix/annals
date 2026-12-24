@@ -1644,7 +1644,10 @@ class DocStore:
         ]
         return sorted(
             metas,
-            key=lambda m: (m.get("updated") or m.get("created", ""), m.get("id", "")),
+            key=lambda m: (
+                str(m.get("updated") or m.get("created", "")),
+                str(m.get("id", "")),
+            ),
             reverse=True,
         )
 

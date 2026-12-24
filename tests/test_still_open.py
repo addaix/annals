@@ -211,7 +211,7 @@ def test_a_record_that_is_no_record_stops_no_listing(all_open):
     assert listing("client") == {ids["fine"]: ["its record cannot be read there"]}
 
 
-def test_over_ssh_the_versions_are_listed_in_one_call(all_open, monkeypatch):
+def test_over_ssh_more_pages_take_no_more_calls(all_open, monkeypatch):
     from annals.still_open import still_open
     from annals.target import SshTarget
 
@@ -231,4 +231,12 @@ def test_over_ssh_the_versions_are_listed_in_one_call(all_open, monkeypatch):
     far = DocStore(SshTarget("host", str(room.target.root)), settle=False)
     near = DocStore(room.target.root, settle=False)
     assert still_open(src, far, room=True) == still_open(src, near, room=True)
-    assert len(asked) < 15, asked
+    calls = len(asked)
+    before = still_open(src, near, room=True)["looked_at"]
+    more = [page(main, f"more {n}") for n in range(6)]
+    for i in more:
+        main.publish(title="more", text="two", replace=i)
+    ok("copy", *more, "--to", "client")
+    asked.clear()
+    assert still_open(src, far, room=True)["looked_at"] == before + len(more)
+    assert len(asked) == calls  # it does not grow with the pages
