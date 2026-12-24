@@ -52,7 +52,7 @@ from urllib.parse import urlsplit
 from annals.pagepdf import DFLT as DFLT_RENDERER
 from annals.pagepdf import PdfRenderer, attach_pdf
 from annals.sessions import merged_sessions, sessions_of
-from annals.tags import WITHHOLD_TAGS, split_tags
+from annals.tags import WITHHOLD_TAGS, is_tag_list, split_tags
 from annals.titles import is_generic, title_beside
 from annals.target import LOCK_NOTE, LocalTarget, SshTarget, Target
 
@@ -408,7 +408,7 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
         if ref not in seen:
             try:
                 live = whole.meta(ref, settle=False)
-                if not _names_itself(live):
+                if not is_record(live):
                     raise ValueError(ref)
             except (AttributeError, KeyError, TypeError, ValueError):
                 live = damaged(ref)
@@ -434,7 +434,7 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
             stand_in["in_trash"] = True
         try:  # readable here: it is ``whole`` that does not show it
             text = whole.target.read_text(f"{root}/{doc_id}/{META}")
-            return None if _names_itself(json.loads(text)) else stand_in
+            return None if is_record(json.loads(text)) else stand_in
         except (OSError, RuntimeError, ValueError):
             return stand_in
 
@@ -450,7 +450,7 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
             with suppress(ValueError):
                 found = at_once(wanted).items()
                 # one that is not found is asked for alone: it may be there, unreadable
-                seen.update({r: known(r, m) for r, m in found if _names_itself(m)})
+                seen.update({r: known(r, m) for r, m in found if is_record(m)})
 
     gone: list[set[str]] = []
 
@@ -464,9 +464,12 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
     return read
 
 
-def _names_itself(meta: Any) -> bool:
-    """Whether ``meta`` is a record at all: one without its id says nothing to go by."""
-    return isinstance(meta, dict) and isinstance(meta.get("id"), str)
+def is_record(meta: Any) -> bool:
+    """Whether ``meta`` is a record at all: one without its id, or whose tags are not tags,
+    says nothing to go by."""
+    if not isinstance(meta, dict) or not isinstance(meta.get("id"), str):
+        return False
+    return meta.get("tags") is None or is_tag_list(meta["tags"])
 
 
 def _with_marks(

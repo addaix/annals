@@ -477,3 +477,59 @@ def test_restoring_in_a_room_says_what_is_still_closed(main, room, made):
     assert room_shows(room, made["both"]) == set()
     out, err = ok("restore", made["prices"], "--to", "client")
     assert "can open" in out + err and room_shows(room, made["both"]) == {made["both"]}
+
+
+@pytest.mark.parametrize("to", ["other", "client"])
+def test_a_page_made_again_here_replaces_its_closed_copy(places, made, to):
+    """What the refusals say to do is done, and works."""
+    main, other, room = places
+    ok("copy", made["pack"], "--to", to)
+    there = DocStore((other if to == "other" else room).target.root)
+    there.trash(made["prices"])
+    code, _, err = cli("copy", made["pack"], "--to", to)
+    assert code == 0 and made["both"] in err and "still open there" not in err
+    main.trash(made["prices"])
+    code, _, err = cli("copy", made["both"], "--to", to)
+    assert code != 0 and made["prices"] in err
+    main.publish(title="Both", text="only the offer", replace=made["both"], source={"of": made["offer"]}, drop_tags=["private"])  # fmt: skip
+    ok("copy", made["both"], "--to", to)
+    assert there.meta(made["both"])["version"] == main.meta(made["both"])["version"]
+    if to == "client":
+        assert room_shows(there, made["both"]) == {made["both"]}
+
+
+def test_a_copy_an_earlier_version_made_opens_once_copied_again(places, made):
+    main, other, _ = places
+    ok("copy", made["both"], "--to", "other")
+    path = other.target.root / "docs" / made["both"] / "meta.json"
+    meta = json.loads(path.read_text())
+    for field in ("away", "copied"):
+        meta.pop(field, None)
+    path.write_text(json.dumps(meta))
+    with pytest.raises(ValueError, match="copy it here again"):
+        make_share(Shares(other), made["both"])
+    ok("copy", made["both"], "--to", "other")
+    assert make_share(Shares(other), made["both"])
+
+
+def test_a_page_named_with_what_it_was_made_from_goes_back_from_room_to_room(
+    places, made
+):
+    main, other, room = places
+    ok("copy", made["both"], made["prices"], "--to", "client")
+    second = DocStore(room.target.root.parent / "second")
+    ok("configure", "--to", "second", "--target", str(second.target.root), "--base-url", "https://a.test/second", "--room")  # fmt: skip
+    ok("copy", made["both"], made["prices"], "--source", "client", "--to", "second")
+    second.trash(made["prices"])
+    code, _, _ = cli("copy", made["both"], "--source", "client", "--to", "second")
+    assert code != 0
+    ok("copy", made["both"], made["prices"], "--source", "client", "--to", "second")
+    assert room_shows(second, made["both"], made["prices"]) == {made["both"], made["prices"]}  # fmt: skip
+
+
+def test_a_live_record_without_an_id_stops_no_index(main, made):
+    (main.target.root / "docs" / made["said"] / "meta.json").write_text(
+        '{"title": "x"}'
+    )
+    found = {r["id"] for r in records(target=str(main.target.root))}
+    assert made["offer"] in found and made["said"] not in found

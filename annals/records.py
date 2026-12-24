@@ -53,7 +53,14 @@ from collections.abc import Iterable, Iterator, Mapping
 from annals.config import MAX_INLINE_TEXT_BYTES, load_settings
 from annals.overview import COMBINED_TAG, TAG as OVERVIEW_TAG
 from annals.sources import PUBLISHED, mk_key
-from annals.store import DocStore, as_judged, made_from, meta_reader, withdrawn_from
+from annals.store import (
+    DocStore,
+    as_judged,
+    is_record,
+    made_from,
+    meta_reader,
+    withdrawn_from,
+)
 from annals.tags import WITHHOLD_TAGS, split_tags
 from annals.target import LocalTarget, parse_target
 from annals.text import document_text
@@ -161,6 +168,8 @@ def _indexable(
     skip = gate | (set() if include_derived else {t.casefold() for t in DERIVED_TAGS})
     read = meta_reader(store)
     for meta in store.list():
+        if not is_record(meta):
+            continue
         # the publisher's tag counts after a retag
         if any(is_withheld(m, owner, skip) for m in as_judged(read, meta)):
             continue

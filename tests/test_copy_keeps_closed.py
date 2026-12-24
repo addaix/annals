@@ -183,7 +183,9 @@ def test_the_owners_tag_goes_with_the_copy(places, closes):
     ok("copy", pay, "--to", "other")
     assert other.meta(pay)["tags"] == [closes.casefold(), "report"]
     assert can_share(other, pay) == (closes == "noindex")
-    assert main.meta(pay)["tags"] == ["report"]  # the publisher's record here is as it was
+    assert main.meta(pay)["tags"] == [
+        "report"
+    ]  # the publisher's record here is as it was
 
 
 def test_a_link_open_there_closes_with_the_copy_and_opens_with_the_next(places):
@@ -231,7 +233,9 @@ def test_an_earlier_version_that_was_closed_stays_closed_there(places):
     first = page(main, "first", source={"of": pay, "of_version": 1})
     ok("copy", pay, "--to", "other")
     assert can_share(other, pay)
-    kept = json.loads((other.target.root / "docs" / pay / ".versions/1/meta.json").read_text())
+    kept = json.loads(
+        (other.target.root / "docs" / pay / ".versions/1/meta.json").read_text()
+    )
     assert "private" in kept["tags"]
     assert not can_share(main, first)
     ok("copy", first, "--to", "other")
@@ -510,3 +514,40 @@ def test_the_owners_tag_there_on_the_page_itself_stays_the_owners(places):
     assert not can_share(main, prices)
     tag(main, prices)
     assert can_share(main, prices)
+
+
+@pytest.mark.parametrize("to", ["other", "client"])
+@pytest.mark.parametrize("record", ["[]", "null", "5", '{"tags": 5}', '{"tags": [5]}'])
+def test_an_odd_record_of_an_earlier_version_stops_no_copy(places, to, record):
+    main, _ = places
+    there = DocStore(main.target.root.parent / ("room" if to == "client" else "other"))
+    ref = page(main, "plan")
+    main.publish(title="plan", text="second", replace=ref)
+    past = main.target.root / "docs" / ref / ".versions"
+    odd = json.loads(record)
+    if isinstance(odd, dict):
+        odd = {**json.loads((past / "1" / "meta.json").read_text()), **odd}
+    (past / "1" / "meta.json").write_text(json.dumps(odd))
+    (past / "stray.txt").write_text("x")
+    ok("copy", ref, "--to", to)
+    copied = there.target.root / "docs" / ref
+    assert "second" in (copied / "document.md").read_text()
+    if to == "client":
+        assert not (copied / ".versions" / "1").exists()
+        assert not (copied / ".versions" / "stray.txt").exists()
+        return
+    past = json.loads((copied / ".versions" / "1" / "meta.json").read_text())
+    assert past == odd if not isinstance(odd, dict) else "private" in past["tags"]
+
+
+def test_tags_there_that_cannot_be_read_close_only_what_they_could_be_about(places):
+    main, other = places
+    plain, made = page(main, "plain"), page(main, "made")
+    ok("copy", plain, made, "--to", "other")
+    other.publish(title="plain", text="x", replace=plain)
+    other.publish(title="made", text="x", replace=made, source={"of": plain})
+    (other.target.root / "tags").mkdir(exist_ok=True)
+    (other.target.root / "tags" / "tags.json").write_text("{")
+    ok("copy", plain, made, "--to", "other")
+    (other.target.root / "tags" / "tags.json").unlink()
+    assert can_share(other, plain) and not can_share(other, made)
