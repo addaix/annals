@@ -1,6 +1,7 @@
 """A share answers with the version of a page that it checked, also while it is replaced."""
 
 import json
+import subprocess
 import threading
 import time
 
@@ -8,7 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from annals import share_api
+from annals.api import mk_api
 from annals.catalog import mk_catalog
+from annals.jsonstore import JsonFileStore
 from annals.share import (
     Shares,
     TagFileError,
@@ -19,6 +22,7 @@ from annals.share import (
 from annals.share_api import mk_share_api
 from annals.sources import PUBLISHED, mk_key
 from annals.store import DocStore
+from annals.target import SshTarget
 
 SECRET = "the words of the closed version"
 
@@ -366,3 +370,70 @@ def test_a_listing_of_links_reads_no_page_twice(store, folder, monkeypatch):
     make_share(shares, page)
     monkeypatch.setattr(Shares, "state_of", lambda self, ids: 1 / 0)
     assert len(shares.with_closed(shares.list())) == 1
+
+
+@pytest.mark.parametrize("name", [
+    "shot 20240101-120000-a.png", "shot-20240101-120000-a.png", "20240101-120000-a.png", "20240101-120000-day/a.png",
+])  # fmt: skip
+def test_a_page_s_own_file_named_like_an_id_is_shown(store, tmp_path, name):
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / name).parent.mkdir(exist_ok=True)
+    (site / name).write_bytes(b"png")
+    coded = name.replace(" ", "%20")
+    other = "20240101-120000-unlisted"
+    (site / "index.md").write_text(f"![a]({coded})\n\n{other} {coded}{other}\n")
+    page = store.publish(site)["id"]
+    token = make_share(Shares(store), page)["token"]
+    client = visitor(store)
+    text = client.get(f"/{token}/raw/{page}/index.md").text
+    assert f"]({coded})" in text and "unlisted" not in text
+    assert client.get(f"/{token}/raw/{page}/{coded}").content == b"png"
+    shown = client.get(f"/{token}/d/{page}").text
+    assert coded in shown and "unlisted" not in shown
+
+
+@pytest.mark.parametrize("what", ["link", "file", "folder", "none"])
+def test_tags_where_no_folder_is_cannot_be_read_over_ssh_either(
+    tmp_path, monkeypatch, what
+):
+    root = tmp_path / "far"
+    root.mkdir()
+    if what == "link":
+        (root / "tags").symlink_to(tmp_path / "gone")
+    elif what == "file":
+        (root / "tags").write_text("x")
+    elif what == "folder":
+        (root / "tags").mkdir()
+
+    def here(self, script, *, stdin=None):
+        done = subprocess.run(["sh", "-c", script], input=stdin, capture_output=True, text=True)  # fmt: skip
+        if done.returncode:
+            raise RuntimeError(done.stderr)
+        return done.stdout
+
+    monkeypatch.setattr(SshTarget, "_ssh", here)
+    target = SshTarget("host", str(root))
+    if what in ("folder", "none"):
+        assert tags_through(target) == {}
+    else:
+        with pytest.raises(TagFileError):
+            tags_through(target)
+
+
+def test_a_record_that_cannot_be_written_is_said_not_a_crash(store, tmp_path):
+    page = store.publish(title="p", text="x")["id"]
+
+    def dangling(kind):
+        path = tmp_path / f"{kind}.json"
+        path.symlink_to(tmp_path / "gone.json")
+        return lambda who: JsonFileStore(path)
+
+    app = mk_api(store=store, opened=dangling("opened"), prefs=dangling("prefs"), listening=dangling("listening"))  # fmt: skip
+    client = TestClient(app)
+    for answer in (
+        client.post(f"/opened/{page}"),
+        client.delete("/prefs/list"),
+        client.delete(f"/listening/{page}"),
+    ):
+        assert answer.status_code == 422 and "not there" in answer.json()["detail"]

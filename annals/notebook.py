@@ -337,7 +337,7 @@ def render_source_body(
             decide, link=link, doc_id=doc_id, from_dir=from_dir, sources=sources
         )
         body = markdown_html(text, rewrite_url=rewrite)
-    return remove_unshared_ids(body, shared)
+    return remove_unshared_ids(body, shared, files=files)
 
 
 def source_page(title: str, body_html: str) -> str:

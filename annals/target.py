@@ -510,10 +510,11 @@ class SshTarget:
         )
 
     def list_dirs(self, rel: str) -> list[str]:
-        """The names directly under ``rel`` on the host (hidden ones too), sorted; empty if ``rel`` is not a folder."""
+        """The names of the folders directly under ``rel`` on the host (hidden ones too), sorted; empty if ``rel`` is not a folder."""
         base = _q(self._abs(rel))
         out = self._ssh(
-            f"[ -d {base} ] && ls -1A {base} || true"
+            f"[ -d {base} ] && cd {base} && ls -1A | while IFS= read -r n; do "
+            '[ -d "./$n" ] && printf "%s\\n" "$n"; done; true'
         )  # as local: hidden too
         return sorted(name for name in out.splitlines() if name)
 

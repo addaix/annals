@@ -49,7 +49,7 @@ from types import MappingProxyType
 from html.parser import HTMLParser
 from datetime import datetime
 from typing import Any, Callable, Iterable
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 from caplinks import (  # noqa: F401  (ScryptHasher, is_expired, parse_expires: re-exported)
     DFLT_EXPIRES,
@@ -890,9 +890,10 @@ def filter_refs(
     ``kind`` is :func:`text_kind` of the file. Best effort by design, and the second line of defence: the share server answers 404
     for anything outside the share however the text names it.
     """
+    files = set(files)
     decide = ref_decider(
         from_dir=from_dir,
-        files=set(files),
+        files=files,
         shared=shared,
         private_hosts=private_hosts,
         share_refs=share_refs,
@@ -941,7 +942,7 @@ def filter_refs(
         text = markup(text)
     # everywhere, code included: an annals page or id only the owner may open
     text = _sub_bare_urls(text, lambda url: decide(url) or REMOVED_LINK)
-    return remove_unshared_ids(text, shared)
+    return remove_unshared_ids(text, shared, files=files)
 
 
 def _coded(chars: str, codes: str) -> str:
@@ -966,20 +967,35 @@ def _decoded(text: str) -> str:
     return text
 
 
-def remove_unshared_ids(text: str, shared: Callable[[str], str | None]) -> str:
+def remove_unshared_ids(
+    text: str, shared: Callable[[str], str | None], *, files: Iterable[str] = ()
+) -> str:
     """``text`` with every annals id that ``shared`` does not map replaced by a marker, also
-    one that is percent-encoded."""
-    if "%" not in text:
-        return _ANNALS_ID_RE.sub(
-            lambda m: m.group(0) if shared(m.group("id")) else REMOVED_ID, text
-        )
+    one that is percent-encoded. What looks like an id in the name of one of ``files``, which
+    the share includes, stays where that name is written: a photo may be named by its date."""
+    named = _spans_of_names(text, files)
 
     def kept_or_not(m: re.Match) -> str:
-        if shared(_decoded(m.group("id"))):
+        start, end = m.span("id")
+        if any(a <= start and end <= b for a, b in named) or shared(
+            _decoded(m.group("id"))
+        ):
             return m.group(0)
-        return (m.group("before") or "") + REMOVED_ID
+        return text[m.start() : start] + REMOVED_ID
 
-    return _CODED_ID_RE.sub(kept_or_not, text)
+    return (_CODED_ID_RE if "%" in text else _ANNALS_ID_RE).sub(kept_or_not, text)
+
+
+def _spans_of_names(text: str, files: Iterable[str]) -> list[tuple[int, int]]:
+    """Where ``text`` holds the name of one of ``files`` that has what looks like an annals id."""
+    names = {n for f in files for n in f.split("/") if _ANNALS_ID_RE.search(n)}
+    forms = {
+        form for n in names for form in (n, quote(n), quote(n, safe="!~*'()+,;=@&$"))
+    }
+    if not forms:
+        return []
+    either = "|".join(re.escape(f) for f in sorted(forms, key=len, reverse=True))
+    return [m.span() for m in re.finditer(rf"(?<![\w-])(?:{either})", text)]
 
 
 # -- the store of shares ------------------------------------------------------------
