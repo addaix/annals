@@ -85,6 +85,33 @@ def test_a_drag_on_the_menu_or_beside_it_leaves_the_page_where_it_was(open_menu)
     assert _scroll_y(page) > before
 
 
+def test_the_drag_is_refused_where_hidden_overflow_still_scrolls(open_menu):
+    """Safari on iOS scrolls a page whose overflow is hidden: the rule is there, and the page
+    stays without it too."""
+    page = open_menu()
+    assert (
+        page.evaluate("getComputedStyle(document.documentElement).overflowY")
+        == "hidden"
+    )
+    page.add_style_tag(content="html { overflow: visible !important }")
+    before, box = _scroll_y(page), _menu(page).bounding_box()
+    for y in (box["y"] + box["height"] / 2, 150):
+        _drag(page, 195, y, -120)
+        assert _scroll_y(page) == before
+
+
+def test_closing_leaves_what_is_read_in_its_place(open_menu):
+    page = open_menu()
+    at = lambda: page.locator(".actionbar .menu-btn").bounding_box()["y"]  # noqa: E731
+    before = at()
+    page.evaluate(
+        "document.querySelector('.actionbar').insertAdjacentHTML('beforebegin', '<div style=height:150px></div>')"
+    )
+    page.keyboard.press("Escape")
+    _menu(page).wait_for(state="hidden")
+    assert abs(at() - before) <= 1
+
+
 def test_a_menu_taller_than_its_room_scrolls_itself(open_menu):
     page = open_menu(SHORT)
     before, box = _scroll_y(page), _menu(page).bounding_box()

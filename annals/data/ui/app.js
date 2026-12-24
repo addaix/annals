@@ -1583,7 +1583,7 @@
   function actionMenu(actions) {
     if (prefsLive()) actions = actions.concat([ARRANGE_ACTION]);
     if (!actions.length) return null;
-    var open = false, openedAt = 0, root = h("div", { class: "menu-wrap" });
+    var open = false, wasAt = 0, root = h("div", { class: "menu-wrap" });
     var btn = h("button", { class: "btn menu-btn", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "More actions" }, [icon("more"), h("span", { class: "lbl" }, ["More"])]);
     var menu = h("div", { class: "menu", role: "menu", "aria-label": "More actions", hidden: "" });
     var scrim = h("div", { class: "menu-scrim", hidden: "", onclick: function () { setOpen(false); } });
@@ -1595,11 +1595,13 @@
     function items() { return Array.prototype.slice.call(menu.querySelectorAll("[role=menuitem]")); }
     function setOpen(v, keepFocus) {
       open = v; btn.setAttribute("aria-expanded", String(v)); menu.hidden = !v; scrim.hidden = !v;
-      if (v) { openedAt = window.scrollY; document.addEventListener("keydown", onKey, true); document.addEventListener("pointerdown", onOutside, true); }
+      if (v) { wasAt = btn.getBoundingClientRect().top; document.addEventListener("keydown", onKey, true); document.addEventListener("pointerdown", onOutside, true); }
       else {
         document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onOutside, true);
         if (!keepFocus) btn.focus();
-        if (root.isConnected && phoneSheet() && window.scrollY !== openedAt) window.scrollTo(0, openedAt);
+        /* what the reader sees stays: by the button, not by scrollY, which the browser corrects
+           itself when content above the bar grows */
+        if (root.isConnected && phoneSheet()) window.scrollBy(0, btn.getBoundingClientRect().top - wasAt);
       }
     }
     function onOutside(e) { if (!root.contains(e.target)) setOpen(false, true); }
