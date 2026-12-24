@@ -445,6 +445,45 @@ def test_a_purge_record_nobody_can_read_closes(boxes, store, made):
         assert not is_open(store, made["both"])
 
 
+@pytest.mark.parametrize("version", [None, 2])
+def test_a_document_that_comes_back_opens_nothing(boxes, store, made, version):
+    """Copied back after a purge: without the owner's tag, or another one under its id."""
+    key = mk_key(PUBLISHED, made["alpha"])
+    if version:
+        store.publish(
+            text="# 2", title="Alpha", tags=["private"], replace=made["alpha"]
+        )
+        redact(store, made["alpha"])
+    else:
+        mk_catalog(store).set_tags(key, ["private"])
+    of = {"of": made["alpha"], "of_version": version or 1}
+    top = doc(store, "Top", tags=[OVERVIEW_TAG], **of)
+    live = store.target.root / "docs" / made["alpha"]
+    kept = json.loads((live / "meta.json").read_text())
+    purge(store, made["alpha"])
+    for _ in range(2):
+        assert not is_open(store, top)
+        live.mkdir()
+        meta = {**kept, "tags": [], "version": version or 1, "versions": []}
+        (live / "meta.json").write_text(json.dumps(meta))
+        assert not is_open(store, top)
+        purge(store, made["alpha"])
+    assert not is_open(store, top)
+
+
+@pytest.mark.parametrize(
+    "odd", [{"tags": [1]}, {"tags": 5}, {"versions": [{"n": [1]}]}, {"source": 3}]
+)
+def test_a_meta_nobody_can_make_sense_of_is_purged_and_closes(store, made, odd):
+    store.trash(made["hush"])
+    path = store.target.root / "trash" / made["hush"] / "meta.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), **odd}))
+    store.purge(made["hush"])
+    assert not path.exists()
+    with pytest.raises(PrivateShareError):
+        make_share(Shares(store), made["both"])
+
+
 def test_a_purge_that_fails_to_keep_the_record_deletes_nothing(
     store, made, monkeypatch
 ):

@@ -367,14 +367,44 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
     hides a document must not hide it from the question of what was made from it."""
     whole = getattr(store, "whole", store)
     seen: dict[str, dict[str, Any] | None] = {}
+    records: dict[str, dict[str, Any] | None] = {}  # what a purge kept, by document
+    names: list[str] = []
+
+    def kept(doc_id: str, *, gone: bool) -> dict[str, Any] | None:
+        if doc_id not in records:
+            if not records:
+                names.extend(whole.target.list_files(PURGED))
+            rel = _purged_rel(doc_id)
+            # one that is gone may have been purged since the names were read
+            there = rel.rpartition("/")[2] in names or (
+                gone and whole.target.exists(rel)
+            )
+            records[doc_id] = whole._purge_record(rel) if there else None
+        return records[doc_id]
+
+    def known(ref: str, live: dict[str, Any] | None) -> dict[str, Any] | None:
+        """``live``, the meta that is there (or ``None``), with what a purge kept."""
+        try:
+            doc_id, n = split_version(ref)
+        except ValueError:
+            return live
+        record = kept(doc_id, gone=live is None)
+        if record is None:
+            return live
+        if live is not None:  # it came back, or another did: what either says counts
+            return _with_marks(live, record.values())
+        gone = {"id": ref, "in_trash": True, "purged": True}
+        if n is not None:
+            gone |= {"version": n, "version_of": doc_id}
+        return {**(record.get(str(n or "")) or UNKNOWN_PARENT), **gone}
 
     def read(ref: str) -> dict[str, Any] | None:
         if ref not in seen:
             try:
-                seen[ref] = whole.meta(ref, settle=False)
+                live = whole.meta(ref, settle=False)
             except (KeyError, ValueError):
-                marks = getattr(whole, "_purged_marks", None)
-                seen[ref] = marks(ref) if marks else None
+                live = None
+            seen[ref] = known(ref, live)
         return seen[ref]
 
     def prime(refs: Iterable[str]) -> None:
@@ -387,10 +417,21 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
         if at_once is not None and wanted and type(whole).meta is DocStore.meta:
             # a record that cannot be decoded spoils the whole answer: each is then read alone
             with suppress(ValueError):
-                seen.update(at_once(wanted))
+                seen.update({r: known(r, m) for r, m in at_once(wanted).items()})
 
     read.prime = prime
     return read
+
+
+def _with_marks(
+    meta: dict[str, Any], marks: Iterable[Mapping[str, Any]]
+) -> dict[str, Any]:
+    """``meta`` with the tags and the sources of ``marks`` added to its own."""
+    tags, carries = split_tags(meta.get("tags") or ()), meta.get("carries") or []
+    for m in marks:
+        tags = [*tags, *m["tags"]]
+        carries = [*carries, *m["carries"]] if isinstance(carries, list) else carries
+    return {**meta, "tags": tags, "carries": carries}
 
 
 def _prime_parents(read, parents: list[tuple[str | None, int | None]]) -> None:
@@ -484,8 +525,8 @@ def made_from(
     overview of a combined document carries the text of each document in that one), without
     ``meta`` itself. The version a text was taken from is there beside the document as it is
     now: a page made from private text stays so when its source is redacted, or deleted for
-    good (what :func:`_marks_of` kept of it is there). One that nothing is known of is left
-    out. ``read`` is a :func:`meta_reader` to share between several calls."""
+    good (what :func:`_marks_of` kept of it is there, and still counts when a document comes
+    back under its id). One that nothing is known of is left out. ``read`` is a :func:`meta_reader` to share between several calls."""
     read = read or meta_reader(store)
     out: dict[str, dict[str, Any]] = {}
     seen, todo = set(), _sources_of(read, meta)
@@ -532,6 +573,10 @@ def _owner_withheld(store: DocStore, doc_id: str) -> list[str]:
                 return sorted(WITHHOLD_TAGS)
             time.sleep(SWAP_STEP_S)
     return sorted({t.casefold() for t in split_tags(tags)} & WITHHOLD_TAGS)
+
+
+#: the :func:`_marks_of` of a document nobody can judge
+_UNKNOWN_MARKS = {"": {"tags": UNKNOWN_PARENT["tags"], "carries": []}}
 
 
 def _marks_of(
@@ -593,7 +638,8 @@ def _next_tags(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[str]:
 
 def _purged_rel(doc_id: str) -> str:
     """Where a purge keeps its record of ``doc_id``: an id holds words of the title, which
-    was deleted too, so the name does not say it."""
+    was deleted too, so the name does not say it. (The record of a document made from others
+    names those by id, as the documents made from it do.)"""
     return f"{PURGED}/{hashlib.sha256(doc_id.encode()).hexdigest()[:32]}.json"
 
 
@@ -1179,9 +1225,9 @@ class DocStore:
             "created": prev.get("created", new.get("created")),
             "updated": new.get("created"),
             # when it went live, by the clock that dates the opens (annals.opened):
-            # `updated` is stamped where it was published, and a
-            # version pulled from an outbox, or from a machine whose clock is behind,
-            # arrives after a reader may have opened the old one (annals.opened)
+            # `updated` is stamped where it was published, and a version pulled from an
+            # outbox, or from a machine whose clock is behind, arrives after a reader may
+            # have opened the old one
             "applied": self._now(),
             "version": n + 1,
             "versions": [*history, entry],
@@ -1566,27 +1612,27 @@ class DocStore:
             raise PermissionError(f"{doc_id} is not in the trash; trash it first")
         owner_tags = [*split_tags(owner_tags), *_owner_withheld(self, doc_id)]
         read = meta_reader(self)
-        _prime_parents(read, [(doc_id, None)])
-        if marks := _marks_of(read, doc_id, owner_tags):  # before what it is read from goes
+        try:
+            _prime_parents(read, [(doc_id, None)])
+            marks = _marks_of(read, doc_id, owner_tags)
+        except (AttributeError, KeyError, TypeError, ValueError):
+            marks = _UNKNOWN_MARKS  # a meta nobody can make sense of can be deleted too
+        if marks:  # before what it is read from goes
             self.target.write_text(_purged_rel(doc_id), json.dumps(marks))
         self.target.remove_tree(f"{TRASH}/{doc_id}")
 
-    def _purged_marks(self, ref: str) -> dict[str, Any] | None:
-        """What :meth:`purge` kept of a document or of a version of it, as a meta in the bin;
-        ``None`` when it kept nothing. A record nobody can read is an unknown one."""
+    def _purge_record(self, rel: str) -> dict[str, dict[str, Any]]:
+        """The :func:`_marks_of` that :meth:`purge` wrote at ``rel``; one that nobody can read
+        says that everything was withheld."""
         try:
-            doc_id, n = split_version(ref)
-            rel = _purged_rel(check_id(doc_id))
-        except ValueError:
-            return None
-        if not self.target.exists(rel):
-            return None
-        try:
-            marks = json.loads(self.target.read_text(rel))[str(n or "")]
-            found = {**marks, "id": ref, "in_trash": True, "purged": True}
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError):
-            return {**UNKNOWN_PARENT, "id": ref, "in_trash": True, "purged": True}
-        return found if n is None else {**found, "version": n, "version_of": doc_id}
+            record = json.loads(self.target.read_text(rel))
+            fine = "" in record and all(
+                isinstance(m["tags"], list) and isinstance(m["carries"], list)
+                for m in record.values()
+            )
+        except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+            fine = False
+        return record if fine else _UNKNOWN_MARKS
 
     def _now(self) -> str:
         """:func:`now_iso` by the clock of the machine the documents are on, which dates what

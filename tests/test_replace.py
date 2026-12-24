@@ -278,7 +278,8 @@ def test_the_sources_of_a_document_are_read_in_one_go_over_ssh(tmp_path, loopbac
     monkeypatch.setattr(store.target, "_ssh", lambda script, **kw: calls.append(script) or ssh(script, **kw))
     got = sorted(made_from(store, combined), key=lambda m: m["id"])
     assert got == expected and len(got) == 13
-    assert len(calls) == 2, calls  # the documents, then the one older version
+    # the documents, what purges kept, then the one older version
+    assert len(calls) == 3, calls
 
 
 def test_a_replacement_is_dated_by_the_clock_of_the_machine_it_goes_live_on(
