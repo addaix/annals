@@ -129,6 +129,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.records.DFLT_SKIP_TAGS"><code class="docutils literal notranslate"><span class="pre">DFLT_SKIP_TAGS</span></code></a></li>
 <li><a class="reference internal" href="#annals.records.MAX_TEXT_CHARS"><code class="docutils literal notranslate"><span class="pre">MAX_TEXT_CHARS</span></code></a></li>
 <li><a class="reference internal" href="#annals.records.METADATA_KEYS"><code class="docutils literal notranslate"><span class="pre">METADATA_KEYS</span></code></a></li>
+<li><a class="reference internal" href="#annals.records.closing_tags"><code class="docutils literal notranslate"><span class="pre">closing_tags()</span></code></a></li>
 <li><a class="reference internal" href="#annals.records.is_withheld"><code class="docutils literal notranslate"><span class="pre">is_withheld()</span></code></a></li>
 <li><a class="reference internal" href="#annals.records.records"><code class="docutils literal notranslate"><span class="pre">records()</span></code></a></li>
 <li><a class="reference internal" href="#annals.records.title_records"><code class="docutils literal notranslate"><span class="pre">title_records()</span></code></a></li>
@@ -239,13 +240,16 @@ publishes can still find a page by its title:</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.records.is_withheld" title="annals.records.is_withheld"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_withheld</span></code></a>(meta, owner[, skip])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.records.closing_tags" title="annals.records.closing_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">closing_tags</span></code></a>(store, meta, owners, *[, skip, ...])</p></td>
+<td><p>Those of <code class="docutils literal notranslate"><span class="pre">skip</span></code> that close the document of <code class="docutils literal notranslate"><span class="pre">meta</span></code>: its own tags, given by its publisher or by the owner (<code class="docutils literal notranslate"><span class="pre">owners</span></code>: each place those may be), and the tags of every document it was made from.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.records.is_withheld" title="annals.records.is_withheld"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_withheld</span></code></a>(meta, owner[, skip])</p></td>
 <td><p>Whether a document keeps out of an index or a token's reach: tagged with one of <code class="docutils literal notranslate"><span class="pre">skip</span></code> (any case) by the owner or, still, by the publisher.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.records.records" title="annals.records.records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">records</span></code></a>(*[, target, to, skip_tags, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.records.records" title="annals.records.records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">records</span></code></a>(*[, target, to, skip_tags, ...])</p></td>
 <td><p>One dict per indexable document: <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">text</span></code> and the <a class="reference internal" href="#annals.records.METADATA_KEYS" title="annals.records.METADATA_KEYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">METADATA_KEYS</span></code></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.records.title_records" title="annals.records.title_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">title_records</span></code></a>(*[, target, to, skip_tags])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.records.title_records" title="annals.records.title_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">title_records</span></code></a>(*[, target, to, skip_tags])</p></td>
 <td><p>One dict per indexable document, as <a class="reference internal" href="#annals.records.records" title="annals.records.records"><code class="xref py py-func docutils literal notranslate"><span class="pre">records()</span></code></a> gives, whose <code class="docutils literal notranslate"><span class="pre">text</span></code> is only its title and tags: no document is read, so the target may be on another machine.</p></td>
 </tr>
 </tbody>
@@ -278,6 +282,19 @@ publishes can still find a page by its title:</p>
 <dt class="sig sig-object py" id="annals.records.METADATA_KEYS">
 <span class="sig-prename descclassname"><span class="pre">annals.records.</span></span><span class="sig-name descname"><span class="pre">METADATA_KEYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('title',</span> <span class="pre">'url',</span> <span class="pre">'kind',</span> <span class="pre">'session',</span> <span class="pre">'tags',</span> <span class="pre">'created',</span> <span class="pre">'updated')</span></span><a class="headerlink" href="#annals.records.METADATA_KEYS" title="Link to this definition">#</a></dt>
 <dd><p>the record fields that are filters in the index (<code class="docutils literal notranslate"><span class="pre">ir</span></code>’s <code class="docutils literal notranslate"><span class="pre">metadata_keys</span></code>)</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.records.closing_tags">
+<span class="sig-prename descclassname"><span class="pre">annals.records.</span></span><span class="sig-name descname"><span class="pre">closing_tags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owners</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'noindex',</span> <span class="pre">'private'})</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">read</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/records.html#closing_tags"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.records.closing_tags" title="Link to this definition">#</a></dt>
+<dd><p>Those of <code class="docutils literal notranslate"><span class="pre">skip</span></code> that close the document of <code class="docutils literal notranslate"><span class="pre">meta</span></code>: its own tags, given by its
+publisher or by the owner (<code class="docutils literal notranslate"><span class="pre">owners</span></code>: each place those may be), and the tags of every
+document it was made from.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#set" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">set</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -360,7 +377,7 @@ title and tags: no document is read, so the target may be on another machine.</p
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=af3f1973"></script>
+      <script src="../_static/documentation_options.js?v=21fc5ab0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

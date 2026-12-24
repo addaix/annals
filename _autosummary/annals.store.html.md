@@ -58,6 +58,7 @@ replacement twice and nothing is ever deleted.
 | [`JOINERS`](#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                                                                                                            |
 | [`UNKNOWN_PARENT`](#annals.store.UNKNOWN_PARENT)     | nothing says it is open                                                                                                                                                                                                                                                                                                                                                |
 | [`PROVENANCE_KEYS`](#annals.store.PROVENANCE_KEYS)    | `source` (the publisher's host, cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can open) and `sessions` (the sessions that made it, with their claude.ai links: [`annals.sessions`](annals.sessions.html.md#module-annals.sessions)), and `carries` ([`carried_by()`](#annals.store.carried_by)). |
+| [`COPIED`](#annals.store.COPIED)             | `{"tags": [...]}`, those that closed it where it came from.                                                                                                                                                                                                                                                                                                            |
 | [`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)     | everything a reader's page needs, and nothing else, so a field added later stays out until named here                                                                                                                                                                                                                                                                  |
 
 ### Functions
@@ -102,6 +103,14 @@ version of a page lives there, and the document’s page links out to it
 
 * **Type:**
   hosts an artifact link (`publish(artifact=...)`) may point at
+
+### annals.store.COPIED *= 'copied'*
+
+`{"tags": [...]}`,
+those that closed it where it came from. A new version published here does not have it
+
+* **Type:**
+  the field that says a document came by [`annals.tools.copy()`](annals.tools.html.md#annals.tools.copy)
 
 ### annals.store.COPYING_PREFIX *= '.copying-'*
 

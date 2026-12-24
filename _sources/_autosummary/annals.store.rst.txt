@@ -33,6 +33,7 @@ annals.store
       JOINERS
       UNKNOWN_PARENT
       PROVENANCE_KEYS
+      COPIED
       ROOM_META_KEYS
    
    .. rubric:: Functions

@@ -125,6 +125,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#annals.tools.COPY_TRIES"><code class="docutils literal notranslate"><span class="pre">COPY_TRIES</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.DFLT_EFFECTS"><code class="docutils literal notranslate"><span class="pre">DFLT_EFFECTS</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.EFFECTS"><code class="docutils literal notranslate"><span class="pre">EFFECTS</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.LINKS_MAX_FILES"><code class="docutils literal notranslate"><span class="pre">LINKS_MAX_FILES</span></code></a></li>
@@ -235,10 +236,13 @@ in parity. Nothing here prints or exits; the surfaces do that.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.LINKS_MAX_FILE_BYTES" title="annals.tools.LINKS_MAX_FILE_BYTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINKS_MAX_FILE_BYTES</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.EFFECTS" title="annals.tools.EFFECTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EFFECTS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.COPY_TRIES" title="annals.tools.COPY_TRIES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COPY_TRIES</span></code></a></p></td>
+<td><p>how many times a document that changes here while it is copied is fetched again</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.EFFECTS" title="annals.tools.EFFECTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EFFECTS</span></code></a></p></td>
 <td><p>a surface serves the levels its caller allows.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.DFLT_EFFECTS" title="annals.tools.DFLT_EFFECTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_EFFECTS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.DFLT_EFFECTS" title="annals.tools.DFLT_EFFECTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_EFFECTS</span></code></a></p></td>
 <td><p>what an agent or a tool is offered unless its host asks for more (MCP reads this)</p></td>
 </tr>
 </tbody>
@@ -356,6 +360,12 @@ in parity. Nothing here prints or exits; the surfaces do that.</p>
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.tools.COPY_TRIES">
+<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">COPY_TRIES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#annals.tools.COPY_TRIES" title="Link to this definition">#</a></dt>
+<dd><p>how many times a document that changes here while it is copied is fetched again</p>
+</dd></dl>
+
 <dl class="py data">
 <dt class="sig sig-object py" id="annals.tools.DFLT_EFFECTS">
 <span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">DFLT_EFFECTS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'read',</span> <span class="pre">'write'})</span></span><a class="headerlink" href="#annals.tools.DFLT_EFFECTS" title="Link to this definition">#</a></dt>
@@ -497,11 +507,14 @@ copy. The source must be readable from this machine (a directory, or <code class
 A copy to a room, whose readers are outside, is refused when it holds a document tagged
 <code class="docutils literal notranslate"><span class="pre">private</span></code> or made from one (nothing is copied), unless <code class="docutils literal notranslate"><span class="pre">allow_private</span></code>: the tags
 you gave on your own page stay there, so the room could not tell. An earlier version
-that was private is left out of the copy, unless <code class="docutils literal notranslate"><span class="pre">allow_private</span></code>.</p>
-<p>A document withdrawn from a room (in its bin, or deleted from there) is left out when a
-group is copied, and named in <code class="docutils literal notranslate"><span class="pre">left_out</span></code> and in a warning. To bring one back, name it
-by itself: <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">copy</span> <span class="pre">&lt;id&gt;</span> <span class="pre">--to</span> <span class="pre">&lt;room&gt;</span></code>, or <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">restore</span> <span class="pre">&lt;id&gt;</span> <span class="pre">--to</span> <span class="pre">&lt;room&gt;</span></code> as it
-was. <code class="docutils literal notranslate"><span class="pre">brought_back</span></code> and a warning then say so.</p>
+that was private is left out of the copy, unless <code class="docutils literal notranslate"><span class="pre">allow_private</span></code>. A copy to another
+annals carries <code class="docutils literal notranslate"><span class="pre">private</span></code> and <code class="docutils literal notranslate"><span class="pre">noindex</span></code>, whoever gave them, and a document made from
+a private one is tagged so there.</p>
+<p>A document in the bin here is not copied. When a group is copied, neither is one that was
+withdrawn from there (in the bin there, or deleted from it). Each is named in
+<code class="docutils literal notranslate"><span class="pre">left_out</span></code> and in a warning. To bring back one withdrawn there, name it by itself:
+<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">copy</span> <span class="pre">&lt;id&gt;</span> <span class="pre">--to</span> <span class="pre">&lt;name&gt;</span></code>, or <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">restore</span> <span class="pre">&lt;id&gt;</span> <span class="pre">--to</span> <span class="pre">&lt;name&gt;</span></code> as it was.
+<code class="docutils literal notranslate"><span class="pre">brought_back</span></code> and a warning then say so.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
@@ -1064,7 +1077,7 @@ is 14 days unless told, 90 at most: <code class="docutils literal notranslate"><
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=af3f1973"></script>
+      <script src="../_static/documentation_options.js?v=21fc5ab0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

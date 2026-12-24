@@ -1,4 +1,4 @@
-> built 2026-12-24 23:00 UTC from 846903f (main) · annals 0.0.158. Details: build_info.json
+> built 2026-12-24 23:23 UTC from 3bc18a8 (main) · annals 0.0.160. Details: build_info.json
 
 # index.html.md
 
@@ -106,7 +106,7 @@ That writes `~/.config/annals/config.toml`. `target` is a directory, or `host:/p
 
 ### A second place (`--to`)
 
-A config file can name more places: `annals configure --to team --target host:/path --base-url https://team.example.com/annals` saves a `[targets.team]` table and leaves the default alone. Then `annals publish r.md --to team` (also `ls`, `show`, `trash`, `restore`, `group`, `groups`) works on that place only, and `annals copy <link-or-id> --to team [--source other]` copies documents or whole groups there, keeping their ids. Nothing about the place is in the code: a name, a target and a base url.
+A config file can name more places: `annals configure --to team --target host:/path --base-url https://team.example.com/annals` saves a `[targets.team]` table and leaves the default alone. Then `annals publish r.md --to team` (also `ls`, `show`, `trash`, `restore`, `group`, `groups`) works on that place only, and `annals copy <link-or-id> --to team [--source other]` copies documents or whole groups there, keeping their ids. What closes a page here closes it there: the copy carries `private` and `noindex`, whether you or the publisher gave them, and tags so a page made from a private one. A page in the bin here is not copied, and a group copied again leaves out a page that is in the bin there; the answer names both. Nothing about the place is in the code: a name, a target and a base url.
 
 ### A room for an outside audience (`--room`)
 
@@ -373,7 +373,7 @@ On every list:
 - **Search** matches every word, case-insensitively, against titles, tags, sessions, excerpts and the full text of markdown and text files (on the server; the matching passage shows under the title).
 - **Filters** are one button per family (source, kind, session, date, tag, read). Checked values within a family are alternatives (“any of”), families combine (“and”), the counts are what each choice would give now, and the active filters show as removable chips. The filters and the search are in the URL, so Back undoes a filter and a link reproduces the view.
 - **Unread.** Opening a document’s page records it for you (one file per reader on the server, `annals.opened`; `mk_api(opened=None)` keeps none). A document you have not opened since it was published is marked **unread**, one with a new version since you last opened it **changed since read**, and the **Read** filter shows either kind. Documents published before your first open count as read, so turning this on does not mark every older report.
-- **Tags**: add or remove them on any item’s page; they save as you go. They are stored apart from the items, in one file under the data root (`tags/tags.json`), so a ledger is never touched; on a published document they replace the tags the publisher gave. A comma separates two tags. If that file is damaged, or was and a copy of it still lies beside it (`tags.json.damaged`, `.damaged.2`…), shares, read tokens, room copies and index records are refused until you put its tags back in `tags.json` and move the copy away: without them nothing says what is private.
+- **Tags**: add or remove them on any item’s page; they save as you go. They are stored apart from the items, in one file under the data root (`tags/tags.json`), so a ledger is never touched; on a published document they replace the tags the publisher gave. A comma separates two tags. If that file is damaged, or was and a copy of it still lies beside it (`tags.json.damaged`, `.damaged.2`…), shares, read tokens, copies (but for `--allow-private` to a room) and index records are refused until you put its tags back in `tags.json` and move the copy away: without them nothing says what is private.
 
 The API behind it: `GET /items?q=&source=&trash=` → `{data, total}`, `GET /items/<source>:<id>`, `PATCH /items/<source>:<id>` with `{"tags": [...]}`, `GET /tags`, `GET /sources`, and `GET /files/<source>/<path>` for a folder’s raw files. The page reaches items through [`@zodal/store-http`](https://www.npmjs.com/package/@zodal/store-http)’s provider (vendored; rebuild with `misc/vendor/build.sh`).
 
@@ -5415,10 +5415,11 @@ ir.register("annals_titles", "records", fetcher="annals.records:title_records",
 
 ### Functions
 
-| [`is_withheld`](_autosummary/annals.records.html.md#annals.records.is_withheld)(meta, owner[, skip])           | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.                                                                  |
-|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`records`](_autosummary/annals.records.html.md#annals.records.records)(\*[, target, to, skip_tags, ...])  | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](_autosummary/annals.records.html.md#annals.records.METADATA_KEYS).                                                                                        |
-| [`title_records`](_autosummary/annals.records.html.md#annals.records.title_records)(\*[, target, to, skip_tags]) | One dict per indexable document, as [`records()`](_autosummary/annals.records.html.md#annals.records.records) gives, whose `text` is only its title and tags: no document is read, so the target may be on another machine. |
+| [`closing_tags`](_autosummary/annals.records.html.md#annals.records.closing_tags)(store, meta, owners, \*[, skip, ...])   | Those of `skip` that close the document of `meta`: its own tags, given by its publisher or by the owner (`owners`: each place those may be), and the tags of every document it was made from.                |
+|-------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`is_withheld`](_autosummary/annals.records.html.md#annals.records.is_withheld)(meta, owner[, skip])                     | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.                                                                  |
+| [`records`](_autosummary/annals.records.html.md#annals.records.records)(\*[, target, to, skip_tags, ...])            | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](_autosummary/annals.records.html.md#annals.records.METADATA_KEYS).                                                                                        |
+| [`title_records`](_autosummary/annals.records.html.md#annals.records.title_records)(\*[, target, to, skip_tags])           | One dict per indexable document, as [`records()`](_autosummary/annals.records.html.md#annals.records.records) gives, whose `text` is only its title and tags: no document is read, so the target may be on another machine. |
 
 ### annals.records.DERIVED_TAGS *= frozenset({'combined', 'overview'})*
 
@@ -5438,6 +5439,15 @@ a text is cut to this many characters, so one huge document cannot swamp an inde
 ### annals.records.METADATA_KEYS *= ('title', 'url', 'kind', 'session', 'tags', 'created', 'updated')*
 
 the record fields that are filters in the index (`ir`’s `metadata_keys`)
+
+### annals.records.closing_tags(store, meta, owners, `*`, skip=frozenset({'noindex', 'private'}), read=None)
+
+Those of `skip` that close the document of `meta`: its own tags, given by its
+publisher or by the owner (`owners`: each place those may be), and the tags of every
+document it was made from.
+
+* **Return type:**
+  [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### annals.records.is_withheld(meta, owner, skip=frozenset({'noindex', 'private'}))
 
@@ -7673,6 +7683,7 @@ replacement twice and nothing is ever deleted.
 | [`JOINERS`](_autosummary/annals.store.html.md#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                                                                                                            |
 | [`UNKNOWN_PARENT`](_autosummary/annals.store.html.md#annals.store.UNKNOWN_PARENT)     | nothing says it is open                                                                                                                                                                                                                                                                                                                                                |
 | [`PROVENANCE_KEYS`](_autosummary/annals.store.html.md#annals.store.PROVENANCE_KEYS)    | `source` (the publisher's host, cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can open) and `sessions` (the sessions that made it, with their claude.ai links: [`annals.sessions`](_autosummary/annals.sessions.html.md#module-annals.sessions)), and `carries` ([`carried_by()`](_autosummary/annals.store.html.md#annals.store.carried_by)). |
+| [`COPIED`](_autosummary/annals.store.html.md#annals.store.COPIED)             | `{"tags": [...]}`, those that closed it where it came from.                                                                                                                                                                                                                                                                                                            |
 | [`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS)     | everything a reader's page needs, and nothing else, so a field added later stays out until named here                                                                                                                                                                                                                                                                  |
 
 ### Functions
@@ -7717,6 +7728,14 @@ version of a page lives there, and the document’s page links out to it
 
 * **Type:**
   hosts an artifact link (`publish(artifact=...)`) may point at
+
+### annals.store.COPIED *= 'copied'*
+
+`{"tags": [...]}`,
+those that closed it where it came from. A new version published here does not have it
+
+* **Type:**
+  the field that says a document came by [`annals.tools.copy()`](_autosummary/annals.tools.html.md#annals.tools.copy)
 
 ### annals.store.COPYING_PREFIX *= '.copying-'*
 
@@ -9385,6 +9404,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`LINKS_READ_SUFFIXES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](_autosummary/annals.tools.html.md#annals.tools.show) reads for the annals links a document makes |
 | [`LINKS_MAX_FILES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_MAX_FILES)         | [`show()`](_autosummary/annals.tools.html.md#annals.tools.show) reads at most this many of a document's text files for links ...    |
 | [`LINKS_MAX_FILE_BYTES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                             |
+| [`COPY_TRIES`](_autosummary/annals.tools.html.md#annals.tools.COPY_TRIES)              | how many times a document that changes here while it is copied is fetched again                                             |
 | [`EFFECTS`](_autosummary/annals.tools.html.md#annals.tools.EFFECTS)                 | a surface serves the levels its caller allows.                                                                              |
 | [`DFLT_EFFECTS`](_autosummary/annals.tools.html.md#annals.tools.DFLT_EFFECTS)            | what an agent or a tool is offered unless its host asks for more (MCP reads this)                                           |
 
@@ -9426,6 +9446,10 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`tools_with`](_autosummary/annals.tools.html.md#annals.tools.tools_with)([effects])                              | The operations whose effect is in `effects`, in the CLI's order: the list a caller-facing surface serves. |
 | [`trash`](_autosummary/annals.tools.html.md#annals.tools.trash)(doc_ids, \*[, target, to])                   | Move documents to the recycle bin (restorable).                                                           |
 | [`unshare`](_autosummary/annals.tools.html.md#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token, or any form of the link): they stop working at once.                     |
+
+### annals.tools.COPY_TRIES *= 3*
+
+how many times a document that changes here while it is copied is fetched again
 
 ### annals.tools.DFLT_EFFECTS *= frozenset({'read', 'write'})*
 
@@ -9543,12 +9567,15 @@ copy. The source must be readable from this machine (a directory, or `host:/path
 A copy to a room, whose readers are outside, is refused when it holds a document tagged
 `private` or made from one (nothing is copied), unless `allow_private`: the tags
 you gave on your own page stay there, so the room could not tell. An earlier version
-that was private is left out of the copy, unless `allow_private`.
+that was private is left out of the copy, unless `allow_private`. A copy to another
+annals carries `private` and `noindex`, whoever gave them, and a document made from
+a private one is tagged so there.
 
-A document withdrawn from a room (in its bin, or deleted from there) is left out when a
-group is copied, and named in `left_out` and in a warning. To bring one back, name it
-by itself: `annals copy <id> --to <room>`, or `annals restore <id> --to <room>` as it
-was. `brought_back` and a warning then say so.
+A document in the bin here is not copied. When a group is copied, neither is one that was
+withdrawn from there (in the bin there, or deleted from it). Each is named in
+`left_out` and in a warning. To bring back one withdrawn there, name it by itself:
+`annals copy <id> --to <name>`, or `annals restore <id> --to <name>` as it was.
+`brought_back` and a warning then say so.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -10013,7 +10040,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 23:00 UTC** from commit 846903f on branch main, for **annals 0.0.158** (from pyproject.toml).
+This documentation was built on **2026-12-24 23:23 UTC** from commit 3bc18a8 on branch main, for **annals 0.0.160** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10022,9 +10049,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 846903f1439c60ca53b97800f48ca7caf05306da |
+| Commit              | 3bc18a847e33365cd36bb246c41f06b361a67885 |
 | Branch              | main                                     |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.0.160                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/annals         |
 
@@ -10033,9 +10060,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51681212630                                                                   |
+| Run          | 51683694524                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 846903f1439c60ca53b97800f48ca7caf05306da (in the history of the built commit) |
+| Event commit | 6b39bce03fe4eb444273615714181fba47c862e8 (in the history of the built commit) |
 
 ## Tools
 
@@ -10060,13 +10087,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.158, the same as the documented version.
+Latest release: 0.0.160, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 846903f1439c60ca53b97800f48ca7caf05306da
+git checkout 3bc18a847e33365cd36bb246c41f06b361a67885
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -17,6 +17,7 @@ annals.records
 
    .. autosummary::
    
+      closing_tags
       is_withheld
       records
       title_records

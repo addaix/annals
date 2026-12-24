@@ -16,6 +16,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`LINKS_READ_SUFFIXES`](#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](#annals.tools.show) reads for the annals links a document makes |
 | [`LINKS_MAX_FILES`](#annals.tools.LINKS_MAX_FILES)         | [`show()`](#annals.tools.show) reads at most this many of a document's text files for links ...    |
 | [`LINKS_MAX_FILE_BYTES`](#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                             |
+| [`COPY_TRIES`](#annals.tools.COPY_TRIES)              | how many times a document that changes here while it is copied is fetched again                                             |
 | [`EFFECTS`](#annals.tools.EFFECTS)                 | a surface serves the levels its caller allows.                                                                              |
 | [`DFLT_EFFECTS`](#annals.tools.DFLT_EFFECTS)            | what an agent or a tool is offered unless its host asks for more (MCP reads this)                                           |
 
@@ -57,6 +58,10 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`tools_with`](#annals.tools.tools_with)([effects])                              | The operations whose effect is in `effects`, in the CLI's order: the list a caller-facing surface serves. |
 | [`trash`](#annals.tools.trash)(doc_ids, \*[, target, to])                   | Move documents to the recycle bin (restorable).                                                           |
 | [`unshare`](#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token, or any form of the link): they stop working at once.                     |
+
+### annals.tools.COPY_TRIES *= 3*
+
+how many times a document that changes here while it is copied is fetched again
 
 ### annals.tools.DFLT_EFFECTS *= frozenset({'read', 'write'})*
 
@@ -174,12 +179,15 @@ copy. The source must be readable from this machine (a directory, or `host:/path
 A copy to a room, whose readers are outside, is refused when it holds a document tagged
 `private` or made from one (nothing is copied), unless `allow_private`: the tags
 you gave on your own page stay there, so the room could not tell. An earlier version
-that was private is left out of the copy, unless `allow_private`.
+that was private is left out of the copy, unless `allow_private`. A copy to another
+annals carries `private` and `noindex`, whoever gave them, and a document made from
+a private one is tagged so there.
 
-A document withdrawn from a room (in its bin, or deleted from there) is left out when a
-group is copied, and named in `left_out` and in a warning. To bring one back, name it
-by itself: `annals copy <id> --to <room>`, or `annals restore <id> --to <room>` as it
-was. `brought_back` and a warning then say so.
+A document in the bin here is not copied. When a group is copied, neither is one that was
+withdrawn from there (in the bin there, or deleted from it). Each is named in
+`left_out` and in a warning. To bring back one withdrawn there, name it by itself:
+`annals copy <id> --to <name>`, or `annals restore <id> --to <name>` as it was.
+`brought_back` and a warning then say so.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

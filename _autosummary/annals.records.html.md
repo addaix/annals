@@ -62,10 +62,11 @@ ir.register("annals_titles", "records", fetcher="annals.records:title_records",
 
 ### Functions
 
-| [`is_withheld`](#annals.records.is_withheld)(meta, owner[, skip])           | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.                                                                  |
-|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`records`](#annals.records.records)(\*[, target, to, skip_tags, ...])  | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](#annals.records.METADATA_KEYS).                                                                                        |
-| [`title_records`](#annals.records.title_records)(\*[, target, to, skip_tags]) | One dict per indexable document, as [`records()`](#annals.records.records) gives, whose `text` is only its title and tags: no document is read, so the target may be on another machine. |
+| [`closing_tags`](#annals.records.closing_tags)(store, meta, owners, \*[, skip, ...])   | Those of `skip` that close the document of `meta`: its own tags, given by its publisher or by the owner (`owners`: each place those may be), and the tags of every document it was made from.                |
+|-------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`is_withheld`](#annals.records.is_withheld)(meta, owner[, skip])                     | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.                                                                  |
+| [`records`](#annals.records.records)(\*[, target, to, skip_tags, ...])            | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](#annals.records.METADATA_KEYS).                                                                                        |
+| [`title_records`](#annals.records.title_records)(\*[, target, to, skip_tags])           | One dict per indexable document, as [`records()`](#annals.records.records) gives, whose `text` is only its title and tags: no document is read, so the target may be on another machine. |
 
 ### annals.records.DERIVED_TAGS *= frozenset({'combined', 'overview'})*
 
@@ -85,6 +86,15 @@ a text is cut to this many characters, so one huge document cannot swamp an inde
 ### annals.records.METADATA_KEYS *= ('title', 'url', 'kind', 'session', 'tags', 'created', 'updated')*
 
 the record fields that are filters in the index (`ir`’s `metadata_keys`)
+
+### annals.records.closing_tags(store, meta, owners, `*`, skip=frozenset({'noindex', 'private'}), read=None)
+
+Those of `skip` that close the document of `meta`: its own tags, given by its
+publisher or by the owner (`owners`: each place those may be), and the tags of every
+document it was made from.
+
+* **Return type:**
+  [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### annals.records.is_withheld(meta, owner, skip=frozenset({'noindex', 'private'}))
 
