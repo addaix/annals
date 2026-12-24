@@ -276,3 +276,114 @@ def test_tags_nobody_can_read_stop_the_copy(places):
     (main.target.root / "tags" / "tags.json").write_text("{")
     code, _, err = cli("copy", pay, "--to", "other")
     assert code != 0 and "cannot read the owner's tags" in err and not other.holds(pay)
+
+
+# What happens on the way, and there -------------------------------------------------------
+
+
+@pytest.mark.parametrize("alone_first", [False, True])
+def test_a_copy_deleted_there_does_not_come_back_with_its_group(places, alone_first):
+    main, other = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    pack = main.make_group("Pack", [offer, prices])["id"]
+    ok("copy", prices if alone_first else pack, "--to", "other")
+    ok("trash", prices, "--to", "other")
+    ok("purge", prices, "--to", "other")
+    main.trash(prices)
+    ok("copy", pack, "--to", "other")
+    main.restore(prices)
+    _, err = ok("copy", pack, "--to", "other")
+    assert prices in err and not other.holds(prices)
+    kept = "".join(p.name + p.read_text() for p in other.target.root.glob("purged/*"))
+    assert kept and "prices" not in kept  # not a word of its title
+    ok("copy", prices, "--to", "other")
+    assert is_live(other, prices)
+
+
+@pytest.mark.parametrize("to", ["other", "client"])
+@pytest.mark.parametrize("act", ["tag", "bin", "replace"])
+def test_a_page_closed_here_as_it_travels_does_not_arrive_open(
+    places, monkeypatch, to, act
+):
+    main, other = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    pack = main.make_group("Pack", [offer, prices])["id"]
+    there = other if to == "other" else DocStore(main.target.root.parent / "room")
+    take_in, times = DocStore.take_in, []
+
+    def meanwhile(self, folder, doc_id, **kw):
+        if doc_id == prices and not times:
+            times.append(1)
+            if act == "tag":
+                tag(main, prices, "private")
+            elif act == "bin":
+                main.trash(prices)
+            else:
+                main.publish(title="prices", text="x", replace=prices, tags=["private"])
+        return take_in(self, folder, doc_id, **kw)
+
+    monkeypatch.setattr(DocStore, "take_in", meanwhile)
+    code, _, err = cli("copy", pack, "--to", to)
+    assert times and there.holds(offer)
+    if act == "bin" or to == "client":
+        assert not there.holds(prices) and "prices" in err
+        assert code == (0 if act == "bin" else 1)
+    else:
+        assert there.holds(prices) and not can_share(there, prices)
+
+
+def test_a_page_that_never_stops_changing_here_is_not_copied(places, monkeypatch):
+    main, other = places
+    prices = page(main, "prices")
+    take_in = DocStore.take_in
+
+    def meanwhile(self, folder, doc_id, **kw):
+        main.publish(title="prices", text="x", replace=prices)
+        return take_in(self, folder, doc_id, **kw)
+
+    monkeypatch.setattr(DocStore, "take_in", meanwhile)
+    code, _, err = cli("copy", prices, "--to", "other")
+    assert code != 0 and "try again" in err and not other.holds(prices)
+
+
+@pytest.mark.parametrize("by_group", [False, True])
+def test_a_page_closed_there_stays_closed_when_it_is_copied_again(places, by_group):
+    main, other = places
+    prices = page(main, "prices")
+    pack = main.make_group("Pack", [prices])["id"]
+    ok("copy", pack, "--to", "other")
+    other.publish(title="prices", text="theirs", replace=prices, tags=["private"])
+    _, err = ok("copy", pack if by_group else prices, "--to", "other")
+    assert not can_share(other, prices) and prices in err and "private" in err
+    _, err = ok("copy", prices, "--to", "other")  # and the next time too
+    assert not can_share(other, prices) and prices in err
+    other.publish(title="prices", text="open", replace=prices, drop_tags=["private"])
+    _, err = ok("copy", prices, "--to", "other")
+    assert can_share(other, prices) and "private" not in err
+
+
+def test_a_page_whose_record_there_nobody_can_read_arrives_closed(places):
+    main, other = places
+    prices = page(main, "prices")
+    ok("copy", prices, "--to", "other")
+    (other.target.root / "docs" / prices / "meta.json").write_text("{")
+    _, err = ok("copy", prices, "--to", "other")
+    assert not can_share(other, prices) and prices in err
+
+
+@pytest.mark.parametrize("by", ["owner", "source"])
+def test_a_room_keeps_out_of_an_index_what_is_kept_out_here(places, by):
+    from annals.records import records
+
+    main, _ = places
+    room = DocStore(main.target.root.parent / "room")
+    prices = page(main, "prices")
+    tag(main, prices, "noindex")
+    ref = prices if by == "owner" else page(main, "said", source={"of": prices})
+    ok("copy", ref, "--to", "client")
+    assert room.meta(ref)["tags"] == ["noindex"]
+    assert not list(records(to="client"))
+    tag(main, prices)
+    ok("copy", ref, "--to", "client")
+    assert room.meta(ref)["tags"] == []
+    assert [r["id"] for r in records(to="client", include_derived=True)]

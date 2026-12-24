@@ -594,7 +594,7 @@ def _marks_of(
     """What a purge keeps of ``doc_id``: for it (``""``) and each of its versions (``"<n>"``),
     the tags that withheld it and what it was made from, in the fields a meta has them in.
     No title and no text. Empty when no version was withheld or made from anything, unless
-    ``always``.
+    ``always``, or it was copied from another annals.
     ``owner_tags`` are the owner's; they closed every version there was."""
     now = read(doc_id) or {}
     past = now.get("versions")
@@ -608,7 +608,11 @@ def _marks_of(
             "tags": sorted({t.casefold() for t in tags} & WITHHOLD_TAGS),
             "carries": [list(p) for p in dict.fromkeys(_sources_of(read, m))],
         }
-    if not always and not any(m["tags"] or m["carries"] for m in found.values()):
+    # a copy may be sent here again: it stays known that it was taken out
+    copied = any(COPIED in (read(r) or {}) for r in (doc_id, *(f"{doc_id}{VERSION_SEP}{n}" for n in owned)))  # fmt: skip
+    if not (always or copied) and not any(
+        m["tags"] or m["carries"] for m in found.values()
+    ):
         return {}
     found[""]["versions"] = [{"n": n} for n in owned]
     if "version" in now:
@@ -1746,8 +1750,8 @@ class DocStore:
 
     def _purge(self, doc_id: str, *, owner_tags: Iterable[str] = ()) -> None:
         """:meth:`purge`, with the owner's tags of the document where they are not kept
-        under the data root. A room keeps a record of any document, so that
-        :meth:`withdrawn` still knows it."""
+        under the data root. A room keeps a record of any document, and any annals of one
+        that was copied there, so that :meth:`withdrawn` still knows it."""
         meta = self._whole(doc_id)
         if not meta["in_trash"]:
             raise PermissionError(f"{doc_id} is not in the trash; trash it first")
@@ -2045,6 +2049,9 @@ class HidingStore(DocStore):
 #: :mod:`annals.sessions`), and ``carries`` (:func:`carried_by`). ``copy`` to a room drops
 #: them from what it writes.
 PROVENANCE_KEYS = ("source", "artifact", "sessions", "carries")
+#: the field that says a document came by :func:`annals.tools.copy`: ``{"tags": [...]}``,
+#: those that closed it where it came from. A new version published here does not have it
+COPIED = "copied"
 #: the fields of a document's meta an outside audience may see (a room): everything a
 #: reader's page needs, and nothing else, so a field added later stays out until named here
 ROOM_META_KEYS = frozenset(
