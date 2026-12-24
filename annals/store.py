@@ -61,6 +61,8 @@ GROUPS = "groups"
 #: what is kept of a document deleted for good that was withheld, or made from others: see
 #: :func:`_marks_of`
 PURGED = "purged"
+#: marks a data root that an outside audience reads (:meth:`DocStore.mark_room`)
+ROOM = "room.json"
 META = "meta.json"
 #: how many metas one ssh call reads ahead
 READ_BATCH = 200
@@ -580,11 +582,16 @@ _UNKNOWN_MARKS = {"": {"tags": UNKNOWN_PARENT["tags"], "carries": []}}
 
 
 def _marks_of(
-    read: Callable[[str], dict[str, Any] | None], doc_id: str, owner_tags: Iterable[str]
+    read: Callable[[str], dict[str, Any] | None],
+    doc_id: str,
+    owner_tags: Iterable[str],
+    *,
+    always: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """What a purge keeps of ``doc_id``: for it (``""``) and each of its versions (``"<n>"``),
     the tags that withheld it and what it was made from, in the fields a meta has them in.
-    No title and no text. Empty when no version was withheld or made from anything.
+    No title and no text. Empty when no version was withheld or made from anything, unless
+    ``always``.
     ``owner_tags`` are the owner's; they closed every version there was."""
     now = read(doc_id) or {}
     past = now.get("versions")
@@ -598,7 +605,7 @@ def _marks_of(
             "tags": sorted({t.casefold() for t in tags} & WITHHOLD_TAGS),
             "carries": [list(p) for p in dict.fromkeys(_sources_of(read, m))],
         }
-    if not any(m["tags"] or m["carries"] for m in found.values()):
+    if not always and not any(m["tags"] or m["carries"] for m in found.values()):
         return {}
     found[""]["versions"] = [{"n": n} for n in owned]
     if "version" in now:
@@ -640,7 +647,12 @@ def _purged_rel(doc_id: str) -> str:
     """Where a purge keeps its record of ``doc_id``: an id holds words of the title, which
     was deleted too, so the name does not say it. (The record of a document made from others
     names those by id, as the documents made from it do.)"""
-    return f"{PURGED}/{hashlib.sha256(doc_id.encode()).hexdigest()[:32]}.json"
+    return f"{PURGED}/{mark_of(doc_id)}.json"
+
+
+def mark_of(doc_id: str) -> str:
+    """Names a document without a word of its title."""
+    return hashlib.sha256(doc_id.encode()).hexdigest()[:32]
 
 
 def split_version(doc_id: str) -> tuple[str, int | None]:
@@ -968,6 +980,24 @@ class DocStore:
         return self.target.exists(f"{TRASH}/{doc_id}") or self.target.exists(
             _purged_rel(doc_id)
         )
+
+    def taken_out(self) -> set[str]:
+        """The marks (:func:`mark_of`) of every document that is :meth:`withdrawn`, in three
+        calls to the target."""
+        gone = {mark_of(i) for i in self.target.list_dirs(TRASH)}
+        gone |= {n.removesuffix(".json") for n in self.target.list_files(PURGED)}
+        return gone - {mark_of(i) for i in self.target.list_dirs(DOCS)}
+
+    @property
+    def is_room(self) -> bool:
+        """Whether this data root was marked as one that an outside audience reads."""
+        return self.target.exists(ROOM)
+
+    def mark_room(self) -> None:
+        """Say in the data root itself that an outside audience reads it, so that whatever
+        deletes a document from it, by any name, remembers that it was withdrawn."""
+        if not self.is_room:
+            self.target.write_text(ROOM, json.dumps({"room": True}))
 
     def _root_of(self, doc_id: str) -> str | None:
         """``docs`` or ``trash``: where a document (not a version) lives, if anywhere."""
@@ -1614,12 +1644,10 @@ class DocStore:
         it stays withheld if it was: :func:`_marks_of` says what is kept for that."""
         self._purge(doc_id)
 
-    def _purge(
-        self, doc_id: str, *, owner_tags: Iterable[str] = (), remember: bool = False
-    ) -> None:
+    def _purge(self, doc_id: str, *, owner_tags: Iterable[str] = ()) -> None:
         """:meth:`purge`, with the owner's tags of the document where they are not kept
-        under the data root. ``remember`` keeps a record of any document, so that
-        :meth:`withdrawn` still knows it (a room does)."""
+        under the data root. A room keeps a record of any document, so that
+        :meth:`withdrawn` still knows it."""
         meta = self._whole(doc_id)
         if not meta["in_trash"]:
             raise PermissionError(f"{doc_id} is not in the trash; trash it first")
@@ -1627,11 +1655,9 @@ class DocStore:
         read = meta_reader(self)
         try:
             _prime_parents(read, [(doc_id, None)])
-            marks = _marks_of(read, doc_id, owner_tags)
+            marks = _marks_of(read, doc_id, owner_tags, always=self.is_room)
         except (AttributeError, KeyError, TypeError, ValueError):
             marks = _UNKNOWN_MARKS  # a meta nobody can make sense of can be deleted too
-        if remember and not marks:
-            marks = {"": {"tags": [], "carries": []}}
         if marks:  # before what it is read from goes
             self.target.write_text(_purged_rel(doc_id), json.dumps(marks))
         self.target.remove_tree(f"{TRASH}/{doc_id}")
@@ -1882,13 +1908,17 @@ class HidingStore(DocStore):
             raise KeyError(doc_id)
         return meta
 
+    def _unlisted(self, doc_id: str) -> bool:
+        """Whether a group leaves ``doc_id`` out."""
+        return self.hides(doc_id)
+
     def _without_hidden(self, groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """The groups with their hidden ids left out; each id is looked at once."""
         seen: dict[str, bool] = {}
 
         def hidden(i: str) -> bool:
             if i not in seen:
-                seen[i] = self.hides(i)
+                seen[i] = self._unlisted(i)
             return seen[i]
 
         return [{**g, "docs": [i for i in g["docs"] if not hidden(i)]} for g in groups]
@@ -1997,6 +2027,13 @@ class RoomStore(HidingStore):
     def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
         """The meta of ``doc_id`` reduced to the room's fields."""
         return room_meta(super().meta(doc_id, settle=settle), keys=self.keys)
+
+    def _unlisted(self, doc_id: str) -> bool:
+        """Also one that is not there or cannot be read: its id holds words of its title."""
+        try:
+            return self._hidden(self.whole.meta(doc_id, settle=False))
+        except (AttributeError, KeyError, TypeError, ValueError):
+            return True
 
     def group(self, gid: str) -> dict[str, Any]:
         """The group ``gid``; ``KeyError`` if none of its documents is visible."""

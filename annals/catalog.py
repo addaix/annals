@@ -451,20 +451,14 @@ def _tag_list(value) -> list[str]:
     return list(value)
 
 
-def purge_document(
-    store: DocStore, catalog: Catalog, doc_id: str, *, remember: bool = False
-) -> dict[str, Any]:
+def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict[str, Any]:
     """Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
     What was made from it stays withheld if it was (:meth:`annals.store.DocStore.purge`).
 
     ``PermissionError`` for one that is not in the bin. Every surface purges through here.
-    ``remember`` keeps a record that it was here (:meth:`annals.store.DocStore.withdrawn`),
-    without its id or its title: a room's purge does.
     """
     key = mk_key(PUBLISHED, doc_id)
-    store._purge(
-        doc_id, owner_tags=catalog.tags.get(key) or (), remember=remember
-    )
+    store._purge(doc_id, owner_tags=catalog.tags.get(key) or ())
     catalog.forget(key)
     catalog.refresh()
     root = store.target.local_path(".")

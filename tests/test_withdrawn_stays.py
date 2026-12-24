@@ -65,7 +65,7 @@ def test_a_withdrawn_page_stays_withdrawn_when_its_group_is_copied(places):
     assert seen_in(room, offer, prices) == {offer}
     assert "second" in room.read_text(offer)
     assert not Shares(room).included(Shares(room).status(link)[1])
-    assert prices not in out and prices in err and "stays withdrawn" in err
+    assert prices not in out and f"withdrawn from there: {prices}" in err
 
 
 def test_a_group_copy_names_what_it_left_out(places):
@@ -75,7 +75,7 @@ def test_a_group_copy_names_what_it_left_out(places):
     ok("trash", prices, "--to", "client")
     said = json.loads(ok("copy", pack, "--to", "client", "--json")[0])
     assert [d["id"] for d in said["docs"]] == [offer]
-    assert said["withdrawn"] == [prices]
+    assert said["left_out"] == [prices]
 
 
 def test_a_page_withdrawn_and_deleted_there_stays_out_too(places):
@@ -103,6 +103,9 @@ def test_a_binned_page_nobody_can_read_stays_out(places, damage):
     record.unlink() if damage is None else record.write_text(damage)
     ok("copy", pack, "--to", "client")
     assert not (room.target.root / "docs" / prices).exists()
+    client = TestClient(mk_api(store=room, room=True))
+    for path in ("/groups", f"/groups/{pack}"):  # its id holds words of its title
+        assert client.get(path).status_code == 200 and prices not in client.get(path).text
 
 
 def test_a_page_withdrawn_while_its_group_is_copied_stays_out(places, monkeypatch):
@@ -122,6 +125,50 @@ def test_a_page_withdrawn_while_its_group_is_copied_stays_out(places, monkeypatc
     monkeypatch.setattr(tools, "_copy_doc", and_withdraw)
     _, err = ok("copy", pack, "--to", "client")
     assert seen_in(room, offer, prices) == {offer} and prices in err
+
+
+def test_a_page_withdrawn_while_it_is_fetched_stays_out(places, monkeypatch):
+    from annals.target import LocalTarget
+
+    main, room = places
+    offer, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "client")
+    get_tree = LocalTarget.get_tree
+
+    def and_withdraw(self, rel, dest):
+        get_tree(self, rel, dest)
+        if rel.endswith(prices):
+            DocStore(room.target.root).trash(prices)
+
+    monkeypatch.setattr(LocalTarget, "get_tree", and_withdraw)
+    _, err = ok("copy", pack, "--to", "client")
+    assert seen_in(room, offer, prices) == {offer} and prices in err
+
+
+@pytest.mark.parametrize("by", ["page", "path"])
+def test_a_room_remembers_what_was_deleted_from_it_by_any_name(places, by):
+    main, room = places
+    offer, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    if by == "path":
+        ok("purge", prices, "--target", str(room.target.root))
+    else:
+        owner = TestClient(mk_api(store=room))
+        assert owner.delete(f"/docs/{prices}").status_code == 200
+    ok("copy", pack, "--to", "client")
+    assert seen_in(room, offer, prices) == {offer}
+    client = TestClient(mk_api(store=room, room=True))
+    assert prices not in client.get("/groups").text
+
+
+def test_a_document_deleted_from_the_owners_annals_leaves_no_record(places):
+    main, _ = places
+    offer, _ = pages(main, "offer")
+    ok("trash", offer)
+    ok("purge", offer)
+    assert not (main.target.root / "purged").exists()
+    assert not (main.target.root / "room.json").exists()
 
 
 def test_a_withdrawn_page_that_is_private_does_not_hold_up_its_group(places):
@@ -171,9 +218,58 @@ def test_a_page_named_by_itself_comes_back_and_the_command_says_so(places, purge
         ok("purge", prices, "--to", "client")
     _, err = ok("copy", prices, "--to", "client")
     assert seen_in(room, prices) == {prices}
-    assert "was withdrawn" in err and prices in err
+    assert "open to its readers again" in err and prices in err
+    client = TestClient(mk_api(store=room, room=True))
+    assert prices in client.get(f"/groups/{pack}").text  # in its place at once
     _, err = ok("copy", pack, "--to", "client")  # it is one of the group's again
     assert seen_in(room, offer, prices) == {offer, prices} and not err
+
+
+@pytest.mark.parametrize("command", ["copy", "restore"])
+def test_nothing_comes_back_when_one_of_those_named_is_not_there(places, command):
+    main, room = places
+    _, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    missing = "20260101-000000-nope-ab12"
+    code, _, err = cli(command, prices, missing, "--to", "client")
+    assert code != 0 and missing in err and seen_in(room, prices) == set()
+
+
+def test_a_copy_that_fails_half_way_says_what_it_brought_back(places, monkeypatch):
+    from annals import tools
+
+    main, room = places
+    offer, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    copy_doc = tools._copy_doc
+
+    def fails_on_offer(src, dst, doc_id, **kw):
+        if doc_id == offer:
+            raise OSError("the disk is full")
+        return copy_doc(src, dst, doc_id, **kw)
+
+    monkeypatch.setattr(tools, "_copy_doc", fails_on_offer)
+    code, _, err = cli("copy", prices, offer, "--to", "client")
+    assert code != 0 and "disk is full" in err and f"until now: {prices}" in err
+
+
+def test_the_answer_as_json_names_what_came_back(places):
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    said = json.loads(ok("copy", prices, "--to", "client", "--json")[0])
+    assert said["brought_back"] == [prices] and said["id"] == prices
+
+
+def test_an_outbox_cannot_say_what_was_withdrawn_and_says_so(places, tmp_path):
+    main, _ = places
+    _, pack = pages(main, "offer")
+    to = ("--target", str(tmp_path / "out"), "--base-url", "https://a.test/far")
+    ok("configure", "--to", "far", *to, "--room", "--outbox")
+    assert "cannot be seen from here" in ok("copy", pack, "--to", "far")[1]
 
 
 def test_a_page_that_was_never_there_or_never_left_is_copied_without_a_word(places):
@@ -198,6 +294,15 @@ def test_a_private_tag_in_a_room_is_refused_and_names_what_closes_a_page(places,
     assert not (room.target.root / "tags").exists()  # and nothing was written
     ok("trash", offer, "--to", "client")  # what it named does close it
     assert seen_in(room, offer) == set()
+
+
+def test_a_room_named_by_its_folder_refuses_the_tag_too(places):
+    main, room = places
+    offer, _ = pages(main, "offer")
+    ok("copy", offer, "--to", "client")
+    there = ("--target", str(room.target.root))
+    code, _, err = cli("tag", f"{offer}@1", "private", *there)
+    assert code != 0 and f"annals trash {offer} --target {there[1]}" in err
 
 
 def test_another_tag_in_a_room_and_a_private_one_at_home_are_set(places):
