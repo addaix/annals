@@ -44,6 +44,7 @@ from annals.store import (
     DFLT_EXCLUDE,
     HEAD_CHARS,
     DOCS,
+    ID_RE,
     TEXT_KINDS,
     TRASH,
     DocStore,
@@ -239,10 +240,19 @@ class PublishedSource:
         try:
             folders = [DOCS] + [TRASH] * (TRASH in os.listdir(root))
             held = {name for f in folders for name in os.listdir(root / f)}
-            # a replacement going live is in neither folder for a moment
-            return {i for i in ids if i not in held and not self.store._swapping(i)}
-        except (OSError, ValueError):
+        except OSError:
             return set()
+
+        def moving(i: str) -> bool:
+            # a replacement going live, or a move to or from the bin, is in neither listing
+            # for a moment; asked in this order, one that ends meanwhile is seen in its place
+            try:
+                return self.store._swapping(i) or self.store._root_of(i) is not None
+            except (OSError, ValueError):
+                return True
+
+        # (no replacement is ever made for a name that is not a document id)
+        return {i for i in ids if i not in held and not (ID_RE.fullmatch(i) and moving(i))}
 
 
 # -- a folder read in place ------------------------------------------------------------
@@ -457,22 +467,45 @@ class FolderSource(Mapping[str, Any]):
         return text
 
     def _gone(self, ids: Iterable[str]) -> set[str]:
-        """Those of ``ids`` with no file any more; none when the folder cannot be read."""
+        """Those of ``ids`` with no file of that name any more; none when the folder cannot
+        be read, nor what is in a sub-folder that cannot.
+
+        The names are looked for in the folders' listings: a file system that ignores case
+        still answers for the old name of a renamed file. A link to nothing, and a folder
+        that took a file's name, hold no text either.
+        """
+        listings: dict[str, set[str] | None] = {}
+
+        def names(folder: str) -> set[str] | None:
+            """The names in a folder: empty when it is gone, ``None`` when it cannot be read."""
+            if folder not in listings:
+                parent, _, name = folder.rpartition("/")
+                above = names(parent) if folder else None
+                if above is not None and name not in above:
+                    listings[folder] = set()
+                else:
+                    try:
+                        listings[folder] = set(os.listdir(self.root / folder))
+                    except (FileNotFoundError, NotADirectoryError):
+                        listings[folder] = set() if folder else None
+                    except (OSError, ValueError):
+                        listings[folder] = None
+            return listings[folder]
 
         def absent(rel: str) -> bool:
+            folder, _, name = rel.rpartition("/")
+            if (there := names(folder)) is None:
+                return False
+            if name not in there:
+                return True
             try:
-                os.lstat(self.root / rel)
+                return stat.S_ISDIR(os.stat(self.root / rel).st_mode)
             except (FileNotFoundError, NotADirectoryError):
                 return True
             except (OSError, ValueError):  # not allowed to look: it may be there
                 return False
-            return False
 
-        try:
-            os.listdir(self.root)
-        except OSError:
-            return set()
-        return {rel for rel in ids if absent(rel)}
+        return set() if names("") is None else {rel for rel in ids if absent(rel)}
 
 
 MIRROR_INFO = "_mirror.json"

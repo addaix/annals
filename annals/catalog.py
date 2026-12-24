@@ -203,10 +203,12 @@ class Catalog:
         :meth:`forget` does that for what is purged through this catalog; an item can also
         go without it (a purge from another machine, a deleted file), and its text must
         not stay indexed. Only an item that was not ``listed`` is asked about, and its
-        source answers (``_gone``): one that cannot tell, or cannot be read, keeps its items.
+        source answers (``_gone``): one that cannot tell, cannot be read or is not among
+        ``sources`` keeps its items. (An empty folder reads as one whose files were deleted;
+        should they come back, the next search indexes them again.)
         """
         indexed = getattr(self.search, "_keys", None)
-        if indexed is None:
+        if not callable(indexed):
             return
         try:
             unlisted: dict[str, list[str]] = {}
@@ -215,7 +217,7 @@ class Catalog:
                 unlisted.setdefault(source, []).append(item_id)
             for name in unlisted.keys() & sources.keys():
                 gone = getattr(sources[name], "_gone", None)
-                for item_id in gone(unlisted[name]) if gone else ():
+                for item_id in gone(unlisted[name]) if callable(gone) else ():
                     self.search.forget(mk_key(name, item_id))
         except (sqlite3.Error, OSError):  # the search has its answer: tried again next time
             log.warning("search: could not drop what is gone", exc_info=True)
