@@ -455,9 +455,15 @@ def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict[str, 
     """Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
     What was made from it stays withheld if it was (:meth:`annals.store.DocStore.purge`).
 
+    No link opens it any more, also if a document comes back under its id.
+
     ``PermissionError`` for one that is not in the bin. Every surface purges through here.
     """
+    from annals.share import Shares
+
     key = mk_key(PUBLISHED, doc_id)
+    if store.meta(doc_id).get("in_trash"):  # else the purge refuses
+        Shares(store).forget(doc_id)
     store._purge(doc_id, owner_tags=catalog.tags.get(key) or ())
     catalog.forget(key)
     catalog.refresh()

@@ -724,14 +724,18 @@ def _members(store, docs: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     """``docs`` with each combined document replaced by the documents it combines, once each.
 
     So a group's "all", which includes a combined document made from it earlier, names the
-    same set as before, and nothing is spoken (or paid for) twice.
+    same set as before, and nothing is spoken (or paid for) twice. One in the bin is left
+    out, and one made from a document in the bin.
     """
+    from annals.store import withdrawn_from
+
     out, seen = [], set()
 
     def add(meta):
-        if meta["id"] not in seen and not meta.get("in_trash"):
-            seen.add(meta["id"])
-            out.append(meta)
+        if meta["id"] in seen or meta.get("in_trash") or withdrawn_from(store, meta):
+            return
+        seen.add(meta["id"])
+        out.append(meta)
 
     for meta in docs:
         src = meta.get("source") or {}

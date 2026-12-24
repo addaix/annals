@@ -39,6 +39,7 @@ import secrets
 import socket
 import shutil
 import tempfile
+import threading
 import time
 import unicodedata
 from contextlib import contextmanager, nullcontext, suppress
@@ -51,7 +52,7 @@ from urllib.parse import urlsplit
 from annals.pagepdf import DFLT as DFLT_RENDERER
 from annals.pagepdf import PdfRenderer, attach_pdf
 from annals.sessions import merged_sessions, sessions_of
-from annals.tags import WITHHOLD_TAGS, split_tags
+from annals.tags import WITHHOLD_TAGS, is_tag_list, split_tags
 from annals.titles import is_generic, title_beside
 from annals.target import LOCK_NOTE, LocalTarget, SshTarget, Target
 
@@ -407,10 +408,35 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
         if ref not in seen:
             try:
                 live = whole.meta(ref, settle=False)
-            except (KeyError, ValueError):
-                live = None
+                if not is_record(live):
+                    raise ValueError(ref)
+            except (AttributeError, KeyError, TypeError, ValueError):
+                live = damaged(ref)
             seen[ref] = known(ref, live)
         return seen[ref]
+
+    def damaged(ref: str) -> dict[str, Any] | None:
+        """What stands for ``ref`` when it is there with a record that nobody can read: it
+        may say anything, so it closes, and it is in the bin if that is where it is."""
+        try:
+            doc_id, n = split_version(ref)
+        except ValueError:
+            return None
+        # a version nobody can read is judged where it is asked for (:func:`_as_used`)
+        root = None
+        if n is None:
+            there = (r for r in (DOCS, TRASH) if whole.target.exists(f"{r}/{doc_id}"))
+            root = next(there, None)
+        if root is None:
+            return None
+        stand_in = {**UNKNOWN_PARENT, "id": ref, "unreadable": True}
+        if root == TRASH:
+            stand_in["in_trash"] = True
+        try:  # readable here: it is ``whole`` that does not show it
+            text = whole.target.read_text(f"{root}/{doc_id}/{META}")
+            return None if is_record(json.loads(text)) else stand_in
+        except (OSError, RuntimeError, ValueError):
+            return stand_in
 
     def prime(refs: Iterable[str]) -> None:
         """Read ahead, in one go where that saves round trips; :func:`read` is the same."""
@@ -422,10 +448,28 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
         if at_once is not None and wanted and type(whole).meta is DocStore.meta:
             # a record that cannot be decoded spoils the whole answer: each is then read alone
             with suppress(ValueError):
-                seen.update({r: known(r, m) for r, m in at_once(wanted).items()})
+                found = at_once(wanted).items()
+                # one that is not found is asked for alone: it may be there, unreadable
+                seen.update({r: known(r, m) for r, m in found if is_record(m)})
 
-    read.prime = prime
+    gone: list[set[str]] = []
+
+    def taken_out() -> set[str]:
+        """:meth:`DocStore.taken_out`, asked once."""
+        if not gone:
+            gone.append(whole.taken_out())
+        return gone[0]
+
+    read.prime, read.taken_out = prime, taken_out
     return read
+
+
+def is_record(meta: Any) -> bool:
+    """Whether ``meta`` is a record at all: one without its id, or whose tags are not tags,
+    says nothing to go by."""
+    if not isinstance(meta, dict) or not isinstance(meta.get("id"), str):
+        return False
+    return meta.get("tags") is None or is_tag_list(meta["tags"])
 
 
 def _with_marks(
@@ -552,14 +596,109 @@ def made_from(
     return list(out.values())
 
 
+def base_of(meta: Mapping[str, Any]) -> str:
+    """The id of the document of ``meta``, which may be that of one of its versions."""
+    return meta.get("version_of") or meta["id"]
+
+
+def sources_of(
+    store: DocStore, meta: dict[str, Any], *, read: Callable | None = None
+) -> set[str]:
+    """The id of every document ``meta``'s text was made from, all the way up, whether it is
+    here, was deleted, or never came (:func:`made_from` gives the metas of those known here)."""
+    metas = made_from(store, meta, read=read)
+    ids = {base_of(m) for m in metas if m["id"] != UNKNOWN_PARENT["id"]}
+    for m in (meta, *metas):
+        ids.update(i for i, _ in (*parents_of(m), *carried_by(m)) if i is not None)
+        ids.update(_away(m))
+    return ids - {base_of(meta)}
+
+
+def made_of(
+    store: DocStore, meta: dict[str, Any], *, read: Callable | None = None
+) -> list[str]:
+    """What a copy of ``meta`` in a room says of what it was made from: a hash for each
+    document (:func:`mark_of`), since the id of one holds words of its title."""
+    read = read or meta_reader(store)
+    marks = {mark_of(i) for i in sources_of(store, meta, read=read)}
+    return sorted(marks | _marks_on(meta, made_from(store, meta, read=read)))
+
+
+def _marks_on(meta: Mapping[str, Any], above: Iterable[Mapping[str, Any]]) -> set[str]:
+    """The :func:`made_of` marks that ``meta`` came with, and those ``above`` it did."""
+    return {x for m in (meta, *above) for x in _marks_in(m)}
+
+
+def _marks_in(meta: Mapping[str, Any], key: str = "made_of") -> list[str]:
+    found = meta.get(key)
+    return [x for x in found if isinstance(x, str)] if isinstance(found, list) else []
+
+
+def _away(meta: Mapping[str, Any]) -> list[str]:
+    """What a copy was made from that did not come with it: not here, and not withdrawn."""
+    return _marks_in(meta, "away")
+
+
+def withdrawn_from(
+    store: DocStore, meta: dict[str, Any], *, read: Callable | None = None
+) -> list[str]:
+    """The documents that ``meta``'s text was made from and that were withdrawn since, all
+    the way up: while there is one, a share, a room and a copy leave ``meta`` out, as a read
+    token does. An id each, or a hash where the id is not known (a room).
+
+    One in the bin counts, and one that is here with a record nobody can read: what that one
+    was made from may be in the bin. One that is not here any more counts for what holds its text (a
+    combined document, a new version of one), not for an overview of it, which has a text of
+    its own, nor for a copy that came here without it (``away``)."""
+    read = read or meta_reader(store)
+    above = made_from(store, meta, read=read)
+    found = [
+        base_of(m)
+        for m in above
+        if (m.get("in_trash") and not m.get("purged")) or m.get("unreadable")
+    ]
+    todo, seen, missing, away = _texts_in(meta), set(), [], set(_away(meta))
+    while todo:
+        doc_id = todo.pop()
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+        source = read(doc_id)
+        if source is None:
+            missing.append(doc_id)
+        elif source.get("purged"):
+            found.append(doc_id)
+        else:
+            todo += _texts_in(source)
+            away.update(_away(source))
+    found += [i for i in missing if i not in away]
+    if marks := _marks_on(meta, above):
+        found += sorted(read.taken_out() & marks)
+    return list(dict.fromkeys(found))
+
+
+def _texts_in(meta: Mapping[str, Any]) -> list[str]:
+    """The documents whose own text is in ``meta``'s: those it combines, and those an
+    earlier version of it was made from."""
+    src = meta.get("source")
+    if isinstance(src, dict):
+        src = {k: v for k, v in src.items() if k != "of"}
+    held = [*parents_of({"source": src}), *carried_by(meta)]
+    return [i for i, _ in held if i is not None]
+
+
 def _next_carries(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[list[Any]]:
     """What the version before ``new`` was made from (:func:`carried_by`), until a version
     drops ``private`` by name: as with its tags, silence does not open it."""
-    if "private" in {t.casefold() for t in new.get("drop_tags") or ()}:
+    if _drops_private(new):
         return []
     own = set(parents_of(new))
     before = dict.fromkeys([*parents_of(prev), *carried_by(prev)])
     return [list(p) for p in before if p not in own]
+
+
+def _drops_private(new: Mapping[str, Any]) -> bool:
+    return "private" in {t.casefold() for t in new.get("drop_tags") or ()}
 
 
 def _owner_withheld(store: DocStore, doc_id: str) -> list[str]:
@@ -1359,6 +1498,7 @@ class DocStore:
                 for v in history
             ]
         tags, carries = _next_tags(new, prev), _next_carries(new, prev)
+        redacted = _drops_private(new)
         for key in ("replaces", "pending_id", "drop_tags"):
             new.pop(key, None)
         meta = {
@@ -1378,6 +1518,9 @@ class DocStore:
         }
         if carries:
             meta["carries"] = carries
+        for key, found in (("made_of", _marks_in(prev)), ("away", _away(prev))):
+            if key in prev:  # an empty one says that there is none
+                meta[key] = [] if redacted else found
         if not meta.get("artifact") and prev.get("artifact"):
             meta["artifact"] = prev["artifact"]  # kept when the replacement names none
         made_by = merged_sessions(sessions_of(prev), sessions_of(new))
@@ -2048,7 +2191,7 @@ class HidingStore(DocStore):
 #: open) and ``sessions`` (the sessions that made it, with their claude.ai links:
 #: :mod:`annals.sessions`), and ``carries`` (:func:`carried_by`). ``copy`` to a room drops
 #: them from what it writes.
-PROVENANCE_KEYS = ("source", "artifact", "sessions", "carries")
+PROVENANCE_KEYS = ("source", "artifact", "sessions", "carries", "away")
 #: the field that says a document came by :func:`annals.tools.copy`: ``{"tags": [...]}``,
 #: those that closed it where it came from. A new version published here does not have it
 COPIED = "copied"
@@ -2113,9 +2256,9 @@ class RoomStore(HidingStore):
     """The documents of ``store`` as an outside audience reads them (a room).
 
     Nothing in the bin: a binned document is absent, as in :class:`HidingStore`, so the
-    owner withdraws a document from a room by binning it; a group left with no document
-    to show is absent too (its title included). And only the fields in
-    :data:`ROOM_META_KEYS`: every meta read through this store (one, a listing, a search,
+    owner withdraws a document from a room by binning it, and with it whatever was made from
+    it (:func:`withdrawn_from`); a group left with no document to show is absent too (its
+    title included). And only the fields in :data:`ROOM_META_KEYS`: every meta read through this store (one, a listing, a search,
     a group's) comes without the rest, so whatever an API builds from it cannot show or
     match them. Writes go to ``store`` unchanged. Reading may still settle a pending
     replacement the publisher left, as the owner's store does.
@@ -2123,14 +2266,40 @@ class RoomStore(HidingStore):
 
     def __init__(self, store: DocStore, *, keys: Iterable[str] = ROOM_META_KEYS):
         """View ``store`` as a room sees it: nothing in the bin, and only the meta fields in ``keys``."""
-        super().__init__(store, hide=lambda meta: bool(meta.get("in_trash")))
+        super().__init__(
+            store,
+            hide=lambda meta: bool(meta.get("in_trash") or self._withdrawn(meta)),
+        )
         self.keys = frozenset(keys)
+        self._listing = threading.local()
+
+    def _reader(self) -> Callable[[str], dict[str, Any] | None]:
+        """What reads the documents a text was made from: one for a whole listing."""
+        return getattr(self._listing, "read", None) or meta_reader(self.whole)
+
+    @contextmanager
+    def _one_reader(self):
+        """Many documents are looked at in here: what several ask about is read once."""
+        before = getattr(self._listing, "read", None)
+        self._listing.read = before or meta_reader(self.whole)
+        try:
+            yield
+        finally:
+            self._listing.read = before
+
+    def _withdrawn(self, meta: dict[str, Any]) -> list[str]:
+        return withdrawn_from(self.whole, meta, read=self._reader())
 
     def list(self, *, trash: bool = False) -> list[dict[str, Any]]:
         """The documents a room may see, reduced to the room's meta fields; a room has no bin, so ``trash=True`` is empty."""
         if trash:  # a room has no bin
             return []
-        return [room_meta(m, keys=self.keys) for m in super().list()]
+        with self._one_reader():
+            return [room_meta(m, keys=self.keys) for m in super().list()]
+
+    def _without_hidden(self, groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        with self._one_reader():
+            return super()._without_hidden(groups)
 
     def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
         """The meta of ``doc_id`` reduced to the room's fields."""
@@ -2216,12 +2385,15 @@ class GroupScopedStore(RoomStore):
             todo += [i for i, _ in parents_of(pmeta)]
         return any(map(self._withheld, made_from(self, meta, read=self._read)))
 
-    def _read(self, ref: str) -> dict[str, Any] | None:
-        """The meta of a document something was made from, read at most once per ``ttl_s``."""
+    def _reader(self) -> Callable[[str], dict[str, Any] | None]:
+        """Reads a document something was made from at most once per ``ttl_s``."""
         now = self._clock()
         if self._read_at is None or now - self._read_at[0] > self._ttl:
             self._read_at = (now, meta_reader(self.whole))
-        return self._read_at[1](ref)
+        return self._read_at[1]
+
+    def _read(self, ref: str) -> dict[str, Any] | None:
+        return self._reader()(ref)
 
     def _members(self) -> frozenset[str]:
         now = self._clock()

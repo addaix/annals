@@ -37,6 +37,7 @@ password or revoking the link ends every open session.
 from __future__ import annotations
 
 import json
+import copy
 import logging
 import re
 import threading
@@ -67,6 +68,7 @@ from annals.store import (
     DocStore,
     check_id,
     kind_of,
+    withdrawn_from,
     meta_reader,
 )
 
@@ -1130,13 +1132,18 @@ def said_private(titles: list[str]) -> str:
 
 
 def private_among(
-    store: DocStore, doc_ids: Iterable[str], owners: Iterable[Mapping[str, Any]]
+    store: DocStore,
+    doc_ids: Iterable[str],
+    owners: Iterable[Mapping[str, Any]],
+    *,
+    read=None,
 ) -> list[dict[str, Any]]:
     """The metas of those of ``doc_ids`` that are tagged :data:`PRIVATE_TAG` by the owner
     (``owners``: each place the owner's tags may be) or the publisher, or that carry the
     text of one that is: a combined document, an overview
-    (:func:`annals.store.made_from`)."""
-    owners, out, read = list(owners), [], meta_reader(store)
+    (:func:`annals.store.made_from`). ``read`` is a :func:`annals.store.meta_reader` to
+    share between calls."""
+    owners, out, read = list(owners), [], read or meta_reader(store)
     for doc_id in doc_ids:
         try:
             meta = store.meta(doc_id)
@@ -1158,6 +1165,54 @@ def is_private(
     from annals.records import closing_tags
 
     return bool(closing_tags(store, meta, owners, skip=(PRIVATE_TAG,), read=read))
+
+
+def _reading_once(store: DocStore) -> DocStore:
+    """``store`` as it is for one judgement: the meta of a document is read once."""
+    once, seen = copy.copy(store), {}
+
+    def meta(doc_id: str, *, settle: bool = True) -> dict[str, Any]:
+        if (doc_id, settle) not in seen:
+            seen[doc_id, settle] = store.meta(doc_id, settle=settle)
+        return dict(seen[doc_id, settle])
+
+    once.meta = meta
+    return once
+
+
+def withdrawn_among(store: DocStore, doc_ids: Iterable[str]) -> list[str]:
+    """Those of ``doc_ids`` that were made from a document withdrawn since
+    (:func:`annals.store.withdrawn_from`)."""
+    out, read = [], meta_reader(store)
+    for doc_id in doc_ids:
+        try:
+            meta = store.meta(doc_id)
+        except (KeyError, ValueError):
+            continue
+        if withdrawn_from(store, meta, read=read):
+            out.append(doc_id)
+    return out
+
+
+def refuse_withdrawn(store: DocStore, meta: dict[str, Any], *, read=None) -> None:
+    """``ValueError`` when ``meta`` was made from a document withdrawn since."""
+    if gone := withdrawn_from(store, meta, read=read):
+        raise ValueError(said_withdrawn(meta, gone))
+
+
+def said_withdrawn(meta: Mapping[str, Any], gone: Iterable[str]) -> str:
+    """Why a document made from ``gone`` is not handed out, and the way on."""
+    return (
+        f"refused: {meta.get('title') or meta['id']!r} was made from {', '.join(gone)}, "
+        "which is in the bin, or not here any more, or cannot be read. Restore that one, or make this one "
+        "again from the others; if this is a copy, copy it here again."
+    )
+
+
+def _heeds_private(record: Mapping[str, Any]) -> bool:
+    """Whether a link closes on what became private: not one made with ``allow_private``,
+    nor one from before links recorded that."""
+    return record.get("allow_private") is False
 
 
 class PrivateShareError(ValueError):
@@ -1375,9 +1430,9 @@ class Shares:
         except TagFileError as e:
             raise TagFileError(f"{e}, then share again", kind=e.kind) from e
 
-    def private(self, doc_ids: Iterable[str]) -> list[dict[str, Any]]:
+    def private(self, doc_ids: Iterable[str], *, read=None) -> list[dict[str, Any]]:
         """The metas of ``doc_ids`` a share may not reach unasked (:func:`private_among`)."""
-        return private_among(self.store, doc_ids, self._owner_tags())
+        return private_among(self.store, doc_ids, self._owner_tags(), read=read)
 
     # -- what can be shared --
 
@@ -1497,6 +1552,7 @@ class Shares:
     ) -> dict[str, list[str]]:
         group = self.store.group(gid)
         docs: dict[str, list[str]] = {}
+        read = meta_reader(self.store)
         for i in group["docs"]:
             if include is not None and i not in include:
                 continue
@@ -1506,7 +1562,7 @@ class Shares:
                 m = self.store.meta(i)
             except (KeyError, ValueError):
                 continue
-            if not m.get("in_trash"):
+            if not m.get("in_trash") and not withdrawn_from(self.store, m, read=read):
                 docs[i] = list(files_of(m) if files_of else m.get("files", []))
         unknown = [i for i in (include or []) if i not in group["docs"]]
         if unknown:
@@ -1561,9 +1617,13 @@ class Shares:
         else:
             docs = self._group_scope(ref, include, exclude, files_of)
             default_title = self.store.group(ref).get("title")
-        private = self.private(docs)
+        read = meta_reader(self.store)
+        private = self.private(docs, read=read)
         if private and not allow_private:
             raise PrivateShareError([m.get("title") or m["id"] for m in private])
+        if kind == "doc":
+            for i in docs:
+                refuse_withdrawn(self.store, self.store.meta(i), read=read)
         fields = {
             "title": title or default_title or ref,
             "root": {"kind": kind, "id": ref},
@@ -1625,39 +1685,47 @@ class Shares:
         :data:`PRIVATE_TAG` since it was made are left out (by the owner, by a new version,
         or because they were made from one), and with none left, or without the document it
         was made for, the link is ``missing``. A link made with ``allow_private``, and one
-        from before links recorded that, reaches them still.
+        from before links recorded that, reaches them still. No link reaches what was made
+        from a document that is in the bin (:func:`annals.store.withdrawn_from`).
         """
         state, rec = self.links.status(token)
         if not self._in_sight(rec):
             return "missing", None
-        if state == "ok" and rec.get("allow_private") is False:
-            closed = self._closed(rec["docs"])
+        if state == "ok":
+            closed = self._closed(rec["docs"], private=_heeds_private(rec))
             docs = {i: files for i, files in rec["docs"].items() if i not in closed}
             if not docs or rec["root"].get("id") in closed:
                 return "missing", None
             rec = {**rec, "docs": docs}
         return state, rec
 
-    def _closed(self, doc_ids: Iterable[str]) -> frozenset[str]:
-        """Those of ``doc_ids`` that are private now (kept for a moment: a page of many
-        images asks once for each)."""
+    def _closed(self, doc_ids: Iterable[str], *, private: bool) -> frozenset[str]:
+        """Those of ``doc_ids`` that were made from a withdrawn document or, where
+        ``private`` counts, are private now (kept for a moment: a page of many images asks
+        once for each)."""
         ids = frozenset(doc_ids)
-        return self._answers.get(ids, lambda last: self._find_closed(ids, last))
+        return self._answers.get(
+            (ids, private), lambda last: self._find_closed(ids, last, private=private)
+        )
 
     def _find_closed(
-        self, ids: frozenset[str], last: frozenset[str] = frozenset()
+        self,
+        ids: frozenset[str],
+        last: frozenset[str] = frozenset(),
+        *,
+        private: bool = True,
     ) -> frozenset[str]:
-        """Those of ``ids`` that are private; all, while nobody can read the owner's tags
+        """Those of ``ids`` that are closed (:meth:`_closed`); all, while nobody can read the owner's tags
         (as a read token refuses then), which is logged once per cause. One that was open
         (``last`` are those that were not) is asked about again for a moment: while a new
         version of it, or of what it was made from, goes live, the old one cannot be read."""
         try:
-            owners = [self._tag_file()]
+            owners = [self._tag_file()] if private else None
         except TagFileError as e:
             if self._said.due(e.kind):
                 logging.getLogger(__name__).warning("share links are closed: %s", e)
             return ids
-        if self._tags is not None:
+        if private and self._tags is not None:
             owners.append(self._tags)
         closed = self._judge(ids, owners)
         for _ in range(SWAP_TRIES):
@@ -1667,10 +1735,15 @@ class Shares:
             closed -= new - self._judge(new, owners)
         return closed
 
-    def _judge(self, ids: frozenset[str], owners: list) -> frozenset[str]:
-        """:func:`private_among`; a document whose record cannot be judged is closed, alone."""
+    def _judge(self, ids: frozenset[str], owners: list | None) -> frozenset[str]:
+        """:func:`private_among` (no ``owners``: private does not count) and what was made
+        from a withdrawn one; a document whose record cannot be judged is closed, alone."""
+        store = _reading_once(self.store)
         try:
-            return frozenset(m["id"] for m in private_among(self.store, ids, owners))
+            closed = set(withdrawn_among(store, ids))
+            if owners is not None:
+                closed |= {m["id"] for m in private_among(store, ids, owners)}
+            return frozenset(closed)
         except Exception:  # noqa: BLE001 -- a hand-edited record: whatever it raises
             if len(ids) == 1:
                 return ids
@@ -1688,16 +1761,19 @@ class Shares:
 
     def with_closed(self, records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         """``records`` for the owner's list, with ``closed: True`` on each link that opens
-        nothing now, because what it was made for became private (:meth:`status`)."""
+        nothing now, because what it was made for became private, or was made from a
+        document that is in the bin (:meth:`status`)."""
         records = list(records)
-        asked = [r for r in records if r.get("allow_private") is False]
-        closed = self._closed(i for r in asked for i in r["docs"]) if asked else ()
+        closed_for = {}
+        for private in (True, False):
+            asked = [r for r in records if _heeds_private(r) is private]
+            ids = [i for r in asked for i in r["docs"]]
+            closed_for[private] = self._closed(ids, private=private) if ids else ()
 
         def is_closed(r) -> bool:
-            made_for = r["root"].get("id")
-            return r.get("allow_private") is False and (
-                (isinstance(made_for, str) and made_for in closed)
-                or all(i in closed for i in r["docs"])
+            made_for, closed = r["root"].get("id"), closed_for[_heeds_private(r)]
+            return (isinstance(made_for, str) and made_for in closed) or (
+                bool(r["docs"]) and all(i in closed for i in r["docs"])
             )
 
         return [{**r, "closed": True} if is_closed(r) else r for r in records]
@@ -1707,6 +1783,20 @@ class Shares:
         if not self._in_sight(self.links.record(token)):
             raise KeyError(token)
         return self.links.revoke(token)
+
+    def forget(self, doc_id: str) -> None:
+        """No link opens ``doc_id`` any more: one made for it is revoked, and one that
+        reaches others too goes on without it."""
+        records = self.links.store
+        for token in list(records):
+            rec = self.links.record(token)
+            if rec is None or rec.get("revoked") or doc_id not in rec["docs"]:
+                continue
+            docs = {i: files for i, files in rec["docs"].items() if i != doc_id}
+            if rec["root"].get("id") == doc_id or not docs:
+                self.links.revoke(token)
+            else:
+                records[token] = {**rec, "docs": docs}
 
     def check_password(self, record: dict[str, Any], password: str) -> bool:
         """Whether ``password`` opens ``record``."""

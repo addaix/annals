@@ -8,7 +8,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Container
+from collections.abc import Callable, Container, Iterable, Iterator
 from typing import Any
 import dataclasses
 import json
@@ -48,13 +48,17 @@ from annals.store import (
     clean_title,
     is_sidecar_of,
     kind_of,
+    made_of,
     mark_of,
     meta_reader,
+    is_record,
+    sources_of,
     split_version,
+    withdrawn_from,
     without_provenance,
 )
 from annals.sessions import session_url_from_env
-from annals.tags import WITHHOLD_TAGS, split_tags
+from annals.tags import WITHHOLD_TAGS, is_tag_list, split_tags
 from annals.target import SshTarget, check_rel, parse_target
 
 _dispatch_funcs: list[
@@ -1030,7 +1034,18 @@ def restore(
         raise
     out: dict[str, Any] = {"restored": restored}
     if settings.room:
-        out["note"] = f"the room's readers can open {', '.join(restored)} again"
+        still = {
+            i: found
+            for i in restored
+            if (found := withdrawn_from(store, store.meta(i)))
+        }
+        said = [
+            f"not open yet: {i} was made from {', '.join(f)}, withdrawn too"
+            for i, f in still.items()
+        ]
+        if opened := [i for i in restored if i not in still]:
+            said.insert(0, f"the room's readers can open {', '.join(opened)} again")
+        out["note"] = "; ".join(said)
     return out
 
 
@@ -1435,10 +1450,17 @@ def _same_place(a: str, b: str) -> bool:
     return False
 
 
+IN_BIN_HERE = "it is in the bin here"
+
+
 def _not_copied(store: DocStore, doc_id: str) -> str | None:
     """Why the member ``doc_id`` of a group of ``store`` is left out of a copy, if it is."""
     try:
-        return "it is in the bin here" if store.meta(doc_id).get("in_trash") else None
+        meta = store.meta(doc_id)
+        if meta.get("in_trash"):
+            return IN_BIN_HERE
+        found = withdrawn_from(store, meta)
+        return f"it was made from {', '.join(found)}" if found else None
     except KeyError:
         return "it is not here"
     except (AttributeError, TypeError, ValueError):
@@ -1457,10 +1479,12 @@ def _copy_doc(
     room: bool = False,
     allow_private: bool = False,
     stays_out: Callable[[str], bool] = lambda doc_id: False,
+    there: Container[str] = (),
 ) -> dict[str, Any] | None:
     """Copy one document whole, with the tags that close it here or there
     (:func:`_closing_now`). A ``room`` gets no provenance, and, unless ``allow_private``, no
     private document nor any private earlier version, which it would show at ``<id>@<n>``.
+    ``there`` are the documents that annals holds, once the whole copy is made.
 
     What closes it is asked again as it goes live, since fetching and sending it may have
     taken minutes: if that changed, it is fetched again. ``None``, and nothing written, when
@@ -1494,9 +1518,13 @@ def _copy_doc(
                 if is_private(src, fetched, before.owners):
                     raise _private_refusal([fetched])
                 _leave_private_versions(src, doc_id, folder, before.owners)
-            if room:
-                _redact_copy(folder)
-            _tag_as_closed(src, doc_id, folder, before, room=room)
+            if (
+                room
+            ):  # what it was made from is told by marks: withdrawing one withdraws it
+                read = meta_reader(src)
+                metas = _metas_of_copy(folder, doc_id, read)
+                _redact_copy(folder, {p: made_of(src, m, read=read) for p, m in metas})
+            _tag_as_closed(src, doc_id, folder, before, there=None if room else there)
             if dst.take_in(folder, doc_id, unless=not_now):
                 return {**meta, "kept_closed": sorted(before.there - before.here)}
         if not changed:
@@ -1515,9 +1543,29 @@ def _fetch_copy(src: DocStore, doc_id: str, folder: Path) -> None:
         raise ValueError(f"refusing to copy {doc_id}: not regular files: {odd[:3]}")
 
 
-def _redact_copy(folder: Path) -> None:
-    """Every meta of the copy in ``folder``, its versions' too, without provenance, before
-    anything leaves here."""
+def _metas_of_copy(
+    folder: Path, doc_id: str, read: Callable
+) -> Iterator[tuple[Path, dict[str, Any]]]:
+    """``(path, meta)`` of the copy of ``doc_id`` in ``folder`` and of each of its versions,
+    the meta as this annals reads it. One that nobody can read is skipped: nobody can open
+    it where it goes either."""
+    versions = [*(folder / VERSIONS).glob(f"*/{META}")]
+    read.prime(f"{doc_id}{VERSION_SEP}{p.parent.name}" for p in versions)
+    for path in (folder / META, *versions):
+        try:
+            meta = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        if isinstance(meta, dict):
+            if path in versions:
+                meta = read(f"{doc_id}{VERSION_SEP}{path.parent.name}")
+            yield path, meta or UNKNOWN_PARENT
+
+
+def _redact_copy(folder: Path, marks: dict[Path, list[str]]) -> None:
+    """Every meta of the copy in ``folder``, its versions' too, without provenance but for
+    the ``marks`` (by the path of the meta) of what it was made from, before anything leaves
+    here."""
     for mp in folder.rglob(META):
         m = json.loads(mp.read_text(encoding="utf-8"))
         own = mp.parent == folder or mp.parent.parent == folder / VERSIONS
@@ -1528,6 +1576,8 @@ def _redact_copy(folder: Path) -> None:
                 if isinstance(v, dict)
                 and (folder / VERSIONS / str(v.get("n"))).is_dir()
             ]
+        if made := marks.get(mp):
+            m["made_of"] = made
         mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
 
 
@@ -1562,7 +1612,7 @@ def _past_closing(
             meta = UNKNOWN_PARENT
         return frozenset(closing_tags(src, meta, owners, read=read))
 
-    past = sorted(src.target.list_dirs(f"{src.doc_rel(doc_id)}/{VERSIONS}"))
+    past = _versions_here(src, doc_id)
     with suppress(AttributeError, TypeError):  # each is then read alone
         read.prime(f"{doc_id}{VERSION_SEP}{n}" for n in past)
     return tuple((n, closing(n)) for n in past)
@@ -1603,8 +1653,10 @@ def _closed_there(dst: DocStore, doc_id: str) -> frozenset[str]:
     try:
         meta = dst.meta(doc_id)
         if COPIED not in meta:  # published there, by what it was made from too
-            owners = tags_through(dst.target)
-            owners.pop(mk_key(PUBLISHED, doc_id), None)  # stays there, beside the copy
+            owners = {}
+            if sources_of(dst, meta):  # the owner's of those; its own stay there anyway
+                owners = tags_through(dst.target)
+                owners.pop(mk_key(PUBLISHED, doc_id), None)
             return frozenset(closing_tags(dst, meta, [owners]))
         tags = {t.casefold() for t in split_tags(meta.get("tags") or ())}
         return frozenset((tags & WITHHOLD_TAGS) - set(meta[COPIED]["tags"]))
@@ -1616,43 +1668,44 @@ def _closed_there(dst: DocStore, doc_id: str) -> frozenset[str]:
 
 
 def _tag_as_closed(
-    src: DocStore, doc_id: str, folder: Path, closing: _Closing, *, room: bool
+    src: DocStore,
+    doc_id: str,
+    folder: Path,
+    closing: _Closing,
+    *,
+    there: Container[str] | None,
 ) -> None:
     """Write into the copy of ``doc_id`` in ``folder``, and into each of its versions, the
     tags that close it here: the owner's, which are kept apart from it, and those of what it
-    was made from, which may not be where it goes; and into the copy those it was given
-    there. A room shows a page whatever its tags, and its readers see them, so for the
-    owner's it gets ``noindex``, which keeps it from an index as here."""
+    was made from; and into the copy those it was given there. Also which documents it was
+    made from are not ``there``, so that they do not count as withdrawn from there.
+
+    A room (``there`` is ``None``) shows a page whatever its tags, and its readers see them,
+    so for the owner's it gets ``noindex``, which keeps it from an index as here."""
     from annals.records import closing_tags
 
-    read, versions = meta_reader(src), [*(folder / VERSIONS).glob(f"*/{META}")]
-    read.prime(f"{doc_id}{VERSION_SEP}{p.parent.name}" for p in versions)
-    for path in (folder / META, *versions):
-        try:
-            meta = json.loads(path.read_text(encoding="utf-8"))
-        except ValueError:
-            meta = None
-        if not isinstance(meta, dict):  # nobody can open it there either
-            continue
-        if path.parent == folder:
-            closed, given = closing.here, closing.there
+    read, room = meta_reader(src), there is None
+    for path, judged in _metas_of_copy(folder, doc_id, read):
+        meta = json.loads(path.read_text(encoding="utf-8"))
+        current = path.parent == folder
+        if current or not closing.owners:
+            closed = closing.here
         else:
-            judged = read(f"{doc_id}{VERSION_SEP}{path.parent.name}")
-            closed = closing_tags(
-                src, judged or UNKNOWN_PARENT, closing.owners, read=read
-            )
-            closed, given = (
-                closed | (closing.here if not closing.owners else set()),
-                set(),
-            )
+            closed = closing_tags(src, judged, closing.owners, read=read)
+        given = closing.there if current else frozenset()
         if room:
             closed = {"noindex"} if closed else set()
-        tags = split_tags(meta.get("tags") or ())
-        if missing := (closed | given) - {t.casefold() for t in tags}:
+        given_here = meta.get("tags")
+        tags = split_tags(given_here) if is_tag_list(given_here) else []
+        own = {t.casefold() for t in tags}
+        if missing := (closed | given) - own:
             meta["tags"] = sorted([*tags, *missing])
-        if path.parent == folder:
-            own = {t.casefold() for t in tags}
+        if current:
             meta[COPIED] = {"tags": sorted(((own & WITHHOLD_TAGS) | closed) - given)}
+        if not room:
+            meta.pop("away", None)
+            sources = sources_of(src, judged, read=read) - {doc_id}
+            meta["away"] = sorted(i for i in sources if i not in there)
         path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
@@ -1668,10 +1721,12 @@ def _leave_private_versions(
     past = copied / VERSIONS
     for folder in list(past.iterdir()) if past.is_dir() else ():
         ref = f"{doc_id}{VERSION_SEP}{folder.name}"
+        if not folder.is_dir():  # not a version: nothing a room is to have
+            folder.unlink()
+            continue
         try:
-            src.meta(ref)
-            private = private_among(src, [ref], owners)
-        except (KeyError, ValueError):
+            private = not is_record(src.meta(ref)) or private_among(src, [ref], owners)
+        except (AttributeError, KeyError, TypeError, ValueError):
             private = True
         if private:
             shutil.rmtree(folder)
@@ -1727,6 +1782,8 @@ def copy(
     ``annals copy <id> --to <name>``, or ``annals restore <id> --to <name>`` as it was.
     ``brought_back`` and a warning then say so.
     """
+    from annals.share import said_withdrawn, tags_through
+
     src_settings = load_settings(to=source)
     dst_settings = _load_there(target=target, base_url=base_url, to=to)
     if _same_place(src_settings.target, dst_settings.target):
@@ -1770,8 +1827,20 @@ def copy(
     members = {i for _, g in wanted if g for i in g["docs"]}
     why = {i: said for i in sorted(members) if (said := _not_copied(src, i))}
     withdrawn = {i for i in members - named if mark_of(i) in gone}
-
-    from annals.share import tags_through
+    holders = _made_from_withdrawn(
+        src,
+        (members | named) - why.keys() - withdrawn,
+        gone - {mark_of(i) for i in named},
+        dst=dst,
+        back=named,
+    )
+    for i in sorted(named & holders.keys()):
+        raise ValueError(said_withdrawn(src.meta(i), holders[i]))
+    binned = {i for i, reason in why.items() if reason == IN_BIN_HERE}
+    why |= {i: f"it was made from {', '.join(found)}" for i, found in holders.items()}
+    # what the other annals has once this is done (a room is told by `made_of`)
+    coming = (members | named) - why.keys() - withdrawn
+    there = set() if room else {*dst.target.list_dirs(DOCS), *coming}
 
     # tags nobody can read stop the copy: it could not say what they close
     owners = None if room and allow_private else [tags_through(src.target)]
@@ -1793,6 +1862,7 @@ def copy(
             room=room,
             allow_private=room and allow_private,
             stays_out=stays_out,
+            there=there,
         )
         if m is None:  # since we first asked: in the bin here, or withdrawn there
             if reason := _not_copied(src, doc_id):
@@ -1818,7 +1888,9 @@ def copy(
             kept = [
                 i
                 for i in g["docs"]
-                if i not in why or (not room and (i in withdrawn or dst.holds(i)))
+                if i not in why
+                or (i in withdrawn and not room)
+                or (dst.holds(i) and not (room and i in binned))
             ]
             dst.target.write_text(
                 f"groups/{g['id']}.json", json.dumps({**g, "docs": kept}, indent=1)
@@ -1859,6 +1931,67 @@ def _joined(warnings: list[str]) -> str:
     return "\nannals: warning: ".join(warnings)
 
 
+def _counts_of(
+    src: DocStore, meta: dict[str, Any], now: dict[str, Any], *, read: Callable
+) -> Callable[[str], bool]:
+    """Whether a document (its id, or its mark), which closes the page of ``now`` where it is
+    copied to, counts for the copy of ``meta`` that takes its place.
+
+    It does when ``meta`` is made from it still. But a page that is from here, and whose copy
+    there does not say what it came without (an earlier version made it), may be closed there
+    by one it never came with: then only one that is not here either (``away``) counts. A room
+    that does not say what a page was made from cannot tell, so there every one counts."""
+    past = (f"{meta['id']}{VERSION_SEP}{v}" for v in _versions_here(src, meta["id"]))
+    if not (
+        "away" in now or COPIED in meta or any(COPIED in (read(r) or {}) for r in past)
+    ):
+        away = meta.get("away") or ()
+        return lambda s: s in away
+    marks = set(made_of(src, meta, read=read))
+    if src.is_room and not marks and "made_of" not in meta:
+        return lambda s: True
+    return lambda s: s in marks or mark_of(s) in marks
+
+
+def _versions_here(src: DocStore, doc_id: str) -> list[str]:
+    return sorted(src.target.list_dirs(f"{src.doc_rel(doc_id)}/{VERSIONS}"))
+
+
+def _made_from_withdrawn(
+    src: DocStore,
+    doc_ids: Iterable[str],
+    gone: Container[str],
+    *,
+    dst: DocStore,
+    back: Iterable[str],
+) -> dict[str, list[str]]:
+    """Those of ``doc_ids`` that were made from a document in the bin here, or from one whose
+    mark is in ``gone`` (withdrawn from ``dst``, where they go); each with the documents it was
+    made from. So is one whose copy there is closed by what it is made from still: this annals
+    may know less than that one of what was deleted. Those in ``back`` go there again."""
+    read, read_there, out = meta_reader(src), meta_reader(dst), {}
+    again = {*back, *map(mark_of, back)}
+    for i in doc_ids:
+        meta = src.meta(i)
+        found = withdrawn_from(src, meta, read=read)
+        names = {mark_of(s): s for s in sources_of(src, meta, read=read)}
+        found += [names.get(m, m) for m in made_of(src, meta, read=read) if m in gone]
+        with suppress(AttributeError, KeyError, TypeError, ValueError):
+            now = dst.meta(i)
+            closed_there = [
+                names.get(s, s)
+                for s in withdrawn_from(dst, now, read=read_there)
+                if s not in again
+            ]
+            if closed_there:
+                counts = _counts_of(src, meta, now, read=read)
+                closed_there = [s for s in closed_there if counts(s)]
+            found += closed_there
+        if found:
+            out[i] = list(dict.fromkeys(found))
+    return out
+
+
 def _said_of_copy(
     back: set[str],
     *,
@@ -1885,7 +2018,13 @@ def _said_of_copy(
         for reason in dict.fromkeys(why[i] for i in here):
             ids = ", ".join(i for i in here if why[i] == reason)
             warnings.append(f"left out, since {reason}: {ids}")
-        if still := [i for i in here if dst.holds(i) and not dst.withdrawn(i)]:
+        read = meta_reader(dst)
+
+        def is_open(i: str) -> bool:
+            meta = read(i) if dst.holds(i) and not dst.withdrawn(i) else None
+            return meta is not None and not withdrawn_from(dst, meta, read=read)
+
+        if still := [i for i in here if is_open(i)]:
             warnings.append(
                 f"still open there. To withdraw: annals trash {' '.join(still)}{to}"
             )
@@ -2074,7 +2213,8 @@ def shares(
     to: str | None = None,
 ) -> dict[str, Any]:
     """List share links, newest first (``all``: revoked and expired ones too). ``closed``
-    is on a link that opens nothing now, because what it was made for became ``private``."""
+    is on a link that opens nothing now, because what it was made for became ``private`` or
+    was made from a page that is in the bin."""
     settings = load_settings(target=target, base_url=base_url, to=to)
     links = _shares(settings)
     recs = links.with_closed(links.list(all=all))
