@@ -130,6 +130,7 @@ from annals.share import (
     share_links,
     share_url,
     tags_reader,
+    SaidLately,
 )
 from annals.store import (
     DocStore,
@@ -2198,7 +2199,7 @@ class _BearerGate:
         self.tokens = ReadTokens(store)
         self.tags = tags if tags is not None else default_tags(store)
         self._tag_file = tags_reader(store.target, ttl_s=tags_ttl_s)
-        self._refusing: str | None = None  # the tag file's last read error, logged once
+        self._said = SaidLately()  # the tag file's read errors, each logged once a while
         self._apis: dict[str, FastAPI] = {}
 
     def _withheld(self, meta: dict[str, Any]) -> bool:
@@ -2210,11 +2211,9 @@ class _BearerGate:
         except ValueError as e:
             # by type, not text: ssh's stderr varies between attempts (#228)
             cause = getattr(e, "kind", None) or str(e)
-            if cause != self._refusing:  # once per cause, not once per document
+            if self._said.due(cause):  # once per cause, not once per document
                 logging.getLogger(__name__).warning("read tokens reach nothing: %s", e)
-            self._refusing = cause
             return True
-        self._refusing = None
         return any(is_withheld(meta, o) for o in owners)
 
     def _api_for(self, gid: str) -> FastAPI:

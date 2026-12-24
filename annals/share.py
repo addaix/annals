@@ -1235,6 +1235,34 @@ class TagFileError(ValueError):
         self.kind = kind
 
 
+#: A guard says a cause of refusing again only after this long.
+LOG_AGAIN_S = 3600.0
+
+
+class SaidLately:
+    """Which causes were logged lately, so that one that comes and goes is said once in a while.
+
+    >>> now = [0.0]
+    >>> said = SaidLately(again_s=10, clock=lambda: now[0])
+    >>> said.due("a"), said.due("b"), said.due("a")
+    (True, True, False)
+    >>> now[0] = 10.0
+    >>> said.due("a")
+    True
+    """
+
+    def __init__(self, *, again_s: float = LOG_AGAIN_S, clock: Callable[[], float] = time.monotonic):
+        self._again_s, self._clock = again_s, clock
+        self._at: dict[str, float] = {}
+
+    def due(self, cause: str) -> bool:
+        now, last = self._clock(), self._at.get(cause)
+        if last is not None and now - last < self._again_s:
+            return False
+        self._at[cause] = now
+        return True
+
+
 #: How often a document that reads as private for the first time is asked about again.
 SWAP_TRIES = 3
 
@@ -1333,7 +1361,7 @@ class Shares:
         # half each: an answer may rest on tags read that long before it
         self._tag_file = tags_reader(store.target, ttl_s=ttl_s / 2)
         self._answers = _Answers(ttl_s=ttl_s / 2)
-        self._refusing: str | None = None  # the tag file's last read error, logged once
+        self._said = SaidLately()  # the tag file's read errors, each logged once a while
         self.links = CapabilityLinks(
             _share_records(store.target), hasher=hasher, clock=clock
         )
@@ -1626,11 +1654,9 @@ class Shares:
         try:
             owners = [self._tag_file()]
         except TagFileError as e:
-            if e.kind != self._refusing:
+            if self._said.due(e.kind):
                 logging.getLogger(__name__).warning("share links are closed: %s", e)
-            self._refusing = e.kind
             return ids
-        self._refusing = None
         if self._tags is not None:
             owners.append(self._tags)
         closed = self._judge(ids, owners)

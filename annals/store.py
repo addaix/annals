@@ -52,12 +52,14 @@ from annals.pagepdf import PdfRenderer, attach_pdf
 from annals.sessions import merged_sessions, sessions_of
 from annals.tags import WITHHOLD_TAGS, split_tags
 from annals.titles import is_generic, title_beside
-from annals.target import LOCK_NOTE, LocalTarget, Target
+from annals.target import LOCK_NOTE, LocalTarget, SshTarget, Target
 
 DOCS = "docs"
 TRASH = "trash"
 GROUPS = "groups"
 META = "meta.json"
+#: how many metas one ssh call reads ahead
+READ_BATCH = 200
 MAX_SLUG_LEN = 48
 EXCERPT_CHARS = 280
 #: how much of a file is read to find its title and excerpt
@@ -369,7 +371,39 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
                 seen[ref] = None
         return seen[ref]
 
+    def prime(refs: Iterable[str]) -> None:
+        """Read ahead, in one go where that saves round trips; :func:`read` is the same."""
+        at_once = getattr(whole, "_metas_at_once", None)
+        wanted = [r for r in dict.fromkeys(refs) if isinstance(r, str) and r not in seen]
+        # a view reads through its own ``meta``, which hides and strips: ask it one by one
+        if at_once is not None and wanted and type(whole).meta is DocStore.meta:
+            # a record that cannot be decoded spoils the whole answer: each is then read alone
+            with suppress(ValueError):
+                seen.update(at_once(wanted))
+
+    read.prime = prime
     return read
+
+
+def _prime_parents(read, parents: list[tuple[str | None, int | None]]) -> None:
+    """Read ahead what :func:`_as_used` will ask about ``parents``: each document, then
+    each version a text was taken from."""
+    prime = getattr(read, "prime", None)
+    if prime is None:
+        return
+    prime(i for i, _ in parents)
+    versions = []
+    for doc_id, n in parents:
+        now = read(doc_id) if isinstance(doc_id, str) else None
+        if now is None:
+            continue
+        past = now.get("versions")
+        if n is None:
+            ns = [v.get("n") for v in past if isinstance(v, dict)] if isinstance(past, list) else []
+        else:
+            ns = [n] if n != now.get("version", 1) else []
+        versions += [f"{doc_id}{VERSION_SEP}{k}" for k in ns]
+    prime(versions)
 
 
 def _as_used(
@@ -416,6 +450,8 @@ def _sources_of(
     the ones it was made from."""
     own = parents_of(meta)
     if own and all(i is not None and n is None for i, n in own):
+        if prime := getattr(read, "prime", None):
+            prime(i for i, _ in own)
         from annals.overview import combined_key
 
         now = [{"id": i, "version": (read(i) or {}).get("version")} for i, _ in own]
@@ -439,6 +475,7 @@ def made_from(
     read = read or meta_reader(store)
     out: dict[str, dict[str, Any]] = {}
     seen, todo = set(), _sources_of(read, meta)
+    _prime_parents(read, todo)
     while todo:
         parent = todo.pop()
         if parent in seen:
@@ -448,7 +485,9 @@ def made_from(
         for m in found:
             if m["id"] not in out:
                 out[m["id"]] = m
-                todo += _sources_of(read, m)
+                more = _sources_of(read, m)
+                _prime_parents(read, more)
+                todo += more
     out.pop(meta.get("id"), None)
     return list(out.values())
 
@@ -1218,6 +1257,47 @@ class DocStore:
         return any(
             self.target.exists(f"{r}/{LOCK_PREFIX}{doc_id}/old") for r in (DOCS, TRASH)
         )
+
+    def _metas_at_once(self, refs: list[str]) -> dict[str, dict[str, Any]]:
+        """The metas of those of ``refs`` that one call to an ssh target can read plainly,
+        as :meth:`meta` (``settle=False``) would give them. One that is missing, pending or
+        going live is left out, for :meth:`meta` to read; so is everything on another
+        target, where a read costs no round trip."""
+        if not isinstance(self.target, SshTarget):
+            return {}
+        asked = []
+        for ref in refs:
+            with suppress(ValueError, TypeError, AttributeError):
+                base, n = split_version(ref)
+                if PENDING_SEP not in base:
+                    asked.append((ref, check_id(base), n))
+        found: dict[str, dict[str, Any]] = {}
+        for start in range(0, len(asked), READ_BATCH):
+            batch = asked[start : start + READ_BATCH]
+            out = self.target.read_first(
+                [
+                    (
+                        [f"{r}/{base}/{META}" for r in (DOCS, TRASH)],
+                        f"/{VERSIONS}/{n}" if n else "",
+                    )
+                    for _, base, n in batch
+                ]
+            )
+            for (ref, base, n), got in zip(batch, out):
+                if got is None:
+                    continue
+                which, text = got
+                try:
+                    meta = json.loads(text)
+                except ValueError:
+                    continue
+                if not isinstance(meta, dict) or "replaces" in meta:
+                    continue
+                meta["in_trash"] = (DOCS, TRASH)[which] == TRASH
+                if n is not None:
+                    meta.update(id=ref, version_of=base, version=n)
+                found[ref] = meta
+        return found
 
     def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
         """One document's meta; ``in_trash`` says which side of the bin it is on.

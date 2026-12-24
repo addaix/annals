@@ -19,6 +19,7 @@ from annals.api import doctype_guard, mk_app
 from annals.auth import no_auth
 from annals.pagepdf import strip_button
 from annals.store import DocStore, VERSIONS
+from annals.store import made_from, meta_reader
 from annals.target import SshTarget
 
 
@@ -257,6 +258,59 @@ def test_replace_over_ssh(tmp_path, loopback_ssh):
 
 
 # -- what the adversarial review found: failures mid-apply, partial pulls, re-pulls ----
+
+
+def test_the_sources_of_a_document_are_read_in_one_go_over_ssh(tmp_path, loopback_ssh, monkeypatch):
+    remote = tmp_path / "remote"
+    local = DocStore(remote)
+    ids = []
+    for i in range(12):
+        _write(tmp_path / f"s{i}.md", f"# S{i}\n")
+        ids.append(local.publish(tmp_path / f"s{i}.md")["id"])
+    _write(tmp_path / "s0.md", "# S0 again\n")
+    local.publish(tmp_path / "s0.md", replace=ids[0])  # its version 1 is now archived
+    combined = {"id": "x", "source": {"combines": ids, "combines_versions": [1] * len(ids)}}
+    expected = sorted((made_from(local, combined)), key=lambda m: m["id"])
+    store = DocStore(SshTarget("loop", str(remote)), settle=False)
+    calls = []
+    ssh = store.target._ssh
+    monkeypatch.setattr(store.target, "_ssh", lambda script, **kw: calls.append(script) or ssh(script, **kw))
+    got = sorted(made_from(store, combined), key=lambda m: m["id"])
+    assert got == expected and len(got) == 13
+    assert len(calls) == 2, calls  # the documents, then the one older version
+
+
+def test_reading_ahead_says_what_a_single_read_says(tmp_path, loopback_ssh):
+    remote = tmp_path / "remote"
+    local = DocStore(remote)
+    ids = []
+    for i in range(2):
+        _write(tmp_path / f"s{i}.md", f"# S{i}\n")
+        ids.append(local.publish(tmp_path / f"s{i}.md")["id"])
+    store = DocStore(SshTarget("loop", str(remote)), settle=False)
+    (remote / "docs" / ids[0] / "meta.json").write_bytes(b'{"title": "\xff"}')
+    read = meta_reader(store)
+    read.prime(ids)  # one record nobody can decode does not take the other down
+    assert read(ids[1])["id"] == ids[1]
+
+    class View(DocStore):
+        def meta(self, doc_id, *, settle=True):
+            raise KeyError(doc_id)
+
+    hidden = meta_reader(View(SshTarget("loop", str(remote)), settle=False))
+    hidden.prime([ids[1]])  # without the unreadable one, which would stop it anyway
+    assert hidden(ids[1]) is None
+
+
+def test_reading_ahead_finds_a_document_where_a_single_read_does(tmp_path, loopback_ssh):
+    remote = tmp_path / "remote"
+    (remote / "docs" / "a" / "meta.json").mkdir(parents=True)  # no record, yet it exists
+    _write(remote / "trash" / "a" / "meta.json", '{"id": "a", "title": "binned"}')
+    store = DocStore(SshTarget("loop", str(remote)), settle=False)
+    single = meta_reader(store)("a")
+    read = meta_reader(store)
+    read.prime(["a"])
+    assert read("a") == single
 
 
 def _queue(root, doc_id, text):
