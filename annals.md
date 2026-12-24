@@ -1,4 +1,4 @@
-> built 2026-12-24 11:13 UTC from e7de307 (main) · annals 0.0.154. Details: build_info.json
+> built 2026-12-24 11:26 UTC from 21b6c77 (main) · annals 0.0.155. Details: build_info.json
 
 # index.html.md
 
@@ -6056,7 +6056,8 @@ Drop an item from the index (it is gone for good).
 
 Nothing is dropped here: a query only ever answers with the rows it was given, so
 an item listed elsewhere (in the bin, behind a hiding store, or gone) simply does
-not come back. [`forget()`](_autosummary/annals.search.html.md#annals.search.IndexedSearch.forget) drops an item for good.
+not come back. [`forget()`](_autosummary/annals.search.html.md#annals.search.IndexedSearch.forget) drops an item for good; the catalog calls it for
+each indexed item its source no longer has.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -9865,16 +9866,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 11:13 UTC** from commit e7de307 on branch main, for **annals 0.0.154** (from pyproject.toml).
+This documentation was built on **2026-12-24 11:26 UTC** from commit 21b6c77 on branch main, for **annals 0.0.155** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.155) is behind the latest release on PyPI (0.0.156): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e7de307a6ece85e77e66cf140d081ccf298939b2 |
+| Commit              | 21b6c77721cf95e5ae29cb6b7fd5569cf441a72d |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9885,9 +9888,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51571391708                                                                   |
+| Run          | 51573285369                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e7de307a6ece85e77e66cf140d081ccf298939b2 (in the history of the built commit) |
+| Event commit | 21b6c77721cf95e5ae29cb6b7fd5569cf441a72d (in the history of the built commit) |
 
 ## Tools
 
@@ -9912,13 +9915,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.154, the same as the documented version.
+Latest release: 0.0.156, newer than the documented version (0.0.155).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout e7de307a6ece85e77e66cf140d081ccf298939b2
+git checkout 21b6c77721cf95e5ae29cb6b7fd5569cf441a72d
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

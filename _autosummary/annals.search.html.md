@@ -100,7 +100,8 @@ Drop an item from the index (it is gone for good).
 
 Nothing is dropped here: a query only ever answers with the rows it was given, so
 an item listed elsewhere (in the bin, behind a hiding store, or gone) simply does
-not come back. [`forget()`](#annals.search.IndexedSearch.forget) drops an item for good.
+not come back. [`forget()`](#annals.search.IndexedSearch.forget) drops an item for good; the catalog calls it for
+each indexed item its source no longer has.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
