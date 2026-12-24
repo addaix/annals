@@ -19,7 +19,7 @@ from annals.api import doctype_guard, mk_app
 from annals.auth import no_auth
 from annals.pagepdf import strip_button
 from annals.store import DocStore, VERSIONS
-from annals.store import made_from
+from annals.store import made_from, meta_reader
 from annals.target import SshTarget
 
 
@@ -278,6 +278,28 @@ def test_the_sources_of_a_document_are_read_in_one_go_over_ssh(tmp_path, loopbac
     got = sorted(made_from(store, combined), key=lambda m: m["id"])
     assert got == expected and len(got) == 13
     assert len(calls) == 2, calls  # the documents, then the one older version
+
+
+def test_reading_ahead_says_what_a_single_read_says(tmp_path, loopback_ssh):
+    remote = tmp_path / "remote"
+    local = DocStore(remote)
+    ids = []
+    for i in range(2):
+        _write(tmp_path / f"s{i}.md", f"# S{i}\n")
+        ids.append(local.publish(tmp_path / f"s{i}.md")["id"])
+    store = DocStore(SshTarget("loop", str(remote)), settle=False)
+    (remote / "docs" / ids[0] / "meta.json").write_bytes(b'{"title": "\xff"}')
+    read = meta_reader(store)
+    read.prime(ids)  # one record nobody can decode does not take the other down
+    assert read(ids[1])["id"] == ids[1]
+
+    class View(DocStore):
+        def meta(self, doc_id, *, settle=True):
+            raise KeyError(doc_id)
+
+    hidden = meta_reader(View(SshTarget("loop", str(remote)), settle=False))
+    hidden.prime(ids)
+    assert hidden(ids[1]) is None
 
 
 def _queue(root, doc_id, text):

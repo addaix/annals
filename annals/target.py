@@ -482,7 +482,7 @@ class SshTarget:
                 folder, name = marker.rsplit("/", 1)
                 path = _q(self._abs(f"{folder}{sub}/{name}"))
                 tests.append(
-                    f"[ -f {_q(self._abs(marker))} ]; then [ -f {path} ] && "
+                    f"[ -e {_q(self._abs(marker))} ]; then [ -f {path} ] && "
                     f"{{ printf {i}; cat {path}; }}"
                 )
             script.append(f"if {'; elif '.join(tests)}; fi; printf '\\036'")

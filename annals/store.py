@@ -375,8 +375,11 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
         """Read ahead, in one go where that saves round trips; :func:`read` is the same."""
         at_once = getattr(whole, "_metas_at_once", None)
         wanted = [r for r in dict.fromkeys(refs) if isinstance(r, str) and r not in seen]
-        if at_once is not None and wanted:
-            seen.update(at_once(wanted))
+        # a view reads through its own ``meta``, which hides and strips: ask it one by one
+        if at_once is not None and wanted and type(whole).meta is DocStore.meta:
+            # a record that cannot be decoded spoils the whole answer: each is then read alone
+            with suppress(ValueError):
+                seen.update(at_once(wanted))
 
     read.prime = prime
     return read
