@@ -876,7 +876,9 @@ class DocStore:
             if PENDING_SEP in replace and self._root_of(replace) is None:
                 raise ValueError(f"{replace} is a pending replacement, not a document")
             if self.auto_settle and self._root_of(replace) is None:
-                raise KeyError(f"no document {replace} to replace")
+                self.settle(replace)  # a crash may have left it in its lock
+                if self._root_of(replace) is None:
+                    raise KeyError(f"no document {replace} to replace")
         with tempfile.TemporaryDirectory(prefix="annals-") as td:
             tmp = Path(td) / "doc"
             tmp.mkdir()
@@ -1041,19 +1043,29 @@ class DocStore:
     def withdrawn(self, doc_id: str) -> bool:
         """Whether a document was taken out of here and is not back: it is in the bin
         (readable or not), or was deleted from it and a record of that is kept."""
-        check_id(doc_id)
-        if self.target.exists(f"{DOCS}/{doc_id}/{META}"):
+        if self._is_live(check_id(doc_id)):
             return False
         return self.target.exists(f"{TRASH}/{doc_id}") or self.target.exists(
             _purged_rel(doc_id)
         )
 
+    def _is_live(self, doc_id: str) -> bool:
+        """In the documents, or out of its place there between two renames."""
+        live = f"{DOCS}/{doc_id}/{META}"
+        return (
+            self.target.exists(live)
+            or self.target.exists(f"{DOCS}/{LOCK_PREFIX}{doc_id}/old")
+            or self.target.exists(live)  # it arrived between the two questions
+        )
+
     def taken_out(self) -> set[str]:
         """The marks (:func:`mark_of`) of every document that is :meth:`withdrawn`, in a few
         calls to the target: also of one that a group here names and that is not here."""
-        # one that is between two renames is here: its lock says so
-        dirs = [n.removeprefix(LOCK_PREFIX) for n in self.target.list_dirs(DOCS)]
-        here = {mark_of(i): i for i in dirs}
+        here = {mark_of(i): i for i in self.target.list_dirs(DOCS)}
+        for name in list(here.values()):  # one that is between two renames is here too
+            base = name.removeprefix(LOCK_PREFIX)
+            if base != name and self.target.exists(f"{DOCS}/{name}/old"):
+                here[mark_of(base)] = base
         gone = {mark_of(i) for i in self.target.list_dirs(TRASH)}
         gone |= {n.removesuffix(".json") for n in self.target.list_files(PURGED)}
         gone = {m for m in gone if m not in here or self.withdrawn(here[m])}
@@ -1075,13 +1087,15 @@ class DocStore:
         """``docs`` or ``trash``: where a document (not a version) lives, if anywhere. One
         that is out of its place between two renames is not the earlier copy of it that may
         be in the bin."""
-        if self.target.exists(f"{DOCS}/{doc_id}/{META}"):
+        live = f"{DOCS}/{doc_id}/{META}"
+        if self.target.exists(live):
             return DOCS
         if not self.target.exists(f"{TRASH}/{doc_id}/{META}"):
             return None
         if self.target.exists(f"{DOCS}/{LOCK_PREFIX}{doc_id}/old"):
             return None
-        return TRASH
+        # it may have arrived between the two questions
+        return DOCS if self.target.exists(live) else TRASH
 
     def pending(
         self, doc_id: str | None = None, *, names: list[str] | None = None

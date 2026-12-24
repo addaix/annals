@@ -1599,7 +1599,7 @@ def copy(
 
     # an outbox is emptied by who pulls it: what is not there was not withdrawn
     gone = dst.taken_out() if room and not dst_settings.outbox else set()
-    back = {i for i in named if mark_of(i) in gone or dst.withdrawn(i)}
+    back = {i for i in named if room and (mark_of(i) in gone or dst.withdrawn(i))}
     members = {i for _, g in wanted if g for i in g["docs"]}
     left_out = {i for i in members - named if mark_of(i) in gone}
     owners = None

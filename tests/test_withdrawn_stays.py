@@ -550,6 +550,72 @@ def test_a_page_in_the_bin_of_an_outbox_goes_when_it_is_named(places, tmp_path):
     assert (tmp_path / "out" / "docs" / offer).is_dir()
 
 
+def test_an_empty_lock_does_not_bring_back_a_page_only_its_group_names(places):
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    ok("purge", prices, "--to", "client")
+    for record in (room.target.root / "purged").glob("*.json"):
+        record.rename(room.target.root / record.name)  # as before rooms kept one
+    lock = room.target.root / "docs" / f".lock-{prices}"
+    lock.mkdir()
+    (lock / "lock.json").write_text(json.dumps({"since": 0}))
+    _, err = ok("copy", pack, "--to", "client")
+    assert prices in err and seen_in(room, prices) == set()
+
+
+def test_a_page_that_goes_live_as_its_place_is_looked_up_is_live(places, monkeypatch):
+    from annals.target import LocalTarget
+
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    ok("copy", prices, "--to", "client")  # live, and an earlier copy still in the bin
+    docs = room.target.root / "docs"
+    lock = docs / f".lock-{prices}"
+    exists = LocalTarget.exists
+
+    def arrives(self, rel):
+        if rel == f"docs/.lock-{prices}/old" and (lock / "old").exists():
+            (lock / "old").rename(docs / prices)
+        return exists(self, rel)
+
+    for ask in (room._root_of, room.withdrawn):
+        lock.mkdir(exist_ok=True)
+        (docs / prices).rename(lock / "old")
+        monkeypatch.setattr(LocalTarget, "exists", arrives)
+        assert ask(prices) in ("docs", False)
+        monkeypatch.setattr(LocalTarget, "exists", exists)
+
+
+def test_a_page_a_crash_left_in_its_lock_takes_a_new_version(places):
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    ok("copy", prices, "--to", "client")
+    docs = room.target.root / "docs"
+    lock = docs / f".lock-{prices}"
+    lock.mkdir()
+    (lock / "lock.json").write_text(json.dumps({"since": 0, "copied": True}))
+    (docs / prices).rename(lock / "old")
+    assert not room.withdrawn(prices)
+    room.publish(title="prices", text="newer", replace=prices)
+    assert room.read_text(prices) == "newer"
+
+
+def test_only_a_room_says_that_its_readers_can_open_a_page_again(places, tmp_path):
+    main, _ = places
+    prices, _ = pages(main, "prices")
+    to = ("--target", str(tmp_path / "own"), "--base-url", "https://a.test/own")
+    ok("configure", "--to", "own", *to)
+    ok("copy", prices, "--to", "own")
+    ok("trash", prices, "--to", "own")
+    assert "again" not in ok("copy", prices, "--to", "own")[1]
+
+
 def test_an_outbox_that_was_emptied_takes_the_group_again(places, tmp_path):
     main, _ = places
     offer, pack = pages(main, "offer")
