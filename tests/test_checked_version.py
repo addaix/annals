@@ -437,3 +437,22 @@ def test_a_record_that_cannot_be_written_is_said_not_a_crash(store, tmp_path):
         client.delete(f"/listening/{page}"),
     ):
         assert answer.status_code == 422 and "not there" in answer.json()["detail"]
+
+
+@pytest.mark.parametrize("written", ["a & 20240101-120000-b.png", "a &amp; 20240101-120000-b.png", "a%20&amp;%2020240101-120000-b.png", "a%20%26%2020240101-120000-b.png"])  # fmt: skip
+def test_a_file_s_name_is_known_however_it_is_written(written):
+    def cleaned(text):
+        return remove_unshared_ids(text, lambda i: None, files=["x/a & 20240101-120000-b.png", "é-20240101-120000-c.png"])  # fmt: skip
+
+    assert cleaned(f"see ({written})") == f"see ({written})"
+    assert cleaned("(%c3%a9-20240101-120000-c.png)") == "(%c3%a9-20240101-120000-c.png)"
+    for other in ("20240101-120000-b", "b & 20240101-120000-b.png", "za & 20240101-120000-b.png", "a & 20240101-120000-b-c.png"):  # fmt: skip
+        assert "20240101" not in cleaned(f"see ({other})")
+
+
+def test_a_page_of_many_photos_named_by_their_date_takes_no_time():
+    names = [f"IMG_{n}-20240101-{n:06d}-a.png" for n in range(6_000)]
+    text = " ".join(f"![]({n})" for n in names) + f" {names[7]}" * 12_000
+    start = time.perf_counter()
+    assert remove_unshared_ids(text, lambda i: None, files=names) == text
+    assert time.perf_counter() - start < 2

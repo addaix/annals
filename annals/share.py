@@ -973,29 +973,38 @@ def remove_unshared_ids(
     """``text`` with every annals id that ``shared`` does not map replaced by a marker, also
     one that is percent-encoded. What looks like an id in the name of one of ``files``, which
     the share includes, stays where that name is written: a photo may be named by its date."""
-    named = _spans_of_names(text, files)
+    named = _names_by_id(files)
+
+    def is_in_a_name(ref: str, start: int) -> bool:
+        for name, at in named.get(ref, ()):
+            begin = start - at
+            if begin >= 0 and text.startswith(name, begin):
+                if not begin or not re.match(r"[\w-]", text[begin - 1]):
+                    return True
+        return False
 
     def kept_or_not(m: re.Match) -> str:
-        start, end = m.span("id")
-        if any(a <= start and end <= b for a, b in named) or shared(
-            _decoded(m.group("id"))
-        ):
+        ref, start = m.group("id"), m.start("id")
+        if is_in_a_name(ref, start) or shared(_decoded(ref)):
             return m.group(0)
         return text[m.start() : start] + REMOVED_ID
 
     return (_CODED_ID_RE if "%" in text else _ANNALS_ID_RE).sub(kept_or_not, text)
 
 
-def _spans_of_names(text: str, files: Iterable[str]) -> list[tuple[int, int]]:
-    """Where ``text`` holds the name of one of ``files`` that has what looks like an annals id."""
-    names = {n for f in files for n in f.split("/") if _ANNALS_ID_RE.search(n)}
-    forms = {
-        form for n in names for form in (n, quote(n), quote(n, safe="!~*'()+,;=@&$"))
-    }
-    if not forms:
-        return []
-    either = "|".join(re.escape(f) for f in sorted(forms, key=len, reverse=True))
-    return [m.span() for m in re.finditer(rf"(?<![\w-])(?:{either})", text)]
+def _names_by_id(files: Iterable[str]) -> dict[str, set[tuple[str, int]]]:
+    """What looks like an annals id in the name of a file, or of its folder: each way that
+    name is written in a text, and where in it the id begins."""
+    out: dict[str, set[tuple[str, int]]] = {}
+    for name in {n for f in files for n in f.split("/") if _ANNALS_ID_RE.search(n)}:
+        coded = {quote(name), quote(name, safe="!~*'()+,;=@&$")}
+        coded |= {re.sub("%..", lambda m: m.group(0).lower(), c) for c in coded}
+        for form in {
+            f for c in (name, *coded) for f in (c, _escape(c), _escape(c, quote=False))
+        }:
+            for m in _CODED_ID_RE.finditer(form):
+                out.setdefault(m.group("id"), set()).add((form, m.start("id")))
+    return out
 
 
 # -- the store of shares ------------------------------------------------------------
