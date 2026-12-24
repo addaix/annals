@@ -30,7 +30,11 @@ def store(tmp_path):
 
 
 def _publish(store, word):
-    return store.publish(text=f"# About {word}\n\nThe {word} text.", title=f"About {word}", filename="a.md")["id"]
+    return store.publish(
+        text=f"# About {word}\n\nThe {word} text.",
+        title=f"About {word}",
+        filename="a.md",
+    )["id"]
 
 
 def _indexed(search):
@@ -68,7 +72,9 @@ def test_a_start_drops_what_went_while_the_service_was_down(store):
 
 
 def test_what_is_in_the_bin_or_hidden_from_a_reader_stays_indexed(store):
-    shown, binned, hidden = (_publish(store, w) for w in ("walnut", "zanzibar", "quokka"))
+    shown, binned, hidden = (
+        _publish(store, w) for w in ("walnut", "zanzibar", "quokka")
+    )
     search = IndexedSearch()
     cat = Catalog({"published": PublishedSource(store)}, tags={}, search=search)
     cat.rows("walnut")
@@ -80,7 +86,9 @@ def test_what_is_in_the_bin_or_hidden_from_a_reader_stays_indexed(store):
     assert _indexed(search)[0] == {shown, binned, hidden}
 
 
-def test_a_search_of_the_bin_or_of_one_source_asks_nothing_of_the_others(store, tmp_path, monkeypatch):
+def test_a_search_of_the_bin_or_of_one_source_asks_nothing_of_the_others(
+    store, tmp_path, monkeypatch
+):
     doc = _publish(store, "walnut")
     folder = tmp_path / "notes"
     folder.mkdir()
@@ -91,7 +99,11 @@ def test_a_search_of_the_bin_or_of_one_source_asks_nothing_of_the_others(store, 
     asked = []
     for cls in (PublishedSource, FolderSource):
         answer = cls._gone
-        monkeypatch.setattr(cls, "_gone", lambda self, ids, a=answer: asked.append(type(self)) or a(self, ids))
+        monkeypatch.setattr(
+            cls,
+            "_gone",
+            lambda self, ids, a=answer: asked.append(type(self)) or a(self, ids),
+        )
     _purge_from_afar(store, doc)
     (folder / "o.md").unlink()
     assert cat.rows("walnut", trash=True) == [] and asked == []
@@ -104,7 +116,9 @@ def test_a_deleted_file_leaves_the_index(tmp_path):
     (folder / "sub").mkdir(parents=True)
     for name in ("a.md", "b.md", "sub/c.md"):
         (folder / name).write_text(f"# {name}\n\nzanzibar")
-    cat = Catalog({"notes": FolderSource(folder, name="notes")}, tags={}, search=IndexedSearch())
+    cat = Catalog(
+        {"notes": FolderSource(folder, name="notes")}, tags={}, search=IndexedSearch()
+    )
     assert len(cat.rows("zanzibar")) == 3
     (folder / "b.md").unlink()
     (folder / "sub" / "c.md").unlink()
@@ -129,6 +143,28 @@ def test_a_name_that_holds_no_text_any_more_leaves_the_index(tmp_path):
     (folder / "Sub").rename(folder / "sub")
     ids = ["b.md", "Case.md", "case.md", "Sub/c.md", "sub/c.md"]
     assert source._gone(ids) == {"b.md", "Case.md", "Sub/c.md"}
+
+
+@pytest.mark.skipif(not hasattr(os, "symlink"), reason="no links here")
+def test_a_link_the_folder_does_not_list_holds_no_text(tmp_path):
+    folder, away = tmp_path / "notes", tmp_path / "away"
+    (folder / "sub").mkdir(parents=True)
+    away.mkdir()
+    for name in ("out.md", "loop.md", "kept.md", "sub/c.md"):
+        (folder / name).write_text(f"# {name}\n\nzanzibar")
+    (folder / "in.md").symlink_to("kept.md")
+    cat = Catalog(
+        {"notes": FolderSource(folder, name="notes")}, tags={}, search=IndexedSearch()
+    )
+    assert len(cat.rows("zanzibar")) == 5
+    (folder / "out.md").rename(away / "out.md")
+    (folder / "out.md").symlink_to(away / "out.md")
+    (folder / "sub").rename(away / "sub")
+    (folder / "sub").symlink_to(away / "sub")
+    (folder / "loop.md").unlink()
+    (folder / "loop.md").symlink_to("loop.md")
+    assert len(cat.rows("zanzibar")) == 2
+    assert _indexed(cat.search)[0] == {"in.md", "kept.md"}
 
 
 def _unmount(path):
@@ -181,7 +217,9 @@ def test_a_folder_that_cannot_be_read_keeps_its_items(tmp_path, cannot_read, par
     folder = tmp_path / "notes"
     (folder / "sub").mkdir(parents=True)
     (folder / "sub" / "c.md").write_text("# C\n\nzanzibar")
-    cat = Catalog({"notes": FolderSource(folder, name="notes")}, tags={}, search=IndexedSearch())
+    cat = Catalog(
+        {"notes": FolderSource(folder, name="notes")}, tags={}, search=IndexedSearch()
+    )
     assert cat.rows("zanzibar")
     cannot_read(folder / part)
     try:
@@ -231,7 +269,9 @@ def test_a_strategy_with_a_value_named_like_the_hook_still_searches(store):
     assert [r["id"] for r in cat.rows("walnut")] == [doc]
 
 
-def test_a_search_answers_even_when_the_index_cannot_drop_what_is_gone(store, monkeypatch, caplog):
+def test_a_search_answers_even_when_the_index_cannot_drop_what_is_gone(
+    store, monkeypatch, caplog
+):
     import sqlite3
 
     kept, purged = _publish(store, "walnut"), _publish(store, "zanzibar")
@@ -239,10 +279,10 @@ def test_a_search_answers_even_when_the_index_cannot_drop_what_is_gone(store, mo
     cat.rows("walnut")
     _purge_from_afar(store, purged)
 
-    def locked(key):
+    def locked(keys):
         raise sqlite3.OperationalError("database is locked")
 
-    monkeypatch.setattr(cat.search, "forget", locked)
+    monkeypatch.setattr(cat.search, "_forget_all", locked)
     assert [r["id"] for r in cat.rows("walnut")] == [kept]
     assert "could not drop what is gone" in caplog.text
 
@@ -250,7 +290,11 @@ def test_a_search_answers_even_when_the_index_cannot_drop_what_is_gone(store, mo
 def test_search_by_meaning_drops_them_from_its_word_index(store):
     kept, purged = _publish(store, "walnut"), _publish(store, "zanzibar")
     words = IndexedSearch()
-    cat = Catalog({"published": PublishedSource(store)}, tags={}, search=IrSearch(fallback=words, searcher=lambda q, k: []))
+    cat = Catalog(
+        {"published": PublishedSource(store)},
+        tags={},
+        search=IrSearch(fallback=words, searcher=lambda q, k: []),
+    )
     cat.warm()
     _purge_from_afar(store, purged)
     cat.warm()

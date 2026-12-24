@@ -366,16 +366,21 @@ class IndexedSearch:
 
     def forget(self, key: str) -> None:
         """Drop an item from the index (it is gone for good)."""
+        self._forget_all([key])
+
+    def _forget_all(self, keys: Iterable[str]) -> None:
+        """:meth:`forget` for each of ``keys``, in one write."""
         with self._lock:
             db = self._connect()
             with _write(db):
-                found = db.execute(
-                    "SELECT id FROM stamps WHERE key=?", (key,)
-                ).fetchone()
-                if found:
-                    for table in self._tables:
-                        db.execute(f"DELETE FROM {table} WHERE rowid=?", found)
-                    db.execute("DELETE FROM stamps WHERE id=?", found)
+                for key in keys:
+                    found = db.execute(
+                        "SELECT id FROM stamps WHERE key=?", (key,)
+                    ).fetchone()
+                    if found:
+                        for table in self._tables:
+                            db.execute(f"DELETE FROM {table} WHERE rowid=?", found)
+                        db.execute("DELETE FROM stamps WHERE id=?", found)
 
     # -- the strategy --------------------------------------------------------------
 

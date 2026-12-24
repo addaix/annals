@@ -118,6 +118,15 @@ class IrSearch:
         if forget:
             forget(key)
 
+    def _forget_all(self, keys: Iterable[str]) -> None:
+        """:meth:`forget` for each of ``keys``, in one write where the index can."""
+        together = getattr(self.fallback, "_forget_all", None)
+        if callable(together):
+            together(keys)
+        else:
+            for key in keys:
+                self.forget(key)
+
     def _keys(self) -> set[str]:
         """The keys the full-text index holds (the corpus is rebuilt elsewhere)."""
         keys = getattr(self.fallback, "_keys", None)

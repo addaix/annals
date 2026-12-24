@@ -25,6 +25,7 @@ of folder is a new class or a new keyword argument, never a change to the API.
 
 from __future__ import annotations
 
+import errno
 import fnmatch
 import hashlib
 import json
@@ -252,7 +253,9 @@ class PublishedSource:
                 return True
 
         # (no replacement is ever made for a name that is not a document id)
-        return {i for i in ids if i not in held and not (ID_RE.fullmatch(i) and moving(i))}
+        return {
+            i for i in ids if i not in held and not (ID_RE.fullmatch(i) and moving(i))
+        }
 
 
 # -- a folder read in place ------------------------------------------------------------
@@ -418,7 +421,7 @@ class FolderSource(Mapping[str, Any]):
             path = (self.root / rel).resolve()
             if not self._inside(path) or not path.is_file():
                 raise KeyError(rel)
-        except (OSError, ValueError):
+        except (OSError, ValueError, RuntimeError):  # RuntimeError: a link to itself
             raise KeyError(rel)
         return path
 
@@ -471,8 +474,9 @@ class FolderSource(Mapping[str, Any]):
         be read, nor what is in a sub-folder that cannot.
 
         The names are looked for in the folders' listings: a file system that ignores case
-        still answers for the old name of a renamed file. A link to nothing, and a folder
-        that took a file's name, hold no text either.
+        still answers for the old name of a renamed file. What the walk would not list
+        holds no text either: a folder, a link to nothing, one that leads out of the root
+        or to a hidden name, and what is behind a linked folder.
         """
         listings: dict[str, set[str] | None] = {}
 
@@ -481,7 +485,10 @@ class FolderSource(Mapping[str, Any]):
             if folder not in listings:
                 parent, _, name = folder.rpartition("/")
                 above = names(parent) if folder else None
-                if above is not None and name not in above:
+                if folder and (
+                    (above is not None and name not in above)
+                    or os.path.islink(self.root / folder)
+                ):
                     listings[folder] = set()
                 else:
                     try:
@@ -498,12 +505,17 @@ class FolderSource(Mapping[str, Any]):
                 return False
             if name not in there:
                 return True
+            path = self.root / rel
             try:
-                return stat.S_ISDIR(os.stat(self.root / rel).st_mode)
+                if os.path.islink(path) and not self._inside(
+                    Path(os.path.realpath(path))
+                ):
+                    return True
+                return stat.S_ISDIR(os.stat(path).st_mode)
             except (FileNotFoundError, NotADirectoryError):
                 return True
-            except (OSError, ValueError):  # not allowed to look: it may be there
-                return False
+            except (OSError, ValueError) as e:  # not allowed to look: it may be there
+                return getattr(e, "errno", None) == errno.ELOOP  # (a link to itself)
 
         return set() if names("") is None else {rel for rel in ids if absent(rel)}
 

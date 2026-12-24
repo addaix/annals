@@ -24,7 +24,6 @@ from collections.abc import Callable, Iterable, Mapping, MutableMapping
 
 import logging
 import os
-import sqlite3
 import threading
 import time
 from concurrent.futures import Future
@@ -208,18 +207,23 @@ class Catalog:
         should they come back, the next search indexes them again.)
         """
         indexed = getattr(self.search, "_keys", None)
-        if not callable(indexed):
+        forget_all = getattr(self.search, "_forget_all", None)
+        if not (callable(indexed) and callable(forget_all)):
             return
         try:
             unlisted: dict[str, list[str]] = {}
             for key in indexed() - listed:
                 source, _, item_id = key.partition(KEY_SEP)
                 unlisted.setdefault(source, []).append(item_id)
-            for name in unlisted.keys() & sources.keys():
-                gone = getattr(sources[name], "_gone", None)
-                for item_id in gone(unlisted[name]) if callable(gone) else ():
-                    self.search.forget(mk_key(name, item_id))
-        except (sqlite3.Error, OSError):  # the search has its answer: tried again next time
+            keys = [
+                mk_key(name, item_id)
+                for name in unlisted.keys() & sources.keys()
+                if callable(gone := getattr(sources[name], "_gone", None))
+                for item_id in gone(unlisted[name])
+            ]
+            if keys:
+                forget_all(keys)
+        except Exception:  # noqa: BLE001 - the search has its answer: tried again next time
             log.warning("search: could not drop what is gone", exc_info=True)
 
     def refresh(self) -> None:
