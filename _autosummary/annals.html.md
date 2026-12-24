@@ -500,6 +500,15 @@ Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### read_first(asked)
+
+For each `(markers, sub)` of `asked`: the first marker file that exists picks
+a folder, and the file of the same name under that folder plus `sub` is read, all
+in one remote call. Each answer is `(which marker, text)`, or `None`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
+
 #### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, read in one remote call and parsed.

@@ -32,8 +32,9 @@ replacement twice and nothing is ever deleted.
 
 ### Module Attributes
 
-| [`HEAD_CHARS`](#annals.store.HEAD_CHARS)         | how much of a file is read to find its title and excerpt                                                                                                                                                                                                                                                                                                               |
+| [`READ_BATCH`](#annals.store.READ_BATCH)         | how many metas one ssh call reads ahead                                                                                                                                                                                                                                                                                                                                |
 |---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`HEAD_CHARS`](#annals.store.HEAD_CHARS)         | how much of a file is read to find its title and excerpt                                                                                                                                                                                                                                                                                                               |
 | [`DFLT_EXCLUDE`](#annals.store.DFLT_EXCLUDE)       | hidden files, caches, compiled python                                                                                                                                                                                                                                                                                                                                  |
 | [`VERSIONS`](#annals.store.VERSIONS)           | a published folder's own content skips hidden names, and a document that carries one anyway is refused)                                                                                                                                                                                                                                                                |
 | [`VERSION_SEP`](#annals.store.VERSION_SEP)        | `<id>@<n>` names version `n` of a document; `@` is not an id character                                                                                                                                                                                                                                                                                                 |
@@ -483,6 +484,10 @@ them from what it writes.
 
 * **Type:**
   what a document’s meta says about where it came from
+
+### annals.store.READ_BATCH *= 200*
+
+how many metas one ssh call reads ahead
 
 ### annals.store.RESERVED *= ('.versions',)*
 

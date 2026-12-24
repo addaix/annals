@@ -51,6 +51,7 @@ password or revoking the link ends every open session.
 | [`FEEDBACK_PATH`](#annals.share.FEEDBACK_PATH)    | the path, under a share's link, of its feedback form ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback))                               |
 | [`SHARE_FILES`](#annals.share.SHARE_FILES)      | every file, or only its pages and what they show                                                                                                                             |
 | [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG)      | the tag that keeps a document out of a share unless the share is made with `allow_private`                                                                                   |
+| [`LOG_AGAIN_S`](#annals.share.LOG_AGAIN_S)      | A guard says a cause of refusing again only after this long.                                                                                                                 |
 | [`SWAP_TRIES`](#annals.share.SWAP_TRIES)       | How often a document that reads as private for the first time is asked about again.                                                                                          |
 
 ### Functions
@@ -79,9 +80,10 @@ password or revoking the link ends every open session.
 
 ### Classes
 
-| [`ShareRefs`](#annals.share.ShareRefs)(root, link, live)                     | The share links a shared text may keep although they are on the owner's host.   |
-|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`Shares`](#annals.share.Shares)(store, \*[, hasher, clock, tags, ttl_s]) | Create, read, list and revoke shares of a `DocStore`'s documents.               |
+| [`SaidLately`](#annals.share.SaidLately)(\*[, again_s, clock])                | Which causes were logged lately, so that one that comes and goes is said once in a while.   |
+|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`ShareRefs`](#annals.share.ShareRefs)(root, link, live)                     | The share links a shared text may keep although they are on the owner's host.               |
+| [`Shares`](#annals.share.Shares)(store, \*[, hasher, clock, tags, ttl_s]) | Create, read, list and revoke shares of a `DocStore`'s documents.                           |
 
 ### Exceptions
 
@@ -110,6 +112,10 @@ a `<script>` in it is markup to a browser, and `<script/>` is closed
 
 * **Type:**
   foreign content
+
+### annals.share.LOG_AGAIN_S *= 3600.0*
+
+A guard says a cause of refusing again only after this long.
 
 ### annals.share.MARKUP_KINDS *= frozenset({'html', 'svg', 'xhtml'})*
 
@@ -157,6 +163,22 @@ its scripts are html scripts again
 ### annals.share.SWAP_TRIES *= 3*
 
 How often a document that reads as private for the first time is asked about again.
+
+### *class* annals.share.SaidLately(\*, again_s=3600.0, clock=<built-in function monotonic>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Which causes were logged lately, so that one that comes and goes is said once in a while.
+
+```pycon
+>>> now = [0.0]
+>>> said = SaidLately(again_s=10, clock=lambda: now[0])
+>>> said.due("a"), said.due("b"), said.due("a")
+(True, True, False)
+>>> now[0] = 10.0
+>>> said.due("a")
+True
+```
 
 ### *class* annals.share.ShareRefs(root, link, live)
 

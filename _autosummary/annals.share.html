@@ -129,6 +129,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share.CODE_KINDS"><code class="docutils literal notranslate"><span class="pre">CODE_KINDS</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.FEEDBACK_PATH"><code class="docutils literal notranslate"><span class="pre">FEEDBACK_PATH</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.FOREIGN_TAGS"><code class="docutils literal notranslate"><span class="pre">FOREIGN_TAGS</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.LOG_AGAIN_S"><code class="docutils literal notranslate"><span class="pre">LOG_AGAIN_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.MARKUP_KINDS"><code class="docutils literal notranslate"><span class="pre">MARKUP_KINDS</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.PRIVATE_TAG"><code class="docutils literal notranslate"><span class="pre">PRIVATE_TAG</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.PrivateShareError"><code class="docutils literal notranslate"><span class="pre">PrivateShareError</span></code></a></li>
@@ -137,6 +138,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share.SHARE_FILES"><code class="docutils literal notranslate"><span class="pre">SHARE_FILES</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.SVG_HTML_TAGS"><code class="docutils literal notranslate"><span class="pre">SVG_HTML_TAGS</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.SWAP_TRIES"><code class="docutils literal notranslate"><span class="pre">SWAP_TRIES</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.SaidLately"><code class="docutils literal notranslate"><span class="pre">SaidLately</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.ShareRefs"><code class="docutils literal notranslate"><span class="pre">ShareRefs</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares"><code class="docutils literal notranslate"><span class="pre">Shares</span></code></a><ul>
 <li><a class="reference internal" href="#annals.share.Shares.check_password"><code class="docutils literal notranslate"><span class="pre">Shares.check_password()</span></code></a></li>
@@ -284,7 +286,10 @@ password or revoking the link ends every open session.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.PRIVATE_TAG" title="annals.share.PRIVATE_TAG"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PRIVATE_TAG</span></code></a></p></td>
 <td><p>the tag that keeps a document out of a share unless the share is made with <code class="docutils literal notranslate"><span class="pre">allow_private</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.SWAP_TRIES" title="annals.share.SWAP_TRIES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SWAP_TRIES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.LOG_AGAIN_S" title="annals.share.LOG_AGAIN_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOG_AGAIN_S</span></code></a></p></td>
+<td><p>A guard says a cause of refusing again only after this long.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.SWAP_TRIES" title="annals.share.SWAP_TRIES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SWAP_TRIES</span></code></a></p></td>
 <td><p>How often a document that reads as private for the first time is asked about again.</p></td>
 </tr>
 </tbody>
@@ -361,10 +366,13 @@ password or revoking the link ends every open session.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.ShareRefs" title="annals.share.ShareRefs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShareRefs</span></code></a>(root, link, live)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.SaidLately" title="annals.share.SaidLately"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SaidLately</span></code></a>(*[, again_s, clock])</p></td>
+<td><p>Which causes were logged lately, so that one that comes and goes is said once in a while.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.ShareRefs" title="annals.share.ShareRefs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShareRefs</span></code></a>(root, link, live)</p></td>
 <td><p>The share links a shared text may keep although they are on the owner's host.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.Shares" title="annals.share.Shares"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shares</span></code></a>(store, *[, hasher, clock, tags, ttl_s])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.Shares" title="annals.share.Shares"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shares</span></code></a>(store, *[, hasher, clock, tags, ttl_s])</p></td>
 <td><p>Create, read, list and revoke shares of a <code class="xref py py-class docutils literal notranslate"><span class="pre">DocStore</span></code>'s documents.</p></td>
 </tr>
 </tbody>
@@ -415,6 +423,12 @@ password or revoking the link ends every open session.</p>
 <dd class="field-odd"><p>foreign content</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.share.LOG_AGAIN_S">
+<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">LOG_AGAIN_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3600.0</span></span><a class="headerlink" href="#annals.share.LOG_AGAIN_S" title="Link to this definition">#</a></dt>
+<dd><p>A guard says a cause of refusing again only after this long.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -484,6 +498,24 @@ their content is still filtered as markup, and a <code class="docutils literal n
 <dt class="sig sig-object py" id="annals.share.SWAP_TRIES">
 <span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">SWAP_TRIES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#annals.share.SWAP_TRIES" title="Link to this definition">#</a></dt>
 <dd><p>How often a document that reads as private for the first time is asked about again.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.share.SaidLately">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">SaidLately</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">again_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3600.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">monotonic&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#SaidLately"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.SaidLately" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Which causes were logged lately, so that one that comes and goes is said once in a while.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">now</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">]</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">said</span> <span class="o">=</span> <span class="n">SaidLately</span><span class="p">(</span><span class="n">again_s</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">clock</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">now</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">said</span><span class="o">.</span><span class="n">due</span><span class="p">(</span><span class="s2">"a"</span><span class="p">),</span> <span class="n">said</span><span class="o">.</span><span class="n">due</span><span class="p">(</span><span class="s2">"b"</span><span class="p">),</span> <span class="n">said</span><span class="o">.</span><span class="n">due</span><span class="p">(</span><span class="s2">"a"</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">(True, True, False)</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">now</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mf">10.0</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">said</span><span class="o">.</span><span class="n">due</span><span class="p">(</span><span class="s2">"a"</span><span class="p">)</span>
+</span><span data-line="7"><span class="go">True</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+</dl>
 </dd></dl>
 
 <dl class="py class">
@@ -1071,7 +1103,7 @@ kind of <a class="reference internal" href="annals.store.html#annals.store.kind_
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=28d4ae65"></script>
+      <script src="../_static/documentation_options.js?v=1f2c240f"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

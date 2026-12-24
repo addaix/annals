@@ -1,4 +1,4 @@
-> built 2026-12-24 03:03 UTC from 4e75a8c (main) · annals 0.0.151. Details: build_info.json
+> built 2026-12-24 04:13 UTC from 76acd38 (main) · annals 0.0.152. Details: build_info.json
 
 # index.html.md
 
@@ -913,6 +913,15 @@ Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder 
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_first(asked)
+
+For each `(markers, sub)` of `asked`: the first marker file that exists picks
+a folder, and the file of the same name under that folder plus `sub` is read, all
+in one remote call. Each answer is `(which marker, text)`, or `None`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
 #### read_metas(rel, `*`, pattern='\*/meta.json')
 
@@ -6454,6 +6463,7 @@ password or revoking the link ends every open session.
 | [`FEEDBACK_PATH`](_autosummary/annals.share.html.md#annals.share.FEEDBACK_PATH)    | the path, under a share's link, of its feedback form ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback))                               |
 | [`SHARE_FILES`](_autosummary/annals.share.html.md#annals.share.SHARE_FILES)      | every file, or only its pages and what they show                                                                                                                             |
 | [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG)      | the tag that keeps a document out of a share unless the share is made with `allow_private`                                                                                   |
+| [`LOG_AGAIN_S`](_autosummary/annals.share.html.md#annals.share.LOG_AGAIN_S)      | A guard says a cause of refusing again only after this long.                                                                                                                 |
 | [`SWAP_TRIES`](_autosummary/annals.share.html.md#annals.share.SWAP_TRIES)       | How often a document that reads as private for the first time is asked about again.                                                                                          |
 
 ### Functions
@@ -6482,9 +6492,10 @@ password or revoking the link ends every open session.
 
 ### Classes
 
-| [`ShareRefs`](_autosummary/annals.share.html.md#annals.share.ShareRefs)(root, link, live)                     | The share links a shared text may keep although they are on the owner's host.   |
-|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`Shares`](_autosummary/annals.share.html.md#annals.share.Shares)(store, \*[, hasher, clock, tags, ttl_s]) | Create, read, list and revoke shares of a `DocStore`'s documents.               |
+| [`SaidLately`](_autosummary/annals.share.html.md#annals.share.SaidLately)(\*[, again_s, clock])                | Which causes were logged lately, so that one that comes and goes is said once in a while.   |
+|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`ShareRefs`](_autosummary/annals.share.html.md#annals.share.ShareRefs)(root, link, live)                     | The share links a shared text may keep although they are on the owner's host.               |
+| [`Shares`](_autosummary/annals.share.html.md#annals.share.Shares)(store, \*[, hasher, clock, tags, ttl_s]) | Create, read, list and revoke shares of a `DocStore`'s documents.                           |
 
 ### Exceptions
 
@@ -6513,6 +6524,10 @@ a `<script>` in it is markup to a browser, and `<script/>` is closed
 
 * **Type:**
   foreign content
+
+### annals.share.LOG_AGAIN_S *= 3600.0*
+
+A guard says a cause of refusing again only after this long.
 
 ### annals.share.MARKUP_KINDS *= frozenset({'html', 'svg', 'xhtml'})*
 
@@ -6560,6 +6575,22 @@ its scripts are html scripts again
 ### annals.share.SWAP_TRIES *= 3*
 
 How often a document that reads as private for the first time is asked about again.
+
+### *class* annals.share.SaidLately(\*, again_s=3600.0, clock=<built-in function monotonic>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Which causes were logged lately, so that one that comes and goes is said once in a while.
+
+```pycon
+>>> now = [0.0]
+>>> said = SaidLately(again_s=10, clock=lambda: now[0])
+>>> said.due("a"), said.due("b"), said.due("a")
+(True, True, False)
+>>> now[0] = 10.0
+>>> said.due("a")
+True
+```
 
 ### *class* annals.share.ShareRefs(root, link, live)
 
@@ -7541,8 +7572,9 @@ replacement twice and nothing is ever deleted.
 
 ### Module Attributes
 
-| [`HEAD_CHARS`](_autosummary/annals.store.html.md#annals.store.HEAD_CHARS)         | how much of a file is read to find its title and excerpt                                                                                                                                                                                                                                                                                                               |
+| [`READ_BATCH`](_autosummary/annals.store.html.md#annals.store.READ_BATCH)         | how many metas one ssh call reads ahead                                                                                                                                                                                                                                                                                                                                |
 |---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`HEAD_CHARS`](_autosummary/annals.store.html.md#annals.store.HEAD_CHARS)         | how much of a file is read to find its title and excerpt                                                                                                                                                                                                                                                                                                               |
 | [`DFLT_EXCLUDE`](_autosummary/annals.store.html.md#annals.store.DFLT_EXCLUDE)       | hidden files, caches, compiled python                                                                                                                                                                                                                                                                                                                                  |
 | [`VERSIONS`](_autosummary/annals.store.html.md#annals.store.VERSIONS)           | a published folder's own content skips hidden names, and a document that carries one anyway is refused)                                                                                                                                                                                                                                                                |
 | [`VERSION_SEP`](_autosummary/annals.store.html.md#annals.store.VERSION_SEP)        | `<id>@<n>` names version `n` of a document; `@` is not an id character                                                                                                                                                                                                                                                                                                 |
@@ -7992,6 +8024,10 @@ them from what it writes.
 
 * **Type:**
   what a document’s meta says about where it came from
+
+### annals.store.READ_BATCH *= 200*
+
+how many metas one ssh call reads ahead
 
 ### annals.store.RESERVED *= ('.versions',)*
 
@@ -8744,6 +8780,15 @@ Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder 
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_first(asked)
+
+For each `(markers, sub)` of `asked`: the first marker file that exists picks
+a folder, and the file of the same name under that folder plus `sub` is read, all
+in one remote call. Each answer is `(which marker, text)`, or `None`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
 #### read_metas(rel, `*`, pattern='\*/meta.json')
 
@@ -9807,16 +9852,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 03:03 UTC** from commit 4e75a8c on branch main, for **annals 0.0.151** (from pyproject.toml).
+This documentation was built on **2026-12-24 04:13 UTC** from commit 76acd38 on branch main, for **annals 0.0.152** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.152) is behind the latest release on PyPI (0.0.153): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 4e75a8c55a5d1177c32264b066a9441752b7f3e9 |
+| Commit              | 76acd38bfd3e54029d17f17199563ccc2f32e145 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9827,9 +9874,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51495428312                                                                   |
+| Run          | 51505689474                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 4e75a8c55a5d1177c32264b066a9441752b7f3e9 (in the history of the built commit) |
+| Event commit | 76acd38bfd3e54029d17f17199563ccc2f32e145 (in the history of the built commit) |
 
 ## Tools
 
@@ -9854,13 +9901,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.151, the same as the documented version.
+Latest release: 0.0.153, newer than the documented version (0.0.152).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 4e75a8c55a5d1177c32264b066a9441752b7f3e9
+git checkout 76acd38bfd3e54029d17f17199563ccc2f32e145
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

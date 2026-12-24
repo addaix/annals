@@ -19,6 +19,7 @@ annals.share
       FEEDBACK_PATH
       SHARE_FILES
       PRIVATE_TAG
+      LOG_AGAIN_S
       SWAP_TRIES
    
    .. rubric:: Functions
@@ -50,6 +51,7 @@ annals.share
 
    .. autosummary::
    
+      SaidLately
       ShareRefs
       Shares
    
