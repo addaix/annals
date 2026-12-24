@@ -36,9 +36,7 @@ from annals.store import (
     DOCS,
     CLOSED_BY,
     COPIED,
-    LOCK_PREFIX,
     META,
-    PENDING_SEP,
     ROOM,
     TRASH,
     SIDECAR_MEDIA_KINDS,
@@ -1444,8 +1442,6 @@ def _same_place(a: str, b: str) -> bool:
 
 
 IN_BIN_HERE = "it is in the bin here"
-UNREADABLE_HERE = "its record cannot be read here"
-UNREADABLE_THERE = "its record cannot be read there"
 
 
 def _not_copied(store: DocStore, doc_id: str) -> str | None:
@@ -1459,7 +1455,7 @@ def _not_copied(store: DocStore, doc_id: str) -> str | None:
     except KeyError:
         return "it is not here"
     except (AttributeError, TypeError, ValueError):
-        return UNREADABLE_HERE
+        return "its record cannot be read here"
 
 
 #: how many times a document that changes here while it is copied is fetched again
@@ -2126,18 +2122,18 @@ def still_open(
     """What the target ``to`` shows and is withdrawn or closed here: ids and states, no titles.
 
     For a room or another annals that pages were copied to. ``pages`` lists ``{id, why}`` for
-    each that is open there while here it is in the bin, deleted, never was, is ``private``
-    (its own tag, yours, or one of what it was made from), was made from a page that is in the
-    bin, or has a record that cannot be read; ``<id>@<n>`` is an earlier version. A page of a
-    room that is tagged ``private`` there is listed too: a room shows it all the same. So is
-    one you sent on purpose (``copy --allow-private``).
+    each that its readers can open while here it is in the bin, deleted, or ``private`` (its
+    own tag, yours, or one of what it was made from), was made from a page that is in the bin,
+    or has a record that cannot be read, here or there; ``<id>@<n>`` is an earlier version. A
+    page of a room that is tagged ``private`` there is listed too: a room shows it all the
+    same. So is one you sent on purpose (``copy --allow-private``). ``only_there`` are the ids
+    that are unknown here: published there, or copied by an earlier version of annals and
+    deleted here since.
 
     It only reads, on both sides. ``source`` names the target to compare with, if not the
     default. To withdraw a page there: ``annals trash <id> --to <name>``.
     """
-    from annals.records import closing_tags
-    from annals.share import PRIVATE_TAG, tags_through
-    from annals.sources import PUBLISHED, mk_key
+    from annals.still_open import still_open as look
 
     here, there = load_settings(to=source), _load_there(target=target, to=to)
     for settings in (here, there):
@@ -2145,69 +2141,7 @@ def still_open(
     if _same_place(here.target, there.target):
         raise ValueError(f"source and destination are the same place: {here.target}")
     src, dst = (DocStore(parse_target(s.target), settle=False) for s in (here, there))
-    owners, owners_there = tags_through(src.target), tags_through(dst.target)
-    read, read_there = meta_reader(src), meta_reader(dst)
-    skip = {PRIVATE_TAG}
-
-    def is_open_there(meta: dict[str, Any]) -> bool:
-        if withdrawn_from(dst, meta, read=read_there):
-            return False
-        return there.room or not closing_tags(
-            dst, meta, [owners_there], skip=skip, read=read_there
-        )
-
-    def closed_here(ref: str, meta: dict[str, Any]) -> list[str]:
-        """Why ``ref`` is not open here, or should not be there, where its meta is ``meta``."""
-        doc_id, n = split_version(ref)
-        own, why = read(ref), []
-        if own is None and n is not None:
-            past = f"{src.doc_rel(doc_id)}/{VERSIONS}/{n}"
-            why += [UNREADABLE_HERE] if src.target.exists(past) else []
-        elif own is None or own.get("purged"):
-            gone = own is not None or mark_of(doc_id) in read.taken_out()
-            why.append("deleted here" if gone else "not here")
-        elif own.get("unreadable"):
-            why.append(UNREADABLE_HERE)
-        else:
-            why += [IN_BIN_HERE] if own.get("in_trash") else []
-            if closing_tags(src, own, [owners], skip=skip, read=read):
-                why.append("private here")
-            if found := withdrawn_from(src, own, read=read):
-                why.append(f"made from {', '.join(found)}")
-        if not why and read.taken_out().intersection(
-            made_of(dst, meta, read=read_there)
-        ):
-            why.append("made from a page withdrawn here")
-        tags = [
-            *split_tags(meta.get("tags") or ()),
-            *owners_there.get(mk_key(PUBLISHED, ref), ()),
-        ]
-        if there.room and any(reads_as(PRIVATE_TAG, t) for t in tags):
-            why.append("private there, which closes nothing in a room")
-        return why
-
-    metas = {m["id"]: m for m in dst.list() if is_record(m) and "replaces" not in m}
-    read.prime(metas)
-    pages: list[dict[str, Any]] = []
-    for doc_id in dst.target.list_dirs(DOCS):
-        if doc_id.startswith(LOCK_PREFIX) or PENDING_SEP in doc_id:
-            continue
-        if (meta := metas.get(doc_id)) is None:
-            pages.append({"id": doc_id, "why": [UNREADABLE_THERE]})
-        elif is_open_there(meta):
-            if why := closed_here(doc_id, meta):
-                pages.append({"id": doc_id, "why": why})
-                continue
-            if meta.get("version", 1) == 1 and not meta.get("versions"):
-                continue
-            for n in dst.target.list_dirs(f"{DOCS}/{doc_id}/{VERSIONS}"):
-                ref = f"{doc_id}{VERSION_SEP}{n}"
-                past = read_there(ref)
-                if past is None:
-                    pages.append({"id": ref, "why": [UNREADABLE_THERE]})
-                elif is_open_there(past) and (why := closed_here(ref, past)):
-                    pages.append({"id": ref, "why": why})
-    return {"looked_at": len(metas), "pages": sorted(pages, key=lambda p: p["id"])}
+    return look(src, dst, room=there.room)
 
 
 def _said_of_copy(

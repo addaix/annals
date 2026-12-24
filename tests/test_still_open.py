@@ -1,10 +1,12 @@
 """``annals still-open``: what another annals or a room shows and is withdrawn or closed here."""
 
 import json
+import subprocess
 
 import pytest
 
 from annals.catalog import mk_catalog, purge_document
+from annals.share import Shares, make_share
 from annals.sources import PUBLISHED, mk_key
 from annals.store import DocStore
 from test_made_from_withdrawn import cli, combined, ok, page, places  # noqa: F401
@@ -93,7 +95,8 @@ def test_a_page_of_a_room_tagged_private_there_is_listed(all_open):
 def test_a_page_published_only_there_is_not_here(all_open):
     main, other, room, ids = all_open
     own = page(room, "own")
-    assert listing("client") == {own: ["not here"]}
+    assert listing("client") == {}
+    assert json.loads(ok("still-open", "--to", "client")[0])["only_there"] == [own]
 
 
 def test_tags_that_cannot_be_read_are_an_error_not_an_empty_list(all_open):
@@ -116,3 +119,116 @@ def test_the_same_place_or_an_outbox_is_refused(places, tmp_path):  # noqa: F811
     ok("configure", "--to", "box", "--target", str(tmp_path / "box"), "--base-url", "https://a.test/box", "--outbox")  # fmt: skip
     code, _, err = cli("still-open", "--to", "box")
     assert code != 0 and "outbox" in err
+
+
+def test_the_version_that_is_shown_there_is_the_one_judged(all_open):
+    """Closed here, made again clean and opened: the room has the version that was closed."""
+    main, other, room, ids = all_open
+    main.publish(title="fine", text="x", replace=ids["fine"], tags=["private"])
+    past = main.target.root / "docs" / ids["fine"] / ".versions" / "1" / "meta.json"
+    past.write_text(json.dumps({**json.loads(past.read_text()), "tags": ["private"]}))
+    main.publish(title="fine", text="clean", replace=ids["fine"], drop_tags=["private"])
+    assert listing("client") == {
+        ids["fine"]: ["it shows version 1: private here"],
+        ids["both"]: ["private here"],  # it was made from that version
+    }
+
+
+@pytest.mark.parametrize("fields, ref, said", [
+    ({"versions": None}, "@1", ""),
+    ({"version": 1, "versions": []}, "", "it shows version 1: "),
+])  # fmt: skip
+def test_an_earlier_version_its_record_does_not_name_is_judged(
+    all_open, fields, ref, said
+):
+    main, other, room, ids = all_open
+    path = room.target.root / "docs" / ids["old"] / "meta.json"
+    path.write_text(
+        json.dumps({**json.loads(path.read_text()), "version": 2, **fields})
+    )
+    past = main.target.root / "docs" / ids["old"] / ".versions"
+    (past / "1" / "meta.json").write_text("{")
+    unreadable = [f"{said}its record cannot be read here"]
+    assert listing("client") == {ids["old"] + ref: unreadable}
+    (past / "1").rename(main.target.root / "elsewhere")
+    assert listing("client") == {ids["old"] + ref: [f"{said}not here"]}
+
+
+def test_what_the_room_serves_at_its_next_reading_is_judged(all_open):
+    main, other, room, ids = all_open
+    docs = room.target.root / "docs"
+    (docs / f".lock-{ids['bin']}").mkdir()
+    (docs / ids["bin"]).rename(docs / f".lock-{ids['bin']}" / "old")
+    (docs / ".copying-1-x").mkdir()  # a copy on its way is nothing yet
+    pending = docs / f"{ids['gone']}.r20260101-000000-abc123"
+    (docs / ids["gone"]).rename(pending)
+    meta = json.loads((pending / "meta.json").read_text())
+    (pending / "meta.json").write_text(json.dumps({**meta, "replaces": ids["gone"], "pending_id": pending.name}))  # fmt: skip
+    assert listing("client") == {}
+    main.trash(ids["bin"])
+    main.trash(ids["gone"])
+    found = listing("client")
+    assert found[ids["bin"]] == found[pending.name] == ["it is in the bin here"]
+
+
+def test_a_new_version_here_that_is_about_to_close_it_counts(all_open):
+    main, other, room, ids = all_open
+    waits = DocStore(main.target.root, settle=False)
+    waits.publish(title="fine", text="x", replace=ids["fine"], tags=["private"])
+    assert listing("client") == {ids["fine"]: ["private here, in a version that is about to go live"]}  # fmt: skip
+
+
+def test_a_link_there_that_opens_a_private_page_counts(all_open):
+    main, other, room, ids = all_open
+    main.trash(ids["fine"])
+    path = other.target.root / "docs" / ids["fine"] / "meta.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "tags": ["private"]}))
+    assert ids["fine"] not in listing("other")
+    link = make_share(Shares(other), ids["fine"], allow_private=True)
+    assert listing("other")[ids["fine"]] == ["it is in the bin here"]
+    Shares(other).revoke(link["token"])
+    assert ids["fine"] not in listing("other")
+
+
+def test_an_overview_that_is_open_here_is_not_listed(all_open):
+    main, other, room, ids = all_open
+    said = page(main, "said", source={"of": ids["gone"], "of_version": 1})
+    ok("copy", said, "--to", "client")
+    for store in (main, room):
+        store.trash(ids["gone"])
+        purge_document(store, mk_catalog(store), ids["gone"])
+    assert listing("client") == {}
+
+
+def test_a_place_without_documents_is_an_error_not_an_empty_list(places, tmp_path):  # noqa: F811
+    code, out, err = cli("still-open", "--to", "client", "--target", str(tmp_path / "typo"))  # fmt: skip
+    assert code != 0 and not out and "no documents" in err
+
+
+def test_a_record_that_is_no_record_stops_no_listing(all_open):
+    main, other, room, ids = all_open
+    (room.target.root / "docs" / ids["fine"] / "meta.json").write_text("[]")
+    assert listing("client") == {ids["fine"]: ["its record cannot be read there"]}
+
+
+def test_over_ssh_the_versions_are_listed_in_one_call(all_open, monkeypatch):
+    from annals.still_open import still_open
+    from annals.target import SshTarget
+
+    main, other, room, ids = all_open
+    close(main, ids)
+    asked = []
+
+    def here(self, script, *, stdin=None):
+        asked.append(script)
+        done = subprocess.run(["sh", "-c", script], input=stdin, capture_output=True, text=True)  # fmt: skip
+        if done.returncode:
+            raise RuntimeError(done.stderr)
+        return done.stdout
+
+    monkeypatch.setattr(SshTarget, "_ssh", here)
+    src = DocStore(main.target.root, settle=False)
+    far = DocStore(SshTarget("host", str(room.target.root)), settle=False)
+    near = DocStore(room.target.root, settle=False)
+    assert still_open(src, far, room=True) == still_open(src, near, room=True)
+    assert len(asked) < 15, asked
