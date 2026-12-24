@@ -1051,7 +1051,9 @@ class DocStore:
     def taken_out(self) -> set[str]:
         """The marks (:func:`mark_of`) of every document that is :meth:`withdrawn`, in a few
         calls to the target: also of one that a group here names and that is not here."""
-        here = {mark_of(i): i for i in self.target.list_dirs(DOCS)}
+        # one that is between two renames is here: its lock says so
+        dirs = [n.removeprefix(LOCK_PREFIX) for n in self.target.list_dirs(DOCS)]
+        here = {mark_of(i): i for i in dirs}
         gone = {mark_of(i) for i in self.target.list_dirs(TRASH)}
         gone |= {n.removesuffix(".json") for n in self.target.list_files(PURGED)}
         gone = {m for m in gone if m not in here or self.withdrawn(here[m])}
@@ -1070,11 +1072,16 @@ class DocStore:
             self.target.write_text(ROOM, json.dumps({"room": True}))
 
     def _root_of(self, doc_id: str) -> str | None:
-        """``docs`` or ``trash``: where a document (not a version) lives, if anywhere."""
-        for root in (DOCS, TRASH):
-            if self.target.exists(f"{root}/{doc_id}/{META}"):
-                return root
-        return None
+        """``docs`` or ``trash``: where a document (not a version) lives, if anywhere. One
+        that is out of its place between two renames is not the earlier copy of it that may
+        be in the bin."""
+        if self.target.exists(f"{DOCS}/{doc_id}/{META}"):
+            return DOCS
+        if not self.target.exists(f"{TRASH}/{doc_id}/{META}"):
+            return None
+        if self.target.exists(f"{DOCS}/{LOCK_PREFIX}{doc_id}/old"):
+            return None
+        return TRASH
 
     def pending(
         self, doc_id: str | None = None, *, names: list[str] | None = None
@@ -1663,7 +1670,8 @@ class DocStore:
         """Move a document out of the bin (idempotent)."""
         meta = self._whole(doc_id)
         if meta["in_trash"]:
-            with self._locked(TRASH, doc_id):
+            # both: nothing may take its place in the documents before its meta is written
+            with self._locked(DOCS, doc_id), self._locked(TRASH, doc_id):
                 meta = self.meta(doc_id, settle=False)
                 self.target.move(f"{TRASH}/{doc_id}", f"{DOCS}/{doc_id}")
                 meta.pop("trashed", None)

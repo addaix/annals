@@ -458,6 +458,98 @@ def test_a_copy_that_a_crash_cut_is_put_right_by_the_next_reader(places, monkeyp
     assert not half.exists()
 
 
+@pytest.mark.parametrize("act", ["trash", "restore"])
+def test_an_older_copy_in_the_bin_is_not_taken_for_the_page_between_its_renames(
+    places, monkeypatch, act
+):
+    from annals.target import LocalTarget
+
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    ok("copy", prices, "--to", "client")  # live, and an earlier copy still in the bin
+    main.publish(title="prices", text="new", replace=prices)
+    move, tries = LocalTarget.move, []
+
+    def meanwhile(self, src, dst):
+        move(self, src, dst)
+        if dst.endswith("/old") and not tries:
+            tries.append(cli(act, prices, "--to", "client"))
+
+    monkeypatch.setattr(LocalTarget, "move", meanwhile)
+    ok("copy", prices, "--to", "client")
+    assert tries[0][0] != 0  # it did not do it, and does not say that it did
+    assert room.read_text(prices) == "new"
+    ok("trash", prices, "--to", "client")
+    ok("copy", pack, "--to", "client")
+    assert seen_in(room, prices) == set()
+
+
+def test_a_page_withdrawn_as_it_is_restored_is_not_left_in_two_halves(places, monkeypatch):
+    from annals.target import LocalTarget
+
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    move, tries = LocalTarget.move, []
+
+    def meanwhile(self, src, dst):
+        move(self, src, dst)
+        if dst == f"docs/{prices}" and not tries:
+            tries.append(cli("trash", prices, "--to", "client"))
+
+    monkeypatch.setattr(LocalTarget, "move", meanwhile)
+    ok("restore", prices, "--to", "client")
+    assert tries[0][0] != 0 and "try again" in tries[0][2]
+    assert room.read_text(prices) and seen_in(room, prices) == {prices}
+
+
+def test_a_page_named_with_its_group_goes_once(places, monkeypatch):
+    main, room = places
+    offer, prices, pack = pages(main, "offer", "prices")
+    take_in, times = DocStore.take_in, []
+
+    def then_withdrawn(self, folder, doc_id, **kw):
+        done = take_in(self, folder, doc_id, **kw)
+        times.append(doc_id)
+        if doc_id == prices and times.count(prices) == 1:
+            ok("trash", prices, "--to", "client")
+        return done
+
+    ok("copy", prices, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    monkeypatch.setattr(DocStore, "take_in", then_withdrawn)
+    ok("copy", prices, pack, "--to", "client")
+    assert sorted(times) == sorted([offer, prices])
+    assert seen_in(room, offer, prices) == {offer}
+
+
+def test_a_page_that_a_crash_left_in_its_lock_is_not_a_withdrawn_one(places):
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    docs = room.target.root / "docs"
+    lock = docs / f".lock-{prices}"
+    lock.mkdir()
+    (lock / "lock.json").write_text(json.dumps({"since": 0, "copied": True}))
+    (docs / prices).rename(lock / "old")
+    _, err = ok("copy", pack, "--to", "client")
+    assert "withdrawn" not in err and seen_in(room, prices) == {prices}
+
+
+def test_a_page_in_the_bin_of_an_outbox_goes_when_it_is_named(places, tmp_path):
+    main, _ = places
+    offer, pack = pages(main, "offer")
+    to = ("--target", str(tmp_path / "out"), "--base-url", "https://a.test/far")
+    ok("configure", "--to", "far", *to, "--room", "--outbox")
+    ok("copy", pack, "--to", "far")
+    ok("trash", offer, "--to", "far")
+    ok("copy", offer, "--to", "far")
+    assert (tmp_path / "out" / "docs" / offer).is_dir()
+
+
 def test_an_outbox_that_was_emptied_takes_the_group_again(places, tmp_path):
     main, _ = places
     offer, pack = pages(main, "offer")

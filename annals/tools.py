@@ -1567,6 +1567,7 @@ def copy(
         )
     src, dst, room = _store(src_settings), _store(dst_settings), dst_settings.room
     copied: list[dict[str, Any]] = []
+    done: set[str] = set()  # each goes once, also when named and in a group
     group_out: dict[str, Any] | None = None
 
     def resolved(ref: str) -> tuple[str, dict[str, Any] | None]:
@@ -1598,7 +1599,7 @@ def copy(
 
     # an outbox is emptied by who pulls it: what is not there was not withdrawn
     gone = dst.taken_out() if room and not dst_settings.outbox else set()
-    back = {i for i in named if mark_of(i) in gone}
+    back = {i for i in named if mark_of(i) in gone or dst.withdrawn(i)}
     members = {i for _, g in wanted if g for i in g["docs"]}
     left_out = {i for i in members - named if mark_of(i) in gone}
     owners = None
@@ -1612,8 +1613,9 @@ def copy(
         dst.mark_room()
 
     def put(doc_id: str) -> None:
-        if doc_id in left_out:
+        if doc_id in left_out or doc_id in done:
             return
+        done.add(doc_id)
         m = _copy_doc(src, dst, doc_id, redact=room, owners=owners, stays_out=stays_out)
         if m is None:
             left_out.add(doc_id)
