@@ -39,6 +39,7 @@ import secrets
 import socket
 import shutil
 import tempfile
+import threading
 import time
 import unicodedata
 from contextlib import contextmanager, nullcontext, suppress
@@ -407,6 +408,8 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
         if ref not in seen:
             try:
                 live = whole.meta(ref, settle=False)
+                if not _names_itself(live):
+                    raise ValueError(ref)
             except (AttributeError, KeyError, TypeError, ValueError):
                 live = damaged(ref)
             seen[ref] = known(ref, live)
@@ -426,12 +429,12 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
             root = next(there, None)
         if root is None:
             return None
-        stand_in = {**UNKNOWN_PARENT, "id": ref}
+        stand_in = {**UNKNOWN_PARENT, "id": ref, "unreadable": True}
         if root == TRASH:
             stand_in["in_trash"] = True
         try:  # readable here: it is ``whole`` that does not show it
             text = whole.target.read_text(f"{root}/{doc_id}/{META}")
-            return None if isinstance(json.loads(text), dict) else stand_in
+            return None if _names_itself(json.loads(text)) else stand_in
         except (OSError, RuntimeError, ValueError):
             return stand_in
 
@@ -447,10 +450,23 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
             with suppress(ValueError):
                 found = at_once(wanted).items()
                 # one that is not found is asked for alone: it may be there, unreadable
-                seen.update({r: known(r, m) for r, m in found if isinstance(m, dict)})
+                seen.update({r: known(r, m) for r, m in found if _names_itself(m)})
 
-    read.prime = prime
+    gone: list[set[str]] = []
+
+    def taken_out() -> set[str]:
+        """:meth:`DocStore.taken_out`, asked once."""
+        if not gone:
+            gone.append(whole.taken_out())
+        return gone[0]
+
+    read.prime, read.taken_out = prime, taken_out
     return read
+
+
+def _names_itself(meta: Any) -> bool:
+    """Whether ``meta`` is a record at all: one without its id says nothing to go by."""
+    return isinstance(meta, dict) and isinstance(meta.get("id"), str)
 
 
 def _with_marks(
@@ -582,13 +598,32 @@ def base_of(meta: Mapping[str, Any]) -> str:
     return meta.get("version_of") or meta["id"]
 
 
+def sources_of(
+    store: DocStore, meta: dict[str, Any], *, read: Callable | None = None
+) -> set[str]:
+    """The id of every document ``meta``'s text was made from, all the way up, whether it is
+    here, was deleted, or never came (:func:`made_from` gives the metas of those known here)."""
+    metas = made_from(store, meta, read=read)
+    ids = {base_of(m) for m in metas if m["id"] != UNKNOWN_PARENT["id"]}
+    for m in (meta, *metas):
+        ids.update(i for i, _ in (*parents_of(m), *carried_by(m)) if i is not None)
+        ids.update(_away(m))
+    return ids - {base_of(meta)}
+
+
 def made_of(
     store: DocStore, meta: dict[str, Any], *, read: Callable | None = None
 ) -> list[str]:
     """What a copy of ``meta`` in a room says of what it was made from: a hash for each
     document (:func:`mark_of`), since the id of one holds words of its title."""
-    found = {mark_of(base_of(m)) for m in made_from(store, meta, read=read)}
-    return sorted(found.union(_marks_in(meta)))
+    read = read or meta_reader(store)
+    marks = {mark_of(i) for i in sources_of(store, meta, read=read)}
+    return sorted(marks | _marks_on(meta, made_from(store, meta, read=read)))
+
+
+def _marks_on(meta: Mapping[str, Any], above: Iterable[Mapping[str, Any]]) -> set[str]:
+    """The :func:`made_of` marks that ``meta`` came with, and those ``above`` it did."""
+    return {x for m in (meta, *above) for x in _marks_in(m)}
 
 
 def _marks_in(meta: Mapping[str, Any], key: str = "made_of") -> list[str]:
@@ -608,14 +643,16 @@ def withdrawn_from(
     the way up: while there is one, a share, a room and a copy leave ``meta`` out, as a read
     token does. An id each, or a hash where the id is not known (a room).
 
-    One in the bin counts. One that is not here any more counts for what holds its text (a
+    One in the bin counts, and one that is here with a record nobody can read: what that one
+    was made from may be in the bin. One that is not here any more counts for what holds its text (a
     combined document, a new version of one), not for an overview of it, which has a text of
     its own, nor for a copy that came here without it (``away``)."""
     read = read or meta_reader(store)
+    above = made_from(store, meta, read=read)
     found = [
         base_of(m)
-        for m in made_from(store, meta, read=read)
-        if m.get("in_trash") and not m.get("purged")
+        for m in above
+        if (m.get("in_trash") and not m.get("purged")) or m.get("unreadable")
     ]
     todo, seen, missing, away = _texts_in(meta), set(), [], set(_away(meta))
     while todo:
@@ -632,8 +669,8 @@ def withdrawn_from(
             todo += _texts_in(source)
             away.update(_away(source))
     found += [i for i in missing if i not in away]
-    if marks := _marks_in(meta):
-        found += sorted(getattr(store, "whole", store).taken_out().intersection(marks))
+    if marks := _marks_on(meta, above):
+        found += sorted(read.taken_out() & marks)
     return list(dict.fromkeys(found))
 
 
@@ -2230,15 +2267,35 @@ class RoomStore(HidingStore):
             hide=lambda meta: bool(meta.get("in_trash") or self._withdrawn(meta)),
         )
         self.keys = frozenset(keys)
+        self._listing = threading.local()
+
+    def _reader(self) -> Callable[[str], dict[str, Any] | None]:
+        """What reads the documents a text was made from: one for a whole listing."""
+        return getattr(self._listing, "read", None) or meta_reader(self.whole)
+
+    @contextmanager
+    def _one_reader(self):
+        """Many documents are looked at in here: what several ask about is read once."""
+        before = getattr(self._listing, "read", None)
+        self._listing.read = before or meta_reader(self.whole)
+        try:
+            yield
+        finally:
+            self._listing.read = before
 
     def _withdrawn(self, meta: dict[str, Any]) -> list[str]:
-        return withdrawn_from(self.whole, meta)
+        return withdrawn_from(self.whole, meta, read=self._reader())
 
     def list(self, *, trash: bool = False) -> list[dict[str, Any]]:
         """The documents a room may see, reduced to the room's meta fields; a room has no bin, so ``trash=True`` is empty."""
         if trash:  # a room has no bin
             return []
-        return [room_meta(m, keys=self.keys) for m in super().list()]
+        with self._one_reader():
+            return [room_meta(m, keys=self.keys) for m in super().list()]
+
+    def _without_hidden(self, groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        with self._one_reader():
+            return super()._without_hidden(groups)
 
     def meta(self, doc_id: str, *, settle: bool = True) -> dict[str, Any]:
         """The meta of ``doc_id`` reduced to the room's fields."""
@@ -2304,9 +2361,6 @@ class GroupScopedStore(RoomStore):
 
         self.hide = hidden
 
-    def _withdrawn(self, meta: dict[str, Any]) -> list[str]:
-        return withdrawn_from(self.whole, meta, read=self._read)
-
     def _derived_hidden(self, meta: dict[str, Any]) -> bool:
         """A combined document or an overview carries the text of the documents it was made
         from, and of what those were made from: it is out of reach unless every one of them
@@ -2327,12 +2381,15 @@ class GroupScopedStore(RoomStore):
             todo += [i for i, _ in parents_of(pmeta)]
         return any(map(self._withheld, made_from(self, meta, read=self._read)))
 
-    def _read(self, ref: str) -> dict[str, Any] | None:
-        """The meta of a document something was made from, read at most once per ``ttl_s``."""
+    def _reader(self) -> Callable[[str], dict[str, Any] | None]:
+        """Reads a document something was made from at most once per ``ttl_s``."""
         now = self._clock()
         if self._read_at is None or now - self._read_at[0] > self._ttl:
             self._read_at = (now, meta_reader(self.whole))
-        return self._read_at[1](ref)
+        return self._read_at[1]
+
+    def _read(self, ref: str) -> dict[str, Any] | None:
+        return self._reader()(ref)
 
     def _members(self) -> frozenset[str]:
         now = self._clock()

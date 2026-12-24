@@ -43,16 +43,15 @@ from annals.store import (
     UNKNOWN_PARENT,
     VERSIONS,
     DocStore,
-    base_of,
     check_artifact_url,
     check_id,
     clean_title,
     is_sidecar_of,
     kind_of,
-    made_from,
     made_of,
     mark_of,
     meta_reader,
+    sources_of,
     split_version,
     withdrawn_from,
     without_provenance,
@@ -1034,7 +1033,18 @@ def restore(
         raise
     out: dict[str, Any] = {"restored": restored}
     if settings.room:
-        out["note"] = f"the room's readers can open {', '.join(restored)} again"
+        still = {
+            i: found
+            for i in restored
+            if (found := withdrawn_from(store, store.meta(i)))
+        }
+        said = [
+            f"not open yet: {i} was made from {', '.join(f)}, withdrawn too"
+            for i, f in still.items()
+        ]
+        if opened := [i for i in restored if i not in still]:
+            said.insert(0, f"the room's readers can open {', '.join(opened)} again")
+        out["note"] = "; ".join(said)
     return out
 
 
@@ -1689,9 +1699,9 @@ def _tag_as_closed(
         if current:
             meta[COPIED] = {"tags": sorted(((own & WITHHOLD_TAGS) | closed) - given)}
         if not room:
-            sources = {base_of(m) for m in made_from(src, judged, read=read)}
-            sources |= set(meta.pop("away", ()))
-            if away := sorted(i for i in sources - {doc_id} if i and i not in there):
+            meta.pop("away", None)
+            sources = sources_of(src, judged, read=read) - {doc_id}
+            if away := sorted(i for i in sources if i not in there):
                 meta["away"] = away
         path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
@@ -1816,6 +1826,8 @@ def copy(
         src,
         (members | named) - why.keys() - withdrawn,
         gone - {mark_of(i) for i in named},
+        dst=dst,
+        back=named,
     )
     for i in sorted(named & holders.keys()):
         raise ValueError(said_withdrawn(src.meta(i), holders[i]))
@@ -1915,18 +1927,26 @@ def _joined(warnings: list[str]) -> str:
 
 
 def _made_from_withdrawn(
-    src: DocStore, doc_ids: Iterable[str], gone: Container[str]
+    src: DocStore,
+    doc_ids: Iterable[str],
+    gone: Container[str],
+    *,
+    dst: DocStore,
+    back: Container[str],
 ) -> dict[str, list[str]]:
     """Those of ``doc_ids`` that were made from a document in the bin here, or from one whose
-    mark is in ``gone`` (withdrawn where they go), each with the documents it was made from."""
-    read, out = meta_reader(src), {}
+    mark is in ``gone`` (withdrawn from ``dst``, where they go), or whose copy there is closed
+    since what it was made from is not there any more; each with the documents it was made
+    from. Those in ``back`` are on their way there again."""
+    read, read_there, out = meta_reader(src), meta_reader(dst), {}
     for i in doc_ids:
         meta = src.meta(i)
-        found = withdrawn_from(src, meta, read=read) + [
-            b
-            for b in map(base_of, made_from(src, meta, read=read))
-            if mark_of(b) in gone
-        ]
+        found = withdrawn_from(src, meta, read=read)
+        names = {mark_of(s): s for s in sources_of(src, meta, read=read)}
+        found += [names.get(m, m) for m in made_of(src, meta, read=read) if m in gone]
+        with suppress(AttributeError, KeyError, TypeError, ValueError):
+            closed_there = withdrawn_from(dst, dst.meta(i), read=read_there)
+            found += [s for s in closed_there if names.get(s, s) not in back]
         if found:
             out[i] = list(dict.fromkeys(found))
     return out
@@ -2147,7 +2167,8 @@ def shares(
     to: str | None = None,
 ) -> dict[str, Any]:
     """List share links, newest first (``all``: revoked and expired ones too). ``closed``
-    is on a link that opens nothing now, because what it was made for became ``private``."""
+    is on a link that opens nothing now, because what it was made for became ``private`` or
+    was made from a page that is in the bin."""
     settings = load_settings(target=target, base_url=base_url, to=to)
     links = _shares(settings)
     recs = links.with_closed(links.list(all=all))

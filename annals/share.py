@@ -37,11 +37,11 @@ password or revoking the link ends every open session.
 from __future__ import annotations
 
 import json
+import copy
 import logging
 import re
 import threading
 import time
-from contextlib import suppress
 from dataclasses import dataclass
 from collections.abc import Iterator, Mapping, MutableMapping
 from html import escape as _escape
@@ -1167,14 +1167,30 @@ def is_private(
     return bool(closing_tags(store, meta, owners, skip=(PRIVATE_TAG,), read=read))
 
 
+def _reading_once(store: DocStore) -> DocStore:
+    """``store`` as it is for one judgement: the meta of a document is read once."""
+    once, seen = copy.copy(store), {}
+
+    def meta(doc_id: str, *, settle: bool = True) -> dict[str, Any]:
+        if (doc_id, settle) not in seen:
+            seen[doc_id, settle] = store.meta(doc_id, settle=settle)
+        return dict(seen[doc_id, settle])
+
+    once.meta = meta
+    return once
+
+
 def withdrawn_among(store: DocStore, doc_ids: Iterable[str]) -> list[str]:
     """Those of ``doc_ids`` that were made from a document withdrawn since
     (:func:`annals.store.withdrawn_from`)."""
     out, read = [], meta_reader(store)
     for doc_id in doc_ids:
-        with suppress(KeyError, ValueError):
-            if withdrawn_from(store, store.meta(doc_id), read=read):
-                out.append(doc_id)
+        try:
+            meta = store.meta(doc_id)
+        except (KeyError, ValueError):
+            continue
+        if withdrawn_from(store, meta, read=read):
+            out.append(doc_id)
     return out
 
 
@@ -1188,8 +1204,8 @@ def said_withdrawn(meta: Mapping[str, Any], gone: Iterable[str]) -> str:
     """Why a document made from ``gone`` is not handed out, and the way on."""
     return (
         f"refused: {meta.get('title') or meta['id']!r} was made from {', '.join(gone)}, "
-        "which is in the bin or not here any more. Restore that one, or make this one "
-        "again from the others."
+        "which is in the bin, or not here any more, or cannot be read. Restore that one, or make this one "
+        "again from the others; if this is a copy, copy it here again."
     )
 
 
@@ -1722,10 +1738,11 @@ class Shares:
     def _judge(self, ids: frozenset[str], owners: list | None) -> frozenset[str]:
         """:func:`private_among` (no ``owners``: private does not count) and what was made
         from a withdrawn one; a document whose record cannot be judged is closed, alone."""
+        store = _reading_once(self.store)
         try:
-            closed = set(withdrawn_among(self.store, ids))
+            closed = set(withdrawn_among(store, ids))
             if owners is not None:
-                closed |= {m["id"] for m in private_among(self.store, ids, owners)}
+                closed |= {m["id"] for m in private_among(store, ids, owners)}
             return frozenset(closed)
         except Exception:  # noqa: BLE001 -- a hand-edited record: whatever it raises
             if len(ids) == 1:
