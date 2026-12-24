@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from annals.__main__ import run
 from annals.api import mk_app
 from annals.auth import BasicAuth, no_auth
-from annals.catalog import default_tags, mk_catalog
+from annals.catalog import default_tags, mk_catalog, purge_document
 from annals.overview import COMBINED_TAG, TAG as OVERVIEW_TAG, combined_document
 from annals.records import records
 from annals.share import (
@@ -363,9 +363,100 @@ def test_a_waiting_replacement_of_a_private_document_is_as_closed(
     got = {r["id"] for r in records(target=str(tmp_path / "data"))}
     assert got == {made["alpha"]}
     away.trash(made["hush"])
-    away.purge(made["hush"])  # nothing says any more how it was tagged
+    away.purge(made["hush"])
     with pytest.raises(PrivateShareError):
         make_share(Shares(away), wait)
+
+
+# A source deleted for good ----------------------------------------------------------------
+
+
+def purge(store, *ids):
+    for i in ids:
+        store.trash(i)
+        purge_document(store, mk_catalog(store), i)
+
+
+def is_open(store, ref):
+    """Whether a share and the index take ``ref``; the two agree."""
+    found = records(target=str(store.target.root), include_derived=True)
+    indexed = ref in {r["id"] for r in found}
+    try:
+        make_share(Shares(store), ref)
+    except PrivateShareError:
+        assert not indexed
+        return False
+    assert indexed
+    return True
+
+
+@pytest.mark.parametrize("order", [["hush"], ["both", "hush"], ["hush", "both"]])
+def test_what_was_made_from_a_purged_private_document_stays_closed(
+    boxes, store, made, order
+):
+    purge(store, *(made[k] for k in order))
+    left = [k for k in ("both", "said") if k not in order]
+    assert not any(is_open(store, made[k]) for k in left)
+    assert {reader(store, made["group"])(made[k]) for k in left} == {404}
+    kept = "".join(p.read_text() + p.name for p in store.target.root.glob("purged/*"))
+    assert kept and SECRET not in kept and "Hush" not in kept
+    # its id, which holds words of its title, is there only as a source of another
+    assert (made["hush"] in kept) == ("both" in order)
+
+
+def test_the_owners_tag_on_a_purged_document_counts_too(boxes, store, made):
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, made["alpha"]), ["private"])
+    of = doc(store, "Of alpha", tags=[OVERVIEW_TAG], of=made["alpha"], of_version=1)
+    purge(store, made["alpha"])
+    assert not is_open(store, of)
+
+
+def test_what_was_made_from_a_purged_open_document_stays_open(boxes, store, made):
+    fine = doc(store, "Of alpha", tags=[OVERVIEW_TAG], of=made["alpha"], of_version=1)
+    purge(store, made["alpha"])
+    assert is_open(store, fine) and not (store.target.root / "purged").exists()
+
+
+def test_after_a_purge_each_version_is_judged_by_its_own_tags(boxes, store, made):
+    one = doc(store, "Of 1", tags=[OVERVIEW_TAG], of=made["hush"], of_version=1)
+    redact(store, made["hush"])
+    two = doc(store, "Of 2", tags=[OVERVIEW_TAG], of=made["hush"], of_version=2)
+    unsaid = doc(store, "Of ?", tags=[COMBINED_TAG], combines=[made["hush"]])
+    before = [is_open(store, i) for i in (one, two, unsaid)]
+    assert before == [False, True, False]
+    purge(store, made["hush"])
+    assert [is_open(store, i) for i in (one, two, unsaid)] == before
+
+
+def test_a_source_closed_after_the_one_between_was_purged_closes(boxes, store, made):
+    mid = doc(store, "Mid", tags=[COMBINED_TAG], combines=[made["alpha"]])
+    top = doc(store, "Top", tags=[OVERVIEW_TAG], of=mid, of_version=1)
+    purge(store, mid)
+    assert is_open(store, top)
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, made["alpha"]), ["private"])
+    assert not is_open(store, top)
+
+
+def test_a_purge_record_nobody_can_read_closes(boxes, store, made):
+    purge(store, made["hush"])
+    (kept,) = (store.target.root / "purged").iterdir()
+    for text in ("{", "[]", "{}", '{"": 3}'):
+        kept.write_text(text)
+        assert not is_open(store, made["both"])
+
+
+def test_a_purge_that_fails_to_keep_the_record_deletes_nothing(
+    store, made, monkeypatch
+):
+    store.trash(made["hush"])
+
+    def full(*a):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(store.target, "write_text", full)
+    with pytest.raises(OSError):
+        store.purge(made["hush"])
+    assert store.meta(made["hush"])["in_trash"]
 
 
 @pytest.mark.parametrize(
