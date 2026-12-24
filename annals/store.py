@@ -1498,6 +1498,7 @@ class DocStore:
                 for v in history
             ]
         tags, carries = _next_tags(new, prev), _next_carries(new, prev)
+        redacted = _drops_private(new)
         for key in ("replaces", "pending_id", "drop_tags"):
             new.pop(key, None)
         meta = {
@@ -1518,8 +1519,8 @@ class DocStore:
         if carries:
             meta["carries"] = carries
         for key, found in (("made_of", _marks_in(prev)), ("away", _away(prev))):
-            if found and not _drops_private(new):
-                meta[key] = found
+            if key in prev:  # an empty one says that there is none
+                meta[key] = [] if redacted else found
         if not meta.get("artifact") and prev.get("artifact"):
             meta["artifact"] = prev["artifact"]  # kept when the replacement names none
         made_by = merged_sessions(sessions_of(prev), sessions_of(new))

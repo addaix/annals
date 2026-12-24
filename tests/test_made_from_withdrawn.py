@@ -638,3 +638,34 @@ def test_a_page_made_again_without_the_source_goes_through_another_annals(places
     ok("copy", made["both"], made["offer"], "--to", "other")
     ok("copy", made["both"], "--source", "other", "--to", "third")
     assert "only the offer" in third.read_text(made["both"])
+
+
+@pytest.mark.parametrize("via", ["other", "client"])
+def test_a_copy_redacted_where_it_was_copied_comes_home(places, via):
+    """The version made there says by name that it holds nothing of what was private."""
+    main, other, room = places
+    there = other if via == "other" else room
+    prices = page(main, "prices")
+    both = combined(main, page(main, "offer"), prices)
+    ok("copy", both, "--to", via)
+    purge(main, prices)
+    there.publish(title="Both", text="nothing of it", replace=both, drop_tags=["private"])  # fmt: skip
+    home(main)
+    ok("copy", both, "--source", via, "--to", "home")
+    assert "nothing of it" in main.read_text(both)
+    assert make_share(Shares(main), both)
+
+
+def test_a_copy_edited_there_still_says_that_it_came_whole(places):
+    main, other, _ = places
+    prices = page(main, "prices")
+    offer = page(main, "offer")
+    both = combined(main, offer, prices)
+    ok("copy", both, prices, offer, "--to", "other")  # fmt: skip
+    other.publish(title="Both", text=other.read_text(both) + "\nedited", replace=both)
+    token = make_share(Shares(other), both)["token"]
+    purge(other, prices)
+    assert visitor_reads(other, token, both) is False
+    code, _, err = cli("copy", both, "--to", "other")
+    assert code == 1 and prices in err
+    assert visitor_reads(other, token, both) is False

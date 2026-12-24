@@ -1948,7 +1948,7 @@ def _counts_of(
         away = meta.get("away") or ()
         return lambda s: s in away
     marks = set(made_of(src, meta, read=read))
-    if src.is_room and not marks:
+    if src.is_room and not marks and "made_of" not in meta:
         return lambda s: True
     return lambda s: s in marks or mark_of(s) in marks
 
