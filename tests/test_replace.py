@@ -298,8 +298,19 @@ def test_reading_ahead_says_what_a_single_read_says(tmp_path, loopback_ssh):
             raise KeyError(doc_id)
 
     hidden = meta_reader(View(SshTarget("loop", str(remote)), settle=False))
-    hidden.prime(ids)
+    hidden.prime([ids[1]])  # without the unreadable one, which would stop it anyway
     assert hidden(ids[1]) is None
+
+
+def test_reading_ahead_finds_a_document_where_a_single_read_does(tmp_path, loopback_ssh):
+    remote = tmp_path / "remote"
+    (remote / "docs" / "a" / "meta.json").mkdir(parents=True)  # no record, yet it exists
+    _write(remote / "trash" / "a" / "meta.json", '{"id": "a", "title": "binned"}')
+    store = DocStore(SshTarget("loop", str(remote)), settle=False)
+    single = meta_reader(store)("a")
+    read = meta_reader(store)
+    read.prime(["a"])
+    assert read("a") == single
 
 
 def _queue(root, doc_id, text):
