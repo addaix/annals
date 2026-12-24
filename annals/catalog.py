@@ -230,7 +230,7 @@ class Catalog:
         """Those of ``ids`` that ``source`` says it has no more: none when it cannot tell."""
         gone = getattr(source, "_gone", None)
         try:
-            return gone(ids) if callable(gone) else ()
+            return list(gone(ids)) if callable(gone) else ()
         except Exception:  # noqa: BLE001 - its own trouble, not the other sources'
             log.warning("search: could not drop what is gone", exc_info=True)
             return ()
