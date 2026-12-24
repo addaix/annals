@@ -1942,8 +1942,8 @@ def _made_from_withdrawn(
 ) -> dict[str, list[str]]:
     """Those of ``doc_ids`` that were made from a document in the bin here, or from one whose
     mark is in ``gone`` (withdrawn from ``dst``, where they go); each with the documents it was
-    made from. So is a copy, on its way home or further, of one that is closed there: this
-    annals knows less than that one of what was deleted. Those in ``back`` go there again."""
+    made from. So is one whose copy there is closed by what it is made from still: this annals
+    may know less than that one of what was deleted. Those in ``back`` go there again."""
     read, read_there, out = meta_reader(src), meta_reader(dst), {}
     again = {*back, *map(mark_of, back)}
     for i in doc_ids:
@@ -1952,9 +1952,17 @@ def _made_from_withdrawn(
         names = {mark_of(s): s for s in sources_of(src, meta, read=read)}
         found += [names.get(m, m) for m in made_of(src, meta, read=read) if m in gone]
         with suppress(AttributeError, KeyError, TypeError, ValueError):
-            if COPIED in meta:
-                closed_there = withdrawn_from(dst, dst.meta(i), read=read_there)
-                found += [names.get(s, s) for s in closed_there if s not in again]
+            now = dst.meta(i)
+            closed_there = [
+                names.get(s, s)
+                for s in withdrawn_from(dst, now, read=read_there)
+                if s not in again
+            ]
+            if COPIED not in meta:  # made here: what its text holds now is known here
+                # a copy that does not say it is one may lack what it never came with
+                counts = names.values() if COPIED in now else meta.get("away", ())
+                closed_there = [s for s in closed_there if s in counts]
+            found += closed_there
         if found:
             out[i] = list(dict.fromkeys(found))
     return out

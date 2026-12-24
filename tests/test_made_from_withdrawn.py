@@ -533,3 +533,46 @@ def test_a_live_record_without_an_id_stops_no_index(main, made):
     )
     found = {r["id"] for r in records(target=str(main.target.root))}
     assert made["offer"] in found and made["said"] not in found
+
+
+def home(main):
+    ok("configure", "--to", "home", "--target", str(main.target.root), "--base-url", "https://a.test/annals")  # fmt: skip
+
+
+@pytest.mark.parametrize("by_group", [False, True])
+def test_a_copy_edited_elsewhere_comes_home_no_more_open_than_it_was(places, by_group):
+    main, other, _ = places
+    prices = page(main, "prices")
+    both = combined(main, page(main, "offer"), prices)
+    token = make_share(Shares(main), both)["token"]
+    ok("copy", both, "--to", "other")
+    main.trash(prices)
+    purge_document(main, mk_catalog(main), prices)
+    text = other.read_text(both) + "\nedited"
+    other.publish(title="Both", text=text, replace=both, tags=["report"])
+    ref = other.make_group("Back", [both])["id"] if by_group else both
+    home(main)
+    code, _, err = cli("copy", ref, "--source", "other", "--to", "home")
+    assert code == (0 if by_group else 1) and prices in err
+    assert visitor_reads(main, token, both) is False
+
+
+@pytest.mark.parametrize("by_group", [False, True])
+def test_a_copy_stays_closed_where_the_page_it_was_made_from_was_deleted(
+    places, by_group
+):
+    main, other, _ = places
+    home(main)
+    prices = page(other, "prices")
+    ok("copy", prices, "--source", "other", "--to", "home")
+    both = combined(main, page(main, "offer"), prices)
+    ok("copy", both, "--to", "other")
+    token = make_share(Shares(other), both)["token"]
+    other.trash(prices)
+    purge_document(other, mk_catalog(other), prices)
+    ref = main.make_group("G", [both])["id"] if by_group else both
+    code, _, err = cli("copy", ref, "--to", "other")
+    assert code == (0 if by_group else 1) and prices in err
+    assert visitor_reads(other, token, both) is False
+    ok("copy", both, prices, "--to", "other")  # with it, both are there again
+    assert visitor_reads(other, token, both) is True
