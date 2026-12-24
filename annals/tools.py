@@ -17,7 +17,7 @@ import hashlib
 import re
 import socket
 import time
-from contextlib import contextmanager, nullcontext, suppress
+from contextlib import contextmanager, suppress
 from dataclasses import replace as _with
 from pathlib import Path
 
@@ -28,12 +28,14 @@ from annals.config import (
     link_target,
     load_settings,
     named_targets,
+    room_targets,
     write_config,
 )
 from annals.docfilter import DocFilter, parse_meta
 from annals.store import (
     DOCS,
     META,
+    ROOM,
     SIDECAR_MEDIA_KINDS,
     VERSION_SEP,
     VERSIONS,
@@ -65,10 +67,20 @@ def _load_there(**where) -> Settings:
     settings = load_settings(**where)
     if settings.room or settings.outbox:
         return settings
-    rooms = [t["target"] for t in named_targets().values() if t.get("room")]
-    if any(_same_place(settings.target, r) for r in rooms) or _store(settings).is_room:
+    if any(_same_place(settings.target, r) for r in room_targets()):
         return _with(settings, room=True)
-    return settings
+    return _with(settings, room=_store(settings).is_room)
+
+
+def _only_marked(settings: Settings) -> str:
+    """What to say when only the place itself says that it is a room; else nothing."""
+    rooms = room_targets() if settings.room else []
+    if not settings.room or any(_same_place(settings.target, r) for r in rooms):
+        return ""
+    return (
+        f"{settings.target} says of itself that it is a room (its {ROOM}), so nothing "
+        "written there says where it came from. If it is not one, remove that file"
+    )
 
 
 def _writable(settings: Settings) -> DocStore:
@@ -486,7 +498,7 @@ def publish(
         from annals.share import PRIVATE_TAG
         from annals.tags import split_tags
 
-        if PRIVATE_TAG in {t.casefold() for t in split_tags(tag_list)}:
+        if any(_reads_as(PRIVATE_TAG, t) for t in split_tags(tag_list)):
             raise ValueError(
                 f"refused: a document tagged '{PRIVATE_TAG}' does not go to a room, "
                 "which shows what it holds to people outside. Publish it without that tag."
@@ -585,6 +597,8 @@ def publish(
                 f"host:/path --base-url https://.../annals` (see `annals configure`)."
             ),
         )
+    if marked := _only_marked(settings):
+        warnings.append(marked)
     if warnings:
         result["warning"] = "\nannals: warning: ".join(warnings)
     if group and not created:
@@ -1000,9 +1014,8 @@ def restore(
     again, and the command says so."""
     settings = _load_there(target=target, to=to)
     store = _writable(settings)
-    ids = _as_list(doc_ids)
-    for i in ids:  # nothing comes back unless every one can
-        _document_meta(store, i)
+    # nothing comes back unless every one can
+    ids = [_document_meta(store, i)["id"] for i in _as_list(doc_ids)]
     restored: list[str] = []
     try:
         for i in ids:
@@ -1425,10 +1438,6 @@ def _binned(store: DocStore, doc_id: str) -> bool:
         return True  # missing: nothing to copy
 
 
-#: how long the copy of one document may take to arrive before its lock counts as left behind
-COPY_LOCK_S = 3600
-
-
 def _copy_doc(
     src: DocStore,
     dst: DocStore,
@@ -1475,13 +1484,9 @@ def _copy_doc(
                         and (top / VERSIONS / str(v.get("n"))).is_dir()
                     ]
                 mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
-        # held while it arrives, so that nobody withdraws it unseen meanwhile; an outbox is
-        # pulled as it is, lock and all
-        held = dst._locked(DOCS, doc_id, ttl=COPY_LOCK_S) if dst.auto_settle else None
-        with held or nullcontext():
-            if stays_out(doc_id):  # fetching it may have taken minutes
-                return None
-            dst.target.put_tree(Path(td) / "doc", f"{DOCS}/{doc_id}")
+        # asked again as it goes live: fetching and sending it may have taken minutes
+        if not dst.take_in(Path(td) / "doc", doc_id, unless=stays_out):
+            return None
     return meta
 
 
@@ -1627,7 +1632,10 @@ def copy(
                 "group_url": _group_url(dst_settings, g["id"]),
             }
     except Exception as e:
-        if opened := sorted(back.intersection(d["id"] for d in copied)):
+        opened = {d["id"] for d in copied}
+        with suppress(OSError, RuntimeError):  # what is open now, however far it went
+            opened |= {i for i in back if not dst.withdrawn(i)}
+        if opened := sorted(back & opened):
             raise RuntimeError(f"{e!r}; before that, {_said_back(opened)}") from e
         raise
     said: dict[str, Any] = {}

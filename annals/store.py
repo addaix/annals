@@ -86,6 +86,8 @@ PENDING_SEP = ".r"
 #: the working directory, holding ``next`` (the replacement) and ``old`` (the version
 #: being archived) between renames, and ``lock.json`` (what a recovery needs to know)
 LOCK_PREFIX = ".lock-"
+#: ``docs/.incoming-<random>-<id>/`` holds a copy while it arrives (:meth:`DocStore.take_in`)
+INCOMING_PREFIX = ".incoming-"
 LOCK_INFO = LOCK_NOTE
 #: a lock older than this was left by a crash: its work is finished or undone
 LOCK_STALE_S = 600
@@ -971,6 +973,48 @@ class DocStore:
             f"{GROUPS}/{base}.json"
         )
 
+    def take_in(
+        self,
+        folder: Path,
+        doc_id: str,
+        *,
+        unless: Callable[[str], bool] = lambda doc_id: False,
+    ) -> bool:
+        """Put the document in ``folder`` here as ``doc_id``, in place of the one that is.
+
+        It arrives beside it, however long that takes, and goes live by renames under the
+        document's lock. ``unless(doc_id)`` is asked there, just before: true, and nothing
+        changes (``False`` is returned). An outbox is pulled as it is, so nothing waits
+        beside a document there."""
+        live = f"{DOCS}/{check_id(doc_id)}"
+        if not self.auto_settle:
+            if unless(doc_id):
+                return False
+            if self.target.exists(live):  # none of its files left behind
+                self.target.remove_tree(live)
+            self.target.put_tree(folder, live)
+            return True
+        # one level down, as in a lock: nothing lists what is not a folder's own meta
+        beside = f"{DOCS}/{INCOMING_PREFIX}{secrets.token_hex(4)}-{doc_id}"
+        try:
+            self.target.put_tree(folder, f"{beside}/next")
+            with self._locked(DOCS, doc_id):
+                if unless(doc_id):
+                    return False
+                if self.target.exists(live):
+                    self.target.move(live, f"{beside}/old")
+                try:
+                    self.target.move(f"{beside}/next", live)
+                except (OSError, RuntimeError):
+                    if self.target.exists(f"{beside}/old"):
+                        self.target.move(f"{beside}/old", live)
+                    raise
+            return True
+        finally:
+            with suppress(OSError, RuntimeError):
+                if self.target.exists(beside):
+                    self.target.remove_tree(beside)
+
     def withdrawn(self, doc_id: str) -> bool:
         """Whether a document was taken out of here and is not back: it is in the bin
         (readable or not), or was deleted from it and a record of that is kept."""
@@ -982,11 +1026,14 @@ class DocStore:
         )
 
     def taken_out(self) -> set[str]:
-        """The marks (:func:`mark_of`) of every document that is :meth:`withdrawn`, in three
-        calls to the target."""
+        """The marks (:func:`mark_of`) of every document that is :meth:`withdrawn`, in a few
+        calls to the target: also of one that a group here names and that is not here."""
+        here = {mark_of(i): i for i in self.target.list_dirs(DOCS)}
         gone = {mark_of(i) for i in self.target.list_dirs(TRASH)}
         gone |= {n.removesuffix(".json") for n in self.target.list_files(PURGED)}
-        return gone - {mark_of(i) for i in self.target.list_dirs(DOCS)}
+        gone = {m for m in gone if m not in here or self.withdrawn(here[m])}
+        named = {i for g in self.list_groups() for i in g["docs"] if isinstance(i, str)}
+        return gone | (({mark_of(i) for i in named} - here.keys()) if named else set())
 
     @property
     def is_room(self) -> bool:
@@ -1079,10 +1126,9 @@ class DocStore:
         return None
 
     @contextmanager
-    def _locked(self, root: str, base: str, *, ttl: int | None = None):
-        """Hold the document's lock for a move of the whole document (trash, restore), or
-        while a copy of it arrives (``ttl``: how long that may take, in seconds)."""
-        lock = self._lock(root, base, ttl=ttl)
+    def _locked(self, root: str, base: str):
+        """Hold the document's lock for a move of the whole document (trash, restore)."""
+        lock = self._lock(root, base)
         if lock is None:
             raise RuntimeError(f"{base} is being replaced right now; try again")
         try:

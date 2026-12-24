@@ -1034,13 +1034,19 @@ def _mk_api(
     def trash_doc(doc_id: str) -> dict[str, Any]:
         """Move a document to the recycle bin."""
         _meta_or_404(store, doc_id)
-        return store.trash(doc_id)
+        try:
+            return store.trash(doc_id)
+        except RuntimeError as e:
+            raise HTTPException(409, str(e))
 
     @api.post("/docs/{doc_id}/restore", dependencies=[Depends(_require_same_origin)])
     def restore_doc(doc_id: str) -> dict[str, Any]:
         """Bring a document back from the bin."""
         _meta_or_404(store, doc_id)
-        return store.restore(doc_id)
+        try:
+            return store.restore(doc_id)
+        except RuntimeError as e:
+            raise HTTPException(409, str(e))
 
     # -- bulk actions: one request per action on a selection (annals.bulk) ------------
     # Each answers {done, refused}; a selection over bulk.MAX_BULK_ITEMS is refused whole.

@@ -108,6 +108,8 @@ def _each(ids, act, *, max_items: int, already=None) -> dict[str, Any]:
             refused.append({"id": doc_id, "why": NO_SUCH_DOC})
         except PermissionError:  # purge: only what is in the bin
             refused.append({"id": doc_id, "why": NOT_IN_BIN})
+        except RuntimeError as e:  # it is changing right now; the rest goes on
+            refused.append({"id": doc_id, "why": f"not done: {e}"})
         except OSError as e:  # a disk error on one does not sink the rest
             refused.append({"id": doc_id, "why": f"not done: {e.strerror or e}"})
         else:

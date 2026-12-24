@@ -2,6 +2,8 @@
 
 import io
 import json
+import os
+import shutil
 
 import pytest
 from fastapi.testclient import TestClient
@@ -362,25 +364,133 @@ def test_nothing_comes_back_when_another_one_named_is_in_the_bin_here(places):
     assert seen_in(room, prices) == set()
 
 
-def test_a_page_is_not_withdrawn_unseen_while_its_copy_arrives(places, monkeypatch):
+def test_a_page_withdrawn_while_its_copy_arrives_stays_out(places, monkeypatch):
     from annals.target import LocalTarget
 
     main, room = places
     prices, pack = pages(main, "prices")
     ok("copy", pack, "--to", "client")
-    put_tree, tries = LocalTarget.put_tree, []
+    put_tree = LocalTarget.put_tree
 
     def meanwhile(self, src, rel):
-        if rel.endswith(prices):
-            tries.append(cli("trash", prices, "--to", "client"))
         put_tree(self, src, rel)
+        ok("trash", prices, "--to", "client")
 
     monkeypatch.setattr(LocalTarget, "put_tree", meanwhile)
+    _, err = ok("copy", pack, "--to", "client")
+    assert prices in err and seen_in(room, prices) == set()
+    assert not list((room.target.root / "docs").glob(".*"))  # nothing left behind
+
+
+def test_a_copy_that_does_not_arrive_changes_nothing(places, monkeypatch):
+    from annals.target import LocalTarget
+
+    main, room = places
+    prices, pack = pages(main, "prices")
     ok("copy", pack, "--to", "client")
-    ((code, _, err),) = tries
-    assert code != 0 and "try again" in err
+    before = room.read_text(prices)
+    main.publish(title="prices", text="new", replace=prices)
+    put_tree = LocalTarget.put_tree
+
+    def breaks(self, src, rel):
+        put_tree(self, src, rel)
+        raise RuntimeError("the line went down")
+
+    monkeypatch.setattr(LocalTarget, "put_tree", breaks)
+    assert cli("copy", prices, "--to", "client")[0] != 0
+    assert room.read_text(prices) == before and seen_in(room, prices) == {prices}
     ok("trash", prices, "--to", "client")
-    assert seen_in(room, prices) == set()
+    assert cli("copy", prices, "--to", "client")[0] != 0  # the same, of a withdrawn one
+    assert seen_in(room, prices) == set() and room.withdrawn(prices)
+    assert not list((room.target.root / "docs").glob(".*"))
+
+
+def test_a_copy_leaves_nothing_of_the_text_before_it(places):
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    path = main.target.root / "docs" / prices / "document.md"
+    was = path.stat()
+    path.write_text("x" * was.st_size)
+    os.utime(path, ns=(was.st_atime_ns, was.st_mtime_ns))  # same size, same date
+    ok("copy", pack, "--to", "client")
+    assert room.read_text(prices) == "x" * was.st_size
+
+
+@pytest.mark.parametrize("how", ["one", "many"])
+def test_a_page_that_is_changing_is_refused_by_name_on_the_owners_page(places, how):
+    main, room = places
+    offer, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "client")
+    owner = TestClient(mk_api(store=room))
+    with room._locked("docs", offer):
+        if how == "one":
+            assert owner.post(f"/docs/{offer}/trash").status_code == 409
+        else:
+            said = owner.post("/bulk/trash", json={"ids": [offer, prices]}).json()
+            assert said["done"] == [prices] and "try again" in said["refused"][0]["why"]
+            assert seen_in(room, offer, prices) == {offer}
+
+
+@pytest.mark.parametrize("group", ["the same", "another"])
+def test_a_page_deleted_from_a_room_that_kept_no_record_stays_out(places, group):
+    main, room = places
+    offer, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "client")
+    (room.target.root / "room.json").unlink()
+    owner = TestClient(mk_api(store=room))
+    owner.post(f"/docs/{prices}/trash")
+    assert owner.delete(f"/docs/{prices}").status_code == 200
+    assert not list(room.target.root.glob("purged/*"))
+    if group == "another":
+        pack = main.make_group("Other", [prices, offer])["id"]
+    _, err = ok("copy", pack, "--to", "client")
+    assert seen_in(room, offer, prices) == {offer} and prices in err
+
+
+def test_a_page_brought_back_still_prints_its_link_alone(places):
+    main, _ = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    assert ok("copy", prices, "--to", "client")[0].strip().endswith(f"/d/{prices}")
+
+
+@pytest.mark.parametrize("by", ["place", "mark"])
+def test_what_is_published_to_a_room_by_its_folder_says_nothing_of_here(
+    places, tmp_path, monkeypatch, by
+):
+    main, room = places
+    root = str(room.target.root)
+    if by == "mark":  # a machine whose config does not know it
+        ok("copy", pages(main, "offer")[0], "--to", "client")
+        monkeypatch.setenv("ANNALS_CONFIG", str(tmp_path / "bare.toml"))
+    page = tmp_path / "plan.md"
+    page.write_text("# plan")
+    there = ("--target", root, "--base-url", "https://a.test/client")
+    _, err = ok("publish", str(page), *there)
+    metas = [json.loads(p.read_text()) for p in room.target.root.glob("docs/*/meta.json")]
+    assert metas and not any(m.get("source") for m in metas)
+    assert ("room.json" in err) == (by == "mark")  # said where nothing else says it
+    assert room.is_room
+    code, _, err = cli("publish", str(page), "--tags", "#private", *there)
+    assert code != 0 and "does not go to a room" in err
+
+
+def test_a_named_room_with_no_target_yet_stops_nothing(places, tmp_path):
+    (tmp_path / "cfg" / "config.toml").open("a").write("\n[targets.draft]\nroom = true\n")
+    page = tmp_path / "plan.md"
+    page.write_text("# plan")
+    ok("publish", str(page))
+
+
+def test_a_link_names_a_page_to_restore(places):
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    ok("restore", f"https://a.test/client/d/{prices}", "--to", "client")
+    assert seen_in(room, prices) == {prices}
 
 
 def test_a_room_named_by_its_folder_refuses_the_tag_too(places):
@@ -405,3 +515,34 @@ def test_a_room_on_another_machine_refuses_the_tag_with_the_same_words(places):
     ok("configure", "--to", "far", *to)
     code, _, err = cli("tag", "20260101-000000-offer-ab12", "private", "--to", "far")
     assert code != 0 and "annals trash 20260101-000000-offer-ab12 --to far" in err
+
+
+@pytest.mark.skipif(not shutil.which("rsync"), reason="needs rsync")
+def test_the_same_holds_in_a_room_on_another_machine(places, tmp_path, monkeypatch):
+    main, _ = places
+    fake = tmp_path / "bin" / "ssh"  # runs the remote command here: real rsync, real shell
+    fake.parent.mkdir()
+    fake.write_text(
+        '#!/bin/sh\nwhile [ "$1" = "-o" ]; do shift 2; done\nshift\nexec sh -c "$*"\n'
+    )
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake.parent}:{os.environ['PATH']}")
+    far = DocStore(tmp_path / "far")
+    to = ("--target", f"loop:{tmp_path / 'far'}", "--base-url", "https://a.test/far")
+    ok("configure", "--to", "far", *to, "--room")
+    offer, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "far")
+    path = main.target.root / "docs" / offer / "document.md"
+    was = path.stat()
+    path.write_text("x" * was.st_size)
+    os.utime(path, ns=(was.st_atime_ns, was.st_mtime_ns))  # rsync sees no change in it
+    ok("trash", prices, "--to", "far")
+    _, err = ok("copy", pack, "--to", "far")
+    assert seen_in(far, offer, prices) == {offer} and prices in err
+    assert far.read_text(offer) == "x" * was.st_size
+    ok("purge", prices, "--to", "far")
+    ok("copy", pack, "--to", "far")
+    assert seen_in(far, offer, prices) == {offer}
+    ok("copy", prices, "--to", "far")
+    assert seen_in(far, offer, prices) == {offer, prices}
+    assert not list((far.target.root / "docs").glob(".*"))

@@ -216,6 +216,15 @@ def named_targets(*, config_path: Path | None = None) -> dict[str, dict[str, str
     }
 
 
+def room_targets(*, config_path: Path | None = None) -> list[str]:
+    """Where the rooms of the config file are, named or its default."""
+    sections = [
+        _read_config_file(config_path or default_config_path()),
+        *named_targets(config_path=config_path).values(),
+    ]
+    return [s["target"] for s in sections if s.get("room") and s.get("target")]
+
+
 def load_settings(
     *,
     target: str | None = None,
