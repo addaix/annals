@@ -48,7 +48,7 @@ from types import MappingProxyType
 from html.parser import HTMLParser
 from datetime import datetime
 from typing import Any, Callable, Iterable
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote
 
 from caplinks import (  # noqa: F401  (ScryptHasher, is_expired, parse_expires: re-exported)
     DFLT_EXPIRES,
@@ -65,10 +65,8 @@ from annals.pagepdf import button_href, strip_button
 from annals.store import (
     SWAP_STEP_S,
     DocStore,
-    as_judged,
     check_id,
     kind_of,
-    made_from,
     meta_reader,
 )
 
@@ -1157,14 +1155,9 @@ def is_private(
     read=None,
 ) -> bool:
     """Whether the document of ``meta`` is private, as :func:`private_among` says it."""
-    from annals.records import is_withheld
+    from annals.records import closing_tags
 
-    read, owners = read or meta_reader(store), list(owners)
-    return any(
-        is_withheld(m, owner, (PRIVATE_TAG,))
-        for m in (*as_judged(read, meta), *made_from(store, meta, read=read))
-        for owner in owners
-    )
+    return bool(closing_tags(store, meta, owners, skip=(PRIVATE_TAG,), read=read))
 
 
 class PrivateShareError(ValueError):

@@ -79,6 +79,26 @@ def is_withheld(
     return bool({t.casefold() for t in skip} & every)
 
 
+def closing_tags(
+    store: DocStore,
+    meta: dict[str, Any],
+    owners: Iterable[Mapping[str, Any]],
+    *,
+    skip: Iterable[str] = DFLT_SKIP_TAGS,
+    read=None,
+) -> set[str]:
+    """Those of ``skip`` that close the document of ``meta``: its own tags, given by its
+    publisher or by the owner (``owners``: each place those may be), and the tags of every
+    document it was made from."""
+    read, owners = read or meta_reader(store), list(owners)
+    every = [*as_judged(read, meta), *made_from(store, meta, read=read)]
+    return {
+        tag
+        for tag in skip
+        if any(is_withheld(m, owner, (tag,)) for m in every for owner in owners)
+    }
+
+
 def _text_of(store: DocStore, meta: dict[str, Any]) -> str:
     """What a document says, else its title and excerpt."""
     text = document_text(store, meta, max_chars=MAX_TEXT_CHARS)

@@ -102,7 +102,7 @@ That writes `~/.config/annals/config.toml`. `target` is a directory, or `host:/p
 
 ### A second place (`--to`)
 
-A config file can name more places: `annals configure --to team --target host:/path --base-url https://team.example.com/annals` saves a `[targets.team]` table and leaves the default alone. Then `annals publish r.md --to team` (also `ls`, `show`, `trash`, `restore`, `group`, `groups`) works on that place only, and `annals copy <link-or-id> --to team [--source other]` copies documents or whole groups there, keeping their ids. Nothing about the place is in the code: a name, a target and a base url.
+A config file can name more places: `annals configure --to team --target host:/path --base-url https://team.example.com/annals` saves a `[targets.team]` table and leaves the default alone. Then `annals publish r.md --to team` (also `ls`, `show`, `trash`, `restore`, `group`, `groups`) works on that place only, and `annals copy <link-or-id> --to team [--source other]` copies documents or whole groups there, keeping their ids. What closes a page here closes it there: the copy carries `private` and `noindex`, whether you or the publisher gave them, and tags so a page made from a private one. A page in the bin here is not copied, and a group copied again leaves out a page that is in the bin there; the answer names both. Nothing about the place is in the code: a name, a target and a base url.
 
 ### A room for an outside audience (`--room`)
 
