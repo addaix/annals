@@ -448,7 +448,8 @@ def test_a_copy_that_a_crash_cut_is_put_right_by_the_next_reader(places, monkeyp
     (lock / "lock.json").write_text(json.dumps({"since": 0, "copied": True}))
     (docs / prices).rename(lock / "old")
     (half / "next").mkdir(parents=True)
-    assert seen_in(room, prices) == {prices} and not lock.exists()
+    assert room.meta(prices)["id"] == prices and not lock.exists()
+    assert seen_in(room, prices) == {prices}
     ok("copy", pack, "--to", "client")  # sweeps what was left beside it
     assert not half.exists()
     (half / "next").mkdir(parents=True)
