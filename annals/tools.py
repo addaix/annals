@@ -1612,7 +1612,7 @@ def _past_closing(
             meta = UNKNOWN_PARENT
         return frozenset(closing_tags(src, meta, owners, read=read))
 
-    past = sorted(src.target.list_dirs(f"{src.doc_rel(doc_id)}/{VERSIONS}"))
+    past = _versions_here(src, doc_id)
     with suppress(AttributeError, TypeError):  # each is then read alone
         read.prime(f"{doc_id}{VERSION_SEP}{n}" for n in past)
     return tuple((n, closing(n)) for n in past)
@@ -1705,8 +1705,7 @@ def _tag_as_closed(
         if not room:
             meta.pop("away", None)
             sources = sources_of(src, judged, read=read) - {doc_id}
-            if away := sorted(i for i in sources if i not in there):
-                meta["away"] = away
+            meta["away"] = sorted(i for i in sources if i not in there)
         path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
@@ -1932,6 +1931,32 @@ def _joined(warnings: list[str]) -> str:
     return "\nannals: warning: ".join(warnings)
 
 
+def _counts_of(
+    src: DocStore, meta: dict[str, Any], now: dict[str, Any], *, read: Callable
+) -> Callable[[str], bool]:
+    """Whether a document (its id, or its mark), which closes the page of ``now`` where it is
+    copied to, counts for the copy of ``meta`` that takes its place.
+
+    It does when ``meta`` is made from it still. But a page that is from here, and whose copy
+    there does not say what it came without (an earlier version made it), may be closed there
+    by one it never came with: then only one that is not here either (``away``) counts. A room
+    that does not say what a page was made from cannot tell, so there every one counts."""
+    past = (f"{meta['id']}{VERSION_SEP}{v}" for v in _versions_here(src, meta["id"]))
+    if not (
+        "away" in now or COPIED in meta or any(COPIED in (read(r) or {}) for r in past)
+    ):
+        away = meta.get("away") or ()
+        return lambda s: s in away
+    marks = set(made_of(src, meta, read=read))
+    if src.is_room and not marks:
+        return lambda s: True
+    return lambda s: s in marks or mark_of(s) in marks
+
+
+def _versions_here(src: DocStore, doc_id: str) -> list[str]:
+    return sorted(src.target.list_dirs(f"{src.doc_rel(doc_id)}/{VERSIONS}"))
+
+
 def _made_from_withdrawn(
     src: DocStore,
     doc_ids: Iterable[str],
@@ -1958,10 +1983,9 @@ def _made_from_withdrawn(
                 for s in withdrawn_from(dst, now, read=read_there)
                 if s not in again
             ]
-            if COPIED not in meta:  # made here: what its text holds now is known here
-                # a copy that does not say it is one may lack what it never came with
-                counts = names.values() if COPIED in now else meta.get("away", ())
-                closed_there = [s for s in closed_there if s in counts]
+            if closed_there:
+                counts = _counts_of(src, meta, now, read=read)
+                closed_there = [s for s in closed_there if counts(s)]
             found += closed_there
         if found:
             out[i] = list(dict.fromkeys(found))

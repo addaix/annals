@@ -576,3 +576,65 @@ def test_a_copy_stays_closed_where_the_page_it_was_made_from_was_deleted(
     assert visitor_reads(other, token, both) is False
     ok("copy", both, prices, "--to", "other")  # with it, both are there again
     assert visitor_reads(other, token, both) is True
+
+
+def purge(store, ref):
+    store.trash(ref)
+    purge_document(store, mk_catalog(store), ref)
+
+
+@pytest.mark.parametrize("by_group", [False, True])
+def test_a_copy_that_does_not_say_what_it_came_without_is_made_again(
+    places, made, by_group
+):
+    main, other, _ = places
+    ok("copy", made["both"], "--to", "other")
+    path = other.target.root / "docs" / made["both"] / "meta.json"
+    meta = json.loads(path.read_text())
+    assert "copied" in meta and meta.pop("away")
+    path.write_text(json.dumps(meta))
+    ref = main.make_group("G", [made["both"]])["id"] if by_group else made["both"]
+    ok("copy", ref, "--to", "other")
+    assert make_share(Shares(other), made["both"])
+
+
+def test_every_copy_says_what_it_came_without(places, made):
+    main, other, _ = places
+    ok("copy", made["pack"], "--to", "other")
+    assert {i: other.meta(made[i])["away"] for i in ("offer", "both")} == {
+        "offer": [],
+        "both": [],
+    }
+
+
+@pytest.mark.parametrize("by_group", [False, True])
+@pytest.mark.parametrize("via", ["other", "client"])
+def test_a_page_edited_where_it_was_copied_with_its_source_comes_home_closed(
+    places, via, by_group
+):
+    main, other, room = places
+    there = other if via == "other" else room
+    prices = page(main, "prices")
+    both = combined(main, page(main, "offer"), prices)
+    token = make_share(Shares(main), both)["token"]
+    ok("copy", both, prices, "--to", via)
+    purge(main, prices)
+    text = there.read_text(both) + "\nedited"
+    there.publish(title="Both", text=text, replace=both, tags=["report"])
+    home(main)
+    ref = there.make_group("Back", [both])["id"] if by_group else both
+    code, _, err = cli("copy", ref, "--source", via, "--to", "home")
+    assert code == (0 if by_group else 1) and prices in err
+    assert visitor_reads(main, token, both) is False
+
+
+def test_a_page_made_again_without_the_source_goes_through_another_annals(places, made):
+    main, other, room = places
+    third = DocStore(main.target.root.parent / "third")
+    ok("configure", "--to", "third", "--target", str(third.target.root), "--base-url", "https://a.test/third")  # fmt: skip
+    ok("copy", made["pack"], "--to", "third")
+    third.trash(made["prices"])
+    main.publish(title="Both", text="only the offer", replace=made["both"], source={"of": made["offer"]}, drop_tags=["private"])  # fmt: skip
+    ok("copy", made["both"], made["offer"], "--to", "other")
+    ok("copy", made["both"], "--source", "other", "--to", "third")
+    assert "only the offer" in third.read_text(made["both"])
