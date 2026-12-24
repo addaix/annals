@@ -121,6 +121,57 @@ def test_a_room_that_still_shows_a_page_binned_here_is_told(places):
     assert "annals trash" not in ok("copy", pack, "--to", "client")[1]
 
 
+@pytest.mark.parametrize("to", ["other", "client"])
+def test_a_member_that_is_missing_or_unreadable_here_is_named_as_such(places, to):
+    main, _ = places
+    offer, lost, torn = (page(main, w) for w in ("offer", "lost", "torn"))
+    pack = main.make_group("Pack", [offer, lost, torn])["id"]
+    docs = main.target.root / "docs"
+    (docs / lost).rename(main.target.root / "elsewhere")
+    (docs / torn / "meta.json").write_text("{")
+    out, err = ok("copy", pack, "--to", to, "--json")
+    said = json.loads(out)
+    assert {d["id"] for d in said["docs"]} == {offer}
+    assert set(said["left_out"]) == {lost, torn}
+    assert f"not here: {lost}" in err and f"cannot be read here: {torn}" in err
+    assert "in the bin here" not in err
+
+
+def test_a_page_binned_here_keeps_its_place_in_the_group_there(places):
+    main, other = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    pack = main.make_group("Pack", [offer, prices])["id"]
+    ok("copy", pack, "--to", "other")
+    main.trash(prices)
+    ok("copy", pack, "--to", "other")
+    assert other.group(pack)["docs"] == [offer, prices]
+
+
+def test_a_page_named_while_in_the_bin_there_is_back_and_said_to_be(places):
+    main, other = places
+    prices = page(main, "prices")
+    ok("copy", prices, "--to", "other")
+    other.trash(prices)
+    out, err = ok("copy", prices, "--to", "other", "--json")
+    assert json.loads(out)["brought_back"] == [prices] and prices in err
+    assert is_live(other, prices)
+
+
+def test_a_page_binned_there_as_its_copy_travels_stays_in_the_bin(places, monkeypatch):
+    main, other = places
+    prices = page(main, "prices")
+    ok("copy", prices, "--to", "other")
+    take_in = DocStore.take_in
+
+    def meanwhile(self, folder, doc_id, **kw):
+        other.trash(doc_id)
+        return take_in(self, folder, doc_id, **kw)
+
+    monkeypatch.setattr(DocStore, "take_in", meanwhile)
+    _, err = ok("copy", prices, "--to", "other")
+    assert prices in err and not is_live(other, prices)
+
+
 # The owner's tags -------------------------------------------------------------------------
 
 
@@ -194,6 +245,28 @@ def test_a_group_carries_the_tags_of_each_page(places):
     tag(main, pay, "private")
     ok("copy", pack, "--to", "other")
     assert can_share(other, offer) and not can_share(other, pay)
+
+
+@pytest.mark.parametrize("record", ["{", "[]", "null", ""])
+def test_an_earlier_version_nobody_can_read_goes_and_stays_closed(places, record):
+    main, other = places
+    prices = page(main, "prices")
+    main.publish(title="prices", text="second", replace=prices)
+    old = main.target.root / "docs" / prices / ".versions" / "1" / "meta.json"
+    assert old.is_file()
+    old.write_text(record)
+    ok("copy", prices, "--to", "other")
+    assert other.read_text(prices) == "second"
+    assert can_share(other, prices)
+
+
+def test_all_goes_to_a_room_on_request_whatever_the_tags_say(places):
+    main, _ = places
+    prices = page(main, "prices")
+    (main.target.root / "tags").mkdir(exist_ok=True)
+    (main.target.root / "tags" / "tags.json").write_text("{")
+    assert cli("copy", prices, "--to", "client")[0] != 0
+    ok("copy", prices, "--to", "client", "--allow-private")
 
 
 def test_tags_nobody_can_read_stop_the_copy(places):

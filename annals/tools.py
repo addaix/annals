@@ -1433,11 +1433,14 @@ def _same_place(a: str, b: str) -> bool:
     return False
 
 
-def _binned(store: DocStore, doc_id: str) -> bool:
+def _not_copied(store: DocStore, doc_id: str) -> str | None:
+    """Why the member ``doc_id`` of a group of ``store`` is left out of a copy, if it is."""
     try:
-        return bool(store.meta(doc_id).get("in_trash"))
-    except (KeyError, ValueError):
-        return True  # missing: nothing to copy
+        return "it is in the bin here" if store.meta(doc_id).get("in_trash") else None
+    except KeyError:
+        return "it is not here"
+    except (AttributeError, TypeError, ValueError):
+        return "its record cannot be read here"
 
 
 def _copy_doc(
@@ -1504,9 +1507,15 @@ def _tag_as_closed_here(
     where it goes."""
     from annals.records import closing_tags
 
-    read = meta_reader(src)
-    for path in (copied / META, *(copied / VERSIONS).glob(f"*/{META}")):
-        meta = json.loads(path.read_text(encoding="utf-8"))
+    read, versions = meta_reader(src), [*(copied / VERSIONS).glob(f"*/{META}")]
+    read.prime(f"{doc_id}{VERSION_SEP}{p.parent.name}" for p in versions)
+    for path in (copied / META, *versions):
+        try:
+            meta = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            meta = None
+        if not isinstance(meta, dict):  # nobody can open it there either
+            continue
         n = None if path.parent == copied else path.parent.name
         judged = meta if n is None else read(f"{doc_id}{VERSION_SEP}{n}")
         closed = closing_tags(src, judged or UNKNOWN_PARENT, owners, read=read)
@@ -1582,7 +1591,7 @@ def copy(
     a private one is tagged so there.
 
     A document in the bin here is not copied. When a group is copied, neither is one that was
-    withdrawn from there (in the bin there, or deleted from a room). Each is named in
+    withdrawn from there (in the bin there, or deleted from it). Each is named in
     ``left_out`` and in a warning. To bring back one withdrawn there, name it by itself:
     ``annals copy <id> --to <name>``, or ``annals restore <id> --to <name>`` as it was.
     ``brought_back`` and a warning then say so.
@@ -1627,16 +1636,15 @@ def copy(
     gone = set() if dst_settings.outbox else dst.taken_out()
     back = {i for i in named if mark_of(i) in gone or dst.withdrawn(i)}
     members = {i for _, g in wanted if g for i in g["docs"]}
-    binned = {i for i in members if _binned(src, i)}
+    why = {i: said for i in sorted(members) if (said := _not_copied(src, i))}
+    binned = set(why)
     withdrawn = {i for i in members - named if mark_of(i) in gone}
 
     from annals.share import tags_through
 
     # tags nobody can read stop the copy: it could not say what they close
-    owners = [tags_through(src.target)]
-    if room and allow_private:
-        owners = None
-    elif room:
+    owners = None if room and allow_private else [tags_through(src.target)]
+    if room and owners is not None:
         ids = [i for ident, g in wanted for i in (g["docs"] if g else [ident])]
         ids = [i for i in ids if i not in binned | withdrawn]
         _refuse_private(src, ids, owners)
@@ -1679,10 +1687,11 @@ def copy(
         with suppress(OSError, RuntimeError):  # what is open now, however far it went
             opened |= {i for i in back if dst.target.exists(f"{DOCS}/{i}/{META}")}
         if opened := sorted(back & opened):
-            raise RuntimeError(f"{e!r}; before that, {_said_back(opened)}") from e
+            said_back = _said_back(opened, room=room)
+            raise RuntimeError(f"{e!r}; before that, {said_back}") from e
         raise
     said = _said_of_copy(
-        back, binned=binned, withdrawn=withdrawn, dst=dst, to=_to_flag(to)
+        back, why=why, withdrawn=withdrawn, dst=dst, room=room, to=_to_flag(to)
     )
     if dst_settings.outbox and members:
         unseen = (
@@ -1700,35 +1709,44 @@ def _joined(warnings: list[str]) -> str:
 
 
 def _said_of_copy(
-    back: set[str], *, binned: set[str], withdrawn: set[str], dst: DocStore, to: str
+    back: set[str],
+    *,
+    why: dict[str, str],
+    withdrawn: set[str],
+    dst: DocStore,
+    room: bool,
+    to: str,
 ) -> dict[str, Any]:
-    """What :func:`copy` says of the bins: ``brought_back``, ``left_out`` and a ``warning``,
-    or nothing."""
+    """What :func:`copy` says of what it left out (``why``: those that are not copied from
+    here) and brought back: ``brought_back``, ``left_out`` and a ``warning``, or nothing."""
     said: dict[str, Any] = {}
     warnings = []
     if back:
         said["brought_back"] = sorted(back)
-        warnings.append(_said_back(said["brought_back"]))
+        warnings.append(_said_back(said["brought_back"], room=room))
     if withdrawn:
         warnings.append(
             f"left out, withdrawn from there: {', '.join(sorted(withdrawn))}. "
             f"To bring one back, name it by itself: annals copy <id>{to}"
         )
-    if here := sorted(binned - withdrawn):
-        warnings.append(f"left out, since it is in the bin here: {', '.join(here)}")
+    if here := sorted(why.keys() - withdrawn):
+        for reason in dict.fromkeys(why[i] for i in here):
+            ids = ", ".join(i for i in here if why[i] == reason)
+            warnings.append(f"left out, since {reason}: {ids}")
         if still := [i for i in here if dst.holds(i) and not dst.withdrawn(i)]:
             warnings.append(
                 f"still open there. To withdraw: annals trash {' '.join(still)}{to}"
             )
-    if left_out := sorted(binned | withdrawn):
+    if left_out := sorted(why.keys() | withdrawn):
         said["left_out"] = left_out
     if warnings:
         said["warning"] = _joined(warnings)
     return said
 
 
-def _said_back(doc_ids: list[str]) -> str:
-    return f"open to its readers again, withdrawn until now: {', '.join(doc_ids)}"
+def _said_back(doc_ids: list[str], *, room: bool = True) -> str:
+    said = "open to its readers again, withdrawn until now"
+    return f"{said if room else 'out of the bin there'}: {', '.join(doc_ids)}"
 
 
 def _whole_document(store: DocStore, doc_id: str) -> dict[str, Any]:
