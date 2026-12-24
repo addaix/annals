@@ -1,6 +1,6 @@
 """The published documents as records for an ir index: current, indexable, with their metadata."""
 
-from annals.records import records
+from annals.records import records, title_records
 from annals.store import DocStore
 
 
@@ -88,3 +88,45 @@ def test_a_huge_text_is_cut(tmp_path, monkeypatch):
     _store(tmp_path).publish(text="# Big\n\n" + "word " * 100, title="Big")
     (row,) = list(records(target=str(tmp_path)))
     assert len(row["text"]) == 50
+
+
+def test_titles_carry_no_text_and_leave_out_the_same_documents(tmp_path):
+    from annals.catalog import mk_catalog
+    from annals.sources import PUBLISHED, mk_key
+
+    store = _store(tmp_path)
+    keep = store.publish(text="# Ferry\n\nThe last boat.", title="Ferry times", tags=["travel"])
+    store.publish(text="# Over\n\nx", title="Over", tags=["overview"])
+    two = store.publish(text="# Two\n\nx", title="Two", tags=["private"])
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, two["id"]), ["research"])
+    three = store.publish(text="# Three\n\nx", title="Three")
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, three["id"]), ["noindex"])
+    (row,) = list(title_records(target=str(tmp_path)))
+    assert row["text"] == "Ferry times\n\ntravel" and row["id"] == keep["id"]
+    assert row["url"].endswith(f"/d/{keep['id']}")
+
+
+def test_titles_of_a_target_on_another_machine_heed_the_tags_kept_there(tmp_path, monkeypatch):
+    from annals import records as module
+    from annals.catalog import mk_catalog
+    from annals.sources import PUBLISHED, mk_key
+    from annals.target import LocalTarget
+
+    class Elsewhere:
+        """A target whose files are read but are not on this machine, as over ssh."""
+
+        def __init__(self, root):
+            self._there = LocalTarget(root)
+
+        def local_path(self, rel):
+            return None
+
+        def __getattr__(self, name):
+            return getattr(self._there, name)
+
+    store = _store(tmp_path)
+    store.publish(text="# Open\n\nx", title="Open")
+    shut = store.publish(text="# Shut\n\nx", title="Shut")
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, shut["id"]), ["private"])
+    monkeypatch.setattr(module, "parse_target", lambda _: Elsewhere(tmp_path))
+    assert [r["title"] for r in title_records(target="somehost:/srv/annals")] == ["Open"]

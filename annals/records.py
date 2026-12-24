@@ -25,6 +25,14 @@ a record changed by hashing its ``text``, so a retag or retitle reaches the inde
 only on a rebuild that is ``full`` (which also prunes a document trashed, purged or newly
 tagged ``noindex``; register with full builds). ``url`` uses this machine's ``base_url``.
 
+**Titles, from another machine.** :func:`title_records` yields each document's title, tags and
+link and nothing of what it says. It works over ssh, where :func:`records` refuses, because it
+reads both the publisher's and the owner's tags through the target, so a machine that only
+publishes can still find a page by its title::
+
+    ir.register("annals_titles", "records", fetcher="annals.records:title_records",
+                metadata_keys=list(annals.records.METADATA_KEYS))
+
 >>> import tempfile, pathlib
 >>> from annals.store import DocStore
 >>> root = pathlib.Path(tempfile.mkdtemp())
@@ -33,6 +41,8 @@ tagged ``noindex``; register with full builds). ``url`` uses this machine's ``ba
 >>> _ = store.publish(text="# Secret\\n\\nnot for an index", title="S", tags=["noindex"])
 >>> [(r["title"], r["tags"], "Kokoro" in r["text"]) for r in records(target=str(root))]
 [('TTS', 'research', True)]
+>>> [r["text"].split() for r in title_records(target=str(root))]
+[['TTS', 'research']]
 """
 
 from __future__ import annotations
@@ -94,16 +104,41 @@ def records(
             "index the documents where they are: this target is remote or an outbox, "
             "so the owner's tags (what keeps a document out) and some documents are not here"
         )
-    from annals.share import (
-        tags_through,
-    )  # it imports this module when it judges a share
+    for meta, tags in _indexable(store, skip_tags, include_derived=include_derived):
+        yield _record(meta, _text_of(store, meta), tags, base_url=settings.base_url)
+
+
+def title_records(
+    *,
+    target: str | None = None,
+    to: str | None = None,
+    skip_tags: Iterable[str] = DFLT_SKIP_TAGS,
+) -> Iterator[dict[str, Any]]:
+    """One dict per indexable document, as :func:`records` gives, whose ``text`` is only its
+    title and tags: no document is read, so the target may be on another machine.
+
+    The same documents are left out. An outbox is refused: it holds none of the others.
+    """
+    settings = load_settings(target=target, to=to)
+    if settings.outbox:
+        raise ValueError("this target is an outbox: it does not have the documents")
+    store = DocStore(parse_target(settings.target))
+    for meta, tags in _indexable(store, skip_tags):
+        text = "\n\n".join(x for x in (meta["title"], " ".join(tags)) if x)
+        yield _record(meta, text, tags, base_url=settings.base_url)
+
+
+def _indexable(
+    store: DocStore, skip_tags: Iterable[str], *, include_derived: bool = False
+) -> Iterator[tuple[dict[str, Any], list[str]]]:
+    """The meta and the tags of each current document that an index may hold."""
+    # it imports this module when it judges a share
+    from annals.share import tags_through
 
     # a tag file that cannot be read is an error here, not a file without tags
     owner = tags_through(store.target)
     gate = {t.casefold() for t in skip_tags}
-    skip = {t.casefold() for t in skip_tags} | (
-        set() if include_derived else {t.casefold() for t in DERIVED_TAGS}
-    )
+    skip = gate | (set() if include_derived else {t.casefold() for t in DERIVED_TAGS})
     read = meta_reader(store)
     for meta in store.list():
         # the publisher's tag counts after a retag
@@ -114,15 +149,20 @@ def records(
         ):  # it carries the text of what it was made from
             continue
         own = owner.get(mk_key(PUBLISHED, meta["id"]))
-        tags = list(own) if own is not None else list(meta.get("tags") or [])
-        yield {
-            "id": meta["id"],
-            "text": _text_of(store, meta),
-            "title": meta["title"],
-            "url": f"{settings.base_url}/d/{meta['id']}",
-            "kind": meta["kind"],
-            "session": (meta.get("source") or {}).get("session", ""),
-            "tags": ",".join(tags),
-            "created": meta.get("created", ""),
-            "updated": meta.get("updated") or meta.get("created", ""),
-        }
+        yield meta, list(own) if own is not None else list(meta.get("tags") or [])
+
+
+def _record(
+    meta: dict[str, Any], text: str, tags: list[str], *, base_url: str
+) -> dict[str, Any]:
+    return {
+        "id": meta["id"],
+        "text": text,
+        "title": meta["title"],
+        "url": f"{base_url}/d/{meta['id']}",
+        "kind": meta["kind"],
+        "session": (meta.get("source") or {}).get("session", ""),
+        "tags": ",".join(tags),
+        "created": meta.get("created", ""),
+        "updated": meta.get("updated") or meta.get("created", ""),
+    }
