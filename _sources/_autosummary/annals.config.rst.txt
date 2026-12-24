@@ -22,6 +22,7 @@ annals.config
       load_settings
       named_targets
       page_links
+      room_targets
       safe_page_links
       write_config
    

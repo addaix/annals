@@ -133,9 +133,11 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.DocStore.group_docs"><code class="docutils literal notranslate"><span class="pre">DocStore.group_docs()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.groups_of"><code class="docutils literal notranslate"><span class="pre">DocStore.groups_of()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.holds"><code class="docutils literal notranslate"><span class="pre">DocStore.holds()</span></code></a></li>
+<li><a class="reference internal" href="#annals.DocStore.is_room"><code class="docutils literal notranslate"><span class="pre">DocStore.is_room</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.list"><code class="docutils literal notranslate"><span class="pre">DocStore.list()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.list_groups"><code class="docutils literal notranslate"><span class="pre">DocStore.list_groups()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.make_group"><code class="docutils literal notranslate"><span class="pre">DocStore.make_group()</span></code></a></li>
+<li><a class="reference internal" href="#annals.DocStore.mark_room"><code class="docutils literal notranslate"><span class="pre">DocStore.mark_room()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.meta"><code class="docutils literal notranslate"><span class="pre">DocStore.meta()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.pending"><code class="docutils literal notranslate"><span class="pre">DocStore.pending()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.publish"><code class="docutils literal notranslate"><span class="pre">DocStore.publish()</span></code></a></li>
@@ -148,8 +150,11 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.DocStore.search"><code class="docutils literal notranslate"><span class="pre">DocStore.search()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.settle"><code class="docutils literal notranslate"><span class="pre">DocStore.settle()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.sibling_files"><code class="docutils literal notranslate"><span class="pre">DocStore.sibling_files()</span></code></a></li>
+<li><a class="reference internal" href="#annals.DocStore.take_in"><code class="docutils literal notranslate"><span class="pre">DocStore.take_in()</span></code></a></li>
+<li><a class="reference internal" href="#annals.DocStore.taken_out"><code class="docutils literal notranslate"><span class="pre">DocStore.taken_out()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.trash"><code class="docutils literal notranslate"><span class="pre">DocStore.trash()</span></code></a></li>
 <li><a class="reference internal" href="#annals.DocStore.versions"><code class="docutils literal notranslate"><span class="pre">DocStore.versions()</span></code></a></li>
+<li><a class="reference internal" href="#annals.DocStore.withdrawn"><code class="docutils literal notranslate"><span class="pre">DocStore.withdrawn()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#annals.LocalTarget"><code class="docutils literal notranslate"><span class="pre">LocalTarget</span></code></a><ul>
@@ -383,6 +388,12 @@ themselves (for a document that recorded none), in one call to the target.</p>
 </dl>
 </dd></dl>
 
+<dl class="py property">
+<dt class="sig sig-object py" id="annals.DocStore.is_room">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">is_room</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#annals.DocStore.is_room" title="Link to this definition">#</a></dt>
+<dd><p>Whether this data root was marked as one that an outside audience reads.</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="annals.DocStore.list">
 <span class="sig-name descname"><span class="pre">list</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">trash</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#DocStore.list"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.DocStore.list" title="Link to this definition">#</a></dt>
@@ -419,6 +430,18 @@ keeps a document later binned). <code class="docutils literal notranslate"><span
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.DocStore.mark_room">
+<span class="sig-name descname"><span class="pre">mark_room</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#DocStore.mark_room"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.DocStore.mark_room" title="Link to this definition">#</a></dt>
+<dd><p>Say in the data root itself that an outside audience reads it, so that whatever
+deletes a document from it, by any name, remembers that it was withdrawn.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -598,6 +621,33 @@ share is ambiguous and left out, as is anything of <code class="docutils literal
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="annals.DocStore.take_in">
+<span class="sig-name descname"><span class="pre">take_in</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unless</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">DocStore.&lt;lambda&gt;&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#DocStore.take_in"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.DocStore.take_in" title="Link to this definition">#</a></dt>
+<dd><p>Put the document in <code class="docutils literal notranslate"><span class="pre">folder</span></code> here as <code class="docutils literal notranslate"><span class="pre">doc_id</span></code>, in place of the one that is.</p>
+<p>It arrives beside it, however long that takes, and goes live by renames under the
+document’s lock. <code class="docutils literal notranslate"><span class="pre">unless(doc_id)</span></code> is asked there, just before: true, and nothing
+changes (<code class="docutils literal notranslate"><span class="pre">False</span></code> is returned). An outbox is pulled as it is, so nothing waits
+beside a document there.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.DocStore.taken_out">
+<span class="sig-name descname"><span class="pre">taken_out</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#DocStore.taken_out"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.DocStore.taken_out" title="Link to this definition">#</a></dt>
+<dd><p>The marks (<code class="xref py py-func docutils literal notranslate"><span class="pre">mark_of()</span></code>) of every document that is <a class="reference internal" href="#annals.DocStore.withdrawn" title="annals.DocStore.withdrawn"><code class="xref py py-meth docutils literal notranslate"><span class="pre">withdrawn()</span></code></a>, in a few
+calls to the target: also of one that a group here names and that is not here.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#set" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">set</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="annals.DocStore.trash">
 <span class="sig-name descname"><span class="pre">trash</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">doc_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#DocStore.trash"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.DocStore.trash" title="Link to this definition">#</a></dt>
 <dd><p>Move a document into the bin (idempotent), in place of an earlier copy of it there.</p>
@@ -615,6 +665,18 @@ share is ambiguous and left out, as is anything of <code class="docutils literal
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.DocStore.list" title="annals.DocStore.list"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.DocStore.withdrawn">
+<span class="sig-name descname"><span class="pre">withdrawn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">doc_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#DocStore.withdrawn"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.DocStore.withdrawn" title="Link to this definition">#</a></dt>
+<dd><p>Whether a document was taken out of here and is not back: it is in the bin
+(readable or not), or was deleted from it and a record of that is kept.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1199,7 +1261,8 @@ document is new. It takes the place of <code class="docutils literal notranslate
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.restore">
 <span class="sig-prename descclassname"><span class="pre">annals.</span></span><span class="sig-name descname"><span class="pre">restore</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tools.html#restore"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.restore" title="Link to this definition">#</a></dt>
-<dd><p>Bring documents back from the recycle bin.</p>
+<dd><p>Bring documents back from the recycle bin. In a room its readers can then open them
+again, and the command says so.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
@@ -1412,7 +1475,7 @@ is shared, no link is made.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=4725bab1"></script>
+      <script src="../_static/documentation_options.js?v=af3f1973"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

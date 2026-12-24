@@ -88,6 +88,10 @@ Whether a document (or a version of one) or a group with this id is here, in the
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
+#### *property* is_room *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether this data root was marked as one that an outside audience reads.
+
 #### list(`*`, trash=False)
 
 Every document’s meta, last changed first (`updated`, else `created`).
@@ -117,6 +121,14 @@ keeps a document later binned). `ValueError` says which rule failed. An explicit
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### mark_room()
+
+Say in the data root itself that an outside audience reads it, so that whatever
+deletes a document from it, by any name, remembers that it was withdrawn.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### meta(doc_id, `*`, settle=True)
 
@@ -254,6 +266,26 @@ share is ambiguous and left out, as is anything of `doc_id` itself.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+#### take_in(folder, doc_id, \*, unless=<function DocStore.<lambda>>)
+
+Put the document in `folder` here as `doc_id`, in place of the one that is.
+
+It arrives beside it, however long that takes, and goes live by renames under the
+document’s lock. `unless(doc_id)` is asked there, just before: true, and nothing
+changes (`False` is returned). An outbox is pulled as it is, so nothing waits
+beside a document there.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### taken_out()
+
+The marks (`mark_of()`) of every document that is [`withdrawn()`](#annals.DocStore.withdrawn), in a few
+calls to the target: also of one that a group here names and that is not here.
+
+* **Return type:**
+  [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### trash(doc_id)
 
 Move a document into the bin (idempotent), in place of an earlier copy of it there.
@@ -267,6 +299,14 @@ Every version of a document, oldest first, the current one last.
 
 * **Return type:**
   [`list`](#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### withdrawn(doc_id)
+
+Whether a document was taken out of here and is not back: it is in the bin
+(readable or not), or was deleted from it and a record of that is kept.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### *class* annals.LocalTarget(root)
 
@@ -680,7 +720,8 @@ document is new. It takes the place of `replace`; not together.
 
 ### annals.restore(doc_ids, `*`, target=None, to=None)
 
-Bring documents back from the recycle bin.
+Bring documents back from the recycle bin. In a room its readers can then open them
+again, and the command says so.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

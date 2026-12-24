@@ -34,6 +34,7 @@ replacement twice and nothing is ever deleted.
 
 | [`PURGED`](#annals.store.PURGED)             | see `_marks_of()`                                                                                                                                                                                                                                                                                                                                                      |
 |---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`ROOM`](#annals.store.ROOM)               | marks a data root that an outside audience reads ([`DocStore.mark_room()`](#annals.store.DocStore.mark_room))                                                                                                                                                                                                                                               |
 | [`READ_BATCH`](#annals.store.READ_BATCH)         | how many metas one ssh call reads ahead                                                                                                                                                                                                                                                                                                                                |
 | [`HEAD_CHARS`](#annals.store.HEAD_CHARS)         | how much of a file is read to find its title and excerpt                                                                                                                                                                                                                                                                                                               |
 | [`DFLT_EXCLUDE`](#annals.store.DFLT_EXCLUDE)       | hidden files, caches, compiled python                                                                                                                                                                                                                                                                                                                                  |
@@ -41,6 +42,8 @@ replacement twice and nothing is ever deleted.
 | [`VERSION_SEP`](#annals.store.VERSION_SEP)        | `<id>@<n>` names version `n` of a document; `@` is not an id character                                                                                                                                                                                                                                                                                                 |
 | [`PENDING_SEP`](#annals.store.PENDING_SEP)        | `<id>.r<stamp>-<hex>` is a pending replacement of `<id>`                                                                                                                                                                                                                                                                                                               |
 | [`LOCK_PREFIX`](#annals.store.LOCK_PREFIX)        | `<root>/.lock-<id>/` is held while a replacement of `<id>` is applied; it is also the working directory, holding `next` (the replacement) and `old` (the version being archived) between renames, and `lock.json` (what a recovery needs to know)                                                                                                                      |
+| [`COPYING_PREFIX`](#annals.store.COPYING_PREFIX)     | `docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives ([`DocStore.take_in()`](#annals.store.DocStore.take_in)); one older than this was left by a crash                                                                                                                                                                                     |
+| [`COPYING_STALE_S`](#annals.store.COPYING_STALE_S)    | `docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives ([`DocStore.take_in()`](#annals.store.DocStore.take_in)); one older than this was left by a crash                                                                                                                                                                                     |
 | [`LOCK_STALE_S`](#annals.store.LOCK_STALE_S)       | its work is finished or undone                                                                                                                                                                                                                                                                                                                                         |
 | [`GROUP_LOCK_WAIT_S`](#annals.store.GROUP_LOCK_WAIT_S)  | how long a group write waits for another writer of the same group, and how often it looks                                                                                                                                                                                                                                                                              |
 | [`GROUP_LOCK_STALE_S`](#annals.store.GROUP_LOCK_STALE_S) | a group lock is held for milliseconds, so one older than this is a dead holder's (the lock's note carries it, so recovery on another machine knows)                                                                                                                                                                                                                    |
@@ -68,6 +71,7 @@ replacement twice and nothing is ever deleted.
 | [`is_sidecar_of`](#annals.store.is_sidecar_of)(path, media)           | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
 | [`kind_of`](#annals.store.kind_of)(filename)                    | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
 | [`made_from`](#annals.store.made_from)(store, meta, \*[, read])   | The metas of every document `meta`'s text was made from, all the way up (an overview of a combined document carries the text of each document in that one), without `meta` itself.                                                               |
+| [`mark_of`](#annals.store.mark_of)(doc_id)                      | Names a document without a word of its title.                                                                                                                                                                                                    |
 | [`meta_reader`](#annals.store.meta_reader)(store)                   | A function giving the meta of a document or of a version of it (`<id>@<n>`), read once each; `None` for one that is not there.                                                                                                                   |
 | [`mk_id`](#annals.store.mk_id)(title, \*[, when])             | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
 | [`mk_pending_id`](#annals.store.mk_pending_id)(doc_id, \*[, when])    | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
@@ -98,6 +102,16 @@ version of a page lives there, and the document’s page links out to it
 
 * **Type:**
   hosts an artifact link (`publish(artifact=...)`) may point at
+
+### annals.store.COPYING_PREFIX *= '.copying-'*
+
+`docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives
+([`DocStore.take_in()`](#annals.store.DocStore.take_in)); one older than this was left by a crash
+
+### annals.store.COPYING_STALE_S *= 86400*
+
+`docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives
+([`DocStore.take_in()`](#annals.store.DocStore.take_in)); one older than this was left by a crash
 
 ### annals.store.DFLT_EXCLUDE *= ('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo')*
 
@@ -165,6 +179,10 @@ Whether a document (or a version of one) or a group with this id is here, in the
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
+#### *property* is_room *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether this data root was marked as one that an outside audience reads.
+
 #### list(`*`, trash=False)
 
 Every document’s meta, last changed first (`updated`, else `created`).
@@ -194,6 +212,14 @@ keeps a document later binned). `ValueError` says which rule failed. An explicit
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### mark_room()
+
+Say in the data root itself that an outside audience reads it, so that whatever
+deletes a document from it, by any name, remembers that it was withdrawn.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### meta(doc_id, `*`, settle=True)
 
@@ -331,6 +357,26 @@ share is ambiguous and left out, as is anything of `doc_id` itself.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+#### take_in(folder, doc_id, \*, unless=<function DocStore.<lambda>>)
+
+Put the document in `folder` here as `doc_id`, in place of the one that is.
+
+It arrives beside it, however long that takes, and goes live by renames under the
+document’s lock. `unless(doc_id)` is asked there, just before: true, and nothing
+changes (`False` is returned). An outbox is pulled as it is, so nothing waits
+beside a document there.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### taken_out()
+
+The marks ([`mark_of()`](#annals.store.mark_of)) of every document that is [`withdrawn()`](#annals.store.DocStore.withdrawn), in a few
+calls to the target: also of one that a group here names and that is not here.
+
+* **Return type:**
+  [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### trash(doc_id)
 
 Move a document into the bin (idempotent), in place of an earlier copy of it there.
@@ -344,6 +390,14 @@ Every version of a document, oldest first, the current one last.
 
 * **Return type:**
   [`list`](#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### withdrawn(doc_id)
+
+Whether a document was taken out of here and is not back: it is in the bin
+(readable or not), or was deleted from it and a record of that is kept.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### annals.store.GROUP_LOCK_STALE_S *= 30*
 
@@ -505,6 +559,10 @@ the store’s bookkeeping lives there
 
 * **Type:**
   names a document’s own files may not use
+
+### annals.store.ROOM *= 'room.json'*
+
+marks a data root that an outside audience reads ([`DocStore.mark_room()`](#annals.store.DocStore.mark_room))
 
 ### annals.store.ROOM_META_KEYS *= frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'})*
 
@@ -668,6 +726,13 @@ back under its id). One that nothing is known of is left out. `read` is a [`meta
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.store.mark_of(doc_id)
+
+Names a document without a word of its title.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.store.meta_reader(store)
 

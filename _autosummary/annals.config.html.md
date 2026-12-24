@@ -66,6 +66,7 @@ read in place (`ledgers=~/.local/share/crowsnest/ledger`; several, comma-separat
 | [`load_settings`](#annals.config.load_settings)(\*[, target, base_url, to, ...]) | Resolve settings: arguments, then `to`, env, the config file, then local defaults.                                                                                                                                |
 | [`named_targets`](#annals.config.named_targets)(\*[, config_path])               | The `[targets.NAME]` tables of the config file: name -> {target, base_url}.                                                                                                                                       |
 | [`page_links`](#annals.config.page_links)(\*[, config_path])                  | The links the page shows to the owner's other pages: the config file's `[links]` table of `label = address` pairs, in file order, as `{"label", "href"}`.                                                         |
+| [`room_targets`](#annals.config.room_targets)(\*[, config_path])                | Where the rooms of the config file are, named or its default.                                                                                                                                                     |
 | [`safe_page_links`](#annals.config.safe_page_links)(links)                         | The `{"label", "href"}` rows of `links` whose address [`is_safe_href()`](#annals.config.is_safe_href), with the text trimmed: the one filter every way of giving the page its links goes through. |
 | [`write_config`](#annals.config.write_config)(settings, \*[, to, config_path])  | Write the config file (string keys only; no TOML writer dependency needed).                                                                                                                                       |
 
@@ -225,6 +226,13 @@ runs code. No table, no links.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.config.room_targets(`*`, config_path=None)
+
+Where the rooms of the config file are, named or its default.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### annals.config.safe_page_links(links)
 

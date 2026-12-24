@@ -176,6 +176,11 @@ A copy to a room, whose readers are outside, is refused when it holds a document
 you gave on your own page stay there, so the room could not tell. An earlier version
 that was private is left out of the copy, unless `allow_private`.
 
+A document withdrawn from a room (in its bin, or deleted from there) is left out when a
+group is copied, and named in `left_out` and in a warning. To bring one back, name it
+by itself: `annals copy <id> --to <room>`, or `annals restore <id> --to <room>` as it
+was. `brought_back` and a warning then say so.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
@@ -415,6 +420,8 @@ document is new. It takes the place of `replace`; not together.
 
 Delete documents that are in the bin for good (not restorable). One that is not in the bin is refused.
 
+A room (`to`) remembers that it was withdrawn, so a copy of its group leaves it out.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
@@ -443,7 +450,8 @@ The document keeps the owner’s title when a new version is published over it
 
 ### annals.tools.restore(doc_ids, `*`, target=None, to=None)
 
-Bring documents back from the recycle bin.
+Bring documents back from the recycle bin. In a room its readers can then open them
+again, and the command says so.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -538,6 +546,8 @@ Set a document’s tags (comma separated; “” clears them), as the page’s t
 The tags are the owner’s overlay, kept apart from the document and shown by `ls` and
 `show` in place of the publisher’s. They live where the documents do, so this refuses an
 outbox or a remote target. `doc_id` may be the document’s link. Returns `{id, tags}`.
+`private` is refused in a room, where a page is withdrawn with `annals trash`, which
+closes its links too.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

@@ -9,6 +9,7 @@ annals.store
    .. autosummary::
    
       PURGED
+      ROOM
       READ_BATCH
       HEAD_CHARS
       DFLT_EXCLUDE
@@ -16,6 +17,8 @@ annals.store
       VERSION_SEP
       PENDING_SEP
       LOCK_PREFIX
+      COPYING_PREFIX
+      COPYING_STALE_S
       LOCK_STALE_S
       GROUP_LOCK_WAIT_S
       GROUP_LOCK_STALE_S
@@ -44,6 +47,7 @@ annals.store
       is_sidecar_of
       kind_of
       made_from
+      mark_of
       meta_reader
       mk_id
       mk_pending_id

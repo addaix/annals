@@ -1,4 +1,4 @@
-> built 2026-12-24 14:10 UTC from 468ab38 (main) · annals 0.0.157. Details: build_info.json
+> built 2026-12-24 23:00 UTC from 846903f (main) · annals 0.0.158. Details: build_info.json
 
 # index.html.md
 
@@ -110,7 +110,7 @@ A config file can name more places: `annals configure --to team --target host:/p
 
 ### A room for an outside audience (`--room`)
 
-A room is an annals for people outside (a client, a team): `annals configure --to client --target host:/path --base-url https://.../client_files --room`, then `annals copy <link> --to client` or `annals publish f.pdf --to client`, and nothing written there carries provenance (host, cwd, session, `--meta`). Serve it with `mk_api(data_dir=..., room=True)` behind the host’s login: read only, no bin, no ledgers, listening, overviews or shares, and only the meta fields a reader needs (no provenance) in any page or API answer, even for documents written by other means. Withdraw a document with `annals trash <id> --to client`. `annals publish --tags private --to client` is refused. A copy to a room is refused, whole, when it holds a document tagged `private` or one made from it (a combined document, an overview); one that was private in an earlier version, by the publisher’s tag or yours, is copied without that version. `--allow-private` copies everything anyway.
+A room is an annals for people outside (a client, a team): `annals configure --to client --target host:/path --base-url https://.../client_files --room`, then `annals copy <link> --to client` or `annals publish f.pdf --to client`, and nothing written there carries provenance (host, cwd, session, `--meta`). Serve it with `mk_api(data_dir=..., room=True)` behind the host’s login: read only, no bin, no ledgers, listening, overviews or shares, and only the meta fields a reader needs (no provenance) in any page or API answer, even for documents written by other means. Withdraw a document with `annals trash <id> --to client`. It stays withdrawn when its group is copied there again, also once it is deleted for good (`annals purge <id> --to client`): the copy leaves it out and names it. To bring one back, name it by itself: `annals copy <id> --to client` (as it is now) or `annals restore <id> --to client` (as it was); each says that readers can open it again. (Through an outbox the copy cannot see what was withdrawn where it lands, and says so.) A room shows a page whatever its tags, so `private` is refused there, by `annals publish --tags private --to client` and by `annals tag <id> private --to client`. The data folder of a room says that it is one (`room.json`), so it is treated as one by whatever name or path you reach it; remove that file if it is not. A copy to a room is refused, whole, when it holds a document tagged `private` or one made from it (a combined document, an overview); one that was private in an earlier version, by the publisher’s tag or yours, is copied without that version. `--allow-private` copies everything anyway.
 
 ## Hosting the page
 
@@ -502,6 +502,10 @@ Whether a document (or a version of one) or a group with this id is here, in the
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
+#### *property* is_room *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether this data root was marked as one that an outside audience reads.
+
 #### list(`*`, trash=False)
 
 Every document’s meta, last changed first (`updated`, else `created`).
@@ -531,6 +535,14 @@ keeps a document later binned). `ValueError` says which rule failed. An explicit
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### mark_room()
+
+Say in the data root itself that an outside audience reads it, so that whatever
+deletes a document from it, by any name, remembers that it was withdrawn.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### meta(doc_id, `*`, settle=True)
 
@@ -668,6 +680,26 @@ share is ambiguous and left out, as is anything of `doc_id` itself.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+#### take_in(folder, doc_id, \*, unless=<function DocStore.<lambda>>)
+
+Put the document in `folder` here as `doc_id`, in place of the one that is.
+
+It arrives beside it, however long that takes, and goes live by renames under the
+document’s lock. `unless(doc_id)` is asked there, just before: true, and nothing
+changes (`False` is returned). An outbox is pulled as it is, so nothing waits
+beside a document there.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### taken_out()
+
+The marks (`mark_of()`) of every document that is [`withdrawn()`](_autosummary/annals.html.md#annals.DocStore.withdrawn), in a few
+calls to the target: also of one that a group here names and that is not here.
+
+* **Return type:**
+  [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### trash(doc_id)
 
 Move a document into the bin (idempotent), in place of an earlier copy of it there.
@@ -681,6 +713,14 @@ Every version of a document, oldest first, the current one last.
 
 * **Return type:**
   [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### withdrawn(doc_id)
+
+Whether a document was taken out of here and is not back: it is in the bin
+(readable or not), or was deleted from it and a record of that is kept.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### *class* annals.LocalTarget(root)
 
@@ -1094,7 +1134,8 @@ document is new. It takes the place of `replace`; not together.
 
 ### annals.restore(doc_ids, `*`, target=None, to=None)
 
-Bring documents back from the recycle bin.
+Bring documents back from the recycle bin. In a room its readers can then open them
+again, and the command says so.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -2284,6 +2325,7 @@ read in place (`ledgers=~/.local/share/crowsnest/ledger`; several, comma-separat
 | [`load_settings`](_autosummary/annals.config.html.md#annals.config.load_settings)(\*[, target, base_url, to, ...]) | Resolve settings: arguments, then `to`, env, the config file, then local defaults.                                                                                                                                |
 | [`named_targets`](_autosummary/annals.config.html.md#annals.config.named_targets)(\*[, config_path])               | The `[targets.NAME]` tables of the config file: name -> {target, base_url}.                                                                                                                                       |
 | [`page_links`](_autosummary/annals.config.html.md#annals.config.page_links)(\*[, config_path])                  | The links the page shows to the owner's other pages: the config file's `[links]` table of `label = address` pairs, in file order, as `{"label", "href"}`.                                                         |
+| [`room_targets`](_autosummary/annals.config.html.md#annals.config.room_targets)(\*[, config_path])                | Where the rooms of the config file are, named or its default.                                                                                                                                                     |
 | [`safe_page_links`](_autosummary/annals.config.html.md#annals.config.safe_page_links)(links)                         | The `{"label", "href"}` rows of `links` whose address [`is_safe_href()`](_autosummary/annals.config.html.md#annals.config.is_safe_href), with the text trimmed: the one filter every way of giving the page its links goes through. |
 | [`write_config`](_autosummary/annals.config.html.md#annals.config.write_config)(settings, \*[, to, config_path])  | Write the config file (string keys only; no TOML writer dependency needed).                                                                                                                                       |
 
@@ -2443,6 +2485,13 @@ runs code. No table, no links.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.config.room_targets(`*`, config_path=None)
+
+Where the rooms of the config file are, named or its default.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### annals.config.safe_page_links(links)
 
@@ -7600,6 +7649,7 @@ replacement twice and nothing is ever deleted.
 
 | [`PURGED`](_autosummary/annals.store.html.md#annals.store.PURGED)             | see `_marks_of()`                                                                                                                                                                                                                                                                                                                                                      |
 |---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`ROOM`](_autosummary/annals.store.html.md#annals.store.ROOM)               | marks a data root that an outside audience reads ([`DocStore.mark_room()`](_autosummary/annals.store.html.md#annals.store.DocStore.mark_room))                                                                                                                                                                                                                                               |
 | [`READ_BATCH`](_autosummary/annals.store.html.md#annals.store.READ_BATCH)         | how many metas one ssh call reads ahead                                                                                                                                                                                                                                                                                                                                |
 | [`HEAD_CHARS`](_autosummary/annals.store.html.md#annals.store.HEAD_CHARS)         | how much of a file is read to find its title and excerpt                                                                                                                                                                                                                                                                                                               |
 | [`DFLT_EXCLUDE`](_autosummary/annals.store.html.md#annals.store.DFLT_EXCLUDE)       | hidden files, caches, compiled python                                                                                                                                                                                                                                                                                                                                  |
@@ -7607,6 +7657,8 @@ replacement twice and nothing is ever deleted.
 | [`VERSION_SEP`](_autosummary/annals.store.html.md#annals.store.VERSION_SEP)        | `<id>@<n>` names version `n` of a document; `@` is not an id character                                                                                                                                                                                                                                                                                                 |
 | [`PENDING_SEP`](_autosummary/annals.store.html.md#annals.store.PENDING_SEP)        | `<id>.r<stamp>-<hex>` is a pending replacement of `<id>`                                                                                                                                                                                                                                                                                                               |
 | [`LOCK_PREFIX`](_autosummary/annals.store.html.md#annals.store.LOCK_PREFIX)        | `<root>/.lock-<id>/` is held while a replacement of `<id>` is applied; it is also the working directory, holding `next` (the replacement) and `old` (the version being archived) between renames, and `lock.json` (what a recovery needs to know)                                                                                                                      |
+| [`COPYING_PREFIX`](_autosummary/annals.store.html.md#annals.store.COPYING_PREFIX)     | `docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives ([`DocStore.take_in()`](_autosummary/annals.store.html.md#annals.store.DocStore.take_in)); one older than this was left by a crash                                                                                                                                                                                     |
+| [`COPYING_STALE_S`](_autosummary/annals.store.html.md#annals.store.COPYING_STALE_S)    | `docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives ([`DocStore.take_in()`](_autosummary/annals.store.html.md#annals.store.DocStore.take_in)); one older than this was left by a crash                                                                                                                                                                                     |
 | [`LOCK_STALE_S`](_autosummary/annals.store.html.md#annals.store.LOCK_STALE_S)       | its work is finished or undone                                                                                                                                                                                                                                                                                                                                         |
 | [`GROUP_LOCK_WAIT_S`](_autosummary/annals.store.html.md#annals.store.GROUP_LOCK_WAIT_S)  | how long a group write waits for another writer of the same group, and how often it looks                                                                                                                                                                                                                                                                              |
 | [`GROUP_LOCK_STALE_S`](_autosummary/annals.store.html.md#annals.store.GROUP_LOCK_STALE_S) | a group lock is held for milliseconds, so one older than this is a dead holder's (the lock's note carries it, so recovery on another machine knows)                                                                                                                                                                                                                    |
@@ -7634,6 +7686,7 @@ replacement twice and nothing is ever deleted.
 | [`is_sidecar_of`](_autosummary/annals.store.html.md#annals.store.is_sidecar_of)(path, media)           | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
 | [`kind_of`](_autosummary/annals.store.html.md#annals.store.kind_of)(filename)                    | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
 | [`made_from`](_autosummary/annals.store.html.md#annals.store.made_from)(store, meta, \*[, read])   | The metas of every document `meta`'s text was made from, all the way up (an overview of a combined document carries the text of each document in that one), without `meta` itself.                                                               |
+| [`mark_of`](_autosummary/annals.store.html.md#annals.store.mark_of)(doc_id)                      | Names a document without a word of its title.                                                                                                                                                                                                    |
 | [`meta_reader`](_autosummary/annals.store.html.md#annals.store.meta_reader)(store)                   | A function giving the meta of a document or of a version of it (`<id>@<n>`), read once each; `None` for one that is not there.                                                                                                                   |
 | [`mk_id`](_autosummary/annals.store.html.md#annals.store.mk_id)(title, \*[, when])             | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
 | [`mk_pending_id`](_autosummary/annals.store.html.md#annals.store.mk_pending_id)(doc_id, \*[, when])    | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
@@ -7664,6 +7717,16 @@ version of a page lives there, and the document’s page links out to it
 
 * **Type:**
   hosts an artifact link (`publish(artifact=...)`) may point at
+
+### annals.store.COPYING_PREFIX *= '.copying-'*
+
+`docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives
+([`DocStore.take_in()`](_autosummary/annals.store.html.md#annals.store.DocStore.take_in)); one older than this was left by a crash
+
+### annals.store.COPYING_STALE_S *= 86400*
+
+`docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives
+([`DocStore.take_in()`](_autosummary/annals.store.html.md#annals.store.DocStore.take_in)); one older than this was left by a crash
 
 ### annals.store.DFLT_EXCLUDE *= ('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo')*
 
@@ -7731,6 +7794,10 @@ Whether a document (or a version of one) or a group with this id is here, in the
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
+#### *property* is_room *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether this data root was marked as one that an outside audience reads.
+
 #### list(`*`, trash=False)
 
 Every document’s meta, last changed first (`updated`, else `created`).
@@ -7760,6 +7827,14 @@ keeps a document later binned). `ValueError` says which rule failed. An explicit
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### mark_room()
+
+Say in the data root itself that an outside audience reads it, so that whatever
+deletes a document from it, by any name, remembers that it was withdrawn.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### meta(doc_id, `*`, settle=True)
 
@@ -7897,6 +7972,26 @@ share is ambiguous and left out, as is anything of `doc_id` itself.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+#### take_in(folder, doc_id, \*, unless=<function DocStore.<lambda>>)
+
+Put the document in `folder` here as `doc_id`, in place of the one that is.
+
+It arrives beside it, however long that takes, and goes live by renames under the
+document’s lock. `unless(doc_id)` is asked there, just before: true, and nothing
+changes (`False` is returned). An outbox is pulled as it is, so nothing waits
+beside a document there.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### taken_out()
+
+The marks ([`mark_of()`](_autosummary/annals.store.html.md#annals.store.mark_of)) of every document that is [`withdrawn()`](_autosummary/annals.store.html.md#annals.store.DocStore.withdrawn), in a few
+calls to the target: also of one that a group here names and that is not here.
+
+* **Return type:**
+  [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### trash(doc_id)
 
 Move a document into the bin (idempotent), in place of an earlier copy of it there.
@@ -7910,6 +8005,14 @@ Every version of a document, oldest first, the current one last.
 
 * **Return type:**
   [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### withdrawn(doc_id)
+
+Whether a document was taken out of here and is not back: it is in the bin
+(readable or not), or was deleted from it and a record of that is kept.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### annals.store.GROUP_LOCK_STALE_S *= 30*
 
@@ -8071,6 +8174,10 @@ the store’s bookkeeping lives there
 
 * **Type:**
   names a document’s own files may not use
+
+### annals.store.ROOM *= 'room.json'*
+
+marks a data root that an outside audience reads ([`DocStore.mark_room()`](_autosummary/annals.store.html.md#annals.store.DocStore.mark_room))
 
 ### annals.store.ROOM_META_KEYS *= frozenset({'created', 'excerpt', 'files', 'id', 'in_trash', 'kind', 'main', 'pdf', 'size', 'sizes', 'tags', 'title', 'updated', 'version', 'version_of', 'versions'})*
 
@@ -8234,6 +8341,13 @@ back under its id). One that nothing is known of is left out. `read` is a [`meta
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.store.mark_of(doc_id)
+
+Names a document without a word of its title.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.store.meta_reader(store)
 
@@ -9431,6 +9545,11 @@ A copy to a room, whose readers are outside, is refused when it holds a document
 you gave on your own page stay there, so the room could not tell. An earlier version
 that was private is left out of the copy, unless `allow_private`.
 
+A document withdrawn from a room (in its bin, or deleted from there) is left out when a
+group is copied, and named in `left_out` and in a warning. To bring one back, name it
+by itself: `annals copy <id> --to <room>`, or `annals restore <id> --to <room>` as it
+was. `brought_back` and a warning then say so.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
@@ -9670,6 +9789,8 @@ document is new. It takes the place of `replace`; not together.
 
 Delete documents that are in the bin for good (not restorable). One that is not in the bin is refused.
 
+A room (`to`) remembers that it was withdrawn, so a copy of its group leaves it out.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
@@ -9698,7 +9819,8 @@ The document keeps the owner’s title when a new version is published over it
 
 ### annals.tools.restore(doc_ids, `*`, target=None, to=None)
 
-Bring documents back from the recycle bin.
+Bring documents back from the recycle bin. In a room its readers can then open them
+again, and the command says so.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -9793,6 +9915,8 @@ Set a document’s tags (comma separated; “” clears them), as the page’s t
 The tags are the owner’s overlay, kept apart from the document and shown by `ls` and
 `show` in place of the publisher’s. They live where the documents do, so this refuses an
 outbox or a remote target. `doc_id` may be the document’s link. Returns `{id, tags}`.
+`private` is refused in a room, where a page is withdrawn with `annals trash`, which
+closes its links too.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -9889,7 +10013,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 14:10 UTC** from commit 468ab38 on branch main, for **annals 0.0.157** (from pyproject.toml).
+This documentation was built on **2026-12-24 23:00 UTC** from commit 846903f on branch main, for **annals 0.0.158** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9898,7 +10022,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 468ab38cc723407a115be3d080795237b3f3904a |
+| Commit              | 846903f1439c60ca53b97800f48ca7caf05306da |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9909,9 +10033,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51599892869                                                                   |
+| Run          | 51681212630                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 468ab38cc723407a115be3d080795237b3f3904a (in the history of the built commit) |
+| Event commit | 846903f1439c60ca53b97800f48ca7caf05306da (in the history of the built commit) |
 
 ## Tools
 
@@ -9936,13 +10060,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.157, the same as the documented version.
+Latest release: 0.0.158, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 468ab38cc723407a115be3d080795237b3f3904a
+git checkout 846903f1439c60ca53b97800f48ca7caf05306da
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
