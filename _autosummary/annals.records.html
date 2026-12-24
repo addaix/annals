@@ -131,6 +131,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.records.METADATA_KEYS"><code class="docutils literal notranslate"><span class="pre">METADATA_KEYS</span></code></a></li>
 <li><a class="reference internal" href="#annals.records.is_withheld"><code class="docutils literal notranslate"><span class="pre">is_withheld()</span></code></a></li>
 <li><a class="reference internal" href="#annals.records.records"><code class="docutils literal notranslate"><span class="pre">records()</span></code></a></li>
+<li><a class="reference internal" href="#annals.records.title_records"><code class="docutils literal notranslate"><span class="pre">title_records()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -195,6 +196,14 @@ view would drop the rest. Two things belong to the index, not to this function: 
 a record changed by hashing its <code class="docutils literal notranslate"><span class="pre">text</span></code>, so a retag or retitle reaches the index’s filters
 only on a rebuild that is <code class="docutils literal notranslate"><span class="pre">full</span></code> (which also prunes a document trashed, purged or newly
 tagged <code class="docutils literal notranslate"><span class="pre">noindex</span></code>; register with full builds). <code class="docutils literal notranslate"><span class="pre">url</span></code> uses this machine’s <code class="docutils literal notranslate"><span class="pre">base_url</span></code>.</p>
+<p><strong>Titles, from another machine.</strong> <a class="reference internal" href="#annals.records.title_records" title="annals.records.title_records"><code class="xref py py-func docutils literal notranslate"><span class="pre">title_records()</span></code></a> yields each document’s title, tags and
+link and nothing of what it says. It works over ssh, where <a class="reference internal" href="#annals.records.records" title="annals.records.records"><code class="xref py py-func docutils literal notranslate"><span class="pre">records()</span></code></a> refuses, because it
+reads both the publisher’s and the owner’s tags through the target, so a machine that only
+publishes can still find a page by its title:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ir</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"annals_titles"</span><span class="p">,</span> <span class="s2">"records"</span><span class="p">,</span> <span class="n">fetcher</span><span class="o">=</span><span class="s2">"annals.records:title_records"</span><span class="p">,</span>
+</span><span data-line="2">            <span class="n">metadata_keys</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">annals</span><span class="o">.</span><span class="n">records</span><span class="o">.</span><span class="n">METADATA_KEYS</span><span class="p">))</span>
+</span></pre></div>
+</div>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="o">,</span><span class="w"> </span><span class="nn">pathlib</span>
 </span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">annals.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">DocStore</span>
 </span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">root</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">())</span>
@@ -203,6 +212,8 @@ tagged <code class="docutils literal notranslate"><span class="pre">noindex</spa
 </span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">"# Secret</span><span class="se">\n\n</span><span class="s2">not for an index"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"S"</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"noindex"</span><span class="p">])</span>
 </span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="p">[(</span><span class="n">r</span><span class="p">[</span><span class="s2">"title"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"tags"</span><span class="p">],</span> <span class="s2">"Kokoro"</span> <span class="ow">in</span> <span class="n">r</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span><span class="p">))]</span>
 </span><span data-line="8"><span class="go">[('TTS', 'research', True)]</span>
+</span><span data-line="9"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">title_records</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span><span class="p">))]</span>
+</span><span data-line="10"><span class="go">[['TTS', 'research']]</span>
 </span></pre></div>
 </div>
 <p class="rubric">Module Attributes</p>
@@ -233,6 +244,9 @@ tagged <code class="docutils literal notranslate"><span class="pre">noindex</spa
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.records.records" title="annals.records.records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">records</span></code></a>(*[, target, to, skip_tags, ...])</p></td>
 <td><p>One dict per indexable document: <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">text</span></code> and the <a class="reference internal" href="#annals.records.METADATA_KEYS" title="annals.records.METADATA_KEYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">METADATA_KEYS</span></code></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.records.title_records" title="annals.records.title_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">title_records</span></code></a>(*[, target, to, skip_tags])</p></td>
+<td><p>One dict per indexable document, as <a class="reference internal" href="#annals.records.records" title="annals.records.records"><code class="xref py py-func docutils literal notranslate"><span class="pre">records()</span></code></a> gives, whose <code class="docutils literal notranslate"><span class="pre">text</span></code> is only its title and tags: no document is read, so the target may be on another machine.</p></td>
 </tr>
 </tbody>
 </table>
@@ -291,6 +305,19 @@ tagged <code class="docutils literal notranslate"><span class="pre">noindex</spa
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.records.title_records">
+<span class="sig-prename descclassname"><span class="pre">annals.records.</span></span><span class="sig-name descname"><span class="pre">title_records</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_tags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'noindex',</span> <span class="pre">'private'})</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/records.html#title_records"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.records.title_records" title="Link to this definition">#</a></dt>
+<dd><p>One dict per indexable document, as <a class="reference internal" href="#annals.records.records" title="annals.records.records"><code class="xref py py-func docutils literal notranslate"><span class="pre">records()</span></code></a> gives, whose <code class="docutils literal notranslate"><span class="pre">text</span></code> is only its
+title and tags: no document is read, so the target may be on another machine.</p>
+<p>The same documents are left out. An outbox is refused: it holds none of the others.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -333,7 +360,7 @@ tagged <code class="docutils literal notranslate"><span class="pre">noindex</spa
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=e35d3ea8"></script>
+      <script src="../_static/documentation_options.js?v=4725bab1"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

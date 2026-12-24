@@ -1,4 +1,4 @@
-> built 2026-12-24 13:56 UTC from ff5f908 (main) · annals 0.0.156. Details: build_info.json
+> built 2026-12-24 14:10 UTC from 468ab38 (main) · annals 0.0.157. Details: build_info.json
 
 # index.html.md
 
@@ -377,7 +377,7 @@ On every list:
 
 The API behind it: `GET /items?q=&source=&trash=` → `{data, total}`, `GET /items/<source>:<id>`, `PATCH /items/<source>:<id>` with `{"tags": [...]}`, `GET /tags`, `GET /sources`, and `GET /files/<source>/<path>` for a folder’s raw files. The page reaches items through [`@zodal/store-http`](https://www.npmjs.com/package/@zodal/store-http)’s provider (vendored; rebuild with `misc/vendor/build.sh`).
 
-To find a document by meaning (“when does the last bus leave” finds “Evening timetable for the harbour line”), install `annals[meaning]`, register the records for `ir` once (`annals.records`, see its docstring), keep the corpus fresh with `ir maintain`, and start the server with `ANNALS_SEARCH_CORPUS=annals`. Words still match as before; without the corpus, search is by words alone.
+To find a document by meaning (“when does the last bus leave” finds “Evening timetable for the harbour line”), install `annals[meaning]`, register the records for `ir` once (`annals.records`, see its docstring; `title_records` gives titles only, and works from a machine that only publishes), keep the corpus fresh with `ir maintain`, and start the server with `ANNALS_SEARCH_CORPUS=annals`. Words still match as before; without the corpus, search is by words alone.
 
 ## Python API
 
@@ -5333,6 +5333,16 @@ a record changed by hashing its `text`, so a retag or retitle reaches the index�
 only on a rebuild that is `full` (which also prunes a document trashed, purged or newly
 tagged `noindex`; register with full builds). `url` uses this machine’s `base_url`.
 
+**Titles, from another machine.** [`title_records()`](_autosummary/annals.records.html.md#annals.records.title_records) yields each document’s title, tags and
+link and nothing of what it says. It works over ssh, where [`records()`](_autosummary/annals.records.html.md#annals.records.records) refuses, because it
+reads both the publisher’s and the owner’s tags through the target, so a machine that only
+publishes can still find a page by its title:
+
+```default
+ir.register("annals_titles", "records", fetcher="annals.records:title_records",
+            metadata_keys=list(annals.records.METADATA_KEYS))
+```
+
 ```pycon
 >>> import tempfile, pathlib
 >>> from annals.store import DocStore
@@ -5342,6 +5352,8 @@ tagged `noindex`; register with full builds). `url` uses this machine’s `base_
 >>> _ = store.publish(text="# Secret\n\nnot for an index", title="S", tags=["noindex"])
 >>> [(r["title"], r["tags"], "Kokoro" in r["text"]) for r in records(target=str(root))]
 [('TTS', 'research', True)]
+>>> [r["text"].split() for r in title_records(target=str(root))]
+[['TTS', 'research']]
 ```
 
 ### Module Attributes
@@ -5354,9 +5366,10 @@ tagged `noindex`; register with full builds). `url` uses this machine’s `base_
 
 ### Functions
 
-| [`is_withheld`](_autosummary/annals.records.html.md#annals.records.is_withheld)(meta, owner[, skip])          | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.   |
-|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
-| [`records`](_autosummary/annals.records.html.md#annals.records.records)(\*[, target, to, skip_tags, ...]) | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](_autosummary/annals.records.html.md#annals.records.METADATA_KEYS).                         |
+| [`is_withheld`](_autosummary/annals.records.html.md#annals.records.is_withheld)(meta, owner[, skip])           | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.                                                                  |
+|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`records`](_autosummary/annals.records.html.md#annals.records.records)(\*[, target, to, skip_tags, ...])  | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](_autosummary/annals.records.html.md#annals.records.METADATA_KEYS).                                                                                        |
+| [`title_records`](_autosummary/annals.records.html.md#annals.records.title_records)(\*[, target, to, skip_tags]) | One dict per indexable document, as [`records()`](_autosummary/annals.records.html.md#annals.records.records) gives, whose `text` is only its title and tags: no document is read, so the target may be on another machine. |
 
 ### annals.records.DERIVED_TAGS *= frozenset({'combined', 'overview'})*
 
@@ -5391,6 +5404,16 @@ One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](_autosum
 
 `target` / `to` choose the store as `annals ls` does (default: the configured one).
 `tags` is one comma-separated string, since an index filters on scalars.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.records.title_records(`*`, target=None, to=None, skip_tags=frozenset({'noindex', 'private'}))
+
+One dict per indexable document, as [`records()`](_autosummary/annals.records.html.md#annals.records.records) gives, whose `text` is only its
+title and tags: no document is read, so the target may be on another machine.
+
+The same documents are left out. An outbox is refused: it holds none of the others.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -9866,7 +9889,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 13:56 UTC** from commit ff5f908 on branch main, for **annals 0.0.156** (from pyproject.toml).
+This documentation was built on **2026-12-24 14:10 UTC** from commit 468ab38 on branch main, for **annals 0.0.157** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9875,7 +9898,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | ff5f9087ca273784624bab5fbf8ca0e69d068c03 |
+| Commit              | 468ab38cc723407a115be3d080795237b3f3904a |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9886,9 +9909,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51597840353                                                                   |
+| Run          | 51599892869                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | ff5f9087ca273784624bab5fbf8ca0e69d068c03 (in the history of the built commit) |
+| Event commit | 468ab38cc723407a115be3d080795237b3f3904a (in the history of the built commit) |
 
 ## Tools
 
@@ -9913,13 +9936,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.156, the same as the documented version.
+Latest release: 0.0.157, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout ff5f9087ca273784624bab5fbf8ca0e69d068c03
+git checkout 468ab38cc723407a115be3d080795237b3f3904a
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

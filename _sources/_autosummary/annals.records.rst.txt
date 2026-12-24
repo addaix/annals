@@ -19,4 +19,5 @@ annals.records
    
       is_withheld
       records
+      title_records
    

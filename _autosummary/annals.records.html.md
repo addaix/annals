@@ -29,6 +29,16 @@ a record changed by hashing its `text`, so a retag or retitle reaches the index�
 only on a rebuild that is `full` (which also prunes a document trashed, purged or newly
 tagged `noindex`; register with full builds). `url` uses this machine’s `base_url`.
 
+**Titles, from another machine.** [`title_records()`](#annals.records.title_records) yields each document’s title, tags and
+link and nothing of what it says. It works over ssh, where [`records()`](#annals.records.records) refuses, because it
+reads both the publisher’s and the owner’s tags through the target, so a machine that only
+publishes can still find a page by its title:
+
+```default
+ir.register("annals_titles", "records", fetcher="annals.records:title_records",
+            metadata_keys=list(annals.records.METADATA_KEYS))
+```
+
 ```pycon
 >>> import tempfile, pathlib
 >>> from annals.store import DocStore
@@ -38,6 +48,8 @@ tagged `noindex`; register with full builds). `url` uses this machine’s `base_
 >>> _ = store.publish(text="# Secret\n\nnot for an index", title="S", tags=["noindex"])
 >>> [(r["title"], r["tags"], "Kokoro" in r["text"]) for r in records(target=str(root))]
 [('TTS', 'research', True)]
+>>> [r["text"].split() for r in title_records(target=str(root))]
+[['TTS', 'research']]
 ```
 
 ### Module Attributes
@@ -50,9 +62,10 @@ tagged `noindex`; register with full builds). `url` uses this machine’s `base_
 
 ### Functions
 
-| [`is_withheld`](#annals.records.is_withheld)(meta, owner[, skip])          | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.   |
-|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
-| [`records`](#annals.records.records)(\*[, target, to, skip_tags, ...]) | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](#annals.records.METADATA_KEYS).                         |
+| [`is_withheld`](#annals.records.is_withheld)(meta, owner[, skip])           | Whether a document keeps out of an index or a token's reach: tagged with one of `skip` (any case) by the owner or, still, by the publisher.                                                                  |
+|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`records`](#annals.records.records)(\*[, target, to, skip_tags, ...])  | One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](#annals.records.METADATA_KEYS).                                                                                        |
+| [`title_records`](#annals.records.title_records)(\*[, target, to, skip_tags]) | One dict per indexable document, as [`records()`](#annals.records.records) gives, whose `text` is only its title and tags: no document is read, so the target may be on another machine. |
 
 ### annals.records.DERIVED_TAGS *= frozenset({'combined', 'overview'})*
 
@@ -87,6 +100,16 @@ One dict per indexable document: `id`, `text` and the [`METADATA_KEYS`](#annals.
 
 `target` / `to` choose the store as `annals ls` does (default: the configured one).
 `tags` is one comma-separated string, since an index filters on scalars.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.records.title_records(`*`, target=None, to=None, skip_tags=frozenset({'noindex', 'private'}))
+
+One dict per indexable document, as [`records()`](#annals.records.records) gives, whose `text` is only its
+title and tags: no document is read, so the target may be on another machine.
+
+The same documents are left out. An outbox is refused: it holds none of the others.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
