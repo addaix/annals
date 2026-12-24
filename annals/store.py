@@ -1045,8 +1045,10 @@ class DocStore:
         (readable or not), or was deleted from it and a record of that is kept."""
         if self._is_live(check_id(doc_id)):
             return False
-        return self.target.exists(f"{TRASH}/{doc_id}") or self.target.exists(
-            _purged_rel(doc_id)
+        return (
+            self.target.exists(f"{TRASH}/{doc_id}")
+            or self.target.exists(f"{TRASH}/{LOCK_PREFIX}{doc_id}/old")
+            or self.target.exists(_purged_rel(doc_id))
         )
 
     def _is_live(self, doc_id: str) -> bool:
@@ -1064,9 +1066,11 @@ class DocStore:
         here = {mark_of(i): i for i in self.target.list_dirs(DOCS)}
         for name in list(here.values()):  # one that is between two renames is here too
             base = name.removeprefix(LOCK_PREFIX)
-            if base != name and self.target.exists(f"{DOCS}/{name}/old"):
+            if base != name and self._is_live(base):
                 here[mark_of(base)] = base
-        gone = {mark_of(i) for i in self.target.list_dirs(TRASH)}
+        gone = {
+            mark_of(n.removeprefix(LOCK_PREFIX)) for n in self.target.list_dirs(TRASH)
+        }
         gone |= {n.removesuffix(".json") for n in self.target.list_files(PURGED)}
         gone = {m for m in gone if m not in here or self.withdrawn(here[m])}
         named = {i for g in self.list_groups() for i in g["docs"] if isinstance(i, str)}

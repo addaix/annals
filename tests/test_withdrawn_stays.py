@@ -590,6 +590,45 @@ def test_a_page_that_goes_live_as_its_place_is_looked_up_is_live(places, monkeyp
         monkeypatch.setattr(LocalTarget, "exists", exists)
 
 
+def test_a_page_that_goes_live_as_the_room_is_listed_is_not_a_withdrawn_one(
+    places, monkeypatch
+):
+    from annals.target import LocalTarget
+
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    docs = room.target.root / "docs"
+    lock = docs / f".lock-{prices}"
+    lock.mkdir()
+    (docs / prices).rename(lock / "old")
+    list_dirs = LocalTarget.list_dirs
+
+    def then_arrives(self, rel):
+        found = list_dirs(self, rel)
+        if rel == "docs" and (lock / "old").exists():
+            (lock / "old").rename(docs / prices)
+        return found
+
+    monkeypatch.setattr(LocalTarget, "list_dirs", then_arrives)
+    assert room.taken_out() == set() and (docs / prices).exists()
+
+
+def test_a_page_a_crash_left_in_the_lock_of_the_bin_is_withdrawn(places):
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    trash = room.target.root / "trash"
+    lock = trash / f".lock-{prices}"
+    lock.mkdir()
+    (trash / prices).rename(lock / "old")
+    assert room.withdrawn(prices)
+    (room.target.root / "groups" / f"{pack}.json").unlink()
+    _, err = ok("copy", pack, "--to", "client")
+    assert prices in err and seen_in(room, prices) == set()
+
+
 def test_a_page_a_crash_left_in_its_lock_takes_a_new_version(places):
     main, room = places
     prices, pack = pages(main, "prices")
