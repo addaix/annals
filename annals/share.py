@@ -76,7 +76,8 @@ SHARES = "shares"
 #: an annals id (doc or group) as :func:`annals.store.mk_id` makes them
 ANNALS_ID = r"\d{8}-\d{6}-[a-z0-9]+(?:-[a-z0-9]+)*"
 # no lookahead: the pattern is greedy, and an id glued to more text is not shared (removed)
-_ANNALS_ID_RE = re.compile(rf"(?<!\d)(?P<id>{ANNALS_ID})")
+# (a digit that ends a percent escape is no part of what follows it)
+_ANNALS_ID_RE = re.compile(rf"(?:(?<!\d)|(?<=%[0-9a-fA-F]\d))(?P<id>{ANNALS_ID})")
 #: path segments that name a document (or group) in any annals url
 _ID_IN_URL_RE = re.compile(
     rf"/(?P<seg>d|g|raw|thumb|docs|groups)/(?P<id>{ANNALS_ID})(?![\w-])"
@@ -952,11 +953,14 @@ _DIGIT, _DASH = _coded("0-9", "3[0-9]"), _coded("-", "2[dD]")
 _ALNUM = _coded("a-z0-9", "3[0-9]|6[1-9a-fA-F]|7[0-9aA]")
 #: an annals id (:data:`ANNALS_ID`) with any of its characters percent-encoded
 _CODED_ID_RE = re.compile(
-    rf"(?<!\d){_DIGIT}{{8}}{_DASH}{_DIGIT}{{6}}{_DASH}{_ALNUM}+(?:{_DASH}{_ALNUM}+)*"
+    # after a digit it is no id, but for the digit that ends a percent escape
+    r"(?:(?<!\d)|(?P<before>%(?:25)*[0-9a-fA-F]{2}))"
+    rf"(?P<id>{_DIGIT}{{8}}{_DASH}{_DIGIT}{{6}}{_DASH}{_ALNUM}+(?:{_DASH}{_ALNUM}+)*)"
 )
 
 
 def _decoded(text: str) -> str:
+    text = re.sub("%(?:25)+", "%", text)  # one round for all of a deep nesting
     while (plain := unquote(text)) != text:
         text = plain
     return text
@@ -965,14 +969,17 @@ def _decoded(text: str) -> str:
 def remove_unshared_ids(text: str, shared: Callable[[str], str | None]) -> str:
     """``text`` with every annals id that ``shared`` does not map replaced by a marker, also
     one that is percent-encoded."""
-    text = _ANNALS_ID_RE.sub(
-        lambda m: m.group(0) if shared(m.group("id")) else REMOVED_ID, text
-    )
     if "%" not in text:
-        return text
-    return _CODED_ID_RE.sub(
-        lambda m: m.group(0) if shared(_decoded(m.group(0))) else REMOVED_ID, text
-    )
+        return _ANNALS_ID_RE.sub(
+            lambda m: m.group(0) if shared(m.group("id")) else REMOVED_ID, text
+        )
+
+    def kept_or_not(m: re.Match) -> str:
+        if shared(_decoded(m.group("id"))):
+            return m.group(0)
+        return (m.group("before") or "") + REMOVED_ID
+
+    return _CODED_ID_RE.sub(kept_or_not, text)
 
 
 # -- the store of shares ------------------------------------------------------------
@@ -1284,6 +1291,8 @@ def tags_through(target) -> dict[str, list[str]]:
                 "a damaged tag file was set aside, and its tags do not count"
             )
         if not target.exists(rel):
+            if target.exists(TAGS_DIR) and TAGS_DIR not in target.list_dirs(""):
+                raise ValueError(f"{TAGS_DIR} is not a folder")
             return {}
         data = json.loads(target.read_text(rel))
     except (OSError, RuntimeError, ValueError) as e:
@@ -1349,13 +1358,14 @@ DFLT_TAGS_TTL_S = 2.0  # how stale a guard's read of the owner's tag file may be
 
 def tags_reader(
     target, *, ttl_s: float = DFLT_TAGS_TTL_S, clock: Callable[[], float] | None = None
-) -> Callable[[], Mapping[str, tuple[str, ...]]]:
+) -> Callable[..., Mapping[str, tuple[str, ...]]]:
     """A function giving :func:`tags_through` ``target``, read at most once per ``ttl_s`` seconds.
 
     For a guard asked about many documents per request (a read token's listing): one read
     of the tag file, here or over ssh, serves them all, and a retag made on another machine
     counts within ``ttl_s``. A file that cannot be read is the same ``ValueError`` on every
     call until it is read again, so the guard refuses for that long rather than passes.
+    ``read(fresh=True)`` reads it now, whenever it was read last.
     ``clock`` gives monotonic seconds (tests pin it). The mapping is read-only and so is
     each tag list in it (a tuple), since one read serves every caller.
     """
@@ -1363,10 +1373,10 @@ def tags_reader(
     lock = threading.Lock()
     last: list[tuple[float, Mapping | TagFileError]] = []
 
-    def read() -> Mapping[str, tuple[str, ...]]:
+    def read(*, fresh: bool = False) -> Mapping[str, tuple[str, ...]]:
         with lock:
             now = clock()
-            if not last or now - last[0][0] > ttl_s:
+            if fresh or not last or now - last[0][0] > ttl_s:
                 try:
                     got: Mapping | TagFileError = MappingProxyType(
                         {k: tuple(v) for k, v in tags_through(target).items()}
@@ -1723,7 +1733,7 @@ class Shares:
         for i in doc_ids:
             try:
                 out[i] = self.store.meta(i, settle=False)
-            except (AttributeError, KeyError, OSError, TypeError, ValueError):
+            except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):  # fmt: skip
                 out[i] = None
         return out
 
@@ -1768,11 +1778,13 @@ class Shares:
 
         def work_out(last: _Closed | None) -> _Closed:
             last = last or _Closed()
-            before = self.state_of(ids)
-            return _Closed(self._find_closed(ids, last.ids, private=private), before)
+            before = self.state_of(ids) if at else {}
+            # the owner's tags as they are for these versions, not for the ones before
+            found = self._find_closed(ids, last.ids, private=private, fresh=bool(at))
+            return _Closed(found, before)
 
         def fits(answer: _Closed) -> bool:
-            return all(answer.at.get(i) == v for i, v in at.items())
+            return all(i in answer.at and answer.at[i] == v for i, v in at.items())
 
         return self._answers.get((ids, private), work_out, fits=fits).ids
 
@@ -1782,13 +1794,14 @@ class Shares:
         last: frozenset[str] = frozenset(),
         *,
         private: bool = True,
+        fresh: bool = False,
     ) -> frozenset[str]:
         """Those of ``ids`` that are closed (:meth:`_closed`); all, while nobody can read the owner's tags
         (as a read token refuses then), which is logged once per cause. One that was open
         (``last`` are those that were not) is asked about again for a moment: while a new
         version of it, or of what it was made from, goes live, the old one cannot be read."""
         try:
-            owners = [self._tag_file()] if private else None
+            owners = [self._tag_file(fresh=fresh)] if private else None
         except TagFileError as e:
             if self._said.due(e.kind):
                 logging.getLogger(__name__).warning("share links are closed: %s", e)

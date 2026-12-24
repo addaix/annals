@@ -1,5 +1,6 @@
 """A share answers with the version of a page that it checked, also while it is replaced."""
 
+import json
 import threading
 import time
 
@@ -7,8 +8,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from annals import share_api
-from annals.share import Shares, TagFileError, make_share, tags_through
+from annals.catalog import mk_catalog
+from annals.share import (
+    Shares,
+    TagFileError,
+    make_share,
+    remove_unshared_ids,
+    tags_through,
+)
 from annals.share_api import mk_share_api
+from annals.sources import PUBLISHED, mk_key
 from annals.store import DocStore
 
 SECRET = "the words of the closed version"
@@ -99,7 +108,9 @@ def test_a_page_replaced_as_its_file_is_opened_is_not_shown(
     assert times and answer.status_code == 404 and SECRET not in answer.text
 
 
-def test_an_open_page_replaced_meanwhile_shows_its_new_version(store, folder, monkeypatch):
+def test_an_open_page_replaced_meanwhile_shows_its_new_version(
+    store, folder, monkeypatch
+):
     page = store.publish(folder("first"))["id"]
     token = make_share(Shares(store), page)["token"]
     raw, times = share_api.raw_response, []
@@ -227,3 +238,131 @@ def test_a_tag_file_that_is_a_dangling_link_cannot_be_read(store, tmp_path):
         tags_through(store.target)
     with pytest.raises(TagFileError):
         make_share(Shares(store), page)
+    with pytest.raises(
+        ValueError, match="not there"
+    ):  # nor written: it held the others
+        mk_catalog(store).set_tags(mk_key(PUBLISHED, page), ["x"])
+    assert path.is_symlink()
+
+
+@pytest.mark.parametrize("what", ["link", "file"])
+def test_tags_where_no_folder_is_cannot_be_read(store, tmp_path, what):
+    page = store.publish(title="p", text="x")["id"]
+    tags = store.target.root / "tags"
+    assert not tags.exists()
+    if what == "file":
+        tags.write_text("x")
+    else:
+        try:
+            tags.symlink_to(tmp_path / "gone")
+        except OSError:
+            pytest.skip("no links here")
+    with pytest.raises(TagFileError):
+        tags_through(store.target)
+    with pytest.raises(TagFileError):
+        make_share(Shares(store), page)
+
+
+@pytest.mark.parametrize("path", PATHS)
+def test_a_version_published_after_the_owner_closed_the_page_is_not_shown(
+    store, folder, path
+):
+    page = store.publish(folder("open"))["id"]
+    token = make_share(Shares(store), page)["token"]
+    client = visitor(store, ttl_s=60)
+    url = f"/{token}/{path.format(i=page)}"
+    assert "open" in client.get(url).text  # the owner's tags were read for this
+    tags = store.target.root / "tags" / "tags.json"
+    tags.parent.mkdir(exist_ok=True)
+    tags.write_text(json.dumps({mk_key(PUBLISHED, page): ["private"]}))
+    store.publish(folder(SECRET), replace=page)
+    answer = client.get(url)
+    assert answer.status_code == 404 and SECRET not in answer.text
+
+
+@pytest.mark.parametrize("before", ["%20", "%22", "%28", "%2520", "%252520", "?q=%22"])
+@pytest.mark.parametrize("dash", ["-", "%2D", "%252D"])
+def test_an_id_right_after_an_escape_is_removed_too(before, dash):
+    ref = "20260101-120000-unlisted-words-90ce"
+    text = f"see{before}{ref.replace('-', dash)}%22 end"
+    out = remove_unshared_ids(text, lambda i: None)
+    assert out == f"see{before}(not shared)%22 end"
+    assert remove_unshared_ids(text, lambda i: i if i == ref else None) == text
+
+
+@pytest.mark.parametrize("ref", [
+    "20260101-120000-unlisted%2Dwords%2D90ce",
+    "20260101-120000-unlisted-words%2D90ce",
+    "%32%30260101-120000-unlisted-word%73-90ce",
+])  # fmt: skip
+def test_an_id_encoded_in_part_is_removed_whole(ref):
+    whole = "20260101-120000-unlisted-words-90ce"
+    assert remove_unshared_ids(f"a {ref} b", lambda i: None) == "a (not shared) b"
+    kept = remove_unshared_ids(f"a {ref} b", lambda i: i if i == whole else None)
+    assert kept == f"a {ref} b"
+
+
+def test_text_with_many_nested_escapes_takes_no_time():
+    text = "%" + "25" * 20_000 + " " + "%2525" * 8_000 + "%32" * 8_000
+    start = time.perf_counter()
+    remove_unshared_ids(text, lambda i: None)
+    nested = "20260101%" + "25" * 20_000 + "2D120000-a"
+    assert remove_unshared_ids(nested, lambda i: None) == "(not shared)"
+    assert time.perf_counter() - start < 1
+
+
+def test_a_link_that_is_locked_revoked_or_asked_for_another_page_reads_no_page(
+    store, folder, monkeypatch
+):
+    page = store.publish(folder("open"))["id"]
+    shares = Shares(store)
+    locked = make_share(shares, page, password="a long pass word")["token"]
+    revoked, live = make_share(shares, page)["token"], make_share(shares, page)["token"]
+    shares.revoke(revoked)
+    client = visitor(store)
+    assert client.get(f"/{live}/docs/{page}").status_code == 200
+    asked, state_of = [], Shares.state_of
+    monkeypatch.setattr(
+        Shares, "state_of", lambda self, ids: asked.extend(ids) or state_of(self, ids)
+    )
+    other = "20260101-120000-nope-90ce"
+    codes = [
+        client.get(f"/{t}/docs/{i}").status_code
+        for t, i in ((locked, page), (revoked, page), (live, other))
+    ]
+    assert codes == [401, 404, 404] and not asked
+
+
+def test_the_answer_to_come_back_is_private_too(store, folder, monkeypatch):
+    page = store.publish(folder("open"))["id"]
+    token = make_share(Shares(store), page)["token"]
+    raw = share_api.raw_response
+
+    def changes(*a, **k):
+        store.publish(folder("open"), replace=page)
+        return raw(*a, **k)
+
+    monkeypatch.setattr(share_api, "raw_response", changes)
+    answer = visitor(store).get(f"/{token}/raw/{page}/data.bin")
+    assert answer.status_code == 503
+    for name, value in share_api.PRIVATE_HEADERS.items():
+        assert name in answer.headers
+
+
+def test_a_dead_link_s_password_form_sends_to_the_page(store, folder):
+    page = store.publish(folder(SECRET), tags=["private"])["id"]
+    shares = Shares(store)
+    token = make_share(shares, page, allow_private=True)["token"]
+    shares.revoke(token)
+    answer = visitor(store).post(f"/{token}/unlock", content=b"password=x", follow_redirects=False)  # fmt: skip
+    assert answer.status_code == 303 and answer.headers["location"].endswith(
+        f"/{token}/"
+    )
+
+
+def test_a_listing_of_links_reads_no_page_twice(store, folder, monkeypatch):
+    page = store.publish(folder("open"))["id"]
+    shares = Shares(store)
+    make_share(shares, page)
+    monkeypatch.setattr(Shares, "state_of", lambda self, ids: 1 / 0)
+    assert len(shares.with_closed(shares.list())) == 1

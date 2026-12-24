@@ -303,6 +303,8 @@ def mk_share_api(
         title=f"{title} share", docs_url=None, redoc_url=None, openapi_url=None
     )
 
+    app.add_middleware(AsChecked, state_of=shares.state_of)  # inside the next one
+
     @app.middleware("http")
     async def _private_headers(request: Request, call_next):
         response = await call_next(request)
@@ -332,12 +334,23 @@ def mk_share_api(
         """The link's state and record, for the versions that are there now of ``doc_id``,
         or of every document of the link; the answer goes out only while they are."""
         rec = shares.record(token)
-        ids = tuple(rec["docs"]) if rec else ()
-        if doc_id in ids:
-            ids = (doc_id,)
+        if (
+            rec is None
+            or shares.links.status(token)[0] != "ok"
+            or not _unlocked(rec, request)
+        ):
+            return shares.status(token)  # nothing of a page is read for it
+        ids = tuple(rec["docs"])
+        if doc_id is not None:
+            ids = (doc_id,) if doc_id in ids else ()
         at = shares.state_of(ids)
         checked(request.scope, ids, at)
         return shares.status(token, at=at)
+
+    def _unlocked(rec: dict[str, Any], request: Request) -> bool:
+        return shares.unlocked(
+            rec, request.cookies.get(COOKIE_NAME), max_age_s=unlock_max_age_s
+        )
 
     def _open(
         token: str, request: Request, doc_id: str | None = None
@@ -348,9 +361,7 @@ def mk_share_api(
             raise HTTPException(404, "no such link")
         if state == "expired":
             raise HTTPException(410, "this link has expired")
-        if not shares.unlocked(
-            rec, request.cookies.get(COOKIE_NAME), max_age_s=unlock_max_age_s
-        ):
+        if not _unlocked(rec, request):
             raise HTTPException(401, "this link needs its password")
         return rec
 
@@ -666,9 +677,9 @@ def mk_share_api(
     async def unlock(token: str, request: Request) -> Response:
         ui = f"{_root(request)}/ui"
         state, rec = await anyio.to_thread.run_sync(shares.status, token)
-        if state != "ok":
-            return await anyio.to_thread.run_sync(_page, token, request)
         link = _link(request, token)
+        if state != "ok":  # the page says so
+            return RedirectResponse(f"{link}/", status_code=303, headers=NO_STORE)
         body = await request.body()
         form = parse_qs(body[:MAX_FORM_BYTES].decode("utf-8", "replace"))
         password = (form.get("password") or [""])[0]
@@ -978,7 +989,6 @@ def mk_share_api(
             headers={"Cache-Control": "no-cache"},
         )
 
-    app.add_middleware(AsChecked, state_of=shares.state_of)
     app.state.shares = shares
     return app
 
