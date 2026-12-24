@@ -1479,12 +1479,7 @@ def _copy_doc(
             if _not_copied(src, i):
                 changed.append(i)
                 return True
-            now = _closing_now(src, dst, i, untold=allow_private)
-            if now != before or (
-                now.owners != before.owners
-                and _past_closing(src, i, now.owners)
-                != _past_closing(src, i, before.owners)
-            ):
+            if _closing_now(src, dst, i, untold=allow_private) != before:
                 changed.append(i)
             return bool(changed)
 
@@ -1540,29 +1535,37 @@ def _redact_copy(folder: Path) -> None:
 class _Closing:
     """What closes a document as it is copied: the tags (of
     :data:`annals.tags.WITHHOLD_TAGS`) that close it ``here``, those it was given ``there``,
-    and which version of it that is about. ``owners`` are the owner's tags this was read
+    which version of it that is about, and what closes each version before it (``past``).
+    ``owners`` are the owner's tags this was read
     from, of every page: a change there may be about another one."""
 
     here: frozenset[str]
     there: frozenset[str]
     updated: tuple[Any, ...]
+    past: tuple[tuple[str, frozenset[str]], ...]
     owners: list[dict[str, Any]] = dataclasses.field(compare=False)
 
 
 def _past_closing(
     src: DocStore, doc_id: str, owners: list[dict[str, Any]]
-) -> list[set[str]]:
-    """The tags that close each earlier version of ``doc_id``."""
+) -> tuple[tuple[str, frozenset[str]], ...]:
+    """The tags that close each earlier version of ``doc_id``, of those that are there to be
+    copied, whatever its record says of them."""
     from annals.records import closing_tags
 
-    read, past = meta_reader(src), src.meta(doc_id).get("versions")
-    refs = [
-        f"{doc_id}{VERSION_SEP}{v.get('n')}" for v in past or () if isinstance(v, dict)
-    ]
-    read.prime(refs)
-    return [
-        closing_tags(src, read(r) or UNKNOWN_PARENT, owners, read=read) for r in refs
-    ]
+    read = meta_reader(src)
+
+    def closing(n: str) -> frozenset[str]:
+        try:
+            meta = read(f"{doc_id}{VERSION_SEP}{n}") or UNKNOWN_PARENT
+        except (AttributeError, TypeError):  # not a record
+            meta = UNKNOWN_PARENT
+        return frozenset(closing_tags(src, meta, owners, read=read))
+
+    past = sorted(src.target.list_dirs(f"{src.doc_rel(doc_id)}/{VERSIONS}"))
+    with suppress(AttributeError, TypeError):  # each is then read alone
+        read.prime(f"{doc_id}{VERSION_SEP}{n}" for n in past)
+    return tuple((n, closing(n)) for n in past)
 
 
 def _closing_now(
@@ -1585,6 +1588,7 @@ def _closing_now(
         here=frozenset(here),
         there=_closed_there(dst, doc_id),
         updated=(meta.get("version"), meta.get("updated"), meta.get("created")),
+        past=_past_closing(src, doc_id, owners),
         owners=owners,
     )
 
@@ -1593,11 +1597,15 @@ def _closed_there(dst: DocStore, doc_id: str) -> frozenset[str]:
     """The tags that close ``doc_id`` in ``dst`` and that a copy did not bring: it was
     closed there, so a copy does not open it. All of them when its record cannot be read."""
     from annals.records import closing_tags
+    from annals.share import tags_through
+    from annals.sources import PUBLISHED, mk_key
 
     try:
         meta = dst.meta(doc_id)
         if COPIED not in meta:  # published there, by what it was made from too
-            return frozenset(closing_tags(dst, meta, [{}]))
+            owners = tags_through(dst.target)
+            owners.pop(mk_key(PUBLISHED, doc_id), None)  # stays there, beside the copy
+            return frozenset(closing_tags(dst, meta, [owners]))
         tags = {t.casefold() for t in split_tags(meta.get("tags") or ())}
         return frozenset((tags & WITHHOLD_TAGS) - set(meta[COPIED]["tags"]))
     except KeyError:

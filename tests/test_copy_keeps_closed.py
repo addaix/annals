@@ -447,3 +447,66 @@ def test_an_outbox_says_what_it_cannot_see(places, tmp_path, by_group):
     ok("configure", "--to", "far", *to, "--outbox")
     _, err = ok("copy", pack if by_group else prices, "--to", "far")
     assert "outbox" in err and "withdrawn or closed" in err
+
+
+@pytest.mark.parametrize("to", ["other", "client"])
+@pytest.mark.parametrize("how", ["tag", "replace", "both"])
+@pytest.mark.parametrize("versions", ["as they are", None, 5])
+def test_an_earlier_version_closed_as_it_travels_does_not_arrive_open(
+    places, monkeypatch, to, how, versions
+):
+    main, other = places
+    there = other if to == "other" else DocStore(main.target.root.parent / "room")
+    pay, offer = page(main, "pay"), page(main, "offer")
+    said = page(main, "said", source={"of": pay})
+    main.publish(title="said", text="second", replace=said, source={})
+    path = main.target.root / "docs" / said / "meta.json"
+    meta = json.loads(path.read_text())
+    meta.pop("carries", None)
+    if versions is None:
+        meta.pop("versions")
+    elif versions == 5:
+        meta["versions"] = 5
+    path.write_text(json.dumps(meta))
+    take_in, times = DocStore.take_in, []
+
+    def meanwhile(self, folder, doc_id, **kw):
+        if not times:
+            times.append(1)
+            if how != "replace":
+                tag(main, pay if how == "tag" else offer, "private")
+            if how != "tag":
+                main.publish(title="pay", text="x", replace=pay, tags=["private"])
+        return take_in(self, folder, doc_id, **kw)
+
+    monkeypatch.setattr(DocStore, "take_in", meanwhile)
+    ok("copy", said, "--to", to)
+    past = there.target.root / "docs" / said / ".versions" / "1" / "meta.json"
+    if to == "client":
+        assert not past.exists()
+    else:
+        assert "private" in json.loads(past.read_text())["tags"]
+
+
+def test_a_page_closed_there_by_the_owners_tag_on_its_source_stays_closed(places):
+    main, other = places
+    prices, secret = page(main, "prices"), page(other, "secret")
+    ok("copy", prices, "--to", "other")
+    other.publish(title="prices", text="x", replace=prices, source={"of": secret})
+    tag(other, secret, "private")
+    assert not can_share(other, prices)
+    _, err = ok("copy", prices, "--to", "other")
+    assert not can_share(other, prices) and prices in err
+
+
+def test_the_owners_tag_there_on_the_page_itself_stays_the_owners(places):
+    main, other = places
+    prices = page(other, "prices")
+    ok("configure", "--to", "home", "--target", str(main.target.root), "--base-url", "https://a.test/annals")  # fmt: skip
+    ok("copy", prices, "--source", "other", "--to", "home")
+    main.publish(title="prices", text="x", replace=prices)
+    tag(main, prices, "private")
+    ok("copy", prices, "--source", "other", "--to", "home")
+    assert not can_share(main, prices)
+    tag(main, prices)
+    assert can_share(main, prices)
