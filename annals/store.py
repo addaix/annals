@@ -959,6 +959,16 @@ class DocStore:
             f"{GROUPS}/{base}.json"
         )
 
+    def withdrawn(self, doc_id: str) -> bool:
+        """Whether a document was taken out of here and is not back: it is in the bin
+        (readable or not), or was deleted from it and a record of that is kept."""
+        check_id(doc_id)
+        if self.target.exists(f"{DOCS}/{doc_id}/{META}"):
+            return False
+        return self.target.exists(f"{TRASH}/{doc_id}") or self.target.exists(
+            _purged_rel(doc_id)
+        )
+
     def _root_of(self, doc_id: str) -> str | None:
         """``docs`` or ``trash``: where a document (not a version) lives, if anywhere."""
         for root in (DOCS, TRASH):
@@ -1604,9 +1614,12 @@ class DocStore:
         it stays withheld if it was: :func:`_marks_of` says what is kept for that."""
         self._purge(doc_id)
 
-    def _purge(self, doc_id: str, *, owner_tags: Iterable[str] = ()) -> None:
+    def _purge(
+        self, doc_id: str, *, owner_tags: Iterable[str] = (), remember: bool = False
+    ) -> None:
         """:meth:`purge`, with the owner's tags of the document where they are not kept
-        under the data root."""
+        under the data root. ``remember`` keeps a record of any document, so that
+        :meth:`withdrawn` still knows it (a room does)."""
         meta = self._whole(doc_id)
         if not meta["in_trash"]:
             raise PermissionError(f"{doc_id} is not in the trash; trash it first")
@@ -1617,6 +1630,8 @@ class DocStore:
             marks = _marks_of(read, doc_id, owner_tags)
         except (AttributeError, KeyError, TypeError, ValueError):
             marks = _UNKNOWN_MARKS  # a meta nobody can make sense of can be deleted too
+        if remember and not marks:
+            marks = {"": {"tags": [], "carries": []}}
         if marks:  # before what it is read from goes
             self.target.write_text(_purged_rel(doc_id), json.dumps(marks))
         self.target.remove_tree(f"{TRASH}/{doc_id}")
