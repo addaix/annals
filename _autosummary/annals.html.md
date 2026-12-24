@@ -184,7 +184,8 @@ so a store that hides documents never names one.
 
 #### purge(doc_id)
 
-Delete a document that is in the bin. Refuses one that is not.
+Delete a document that is in the bin. Refuses one that is not. What was made from
+it stays withheld if it was: `_marks_of()` says what is kept for that.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)

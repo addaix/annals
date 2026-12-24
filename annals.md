@@ -1,4 +1,4 @@
-> built 2026-12-24 04:13 UTC from 76acd38 (main) · annals 0.0.152. Details: build_info.json
+> built 2026-12-24 11:02 UTC from 0539b0a (main) · annals 0.0.153. Details: build_info.json
 
 # index.html.md
 
@@ -391,7 +391,7 @@ publish(["report.md"], tags="q3")["url"]          # same, through the configured
 
 ## Design notes
 
-Flat store with tags and groups, not a hierarchy: agents from many projects do not share one, and every placement decision costs tokens. A document is `docs/<id>/meta.json` plus its files; the bin is `trash/<id>/`; a group is `groups/<gid>.json`. Ids are `YYYYMMDD-HHMMSS-<slug>-<4 hex>`, so a listing is already in time order and a URL says what it points to. The transport is a seam (`annals.target`): local directory, ssh, and later an http ingest endpoint. More in `misc/docs/design.md`.
+Flat store with tags and groups, not a hierarchy: agents from many projects do not share one, and every placement decision costs tokens. A document is `docs/<id>/meta.json` plus its files; the bin is `trash/<id>/`; `purged/` keeps, for a document deleted for good that was withheld or made from others, the tags and sources that what was made from it is judged by; a group is `groups/<gid>.json`. Ids are `YYYYMMDD-HHMMSS-<slug>-<4 hex>`, so a listing is already in time order and a URL says what it points to. The transport is a seam (`annals.target`): local directory, ssh, and later an http ingest endpoint. More in `misc/docs/design.md`.
 
 ## Skills
 
@@ -598,7 +598,8 @@ so a store that hides documents never names one.
 
 #### purge(doc_id)
 
-Delete a document that is in the bin. Refuses one that is not.
+Delete a document that is in the bin. Refuses one that is not. What was made from
+it stays withheld if it was: `_marks_of()` says what is kept for that.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -1823,6 +1824,7 @@ The owner’s tags (set by `annals tag` or the page), keyed by item key, as one 
 ### annals.catalog.purge_document(store, catalog, doc_id)
 
 Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
+What was made from it stays withheld if it was ([`annals.store.DocStore.purge()`](_autosummary/annals.store.html.md#annals.store.DocStore.purge)).
 
 `PermissionError` for one that is not in the bin. Every surface purges through here.
 
@@ -7572,8 +7574,9 @@ replacement twice and nothing is ever deleted.
 
 ### Module Attributes
 
-| [`READ_BATCH`](_autosummary/annals.store.html.md#annals.store.READ_BATCH)         | how many metas one ssh call reads ahead                                                                                                                                                                                                                                                                                                                                |
+| [`PURGED`](_autosummary/annals.store.html.md#annals.store.PURGED)             | see `_marks_of()`                                                                                                                                                                                                                                                                                                                                                      |
 |---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`READ_BATCH`](_autosummary/annals.store.html.md#annals.store.READ_BATCH)         | how many metas one ssh call reads ahead                                                                                                                                                                                                                                                                                                                                |
 | [`HEAD_CHARS`](_autosummary/annals.store.html.md#annals.store.HEAD_CHARS)         | how much of a file is read to find its title and excerpt                                                                                                                                                                                                                                                                                                               |
 | [`DFLT_EXCLUDE`](_autosummary/annals.store.html.md#annals.store.DFLT_EXCLUDE)       | hidden files, caches, compiled python                                                                                                                                                                                                                                                                                                                                  |
 | [`VERSIONS`](_autosummary/annals.store.html.md#annals.store.VERSIONS)           | a published folder's own content skips hidden names, and a document that carries one anyway is refused)                                                                                                                                                                                                                                                                |
@@ -7800,7 +7803,8 @@ so a store that hides documents never names one.
 
 #### purge(doc_id)
 
-Delete a document that is in the bin. Refuses one that is not.
+Delete a document that is in the bin. Refuses one that is not. What was made from
+it stays withheld if it was: `_marks_of()` says what is kept for that.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -8025,6 +8029,14 @@ them from what it writes.
 * **Type:**
   what a document’s meta says about where it came from
 
+### annals.store.PURGED *= 'purged'*
+
+see
+`_marks_of()`
+
+* **Type:**
+  what is kept of a document deleted for good that was withheld, or made from others
+
 ### annals.store.READ_BATCH *= 200*
 
 how many metas one ssh call reads ahead
@@ -8192,9 +8204,9 @@ The rendering kind of a file (a name or a path to one, not to a folder), from it
 The metas of every document `meta`’s text was made from, all the way up (an
 overview of a combined document carries the text of each document in that one), without
 `meta` itself. The version a text was taken from is there beside the document as it is
-now: a page made from private text stays so when its source is redacted. A document that
-is gone for good is left out: nothing says how it was tagged. `read` is a
-[`meta_reader()`](_autosummary/annals.store.html.md#annals.store.meta_reader) to share between several calls.
+now: a page made from private text stays so when its source is redacted, or deleted for
+good (what `_marks_of()` kept of it is there, and still counts when a document comes
+back under its id). One that nothing is known of is left out. `read` is a [`meta_reader()`](_autosummary/annals.store.html.md#annals.store.meta_reader) to share between several calls.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -8202,7 +8214,8 @@ is gone for good is left out: nothing says how it was tagged. `read` is a
 ### annals.store.meta_reader(store)
 
 A function giving the meta of a document or of a version of it (`<id>@<n>`), read
-once each; `None` for one that is not there. It sees what a view hides: a view that
+once each; `None` for one that is not there. Of one deleted for good it gives what was
+kept (`_marks_of()`), `purged`. It sees what a view hides: a view that
 hides a document must not hide it from the question of what was made from it.
 
 * **Return type:**
@@ -9852,18 +9865,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 04:13 UTC** from commit 76acd38 on branch main, for **annals 0.0.152** (from pyproject.toml).
+This documentation was built on **2026-12-24 11:02 UTC** from commit 0539b0a on branch main, for **annals 0.0.153** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.152) is behind the latest release on PyPI (0.0.153): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 76acd38bfd3e54029d17f17199563ccc2f32e145 |
+| Commit              | 0539b0aa2c609463543609010decce01ec4a3c9d |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9874,9 +9885,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51505689474                                                                   |
+| Run          | 51569490666                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 76acd38bfd3e54029d17f17199563ccc2f32e145 (in the history of the built commit) |
+| Event commit | 0539b0aa2c609463543609010decce01ec4a3c9d (in the history of the built commit) |
 
 ## Tools
 
@@ -9901,13 +9912,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.153, newer than the documented version (0.0.152).
+Latest release: 0.0.153, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 76acd38bfd3e54029d17f17199563ccc2f32e145
+git checkout 0539b0aa2c609463543609010decce01ec4a3c9d
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

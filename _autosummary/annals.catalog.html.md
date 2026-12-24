@@ -196,6 +196,7 @@ The owner’s tags (set by `annals tag` or the page), keyed by item key, as one 
 ### annals.catalog.purge_document(store, catalog, doc_id)
 
 Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
+What was made from it stays withheld if it was ([`annals.store.DocStore.purge()`](annals.store.html.md#annals.store.DocStore.purge)).
 
 `PermissionError` for one that is not in the bin. Every surface purges through here.
 

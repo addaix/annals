@@ -581,7 +581,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="design-notes">
 <h2>Design notes<a class="headerlink" href="#design-notes" title="Link to this heading">#</a></h2>
-<p>Flat store with tags and groups, not a hierarchy: agents from many projects do not share one, and every placement decision costs tokens. A document is <code class="docutils literal notranslate"><span class="pre">docs/&lt;id&gt;/meta.json</span></code> plus its files; the bin is <code class="docutils literal notranslate"><span class="pre">trash/&lt;id&gt;/</span></code>; a group is <code class="docutils literal notranslate"><span class="pre">groups/&lt;gid&gt;.json</span></code>. Ids are <code class="docutils literal notranslate"><span class="pre">YYYYMMDD-HHMMSS-&lt;slug&gt;-&lt;4</span> <span class="pre">hex&gt;</span></code>, so a listing is already in time order and a URL says what it points to. The transport is a seam (<code class="docutils literal notranslate"><span class="pre">annals.target</span></code>): local directory, ssh, and later an http ingest endpoint. More in <code class="docutils literal notranslate"><span class="pre">misc/docs/design.md</span></code>.</p>
+<p>Flat store with tags and groups, not a hierarchy: agents from many projects do not share one, and every placement decision costs tokens. A document is <code class="docutils literal notranslate"><span class="pre">docs/&lt;id&gt;/meta.json</span></code> plus its files; the bin is <code class="docutils literal notranslate"><span class="pre">trash/&lt;id&gt;/</span></code>; <code class="docutils literal notranslate"><span class="pre">purged/</span></code> keeps, for a document deleted for good that was withheld or made from others, the tags and sources that what was made from it is judged by; a group is <code class="docutils literal notranslate"><span class="pre">groups/&lt;gid&gt;.json</span></code>. Ids are <code class="docutils literal notranslate"><span class="pre">YYYYMMDD-HHMMSS-&lt;slug&gt;-&lt;4</span> <span class="pre">hex&gt;</span></code>, so a listing is already in time order and a URL says what it points to. The transport is a seam (<code class="docutils literal notranslate"><span class="pre">annals.target</span></code>): local directory, ssh, and later an http ingest endpoint. More in <code class="docutils literal notranslate"><span class="pre">misc/docs/design.md</span></code>.</p>
 </section>
 <section id="skills">
 <h2>Skills<a class="headerlink" href="#skills" title="Link to this heading">#</a></h2>
@@ -595,7 +595,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 04:13 UTC from <a href="https://github.com/addaix/annals/commit/76acd38bfd3e54029d17f17199563ccc2f32e145">76acd38</a> (main) · annals 0.0.152 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 11:02 UTC from <a href="https://github.com/addaix/annals/commit/0539b0aa2c609463543609010decce01ec4a3c9d">0539b0a</a> (main) · annals 0.0.153 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -630,7 +630,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=1f2c240f"></script>
+      <script src="_static/documentation_options.js?v=bb54a016"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
