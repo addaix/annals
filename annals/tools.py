@@ -14,9 +14,11 @@ import dataclasses
 import json
 import os
 import hashlib
+import re
 import socket
 import time
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager, nullcontext, suppress
+from dataclasses import replace as _with
 from pathlib import Path
 
 from annals.catalog import owner_tags, with_owner_tags
@@ -55,6 +57,18 @@ _dispatch_funcs: list[
 
 def _store(settings: Settings) -> DocStore:
     return DocStore(parse_target(settings.target), settle=not settings.outbox)
+
+
+def _load_there(**where) -> Settings:
+    """:func:`load_settings` for a command that changes what is there: a room is one by
+    whatever name or path it is reached, and says so in its own data once written to."""
+    settings = load_settings(**where)
+    if settings.room or settings.outbox:
+        return settings
+    rooms = [t["target"] for t in named_targets().values() if t.get("room")]
+    if any(_same_place(settings.target, r) for r in rooms) or _store(settings).is_room:
+        return _with(settings, room=True)
+    return settings
 
 
 def _writable(settings: Settings) -> DocStore:
@@ -419,7 +433,7 @@ def publish(
     ``"created": true`` or ``false``, and ``group`` / ``add_to`` apply only when the
     document is new. It takes the place of ``replace``; not together.
     """
-    settings = load_settings(target=target, base_url=base_url, to=to)
+    settings = _load_there(target=target, base_url=base_url, to=to)
     if artifact is not None:
         artifact = check_artifact_url(artifact)
         if len(_with_sidecars(_as_list(paths))) > 1:
@@ -858,7 +872,7 @@ def trash(
     doc_ids: list[str], *, target: str | None = None, to: str | None = None
 ) -> dict[str, Any]:
     """Move documents to the recycle bin (restorable)."""
-    store = _writable(load_settings(target=target, to=to))
+    store = _writable(_load_there(target=target, to=to))
     return {"trashed": [store.trash(i)["id"] for i in _as_list(doc_ids)]}
 
 
@@ -870,7 +884,7 @@ def purge(
     A room (``to``) remembers that it was withdrawn, so a copy of its group leaves it out."""
     from annals.catalog import mk_catalog, purge_document
 
-    store = _writable(load_settings(target=target, to=to))
+    store = _writable(_load_there(target=target, to=to))
     ids = _as_list(doc_ids)
     in_bin = {m["id"] for m in store.list(trash=True)}
     if missing := [
@@ -941,7 +955,8 @@ def tag(
     The tags are the owner's overlay, kept apart from the document and shown by ``ls`` and
     ``show`` in place of the publisher's. They live where the documents do, so this refuses an
     outbox or a remote target. ``doc_id`` may be the document's link. Returns ``{id, tags}``.
-    ``private`` is refused in a room, where a page is withdrawn with ``annals trash``.
+    ``private`` is refused in a room, where a page is withdrawn with ``annals trash``, which
+    closes its links too.
     """
     from annals.catalog import mk_catalog
     from annals.share import PRIVATE_TAG
@@ -949,17 +964,21 @@ def tag(
     from annals.tags import split_tags
     from annals.target import LocalTarget
 
-    settings = load_settings(target=target, to=to)
+    settings = _load_there(target=target, to=to)
     store = _store(settings)
     kind, ref = _parse_ref(doc_id)
     if kind == "group":
         raise ValueError("annals tag names a document, not a group")
-    closes = PRIVATE_TAG in {t.casefold() for t in split_tags([tags])}
-    if closes and (settings.room or store.is_room):
+    if settings.room and any(_reads_as(PRIVATE_TAG, t) for t in split_tags([tags])):
+        document = split_version(ref)[0]
+        if isinstance(
+            store.target, LocalTarget
+        ):  # else not worth a call: refused anyway
+            _document_meta(store, document)  # the bare id of a group withdraws nothing
         there = _to_flag(to) or (f" --target {target}" if target else "")
         raise ValueError(
             f"refused: a room shows what it holds to people outside, whatever its tags. "
-            f"To withdraw the document from it: annals trash {split_version(ref)[0]}{there}"
+            f"To withdraw the document from it, its links too: annals trash {document}{there}"
         )
     if settings.outbox or not isinstance(store.target, LocalTarget):
         raise ValueError(
@@ -979,16 +998,33 @@ def restore(
 ) -> dict[str, Any]:
     """Bring documents back from the recycle bin. In a room its readers can then open them
     again, and the command says so."""
-    settings = load_settings(target=target, to=to)
+    settings = _load_there(target=target, to=to)
     store = _writable(settings)
     ids = _as_list(doc_ids)
     for i in ids:  # nothing comes back unless every one can
         _document_meta(store, i)
-    restored = [store.restore(i)["id"] for i in ids]
+    restored: list[str] = []
+    try:
+        for i in ids:
+            restored.append(store.restore(i)["id"])
+    except Exception as e:
+        if settings.room and restored:
+            raise RuntimeError(f"{e!r}; before that, {_said_back(restored)}") from e
+        raise
     out: dict[str, Any] = {"restored": restored}
     if settings.room:
         out["note"] = f"the room's readers can open {', '.join(restored)} again"
     return out
+
+
+def _reads_as(tag: str, given: str) -> bool:
+    """Whether a person who wrote ``given`` meant ``tag``: other punctuation, letters of
+    another width or a space nobody sees make another tag of it, not another meaning."""
+    import unicodedata
+
+    text = unicodedata.normalize("NFKC", given).casefold()
+    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return tag in (w.strip("-_") for w in re.split(r"[^\w-]+", text))
 
 
 def _to_flag(to: str | None) -> str:
@@ -1389,6 +1425,10 @@ def _binned(store: DocStore, doc_id: str) -> bool:
         return True  # missing: nothing to copy
 
 
+#: how long the copy of one document may take to arrive before its lock counts as left behind
+COPY_LOCK_S = 3600
+
+
 def _copy_doc(
     src: DocStore,
     dst: DocStore,
@@ -1405,11 +1445,7 @@ def _copy_doc(
 
     from annals.share import is_private
 
-    meta = _whole_document(src, doc_id)
-    if redact and meta.get("in_trash"):
-        raise ValueError(
-            f"{doc_id} is in the bin; restore it before copying it to a room"
-        )
+    meta = _whole_document(src, doc_id, to_room=redact)
     rel = src.doc_rel(doc_id)
     with tempfile.TemporaryDirectory(prefix="annals-copy-") as td:
         src.target.get_tree(rel, Path(td) / "doc")
@@ -1439,14 +1475,13 @@ def _copy_doc(
                         and (top / VERSIONS / str(v.get("n"))).is_dir()
                     ]
                 mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
-        if stays_out(doc_id):  # fetching it may have taken minutes
-            return None
-        if redact:
-            if dst.target.exists(
-                f"docs/{doc_id}"
-            ):  # no earlier copy's files left behind
-                dst.target.remove_tree(f"docs/{doc_id}")
-        dst.target.put_tree(Path(td) / "doc", f"docs/{doc_id}")
+        # held while it arrives, so that nobody withdraws it unseen meanwhile; an outbox is
+        # pulled as it is, lock and all
+        held = dst._locked(DOCS, doc_id, ttl=COPY_LOCK_S) if dst.auto_settle else None
+        with held or nullcontext():
+            if stays_out(doc_id):  # fetching it may have taken minutes
+                return None
+            dst.target.put_tree(Path(td) / "doc", f"{DOCS}/{doc_id}")
     return meta
 
 
@@ -1519,7 +1554,7 @@ def copy(
     was. ``brought_back`` and a warning then say so.
     """
     src_settings = load_settings(to=source)
-    dst_settings = load_settings(target=target, base_url=base_url, to=to)
+    dst_settings = _load_there(target=target, base_url=base_url, to=to)
     if _same_place(src_settings.target, dst_settings.target):
         raise ValueError(
             f"source and destination are the same place: {src_settings.target}"
@@ -1548,7 +1583,7 @@ def copy(
     wanted = [resolved(ref) for ref in _as_list(refs)]
     named = {ident for ident, g in wanted if g is None}
     for i in named:  # nothing is written unless every one is there
-        _whole_document(src, i)
+        _whole_document(src, i, to_room=room)
 
     def stays_out(doc_id: str) -> bool:
         """Withdrawn from the room, and not named by itself."""
@@ -1571,9 +1606,7 @@ def copy(
     def put(doc_id: str) -> None:
         if doc_id in left_out:
             return
-        m = _copy_doc(
-            src, dst, doc_id, redact=room, owners=owners, stays_out=stays_out
-        )
+        m = _copy_doc(src, dst, doc_id, redact=room, owners=owners, stays_out=stays_out)
         if m is None:
             left_out.add(doc_id)
             return
@@ -1624,13 +1657,18 @@ def _said_back(doc_ids: list[str]) -> str:
     return f"open to its readers again, withdrawn until now: {', '.join(doc_ids)}"
 
 
-def _whole_document(store: DocStore, doc_id: str) -> dict[str, Any]:
-    """The meta of a document named to be copied; a version is refused."""
+def _whole_document(store: DocStore, doc_id: str, *, to_room: bool) -> dict[str, Any]:
+    """The meta of a document named to be copied; a version is refused, and one in the bin."""
     if split_version(doc_id)[1] is not None:
         raise ValueError(
             f"{doc_id} is a version; copy the document (it keeps its versions)"
         )
-    return store.meta(doc_id)
+    meta = store.meta(doc_id)
+    if to_room and meta.get("in_trash"):
+        raise ValueError(
+            f"{doc_id} is in the bin; restore it before copying it to a room"
+        )
+    return meta
 
 
 def _shares(settings: Settings):

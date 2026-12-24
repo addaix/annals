@@ -296,6 +296,93 @@ def test_a_private_tag_in_a_room_is_refused_and_names_what_closes_a_page(places,
     assert seen_in(room, offer) == set()
 
 
+@pytest.mark.parametrize(
+    "tags", ["private;report", "#private", "'private'", "private report", "ｐｒｉｖａｔｅ", "pri\u200bvate"]
+)
+def test_what_reads_as_private_is_refused_in_a_room_too(places, tags):
+    main, room = places
+    offer, _ = pages(main, "offer")
+    ok("copy", offer, "--to", "client")
+    code, _, err = cli("tag", offer, tags, "--to", "client")
+    assert code != 0 and "annals trash" in err
+    ok("tag", offer, "privateer,privately-held", "--to", "client")
+    assert seen_in(room, offer) == {offer}
+
+
+def test_a_group_s_id_is_not_a_document_to_withdraw(places):
+    main, _ = places
+    _, pack = pages(main, "offer")
+    ok("copy", pack, "--to", "client")
+    code, _, err = cli("tag", pack, "private", "--to", "client")
+    assert code != 0 and "no such document" in err and "annals trash" not in err
+
+
+@pytest.mark.parametrize("name", ["folder", "other name"])
+def test_a_room_is_one_by_whatever_name_it_is_reached(places, name):
+    main, room = places
+    offer, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    root = str(room.target.root)
+    there = ("--target", root, "--base-url", "https://a.test/client")
+    if name == "other name":
+        ok("configure", "--to", "again", *there)
+        there = ("--to", "again")
+    else:
+        ok("configure", "--to", "again", "--target", root + "-x", "--base-url", "https://a.test/x")
+        there = ("--to", "again", *there)
+    _, err = ok("copy", pack, *there)
+    assert seen_in(room, offer, prices) == {offer} and prices in err
+    kept = [json.loads(p.read_text()) for p in room.target.root.glob("docs/*/meta.json")]
+    assert not any("cwd" in (m.get("source") or {}) for m in kept)
+    by = there if name == "other name" else ("--target", root)
+    _, err = ok("restore", prices, *by)
+    assert "readers can open" in err and prices in err
+
+
+def test_a_room_that_does_not_say_so_yet_is_known_by_its_configured_place(places):
+    main, room = places
+    offer, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "client")
+    (room.target.root / "room.json").unlink()  # written to before it was marked
+    ok("trash", prices, "--target", str(room.target.root))
+    (room.target.root / "room.json").unlink()
+    ok("purge", prices, "--target", str(room.target.root))
+    ok("copy", pack, "--to", "client")
+    assert seen_in(room, offer, prices) == {offer}
+
+
+def test_nothing_comes_back_when_another_one_named_is_in_the_bin_here(places):
+    main, room = places
+    offer, prices, pack = pages(main, "offer", "prices")
+    ok("copy", pack, "--to", "client")
+    ok("trash", prices, "--to", "client")
+    ok("trash", offer)
+    assert cli("copy", prices, offer, "--to", "client")[0] != 0
+    assert seen_in(room, prices) == set()
+
+
+def test_a_page_is_not_withdrawn_unseen_while_its_copy_arrives(places, monkeypatch):
+    from annals.target import LocalTarget
+
+    main, room = places
+    prices, pack = pages(main, "prices")
+    ok("copy", pack, "--to", "client")
+    put_tree, tries = LocalTarget.put_tree, []
+
+    def meanwhile(self, src, rel):
+        if rel.endswith(prices):
+            tries.append(cli("trash", prices, "--to", "client"))
+        put_tree(self, src, rel)
+
+    monkeypatch.setattr(LocalTarget, "put_tree", meanwhile)
+    ok("copy", pack, "--to", "client")
+    ((code, _, err),) = tries
+    assert code != 0 and "try again" in err
+    ok("trash", prices, "--to", "client")
+    assert seen_in(room, prices) == set()
+
+
 def test_a_room_named_by_its_folder_refuses_the_tag_too(places):
     main, room = places
     offer, _ = pages(main, "offer")

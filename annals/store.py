@@ -1079,9 +1079,10 @@ class DocStore:
         return None
 
     @contextmanager
-    def _locked(self, root: str, base: str):
-        """Hold the document's lock for a move of the whole document (trash, restore)."""
-        lock = self._lock(root, base)
+    def _locked(self, root: str, base: str, *, ttl: int | None = None):
+        """Hold the document's lock for a move of the whole document (trash, restore), or
+        while a copy of it arrives (``ttl``: how long that may take, in seconds)."""
+        lock = self._lock(root, base, ttl=ttl)
         if lock is None:
             raise RuntimeError(f"{base} is being replaced right now; try again")
         try:
