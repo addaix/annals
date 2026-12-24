@@ -2199,7 +2199,9 @@ class _BearerGate:
         self.tokens = ReadTokens(store)
         self.tags = tags if tags is not None else default_tags(store)
         self._tag_file = tags_reader(store.target, ttl_s=tags_ttl_s)
-        self._said = SaidLately()  # the tag file's read errors, each logged once a while
+        self._said = (
+            SaidLately()
+        )  # the tag file's read errors, each logged once a while
         self._apis: dict[str, FastAPI] = {}
 
     def _withheld(self, meta: dict[str, Any]) -> bool:

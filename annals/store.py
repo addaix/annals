@@ -374,7 +374,9 @@ def meta_reader(store: DocStore) -> Callable[[str], dict[str, Any] | None]:
     def prime(refs: Iterable[str]) -> None:
         """Read ahead, in one go where that saves round trips; :func:`read` is the same."""
         at_once = getattr(whole, "_metas_at_once", None)
-        wanted = [r for r in dict.fromkeys(refs) if isinstance(r, str) and r not in seen]
+        wanted = [
+            r for r in dict.fromkeys(refs) if isinstance(r, str) and r not in seen
+        ]
         # a view reads through its own ``meta``, which hides and strips: ask it one by one
         if at_once is not None and wanted and type(whole).meta is DocStore.meta:
             # a record that cannot be decoded spoils the whole answer: each is then read alone
@@ -399,7 +401,11 @@ def _prime_parents(read, parents: list[tuple[str | None, int | None]]) -> None:
             continue
         past = now.get("versions")
         if n is None:
-            ns = [v.get("n") for v in past if isinstance(v, dict)] if isinstance(past, list) else []
+            ns = (
+                [v.get("n") for v in past if isinstance(v, dict)]
+                if isinstance(past, list)
+                else []
+            )
         else:
             ns = [n] if n != now.get("version", 1) else []
         versions += [f"{doc_id}{VERSION_SEP}{k}" for k in ns]

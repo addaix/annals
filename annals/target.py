@@ -488,7 +488,9 @@ class SshTarget:
             script.append(f"if {'; elif '.join(tests)}; fi; printf '\\036'")
         out = self._ssh("sh -s", stdin="\n".join(script) + "\ntrue\n")
         chunks = out.split(RECORD_SEP)
-        if len(chunks) != len(asked) + 1:  # a record holds the separator: read one by one
+        if (
+            len(chunks) != len(asked) + 1
+        ):  # a record holds the separator: read one by one
             return [None] * len(asked)
         return [(int(c[0]), c[1:]) if c else None for c in chunks[:-1]]
 

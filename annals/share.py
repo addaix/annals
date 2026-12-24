@@ -1251,7 +1251,12 @@ class SaidLately:
     True
     """
 
-    def __init__(self, *, again_s: float = LOG_AGAIN_S, clock: Callable[[], float] = time.monotonic):
+    def __init__(
+        self,
+        *,
+        again_s: float = LOG_AGAIN_S,
+        clock: Callable[[], float] = time.monotonic,
+    ):
         self._again_s, self._clock = again_s, clock
         self._at: dict[str, float] = {}
 
@@ -1361,7 +1366,9 @@ class Shares:
         # half each: an answer may rest on tags read that long before it
         self._tag_file = tags_reader(store.target, ttl_s=ttl_s / 2)
         self._answers = _Answers(ttl_s=ttl_s / 2)
-        self._said = SaidLately()  # the tag file's read errors, each logged once a while
+        self._said = (
+            SaidLately()
+        )  # the tag file's read errors, each logged once a while
         self.links = CapabilityLinks(
             _share_records(store.target), hasher=hasher, clock=clock
         )
