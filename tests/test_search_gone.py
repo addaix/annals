@@ -287,6 +287,27 @@ def test_a_search_answers_even_when_the_index_cannot_drop_what_is_gone(
     assert "could not drop what is gone" in caplog.text
 
 
+def test_a_source_that_fails_keeps_its_own_items_only(
+    store, tmp_path, monkeypatch, caplog
+):
+    doc = _publish(store, "zanzibar")
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "n.md").write_text("# N\n\nzanzibar")
+    cat = mk_catalog(store, sources={"notes": folder})
+    cat.rows("walnut")
+    _purge_from_afar(store, doc)
+    (folder / "n.md").unlink()
+
+    def broken(self, ids):
+        raise RuntimeError("no answer")
+
+    monkeypatch.setattr(FolderSource, "_gone", broken)
+    cat.rows("walnut")
+    assert _indexed(cat.search)[0] == {"n.md"}
+    assert "could not drop what is gone" in caplog.text
+
+
 def test_search_by_meaning_drops_them_from_its_word_index(store):
     kept, purged = _publish(store, "walnut"), _publish(store, "zanzibar")
     words = IndexedSearch()

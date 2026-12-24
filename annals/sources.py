@@ -474,9 +474,10 @@ class FolderSource(Mapping[str, Any]):
         be read, nor what is in a sub-folder that cannot.
 
         The names are looked for in the folders' listings: a file system that ignores case
-        still answers for the old name of a renamed file. What the walk would not list
-        holds no text either: a folder, a link to nothing, one that leads out of the root
-        or to a hidden name, and what is behind a linked folder.
+        still answers for the old name of a renamed file. These hold no text either, as the
+        walk does not list them: a folder, a link to nothing, one that leads out of the root
+        or to a hidden name, and what is behind a linked folder. (A file that is there and
+        that the walk leaves out for another reason, such as ``exclude``, is not gone.)
         """
         listings: dict[str, set[str] | None] = {}
 

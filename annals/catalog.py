@@ -218,13 +218,22 @@ class Catalog:
             keys = [
                 mk_key(name, item_id)
                 for name in unlisted.keys() & sources.keys()
-                if callable(gone := getattr(sources[name], "_gone", None))
-                for item_id in gone(unlisted[name])
+                for item_id in self._gone_from(sources[name], unlisted[name])
             ]
             if keys:
                 forget_all(keys)
         except Exception:  # noqa: BLE001 - the search has its answer: tried again next time
             log.warning("search: could not drop what is gone", exc_info=True)
+
+    @staticmethod
+    def _gone_from(source: Source, ids: list[str]) -> Iterable[str]:
+        """Those of ``ids`` that ``source`` says it has no more: none when it cannot tell."""
+        gone = getattr(source, "_gone", None)
+        try:
+            return gone(ids) if callable(gone) else ()
+        except Exception:  # noqa: BLE001 - its own trouble, not the other sources'
+            log.warning("search: could not drop what is gone", exc_info=True)
+            return ()
 
     def refresh(self) -> None:
         """Forget the listings kept for searches: call it after changing a source (publish, bin,
