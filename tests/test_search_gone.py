@@ -1,0 +1,211 @@
+"""The search index drops what its source no longer has, however it went (#258).
+
+A purge through a catalog drops the item from that catalog's index. A purge run on another
+machine over ssh, or a file deleted from a folder, tells no catalog here: the next search
+over all of a source's items, or the next start, drops it.
+"""
+
+import os
+
+import pytest
+
+from annals.catalog import Catalog, mk_catalog, purge_document
+from annals.search import IndexedSearch
+from annals.search_meaning import IrSearch
+from annals.sources import FolderSource, PublishedSource
+from annals.store import DocStore, HidingStore
+from annals.target import LocalTarget
+
+
+class FarTarget(LocalTarget):
+    """The same data root as another machine reaches it: it can write, but has no path to it."""
+
+    def local_path(self, rel):
+        return None if rel in (".", "") else super().local_path(rel)
+
+
+@pytest.fixture
+def store(tmp_path):
+    return DocStore(tmp_path / "data")
+
+
+def _publish(store, word):
+    return store.publish(text=f"# About {word}\n\nThe {word} text.", title=f"About {word}", filename="a.md")["id"]
+
+
+def _indexed(search):
+    """The ids of the indexed items, and every text the index holds."""
+    db = search._connect()
+    keys = {k.partition(":")[2] for (k,) in db.execute("SELECT key FROM stamps")}
+    return keys, " ".join(b for (b,) in db.execute("SELECT body FROM fts"))
+
+
+def _purge_from_afar(store, *ids):
+    far = DocStore(FarTarget(store.target.root))
+    catalog = mk_catalog(far, sources={})
+    for i in ids:
+        far.trash(i)
+        purge_document(far, catalog, i)
+
+
+def test_a_purge_from_another_machine_leaves_the_index_at_the_next_search(store):
+    kept, purged = _publish(store, "walnut"), _publish(store, "zanzibar")
+    cat = mk_catalog(store, sources={})
+    assert cat.rows("zanzibar")
+    _purge_from_afar(store, purged)
+    assert [r["id"] for r in cat.rows("walnut")] == [kept]
+    keys, text = _indexed(cat.search)
+    assert keys == {kept} and "walnut" in text and "zanzibar" not in text
+
+
+def test_a_start_drops_what_went_while_the_service_was_down(store):
+    kept, purged = _publish(store, "walnut"), _publish(store, "zanzibar")
+    mk_catalog(store, sources={}).warm()
+    _purge_from_afar(store, purged)
+    cat = mk_catalog(store, sources={})
+    cat.warm()
+    assert _indexed(cat.search)[0] == {kept}
+
+
+def test_what_is_in_the_bin_or_hidden_from_a_reader_stays_indexed(store):
+    shown, binned, hidden = (_publish(store, w) for w in ("walnut", "zanzibar", "quokka"))
+    search = IndexedSearch()
+    cat = Catalog({"published": PublishedSource(store)}, tags={}, search=search)
+    cat.rows("walnut")
+    store.trash(binned)
+    view = HidingStore(store, hide=lambda m: m["id"] == hidden)
+    others = Catalog({"published": PublishedSource(view)}, tags={}, search=search)
+    assert others.rows("quokka") == []
+    others.warm()
+    assert _indexed(search)[0] == {shown, binned, hidden}
+
+
+def test_a_search_of_the_bin_or_of_one_source_asks_nothing_of_the_others(store, tmp_path):
+    doc = _publish(store, "walnut")
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "n.md").write_text("# N\n\nzanzibar")
+    cat = mk_catalog(store, sources={"notes": folder})
+    cat.rows("walnut")
+    assert cat.rows("walnut", trash=True) == []
+    assert cat.rows("walnut", source="notes") == []
+    assert _indexed(cat.search)[0] == {doc, "n.md"}
+
+
+def test_a_deleted_file_leaves_the_index(tmp_path):
+    folder = tmp_path / "notes"
+    (folder / "sub").mkdir(parents=True)
+    for name in ("a.md", "b.md", "sub/c.md"):
+        (folder / name).write_text(f"# {name}\n\nzanzibar")
+    cat = Catalog({"notes": FolderSource(folder, name="notes")}, tags={}, search=IndexedSearch())
+    assert len(cat.rows("zanzibar")) == 3
+    (folder / "b.md").unlink()
+    (folder / "sub" / "c.md").unlink()
+    (folder / "sub").rmdir()
+    assert [r["id"] for r in cat.rows("zanzibar")] == ["a.md"]
+    assert _indexed(cat.search)[0] == {"a.md"}
+
+
+def _unmount(path):
+    path.rename(path.with_name(path.name + "-away"))
+
+
+def _shut(path):
+    path.chmod(0)
+
+
+CANNOT_READ = [
+    _unmount,
+    pytest.param(
+        _shut,
+        marks=pytest.mark.skipif(
+            os.name == "nt" or getattr(os, "geteuid", lambda: 1)() == 0,
+            reason="folder permissions do not stop this user",
+        ),
+    ),
+]
+
+
+@pytest.mark.parametrize("part", ["", "docs", "trash"])
+@pytest.mark.parametrize("cannot_read", CANNOT_READ)
+def test_a_data_root_that_cannot_be_read_keeps_its_items(store, cannot_read, part):
+    if part == "trash" and cannot_read is _unmount:
+        pytest.skip("a store that never binned anything has no bin")
+    live, binned = _publish(store, "walnut"), _publish(store, "zanzibar")
+    search = IndexedSearch()
+    source = PublishedSource(store)
+    cat = Catalog({"published": source}, tags={}, search=search)
+    cat.rows("walnut")
+    store.trash(binned)
+    folder = store.target.root / part
+    cannot_read(folder)
+    try:
+        assert source._gone([live, binned]) == set()
+        cat._forget_gone(cat.sources, listed=set())
+        assert _indexed(search)[0] == {live, binned}
+    finally:
+        if folder.exists():
+            folder.chmod(0o755)
+
+
+@pytest.mark.parametrize("cannot_read", CANNOT_READ)
+@pytest.mark.parametrize("part", ["", "sub"])
+def test_a_folder_that_cannot_be_read_keeps_its_items(tmp_path, cannot_read, part):
+    if part and cannot_read is _unmount:
+        pytest.skip("a sub-folder that is not there is a deleted one")
+    folder = tmp_path / "notes"
+    (folder / "sub").mkdir(parents=True)
+    (folder / "sub" / "c.md").write_text("# C\n\nzanzibar")
+    cat = Catalog({"notes": FolderSource(folder, name="notes")}, tags={}, search=IndexedSearch())
+    assert cat.rows("zanzibar")
+    cannot_read(folder / part)
+    try:
+        assert cat.rows("zanzibar") == []
+        assert _indexed(cat.search)[0] == {"sub/c.md"}
+    finally:
+        if (folder / part).exists():
+            (folder / part).chmod(0o755)
+
+
+def test_a_source_that_is_not_configured_now_keeps_its_items(tmp_path, store):
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    (folder / "n.md").write_text("# N\n\nzanzibar")
+    mk_catalog(store, sources={"notes": folder}).warm()
+    cat = mk_catalog(store, sources={})
+    cat.warm()
+    assert _indexed(cat.search)[0] == {"n.md"}
+
+
+def test_a_document_whose_replacement_is_going_live_is_not_gone(store):
+    doc = _publish(store, "walnut")
+    lock = store.target.root / "docs" / f".lock-{doc}"
+    lock.mkdir()
+    (store.target.root / "docs" / doc).rename(lock / "old")
+    assert PublishedSource(store)._gone([doc, "never-was"]) == {"never-was"}
+
+
+def test_a_search_answers_even_when_the_index_cannot_drop_what_is_gone(store, monkeypatch, caplog):
+    import sqlite3
+
+    kept, purged = _publish(store, "walnut"), _publish(store, "zanzibar")
+    cat = mk_catalog(store, sources={})
+    cat.rows("walnut")
+    _purge_from_afar(store, purged)
+
+    def locked(key):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(cat.search, "forget", locked)
+    assert [r["id"] for r in cat.rows("walnut")] == [kept]
+    assert "could not drop what is gone" in caplog.text
+
+
+def test_search_by_meaning_drops_them_from_its_word_index(store):
+    kept, purged = _publish(store, "walnut"), _publish(store, "zanzibar")
+    words = IndexedSearch()
+    cat = Catalog({"published": PublishedSource(store)}, tags={}, search=IrSearch(fallback=words, searcher=lambda q, k: []))
+    cat.warm()
+    _purge_from_afar(store, purged)
+    cat.warm()
+    assert _indexed(words)[0] == {kept}

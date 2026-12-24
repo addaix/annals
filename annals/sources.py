@@ -43,7 +43,9 @@ from annals.config import DFLT_MAX_CACHED_TEXTS, MAX_INLINE_TEXT_BYTES
 from annals.store import (
     DFLT_EXCLUDE,
     HEAD_CHARS,
+    DOCS,
     TEXT_KINDS,
+    TRASH,
     DocStore,
     kind_of,
     title_and_excerpt,
@@ -223,6 +225,24 @@ class PublishedSource:
         with self._lock:
             self._texts.pop(item_id, None)
             self._stamps.pop(item_id, None)
+
+    def _gone(self, ids: Iterable[str]) -> set[str]:
+        """Those of ``ids`` that are neither live nor in the bin, as the data root says.
+
+        The disk is asked, not a listing: a listing leaves out what its reader may not see
+        (:class:`~annals.store.HidingStore`) and what is in the bin, and both are still
+        here. A root that is not on this machine or cannot be read tells nothing: none.
+        """
+        root = self.store.target.local_path(".")
+        if root is None:
+            return set()
+        try:
+            folders = [DOCS] + [TRASH] * (TRASH in os.listdir(root))
+            held = {name for f in folders for name in os.listdir(root / f)}
+            # a replacement going live is in neither folder for a moment
+            return {i for i in ids if i not in held and not self.store._swapping(i)}
+        except (OSError, ValueError):
+            return set()
 
 
 # -- a folder read in place ------------------------------------------------------------
@@ -435,6 +455,24 @@ class FolderSource(Mapping[str, Any]):
         with self._lock:
             self._texts[rel] = (stamp, text)
         return text
+
+    def _gone(self, ids: Iterable[str]) -> set[str]:
+        """Those of ``ids`` with no file any more; none when the folder cannot be read."""
+
+        def absent(rel: str) -> bool:
+            try:
+                os.lstat(self.root / rel)
+            except (FileNotFoundError, NotADirectoryError):
+                return True
+            except (OSError, ValueError):  # not allowed to look: it may be there
+                return False
+            return False
+
+        try:
+            os.listdir(self.root)
+        except OSError:
+            return set()
+        return {rel for rel in ids if absent(rel)}
 
 
 MIRROR_INFO = "_mirror.json"

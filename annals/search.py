@@ -320,7 +320,8 @@ class IndexedSearch:
 
         Nothing is dropped here: a query only ever answers with the rows it was given, so
         an item listed elsewhere (in the bin, behind a hiding store, or gone) simply does
-        not come back. :meth:`forget` drops an item for good.
+        not come back. :meth:`forget` drops an item for good; the catalog calls it for
+        each indexed item its source no longer has.
         """
         with self._syncing:
             with self._lock:
@@ -357,6 +358,11 @@ class IndexedSearch:
                             "VALUES (?, ?, ?, ?, ?, ?)",
                             (rowid, *fields, body),
                         )
+
+    def _keys(self) -> set[str]:
+        """The key of every indexed item, listed now or not."""
+        with self._lock:
+            return {k for (k,) in self._connect().execute("SELECT key FROM stamps")}
 
     def forget(self, key: str) -> None:
         """Drop an item from the index (it is gone for good)."""
