@@ -19,10 +19,11 @@ can replace it (`mk_api(tags=...)`), e.g. a table in a database.
 
 ### Functions
 
-| [`is_tag_list`](#annals.tags.is_tag_list)(value)   | Whether `value` is a tag record: a list of text tags.                        |
-|-----------------------------------------------------------------------|------------------------------------------------------------------------------|
-| [`normalize_tags`](#annals.tags.normalize_tags)(tags) | Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk. |
-| [`split_tags`](#annals.tags.split_tags)(tags)     | Each tag of `tags`, where one text may hold several between commas.          |
+| [`is_tag_list`](#annals.tags.is_tag_list)(value)   | Whether `value` is a tag record: a list of text tags.                                                                                                           |
+|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`normalize_tags`](#annals.tags.normalize_tags)(tags) | Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.                                                                                    |
+| [`reads_as`](#annals.tags.reads_as)(tag, given) | Whether a person who wrote `given` meant `tag`: other punctuation, letters of another width or a space nobody sees make another tag of it, not another meaning. |
+| [`split_tags`](#annals.tags.split_tags)(tags)     | Each tag of `tags`, where one text may hold several between commas.                                                                                             |
 
 ### Classes
 
@@ -81,6 +82,19 @@ holds control characters, or for more than `MAX_TAGS_PER_ITEM` tags.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### annals.tags.reads_as(tag, given)
+
+Whether a person who wrote `given` meant `tag`: other punctuation, letters of
+another width or a space nobody sees make another tag of it, not another meaning.
+
+```pycon
+>>> reads_as("private", "Private."), reads_as("private", "privately")
+(True, False)
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### annals.tags.split_tags(tags)
 

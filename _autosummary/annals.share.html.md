@@ -68,7 +68,7 @@ password or revoking the link ends every open session.
 | [`ref_decider`](#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                                                                                               |
 | [`references`](#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                                                                                                |
 | [`refuse_withdrawn`](#annals.share.refuse_withdrawn)(store, meta, \*[, read])         | `ValueError` when `meta` was made from a document withdrawn since.                                                                                                                                                                                                                                                                                                     |
-| [`remove_unshared_ids`](#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                                                                                                           |
+| [`remove_unshared_ids`](#annals.share.remove_unshared_ids)(text, shared, \*[, files])    | `text` with every annals id that `shared` does not map replaced by a marker, also one that is percent-encoded.                                                                                                                                                                                                                                                         |
 | [`resolve_rel`](#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                                                                                                         |
 | [`said_private`](#annals.share.said_private)(titles)                              | Which documents were refused, and why, for every surface that hands documents out.                                                                                                                                                                                                                                                                                     |
 | [`said_withdrawn`](#annals.share.said_withdrawn)(meta, gone)                        | Why a document made from `gone` is not handed out, and the way on.                                                                                                                                                                                                                                                                                                     |
@@ -311,7 +311,14 @@ End a link now (idempotent). The record stays, as a tombstone, for the list.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### status(token)
+#### state_of(doc_ids)
+
+What each document says of itself now: another value, another version.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### status(token, `*`, at=None)
 
 `("ok" | "expired" | "missing", record)`; a revoked link is `missing`.
 
@@ -321,6 +328,9 @@ or because they were made from one), and with none left, or without the document
 was made for, the link is `missing`. A link made with `allow_private`, and one
 from before links recorded that, reaches them still. No link reaches what was made
 from a document that is in the bin ([`annals.store.withdrawn_from()`](annals.store.html.md#annals.store.withdrawn_from)).
+
+`at` ([`state_of()`](#annals.share.Shares.state_of)) are the versions the caller is about to read: an answer
+kept from before one of them does not count.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
@@ -501,9 +511,11 @@ feeds the Share dialog, which offers them to the owner.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.share.remove_unshared_ids(text, shared)
+### annals.share.remove_unshared_ids(text, shared, `*`, files=())
 
-`text` with every annals id that `shared` does not map replaced by a marker.
+`text` with every annals id that `shared` does not map replaced by a marker, also
+one that is percent-encoded. What looks like an id in the name of one of `files`, which
+the share includes, stays where that name is written: a photo may be named by its date.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -596,11 +608,12 @@ For a guard asked about many documents per request (a read token’s listing): o
 of the tag file, here or over ssh, serves them all, and a retag made on another machine
 counts within `ttl_s`. A file that cannot be read is the same `ValueError` on every
 call until it is read again, so the guard refuses for that long rather than passes.
+`read(fresh=True)` reads it now, whenever it was read last.
 `clock` gives monotonic seconds (tests pin it). The mapping is read-only and so is
 each tag list in it (a tuple), since one read serves every caller.
 
 * **Return type:**
-  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]]]
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]]]
 
 ### annals.share.tags_through(target)
 

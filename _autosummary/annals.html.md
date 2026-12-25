@@ -329,7 +329,7 @@ The root folder, as text.
 
 #### exists(rel)
 
-Whether anything exists at `rel`.
+Whether anything exists at `rel`, a link to nothing too.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -480,7 +480,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 #### exists(rel)
 
-Whether anything exists at `rel` on the host.
+Whether anything exists at `rel` on the host, a link to nothing too.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -501,7 +501,7 @@ Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
 
 #### list_dirs(rel)
 
-The names directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
+The names of the folders directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
@@ -785,6 +785,7 @@ Move documents to the recycle bin (restorable).
 | [`search_meaning`](annals.search_meaning.html.md#module-annals.search_meaning)       | Search by meaning: the page's full-text search fused with an `ir` corpus of the documents.                                                         |
 | [`sessions`](annals.sessions.html.md#module-annals.sessions)                   | The sessions that made a document: each one's name and the link that opens it.                                                                     |
 | [`share`](annals.share.html.md#module-annals.share)                         | Share links: one document (or a group) behind a public, unguessable, revocable link.                                                               |
+| [`share_guard`](annals.share_guard.html.md#module-annals.share_guard)             | An answer of the share server goes out only for the version of a document that was checked.                                                        |
 | [`share_page`](annals.share_page.html.md#module-annals.share_page)               | A share link's page with its text in it, and no script, so every reader can read it.                                                               |
 | [`sources`](annals.sources.html.md#module-annals.sources)                     | Item sources: everything the page lists, wherever it lives, as rows of one shape.                                                                  |
 | [`store`](annals.store.html.md#module-annals.store)                         | The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.                                                       |

@@ -16,6 +16,7 @@ annals.tags
    
       is_tag_list
       normalize_tags
+      reads_as
       split_tags
    
    .. rubric:: Classes

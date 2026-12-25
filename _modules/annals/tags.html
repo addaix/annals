@@ -95,6 +95,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.search_meaning.html">annals.search_meaning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.sessions.html">annals.sessions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.share.html">annals.share</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.share_guard.html">annals.share_guard</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.share_page.html">annals.share_page</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.sources.html">annals.sources</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.store.html">annals.store</a></li>
@@ -171,102 +172,118 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="14"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 </span><span data-line="15">
 </span><span data-line="16"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span data-line="17"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
-</span><span data-line="18"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
-</span><span data-line="19">
-</span><span data-line="20"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.jsonstore</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonFileStore</span>
-</span><span data-line="21">
-</span><span data-line="22"><span class="n">TAGS_DIR</span> <span class="o">=</span> <span class="s2">"tags"</span>
-</span><span data-line="23"><span class="n">TAGS_FILE</span> <span class="o">=</span> <span class="s2">"tags.json"</span>
-</span><span data-line="24"><span class="n">MAX_TAG_LEN</span> <span class="o">=</span> <span class="mi">64</span>
-</span><span data-line="25"><span class="n">MAX_TAGS_PER_ITEM</span> <span class="o">=</span> <span class="mi">50</span>
-</span><span data-line="26"><span class="c1">#: a document with one of these tags (any case) is kept from an index and from a read token,</span>
-</span><span data-line="27"><span class="c1">#: and a new version of it keeps the tag unless it is dropped by name</span>
-</span><span data-line="28"><span class="n">WITHHOLD_TAGS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"noindex"</span><span class="p">,</span> <span class="s2">"private"</span><span class="p">})</span>
-</span><span data-line="29">
+</span><span data-line="17"><span class="kn">import</span><span class="w"> </span><span class="nn">unicodedata</span>
+</span><span data-line="18"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
+</span><span data-line="19"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+</span><span data-line="20">
+</span><span data-line="21"><span class="kn">from</span><span class="w"> </span><span class="nn">annals.jsonstore</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonFileStore</span>
+</span><span data-line="22">
+</span><span data-line="23"><span class="n">TAGS_DIR</span> <span class="o">=</span> <span class="s2">"tags"</span>
+</span><span data-line="24"><span class="n">TAGS_FILE</span> <span class="o">=</span> <span class="s2">"tags.json"</span>
+</span><span data-line="25"><span class="n">MAX_TAG_LEN</span> <span class="o">=</span> <span class="mi">64</span>
+</span><span data-line="26"><span class="n">MAX_TAGS_PER_ITEM</span> <span class="o">=</span> <span class="mi">50</span>
+</span><span data-line="27"><span class="c1">#: a document with one of these tags (any case) is kept from an index and from a read token,</span>
+</span><span data-line="28"><span class="c1">#: and a new version of it keeps the tag unless it is dropped by name</span>
+</span><span data-line="29"><span class="n">WITHHOLD_TAGS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"noindex"</span><span class="p">,</span> <span class="s2">"private"</span><span class="p">})</span>
 </span><span data-line="30">
+</span><span data-line="31">
 <div class="viewcode-block" id="split_tags">
 <a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.split_tags">[docs]</a>
-</span><span data-line="31"><span class="k">def</span><span class="w"> </span><span class="nf">split_tags</span><span class="p">(</span><span class="n">tags</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="32"><span class="w">    </span><span class="sd">"""Each tag of ``tags``, where one text may hold several between commas.</span>
-</span><span data-line="33">
-</span><span data-line="34"><span class="sd">    A tag never holds a comma: the command line reads ``private, report`` as two, so the</span>
-</span><span data-line="35"><span class="sd">    page, the API and a guard asked about a stored tag must too, or a document that looks</span>
-</span><span data-line="36"><span class="sd">    private is not.</span>
-</span><span data-line="37">
-</span><span data-line="38"><span class="sd">    &gt;&gt;&gt; split_tags(["private, report", "x"])</span>
-</span><span data-line="39"><span class="sd">    ['private', 'report', 'x']</span>
-</span><span data-line="40"><span class="sd">    """</span>
-</span><span data-line="41">    <span class="k">return</span> <span class="p">[</span><span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tags</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">t</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span></div>
+</span><span data-line="32"><span class="k">def</span><span class="w"> </span><span class="nf">split_tags</span><span class="p">(</span><span class="n">tags</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="33"><span class="w">    </span><span class="sd">"""Each tag of ``tags``, where one text may hold several between commas.</span>
+</span><span data-line="34">
+</span><span data-line="35"><span class="sd">    A tag never holds a comma: the command line reads ``private, report`` as two, so the</span>
+</span><span data-line="36"><span class="sd">    page, the API and a guard asked about a stored tag must too, or a document that looks</span>
+</span><span data-line="37"><span class="sd">    private is not.</span>
+</span><span data-line="38">
+</span><span data-line="39"><span class="sd">    &gt;&gt;&gt; split_tags(["private, report", "x"])</span>
+</span><span data-line="40"><span class="sd">    ['private', 'report', 'x']</span>
+</span><span data-line="41"><span class="sd">    """</span>
+</span><span data-line="42">    <span class="k">return</span> <span class="p">[</span><span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tags</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">t</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span></div>
 
-</span><span data-line="42">
 </span><span data-line="43">
+</span><span data-line="44">
 <div class="viewcode-block" id="normalize_tags">
 <a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.normalize_tags">[docs]</a>
-</span><span data-line="44"><span class="k">def</span><span class="w"> </span><span class="nf">normalize_tags</span><span class="p">(</span><span class="n">tags</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="45"><span class="w">    </span><span class="sd">"""Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.</span>
-</span><span data-line="46"><span class="sd">    A comma separates two tags (:func:`split_tags`).</span>
-</span><span data-line="47">
-</span><span data-line="48"><span class="sd">    Raises ``ValueError`` for a tag that is not a string, is longer than ``MAX_TAG_LEN``,</span>
-</span><span data-line="49"><span class="sd">    holds control characters, or for more than ``MAX_TAGS_PER_ITEM`` tags.</span>
-</span><span data-line="50"><span class="sd">    """</span>
-</span><span data-line="51">    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="52">    <span class="n">given</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span>
-</span><span data-line="53">    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">given</span><span class="p">:</span>
-</span><span data-line="54">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span data-line="55">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a tag is a string, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="56">    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">split_tags</span><span class="p">(</span><span class="n">given</span><span class="p">):</span>
-</span><span data-line="57">        <span class="n">t</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s+"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="58">        <span class="k">if</span> <span class="ow">not</span> <span class="n">t</span><span class="p">:</span>
-</span><span data-line="59">            <span class="k">continue</span>
-</span><span data-line="60">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_TAG_LEN</span><span class="p">:</span>
-</span><span data-line="61">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"tag longer than </span><span class="si">{</span><span class="n">MAX_TAG_LEN</span><span class="si">}</span><span class="s2"> characters: </span><span class="si">{</span><span class="n">t</span><span class="p">[:</span><span class="mi">20</span><span class="p">]</span><span class="si">!r}</span><span class="s2">…"</span><span class="p">)</span>
-</span><span data-line="62">        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">ord</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">32</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">t</span><span class="p">):</span>
-</span><span data-line="63">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"tag holds a control character: </span><span class="si">{</span><span class="n">t</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="64">        <span class="n">out</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">t</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="n">t</span><span class="p">)</span>
-</span><span data-line="65">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_TAGS_PER_ITEM</span><span class="p">:</span>
-</span><span data-line="66">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"at most </span><span class="si">{</span><span class="n">MAX_TAGS_PER_ITEM</span><span class="si">}</span><span class="s2"> tags per item"</span><span class="p">)</span>
-</span><span data-line="67">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span></div>
+</span><span data-line="45"><span class="k">def</span><span class="w"> </span><span class="nf">normalize_tags</span><span class="p">(</span><span class="n">tags</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="46"><span class="w">    </span><span class="sd">"""Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.</span>
+</span><span data-line="47"><span class="sd">    A comma separates two tags (:func:`split_tags`).</span>
+</span><span data-line="48">
+</span><span data-line="49"><span class="sd">    Raises ``ValueError`` for a tag that is not a string, is longer than ``MAX_TAG_LEN``,</span>
+</span><span data-line="50"><span class="sd">    holds control characters, or for more than ``MAX_TAGS_PER_ITEM`` tags.</span>
+</span><span data-line="51"><span class="sd">    """</span>
+</span><span data-line="52">    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="53">    <span class="n">given</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span>
+</span><span data-line="54">    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">given</span><span class="p">:</span>
+</span><span data-line="55">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="56">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a tag is a string, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="57">    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">split_tags</span><span class="p">(</span><span class="n">given</span><span class="p">):</span>
+</span><span data-line="58">        <span class="n">t</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s+"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="59">        <span class="k">if</span> <span class="ow">not</span> <span class="n">t</span><span class="p">:</span>
+</span><span data-line="60">            <span class="k">continue</span>
+</span><span data-line="61">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_TAG_LEN</span><span class="p">:</span>
+</span><span data-line="62">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"tag longer than </span><span class="si">{</span><span class="n">MAX_TAG_LEN</span><span class="si">}</span><span class="s2"> characters: </span><span class="si">{</span><span class="n">t</span><span class="p">[:</span><span class="mi">20</span><span class="p">]</span><span class="si">!r}</span><span class="s2">…"</span><span class="p">)</span>
+</span><span data-line="63">        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">ord</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">32</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">t</span><span class="p">):</span>
+</span><span data-line="64">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"tag holds a control character: </span><span class="si">{</span><span class="n">t</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="65">        <span class="n">out</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">t</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="n">t</span><span class="p">)</span>
+</span><span data-line="66">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_TAGS_PER_ITEM</span><span class="p">:</span>
+</span><span data-line="67">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"at most </span><span class="si">{</span><span class="n">MAX_TAGS_PER_ITEM</span><span class="si">}</span><span class="s2"> tags per item"</span><span class="p">)</span>
+</span><span data-line="68">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span></div>
 
-</span><span data-line="68">
 </span><span data-line="69">
+</span><span data-line="70">
+<div class="viewcode-block" id="reads_as">
+<a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.reads_as">[docs]</a>
+</span><span data-line="71"><span class="k">def</span><span class="w"> </span><span class="nf">reads_as</span><span class="p">(</span><span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">given</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="72"><span class="w">    </span><span class="sd">"""Whether a person who wrote ``given`` meant ``tag``: other punctuation, letters of</span>
+</span><span data-line="73"><span class="sd">    another width or a space nobody sees make another tag of it, not another meaning.</span>
+</span><span data-line="74">
+</span><span data-line="75"><span class="sd">    &gt;&gt;&gt; reads_as("private", "Private."), reads_as("private", "privately")</span>
+</span><span data-line="76"><span class="sd">    (True, False)</span>
+</span><span data-line="77"><span class="sd">    """</span>
+</span><span data-line="78">    <span class="n">text</span> <span class="o">=</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="s2">"NFKC"</span><span class="p">,</span> <span class="n">given</span><span class="p">)</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span>
+</span><span data-line="79">    <span class="n">text</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">text</span> <span class="k">if</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">category</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"Cf"</span><span class="p">)</span>
+</span><span data-line="80">    <span class="k">return</span> <span class="n">tag</span> <span class="ow">in</span> <span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"-_"</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^\w-]+"</span><span class="p">,</span> <span class="n">text</span><span class="p">))</span></div>
+
+</span><span data-line="81">
+</span><span data-line="82">
 <div class="viewcode-block" id="is_tag_list">
 <a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.is_tag_list">[docs]</a>
-</span><span data-line="70"><span class="k">def</span><span class="w"> </span><span class="nf">is_tag_list</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="71"><span class="w">    </span><span class="sd">"""Whether ``value`` is a tag record: a list of text tags.</span>
-</span><span data-line="72">
-</span><span data-line="73"><span class="sd">    &gt;&gt;&gt; is_tag_list(["a", "b"]), is_tag_list("private"), is_tag_list([1])</span>
-</span><span data-line="74"><span class="sd">    (True, False, False)</span>
-</span><span data-line="75"><span class="sd">    """</span>
-</span><span data-line="76">    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">value</span><span class="p">)</span></div>
+</span><span data-line="83"><span class="k">def</span><span class="w"> </span><span class="nf">is_tag_list</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="84"><span class="w">    </span><span class="sd">"""Whether ``value`` is a tag record: a list of text tags.</span>
+</span><span data-line="85">
+</span><span data-line="86"><span class="sd">    &gt;&gt;&gt; is_tag_list(["a", "b"]), is_tag_list("private"), is_tag_list([1])</span>
+</span><span data-line="87"><span class="sd">    (True, False, False)</span>
+</span><span data-line="88"><span class="sd">    """</span>
+</span><span data-line="89">    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">value</span><span class="p">)</span></div>
 
-</span><span data-line="77">
-</span><span data-line="78">
+</span><span data-line="90">
+</span><span data-line="91">
 <div class="viewcode-block" id="JsonTagStore">
 <a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.JsonTagStore">[docs]</a>
-</span><span data-line="79"><span class="k">class</span><span class="w"> </span><span class="nc">JsonTagStore</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
-</span><span data-line="80"><span class="w">    </span><span class="sd">"""``{item key: [tags]}`` in one JSON file (see :class:`annals.jsonstore.JsonFileStore`).</span>
-</span><span data-line="81">
-</span><span data-line="82"><span class="sd">    Safe with several server processes on one machine; a damaged file reads as empty and is</span>
-</span><span data-line="83"><span class="sd">    kept aside (``tags.json.damaged``) at the next write. While that copy is there, whatever</span>
-</span><span data-line="84"><span class="sd">    guards a private document (:func:`annals.share.tags_through`) refuses: its tags are gone</span>
-</span><span data-line="85"><span class="sd">    from the file that replaced it.</span>
-</span><span data-line="86"><span class="sd">    """</span>
-</span><span data-line="87">
-</span><span data-line="88">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"annals tags"</span>
-</span><span data-line="89">
+</span><span data-line="92"><span class="k">class</span><span class="w"> </span><span class="nc">JsonTagStore</span><span class="p">(</span><span class="n">JsonFileStore</span><span class="p">):</span>
+</span><span data-line="93"><span class="w">    </span><span class="sd">"""``{item key: [tags]}`` in one JSON file (see :class:`annals.jsonstore.JsonFileStore`).</span>
+</span><span data-line="94">
+</span><span data-line="95"><span class="sd">    Safe with several server processes on one machine; a damaged file reads as empty and is</span>
+</span><span data-line="96"><span class="sd">    kept aside (``tags.json.damaged``) at the next write. While that copy is there, whatever</span>
+</span><span data-line="97"><span class="sd">    guards a private document (:func:`annals.share.tags_through`) refuses: its tags are gone</span>
+</span><span data-line="98"><span class="sd">    from the file that replaced it.</span>
+</span><span data-line="99"><span class="sd">    """</span>
+</span><span data-line="100">
+</span><span data-line="101">    <span class="n">label</span> <span class="o">=</span> <span class="s2">"annals tags"</span>
+</span><span data-line="102">
 <div class="viewcode-block" id="JsonTagStore.valid">
 <a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.JsonTagStore.valid">[docs]</a>
-</span><span data-line="90">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="91"><span class="w">        </span><span class="sd">"""A tag record is a list of text tags (:func:`is_tag_list`)."""</span>
-</span><span data-line="92">        <span class="k">return</span> <span class="n">is_tag_list</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
+</span><span data-line="103">    <span class="k">def</span><span class="w"> </span><span class="nf">valid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="104"><span class="w">        </span><span class="sd">"""A tag record is a list of text tags (:func:`is_tag_list`)."""</span>
+</span><span data-line="105">        <span class="k">return</span> <span class="n">is_tag_list</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
 
-</span><span data-line="93">
+</span><span data-line="106">
 <div class="viewcode-block" id="JsonTagStore.clean">
 <a class="viewcode-back" href="../../_autosummary/annals.tags.html#annals.tags.JsonTagStore.clean">[docs]</a>
-</span><span data-line="94">    <span class="k">def</span><span class="w"> </span><span class="nf">clean</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="95"><span class="w">        </span><span class="sd">"""``value`` normalised as tags."""</span>
-</span><span data-line="96">        <span class="k">return</span> <span class="n">normalize_tags</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
+</span><span data-line="107">    <span class="k">def</span><span class="w"> </span><span class="nf">clean</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="108"><span class="w">        </span><span class="sd">"""``value`` normalised as tags."""</span>
+</span><span data-line="109">        <span class="k">return</span> <span class="n">normalize_tags</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
 </div>
 
 </span></pre></div>
@@ -296,7 +313,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=8584dea9"></script>
+      <script src="../../_static/documentation_options.js?v=b27c54c3"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

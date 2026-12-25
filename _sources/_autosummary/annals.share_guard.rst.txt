@@ -1,0 +1,24 @@
+annals.share\_guard
+===================
+
+.. automodule:: annals.share_guard
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      TRIES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      checked
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      AsChecked
+   

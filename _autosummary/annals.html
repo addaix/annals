@@ -98,6 +98,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="annals.search_meaning.html">annals.search_meaning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.sessions.html">annals.sessions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.share.html">annals.share</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share_guard.html">annals.share_guard</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.share_page.html">annals.share_page</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.sources.html">annals.sources</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.store.html">annals.store</a></li>
@@ -709,7 +710,7 @@ a caller may change what it gets.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="annals.LocalTarget.exists">
 <span class="sig-name descname"><span class="pre">exists</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#LocalTarget.exists"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.LocalTarget.exists" title="Link to this definition">#</a></dt>
-<dd><p>Whether anything exists at <code class="docutils literal notranslate"><span class="pre">rel</span></code>.</p>
+<dd><p>Whether anything exists at <code class="docutils literal notranslate"><span class="pre">rel</span></code>, a link to nothing too.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
@@ -941,7 +942,7 @@ in the local data dir and the link points at a local server, which is rarely mea
 <dl class="py method">
 <dt class="sig sig-object py" id="annals.SshTarget.exists">
 <span class="sig-name descname"><span class="pre">exists</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.exists"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.SshTarget.exists" title="Link to this definition">#</a></dt>
-<dd><p>Whether anything exists at <code class="docutils literal notranslate"><span class="pre">rel</span></code> on the host.</p>
+<dd><p>Whether anything exists at <code class="docutils literal notranslate"><span class="pre">rel</span></code> on the host, a link to nothing too.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
@@ -974,7 +975,7 @@ in the local data dir and the link points at a local server, which is rarely mea
 <dl class="py method">
 <dt class="sig sig-object py" id="annals.SshTarget.list_dirs">
 <span class="sig-name descname"><span class="pre">list_dirs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.list_dirs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.SshTarget.list_dirs" title="Link to this definition">#</a></dt>
-<dd><p>The names directly under <code class="docutils literal notranslate"><span class="pre">rel</span></code> on the host (hidden ones too), sorted; empty if <code class="docutils literal notranslate"><span class="pre">rel</span></code> is not a folder.</p>
+<dd><p>The names of the folders directly under <code class="docutils literal notranslate"><span class="pre">rel</span></code> on the host (hidden ones too), sorted; empty if <code class="docutils literal notranslate"><span class="pre">rel</span></code> is not a folder.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
@@ -1400,34 +1401,37 @@ is shared, no link is made.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="annals.share.html#module-annals.share" title="annals.share"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share</span></code></a></p></td>
 <td><p>Share links: one document (or a group) behind a public, unguessable, revocable link.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="annals.share_page.html#module-annals.share_page" title="annals.share_page"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share_page</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="annals.share_guard.html#module-annals.share_guard" title="annals.share_guard"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share_guard</span></code></a></p></td>
+<td><p>An answer of the share server goes out only for the version of a document that was checked.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="annals.share_page.html#module-annals.share_page" title="annals.share_page"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share_page</span></code></a></p></td>
 <td><p>A share link's page with its text in it, and no script, so every reader can read it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="annals.sources.html#module-annals.sources" title="annals.sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sources</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="annals.sources.html#module-annals.sources" title="annals.sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sources</span></code></a></p></td>
 <td><p>Item sources: everything the page lists, wherever it lives, as rows of one shape.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="annals.store.html#module-annals.store" title="annals.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="annals.store.html#module-annals.store" title="annals.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
 <td><p>The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="annals.tables.html#module-annals.tables" title="annals.tables"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tables</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="annals.tables.html#module-annals.tables" title="annals.tables"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tables</span></code></a></p></td>
 <td><p>Scrolling, zooming tables for published html pages.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="annals.tags.html#module-annals.tags" title="annals.tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tags</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="annals.tags.html#module-annals.tags" title="annals.tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tags</span></code></a></p></td>
 <td><p>The owner's tags: a <code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> from item key to tag list, kept apart from the items.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="annals.target.html#module-annals.target" title="annals.target"><code class="xref py py-obj docutils literal notranslate"><span class="pre">target</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="annals.target.html#module-annals.target" title="annals.target"><code class="xref py py-obj docutils literal notranslate"><span class="pre">target</span></code></a></p></td>
 <td><p>The transport seam: a document tree lands in a directory, here or on another machine.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="annals.text.html#module-annals.text" title="annals.text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">text</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="annals.text.html#module-annals.text" title="annals.text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">text</span></code></a></p></td>
 <td><p>What a published document says, as plain text: one function the search index and <code class="docutils literal notranslate"><span class="pre">ir</span></code> share.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="annals.titles.html#module-annals.titles" title="annals.titles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">titles</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="annals.titles.html#module-annals.titles" title="annals.titles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">titles</span></code></a></p></td>
 <td><p>A title for a file whose name says nothing: <code class="docutils literal notranslate"><span class="pre">overview.mp3</span></code>, <code class="docutils literal notranslate"><span class="pre">output.html</span></code>, <code class="docutils literal notranslate"><span class="pre">index.md</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="annals.tokens.html#module-annals.tokens" title="annals.tokens"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tokens</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="annals.tokens.html#module-annals.tokens" title="annals.tokens"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tokens</span></code></a></p></td>
 <td><p>Read tokens: a credential for an agent that cannot reach the store (a cloud session).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="annals.tools.html#module-annals.tools" title="annals.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="annals.tools.html#module-annals.tools" title="annals.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
 <td><p>The operations, as plain functions: JSON-able arguments in, JSON-able dicts out.</p></td>
 </tr>
 </tbody>
@@ -1475,7 +1479,7 @@ is shared, no link is made.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=8584dea9"></script>
+      <script src="../_static/documentation_options.js?v=b27c54c3"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

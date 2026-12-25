@@ -39,6 +39,7 @@
 - [annals.search_meaning](_autosummary/annals.search_meaning.html.md): Search by meaning: the page’s full-text search fused with an ir corpus of the documents.
 - [annals.sessions](_autosummary/annals.sessions.html.md): The sessions that made a document: each one’s name and the link that opens it.
 - [annals.share](_autosummary/annals.share.html.md): Share links: one document (or a group) behind a public, unguessable, revocable link.
+- [annals.share_guard](_autosummary/annals.share_guard.html.md): An answer of the share server goes out only for the version of a document that was checked.
 - [annals.share_page](_autosummary/annals.share_page.html.md): A share link’s page with its text in it, and no script, so every reader can read it.
 - [annals.sources](_autosummary/annals.sources.html.md): Item sources: everything the page lists, wherever it lives, as rows of one shape.
 - [annals.store](_autosummary/annals.store.html.md): The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.
@@ -50,7 +51,7 @@
 - [annals.tokens](_autosummary/annals.tokens.html.md): Read tokens: a credential for an agent that cannot reach the store (a cloud session).
 - [annals.tools](_autosummary/annals.tools.html.md): The operations, as plain functions: JSON-able arguments in, JSON-able dicts out.
 - [For AI agents](ai-agents.html.md): annals ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-25 00:01 UTC from commit 258e948 on branch main, for annals ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-25 00:20 UTC from commit 41559ef on branch main, for annals ...
 
 ## Optional
 

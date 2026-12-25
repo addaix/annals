@@ -62,7 +62,7 @@ The root folder, as text.
 
 #### exists(rel)
 
-Whether anything exists at `rel`.
+Whether anything exists at `rel`, a link to nothing too.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -189,7 +189,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 #### exists(rel)
 
-Whether anything exists at `rel` on the host.
+Whether anything exists at `rel` on the host, a link to nothing too.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -210,7 +210,7 @@ Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
 
 #### list_dirs(rel)
 
-The names directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
+The names of the folders directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]

@@ -37,6 +37,7 @@
 - [annals.search_meaning](annals.search_meaning.html.md): Search by meaning: the page’s full-text search fused with an ir corpus of the documents.
 - [annals.sessions](annals.sessions.html.md): The sessions that made a document: each one’s name and the link that opens it.
 - [annals.share](annals.share.html.md): Share links: one document (or a group) behind a public, unguessable, revocable link.
+- [annals.share_guard](annals.share_guard.html.md): An answer of the share server goes out only for the version of a document that was checked.
 - [annals.share_page](annals.share_page.html.md): A share link’s page with its text in it, and no script, so every reader can read it.
 - [annals.sources](annals.sources.html.md): Item sources: everything the page lists, wherever it lives, as rows of one shape.
 - [annals.store](annals.store.html.md): The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.

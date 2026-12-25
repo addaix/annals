@@ -95,6 +95,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.search_meaning.html">annals.search_meaning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.sessions.html">annals.sessions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.share.html">annals.share</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.share_guard.html">annals.share_guard</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.share_page.html">annals.share_page</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.sources.html">annals.sources</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/annals.store.html">annals.store</a></li>
@@ -520,7 +521,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="337">            <span class="n">decide</span><span class="p">,</span> <span class="n">link</span><span class="o">=</span><span class="n">link</span><span class="p">,</span> <span class="n">doc_id</span><span class="o">=</span><span class="n">doc_id</span><span class="p">,</span> <span class="n">from_dir</span><span class="o">=</span><span class="n">from_dir</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="n">sources</span>
 </span><span data-line="338">        <span class="p">)</span>
 </span><span data-line="339">        <span class="n">body</span> <span class="o">=</span> <span class="n">markdown_html</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">rewrite_url</span><span class="o">=</span><span class="n">rewrite</span><span class="p">)</span>
-</span><span data-line="340">    <span class="k">return</span> <span class="n">remove_unshared_ids</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">shared</span><span class="p">)</span></div>
+</span><span data-line="340">    <span class="k">return</span> <span class="n">remove_unshared_ids</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">shared</span><span class="p">,</span> <span class="n">files</span><span class="o">=</span><span class="n">files</span><span class="p">)</span></div>
 
 </span><span data-line="341">
 </span><span data-line="342">
@@ -565,7 +566,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=8584dea9"></script>
+      <script src="../../_static/documentation_options.js?v=b27c54c3"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

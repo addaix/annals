@@ -70,6 +70,7 @@
    sessions
    share
    share_api
+   share_guard
    share_page
    sources
    store

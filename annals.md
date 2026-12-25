@@ -1,4 +1,4 @@
-> built 2026-12-25 00:01 UTC from 258e948 (main) · annals 0.0.161. Details: build_info.json
+> built 2026-12-25 00:20 UTC from 41559ef (main) · annals 0.0.162. Details: build_info.json
 
 # index.html.md
 
@@ -747,7 +747,7 @@ The root folder, as text.
 
 #### exists(rel)
 
-Whether anything exists at `rel`.
+Whether anything exists at `rel`, a link to nothing too.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -898,7 +898,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 #### exists(rel)
 
-Whether anything exists at `rel` on the host.
+Whether anything exists at `rel` on the host, a link to nothing too.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -919,7 +919,7 @@ Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
 
 #### list_dirs(rel)
 
-The names directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
+The names of the folders directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
@@ -1203,6 +1203,7 @@ Move documents to the recycle bin (restorable).
 | [`search_meaning`](_autosummary/annals.search_meaning.html.md#module-annals.search_meaning)       | Search by meaning: the page's full-text search fused with an `ir` corpus of the documents.                                                         |
 | [`sessions`](_autosummary/annals.sessions.html.md#module-annals.sessions)                   | The sessions that made a document: each one's name and the link that opens it.                                                                     |
 | [`share`](_autosummary/annals.share.html.md#module-annals.share)                         | Share links: one document (or a group) behind a public, unguessable, revocable link.                                                               |
+| [`share_guard`](_autosummary/annals.share_guard.html.md#module-annals.share_guard)             | An answer of the share server goes out only for the version of a document that was checked.                                                        |
 | [`share_page`](_autosummary/annals.share_page.html.md#module-annals.share_page)               | A share link's page with its text in it, and no script, so every reader can read it.                                                               |
 | [`sources`](_autosummary/annals.sources.html.md#module-annals.sources)                     | Item sources: everything the page lists, wherever it lives, as rows of one shape.                                                                  |
 | [`store`](_autosummary/annals.store.html.md#module-annals.store)                         | The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.                                                       |
@@ -6571,7 +6572,7 @@ password or revoking the link ends every open session.
 | [`ref_decider`](_autosummary/annals.share.html.md#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                                                                                               |
 | [`references`](_autosummary/annals.share.html.md#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                                                                                                |
 | [`refuse_withdrawn`](_autosummary/annals.share.html.md#annals.share.refuse_withdrawn)(store, meta, \*[, read])         | `ValueError` when `meta` was made from a document withdrawn since.                                                                                                                                                                                                                                                                                                     |
-| [`remove_unshared_ids`](_autosummary/annals.share.html.md#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                                                                                                           |
+| [`remove_unshared_ids`](_autosummary/annals.share.html.md#annals.share.remove_unshared_ids)(text, shared, \*[, files])    | `text` with every annals id that `shared` does not map replaced by a marker, also one that is percent-encoded.                                                                                                                                                                                                                                                         |
 | [`resolve_rel`](_autosummary/annals.share.html.md#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                                                                                                         |
 | [`said_private`](_autosummary/annals.share.html.md#annals.share.said_private)(titles)                              | Which documents were refused, and why, for every surface that hands documents out.                                                                                                                                                                                                                                                                                     |
 | [`said_withdrawn`](_autosummary/annals.share.html.md#annals.share.said_withdrawn)(meta, gone)                        | Why a document made from `gone` is not handed out, and the way on.                                                                                                                                                                                                                                                                                                     |
@@ -6814,7 +6815,14 @@ End a link now (idempotent). The record stays, as a tombstone, for the list.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### status(token)
+#### state_of(doc_ids)
+
+What each document says of itself now: another value, another version.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### status(token, `*`, at=None)
 
 `("ok" | "expired" | "missing", record)`; a revoked link is `missing`.
 
@@ -6824,6 +6832,9 @@ or because they were made from one), and with none left, or without the document
 was made for, the link is `missing`. A link made with `allow_private`, and one
 from before links recorded that, reaches them still. No link reaches what was made
 from a document that is in the bin ([`annals.store.withdrawn_from()`](_autosummary/annals.store.html.md#annals.store.withdrawn_from)).
+
+`at` ([`state_of()`](_autosummary/annals.share.html.md#annals.share.Shares.state_of)) are the versions the caller is about to read: an answer
+kept from before one of them does not count.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
@@ -7004,9 +7015,11 @@ feeds the Share dialog, which offers them to the owner.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.share.remove_unshared_ids(text, shared)
+### annals.share.remove_unshared_ids(text, shared, `*`, files=())
 
-`text` with every annals id that `shared` does not map replaced by a marker.
+`text` with every annals id that `shared` does not map replaced by a marker, also
+one that is percent-encoded. What looks like an id in the name of one of `files`, which
+the share includes, stays where that name is written: a photo may be named by its date.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -7099,11 +7112,12 @@ For a guard asked about many documents per request (a read token’s listing): o
 of the tag file, here or over ssh, serves them all, and a retag made on another machine
 counts within `ttl_s`. A file that cannot be read is the same `ValueError` on every
 call until it is read again, so the guard refuses for that long rather than passes.
+`read(fresh=True)` reads it now, whenever it was read last.
 `clock` gives monotonic seconds (tests pin it). The mapping is read-only and so is
 each tag list in it (a tuple), since one read serves every caller.
 
 * **Return type:**
-  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]]]
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]]]
 
 ### annals.share.tags_through(target)
 
@@ -7139,6 +7153,50 @@ Those of `doc_ids` that were made from a document withdrawn since
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
+# _autosummary/annals.share_guard.html.md
+
+# annals.share_guard
+
+An answer of the share server goes out only for the version of a document that was checked.
+
+A request asks whether a document may be read, then reads it, and a new version may take its
+place in between. [`AsChecked`](_autosummary/annals.share_guard.html.md#annals.share_guard.AsChecked) holds the first bytes of every answer until the document
+is seen to be the one the question was about, and asks everything again when it is not, so
+no route has to think of it. A route says what it asked about with [`checked()`](_autosummary/annals.share_guard.html.md#annals.share_guard.checked).
+
+### Module Attributes
+
+| [`TRIES`](_autosummary/annals.share_guard.html.md#annals.share_guard.TRIES)   | how many times a request is asked again before it is told to come back   |
+|----------------------------------------------------------|--------------------------------------------------------------------------|
+
+### Functions
+
+| [`checked`](_autosummary/annals.share_guard.html.md#annals.share_guard.checked)(scope, ids, state)   | Record that this request's answer rests on `ids` being in `state`.   |
+|-------------------------------------------------------------------------------|----------------------------------------------------------------------|
+
+### Classes
+
+| [`AsChecked`](_autosummary/annals.share_guard.html.md#annals.share_guard.AsChecked)(app, \*, state_of)   | ASGI middleware: see the module.   |
+|---------------------------------------------------------------------------------|------------------------------------|
+
+### *class* annals.share_guard.AsChecked(app, `*`, state_of)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+ASGI middleware: see the module. `state_of(ids)` is the state of documents now.
+
+### annals.share_guard.TRIES *= 4*
+
+how many times a request is asked again before it is told to come back
+
+### annals.share_guard.checked(scope, ids, state)
+
+Record that this request’s answer rests on `ids` being in `state`.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
 # _autosummary/annals.share_page.html.md
@@ -8709,10 +8767,11 @@ can replace it (`mk_api(tags=...)`), e.g. a table in a database.
 
 ### Functions
 
-| [`is_tag_list`](_autosummary/annals.tags.html.md#annals.tags.is_tag_list)(value)   | Whether `value` is a tag record: a list of text tags.                        |
-|-----------------------------------------------------------------------|------------------------------------------------------------------------------|
-| [`normalize_tags`](_autosummary/annals.tags.html.md#annals.tags.normalize_tags)(tags) | Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk. |
-| [`split_tags`](_autosummary/annals.tags.html.md#annals.tags.split_tags)(tags)     | Each tag of `tags`, where one text may hold several between commas.          |
+| [`is_tag_list`](_autosummary/annals.tags.html.md#annals.tags.is_tag_list)(value)   | Whether `value` is a tag record: a list of text tags.                                                                                                           |
+|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`normalize_tags`](_autosummary/annals.tags.html.md#annals.tags.normalize_tags)(tags) | Trimmed, single-spaced, de-duplicated (ignoring case), sorted; refuses junk.                                                                                    |
+| [`reads_as`](_autosummary/annals.tags.html.md#annals.tags.reads_as)(tag, given) | Whether a person who wrote `given` meant `tag`: other punctuation, letters of another width or a space nobody sees make another tag of it, not another meaning. |
+| [`split_tags`](_autosummary/annals.tags.html.md#annals.tags.split_tags)(tags)     | Each tag of `tags`, where one text may hold several between commas.                                                                                             |
 
 ### Classes
 
@@ -8771,6 +8830,19 @@ holds control characters, or for more than `MAX_TAGS_PER_ITEM` tags.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### annals.tags.reads_as(tag, given)
+
+Whether a person who wrote `given` meant `tag`: other punctuation, letters of
+another width or a space nobody sees make another tag of it, not another meaning.
+
+```pycon
+>>> reads_as("private", "Private."), reads_as("private", "privately")
+(True, False)
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### annals.tags.split_tags(tags)
 
@@ -8855,7 +8927,7 @@ The root folder, as text.
 
 #### exists(rel)
 
-Whether anything exists at `rel`.
+Whether anything exists at `rel`, a link to nothing too.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -8982,7 +9054,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 #### exists(rel)
 
-Whether anything exists at `rel` on the host.
+Whether anything exists at `rel` on the host, a link to nothing too.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -9003,7 +9075,7 @@ Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
 
 #### list_dirs(rel)
 
-The names directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
+The names of the folders directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
@@ -10133,20 +10205,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-25 00:01 UTC** from commit 258e948 on branch main, for **annals 0.0.161** (from pyproject.toml).
+This documentation was built on **2026-12-25 00:20 UTC** from commit 41559ef on branch main, for **annals 0.0.162** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.161) is ahead of the latest release on PyPI (0.0.160): these docs describe unreleased code.
+- The documented version (0.0.162) is ahead of the latest release on PyPI (0.0.161): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 258e94831ff46cda6a4aa3bb393ef87b351788ef |
+| Commit              | 41559efe6b96a92f63a823bc931e350726574725 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.161                                  |
+| Tags at this commit | 0.0.162                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/annals         |
 
@@ -10155,9 +10227,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51689214268                                                                   |
+| Run          | 51691514679                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | c9e295b13edb7ad0d5d6ad42c22c4307a9a5634d (in the history of the built commit) |
+| Event commit | 6c1e88c65b938d8f00873072fadc92d95e631c8f (in the history of the built commit) |
 
 ## Tools
 
@@ -10182,13 +10254,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.160, older than the documented version (0.0.161).
+Latest release: 0.0.161, older than the documented version (0.0.162).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 258e94831ff46cda6a4aa3bb393ef87b351788ef
+git checkout 41559efe6b96a92f63a823bc931e350726574725
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
