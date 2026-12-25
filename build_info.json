@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-25T01:07:05Z",
+  "built_at": "2026-12-25T01:21:28Z",
   "package": {
     "name": "annals",
-    "version": "0.0.162",
+    "version": "0.0.163",
     "display_name": "annals",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "09c9a9f305d2692ecd976810b8c3bd83ba4503f8",
-    "short_commit": "09c9a9f",
+    "commit": "11201d0ea4aa0deb3570c1fa744858e11cd31c9d",
+    "short_commit": "11201d0",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/09c9a9f305d2692ecd976810b8c3bd83ba4503f8",
+    "commit_url": "https://github.com/addaix/annals/commit/11201d0ea4aa0deb3570c1fa744858e11cd31c9d",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "09c9a9f305d2692ecd976810b8c3bd83ba4503f8",
+    "sha": "11201d0ea4aa0deb3570c1fa744858e11cd31c9d",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51697774541",
-    "run_url": "https://github.com/addaix/annals/actions/runs/51697774541",
+    "run_id": "51699417684",
+    "run_url": "https://github.com/addaix/annals/actions/runs/51699417684",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,19 +55,21 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 44,
-    "objects_documented": 855
+    "modules_documented": 45,
+    "objects_documented": 863
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.162",
-    "relation": "same",
+    "latest": "0.0.164",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 09c9a9f305d2692ecd976810b8c3bd83ba4503f8\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 11201d0ea4aa0deb3570c1fa744858e11cd31c9d\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.163) is behind the latest release on PyPI (0.0.164): `pip install annals` gives newer code than these docs describe."
+    ]
   }
 }

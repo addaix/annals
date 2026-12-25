@@ -12,6 +12,7 @@ annals.target
       META_GLOB
       LOCK_NOTE
       SSH_SHARE_S
+      LIST_END
    
    .. rubric:: Functions
 

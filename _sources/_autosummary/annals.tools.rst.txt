@@ -50,6 +50,7 @@ annals.tools
       shareable
       shares
       show
+      still_open
       tag
       token_new
       token_revoke

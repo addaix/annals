@@ -40,6 +40,7 @@
 - [annals.share_guard](annals.share_guard.html.md): An answer of the share server goes out only for the version of a document that was checked.
 - [annals.share_page](annals.share_page.html.md): A share link’s page with its text in it, and no script, so every reader can read it.
 - [annals.sources](annals.sources.html.md): Item sources: everything the page lists, wherever it lives, as rows of one shape.
+- [annals.still_open](annals.still_open.html.md): What another annals, or a room, shows and is withdrawn or closed here (annals still-open).
 - [annals.store](annals.store.html.md): The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.
 - [annals.tables](annals.tables.html.md): Scrolling, zooming tables for published html pages.
 - [annals.tags](annals.tags.html.md): The owner’s tags: a MutableMapping from item key to tag list, kept apart from the items.

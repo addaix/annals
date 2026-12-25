@@ -21,6 +21,7 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 | [`META_GLOB`](#annals.target.META_GLOB)    | each document's meta.json                                                                                                           |
 | [`LOCK_NOTE`](#annals.target.LOCK_NOTE)    | the note a lock directory is created with (see [`Target.make_lock()`](#annals.target.Target.make_lock))                 |
 | [`SSH_SHARE_S`](#annals.target.SSH_SHARE_S)  | the several calls of one command (and the next command soon after) reuse it instead of paying a handshake each (~3 s to a far host) |
+| [`LIST_END`](#annals.target.LIST_END)     | without it the answer is not whole                                                                                                  |
 
 ### Functions
 
@@ -36,6 +37,13 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 |-----------------------------------------------------------------------------|-----------------------------------------------------------------------------|
 | [`SshTarget`](#annals.target.SshTarget)(host, root)      | `host:path` on another machine, via the system ssh and rsync in batch mode. |
 | [`Target`](#annals.target.Target)(\*args, \*\*kwargs) | What the store needs from wherever the documents live.                      |
+
+### annals.target.LIST_END *= ':end'*
+
+without it the answer is not whole
+
+* **Type:**
+  the last line of a remote listing
 
 ### annals.target.LOCK_NOTE *= 'lock.json'*
 
@@ -73,6 +81,13 @@ The byte size of each of `files` under `rel` that is a regular file (symlinks ar
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` that matches one of `parents`, sorted.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### get_tree(rel, dst_dir)
 
@@ -201,6 +216,14 @@ The byte size of each of `files` under `rel` that is a regular file, in one remo
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` on the host that matches one
+of `parents` (written here, never taken from a name), sorted, in one remote call.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### get_tree(rel, dst_dir)
 
 Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
@@ -321,6 +344,15 @@ The byte size of each of `files` under `rel` that is a regular file.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` that matches one of
+`parents` (patterns as a shell reads them: `*` leaves out what starts with a
+dot), by their path from `rel`, sorted. One that cannot be read is an error.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### get_tree(rel, dst_dir)
 

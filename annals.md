@@ -1,4 +1,4 @@
-> built 2026-12-25 01:07 UTC from 09c9a9f (main) · annals 0.0.162. Details: build_info.json
+> built 2026-12-25 01:21 UTC from 11201d0 (main) · annals 0.0.163. Details: build_info.json
 
 # index.html.md
 
@@ -111,6 +111,8 @@ A config file can name more places: `annals configure --to team --target host:/p
 ### A room for an outside audience (`--room`)
 
 A room is an annals for people outside (a client, a team): `annals configure --to client --target host:/path --base-url https://.../client_files --room`, then `annals copy <link> --to client` or `annals publish f.pdf --to client`, and nothing written there carries provenance (host, cwd, session, `--meta`). Serve it with `mk_api(data_dir=..., room=True)` behind the host’s login: read only, no bin, no ledgers, listening, overviews or shares, and only the meta fields a reader needs (no provenance) in any page or API answer, even for documents written by other means. Withdraw a document with `annals trash <id> --to client`. It stays withdrawn when its group is copied there again, also once it is deleted for good (`annals purge <id> --to client`): the copy leaves it out and names it. To bring one back, name it by itself: `annals copy <id> --to client` (as it is now) or `annals restore <id> --to client` (as it was); each says that readers can open it again. (Through an outbox the copy cannot see what was withdrawn where it lands, and says so.) A room shows a page whatever its tags, so `private` is refused there, by `annals publish --tags private --to client` and by `annals tag <id> private --to client`. The data folder of a room says that it is one (`room.json`), so it is treated as one by whatever name or path you reach it; remove that file if it is not. A copy to a room is refused, whole, when it holds a document tagged `private` or one made from it (a combined document, an overview); one that was private in an earlier version, by the publisher’s tag or yours, is copied without that version. `--allow-private` copies everything anyway.
+
+`annals still-open --to client` lists what the room (or another annals) shows that is in the bin, deleted, `private` or unreadable here, or was made from such a page, earlier versions too: ids and reasons, no titles. `only_there` are the pages this annals does not know. `room` says whether the target was read as a room: configure it with `--room` first, or a page that is `private` there counts as closed. It changes nothing; `annals trash <id> --to client` withdraws a page.
 
 What was made from a withdrawn page is withdrawn with it: a combined document or an overview that holds its text is neither shown in the room nor copied there, and is back once the page is. The room learns from the copy what a page was made from, and shows none of it: copy a page again to bring an older copy up to date.
 
@@ -759,6 +761,13 @@ The byte size of each of `files` under `rel` that is a regular file (symlinks ar
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` that matches one of `parents`, sorted.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### get_tree(rel, dst_dir)
 
 Copy the folder at `rel` into `dst_dir`; a symlinked document is refused.
@@ -909,6 +918,14 @@ The byte size of each of `files` under `rel` that is a regular file, in one remo
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` on the host that matches one
+of `parents` (written here, never taken from a name), sorted, in one remote call.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### get_tree(rel, dst_dir)
 
@@ -1206,6 +1223,7 @@ Move documents to the recycle bin (restorable).
 | [`share_guard`](_autosummary/annals.share_guard.html.md#module-annals.share_guard)             | An answer of the share server goes out only for the version of a document that was checked.                                                        |
 | [`share_page`](_autosummary/annals.share_page.html.md#module-annals.share_page)               | A share link's page with its text in it, and no script, so every reader can read it.                                                               |
 | [`sources`](_autosummary/annals.sources.html.md#module-annals.sources)                     | Item sources: everything the page lists, wherever it lives, as rows of one shape.                                                                  |
+| [`still_open`](_autosummary/annals.still_open.html.md#module-annals.still_open)               | What another annals, or a room, shows and is withdrawn or closed here (`annals still-open`).                                                       |
 | [`store`](_autosummary/annals.store.html.md#module-annals.store)                         | The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.                                                       |
 | [`tables`](_autosummary/annals.tables.html.md#module-annals.tables)                       | Scrolling, zooming tables for published html pages.                                                                                                |
 | [`tags`](_autosummary/annals.tags.html.md#module-annals.tags)                           | The owner's tags: a `MutableMapping` from item key to tag list, kept apart from the items.                                                         |
@@ -7721,6 +7739,36 @@ their kind is recomputed from the main file so they show inline too.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 
+# _autosummary/annals.still_open.html.md
+
+# annals.still_open
+
+What another annals, or a room, shows and is withdrawn or closed here (`annals still-open`).
+
+Pages are copied, then binned, deleted or made private where they came from, and the copy may
+still be there. [`still_open()`](_autosummary/annals.still_open.html.md#annals.still_open.still_open) finds those: it takes what the other place serves from the
+folders that are there, each earlier version too, and asks this annals about each, by the
+rules a copy and a share go by ([`annals.records.closing_tags()`](_autosummary/annals.records.html.md#annals.records.closing_tags),
+[`annals.store.withdrawn_from()`](_autosummary/annals.store.html.md#annals.store.withdrawn_from)). Ids and states, no titles. It changes nothing.
+
+### Functions
+
+| [`still_open`](_autosummary/annals.still_open.html.md#annals.still_open.still_open)(src, dst, \*, room)   | The pages of `dst` that its readers can open and that are withdrawn or closed in `src`: `{"room", "looked_at", "pages": [{"id", "why"}], "only_there": [id]}`.   |
+|-----------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+### annals.still_open.still_open(src, dst, `*`, room)
+
+The pages of `dst` that its readers can open and that are withdrawn or closed in
+`src`: `{"room", "looked_at", "pages": [{"id", "why"}], "only_there": [id]}`.
+
+`room`: whether `dst` shows what it holds whatever its tags. `only_there` are open
+there and unknown here: published there, or copied by an earlier version of annals and
+deleted here since. Pass stores that do not settle, and nothing is written.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+
 # _autosummary/annals.store.html.md
 
 # annals.store
@@ -8892,6 +8940,7 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 | [`META_GLOB`](_autosummary/annals.target.html.md#annals.target.META_GLOB)    | each document's meta.json                                                                                                           |
 | [`LOCK_NOTE`](_autosummary/annals.target.html.md#annals.target.LOCK_NOTE)    | the note a lock directory is created with (see [`Target.make_lock()`](_autosummary/annals.target.html.md#annals.target.Target.make_lock))                 |
 | [`SSH_SHARE_S`](_autosummary/annals.target.html.md#annals.target.SSH_SHARE_S)  | the several calls of one command (and the next command soon after) reuse it instead of paying a handshake each (~3 s to a far host) |
+| [`LIST_END`](_autosummary/annals.target.html.md#annals.target.LIST_END)     | without it the answer is not whole                                                                                                  |
 
 ### Functions
 
@@ -8907,6 +8956,13 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 |-----------------------------------------------------------------------------|-----------------------------------------------------------------------------|
 | [`SshTarget`](_autosummary/annals.target.html.md#annals.target.SshTarget)(host, root)      | `host:path` on another machine, via the system ssh and rsync in batch mode. |
 | [`Target`](_autosummary/annals.target.html.md#annals.target.Target)(\*args, \*\*kwargs) | What the store needs from wherever the documents live.                      |
+
+### annals.target.LIST_END *= ':end'*
+
+without it the answer is not whole
+
+* **Type:**
+  the last line of a remote listing
 
 ### annals.target.LOCK_NOTE *= 'lock.json'*
 
@@ -8944,6 +9000,13 @@ The byte size of each of `files` under `rel` that is a regular file (symlinks ar
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` that matches one of `parents`, sorted.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### get_tree(rel, dst_dir)
 
@@ -9072,6 +9135,14 @@ The byte size of each of `files` under `rel` that is a regular file, in one remo
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` on the host that matches one
+of `parents` (written here, never taken from a name), sorted, in one remote call.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### get_tree(rel, dst_dir)
 
 Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
@@ -9192,6 +9263,15 @@ The byte size of each of `files` under `rel` that is a regular file.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` that matches one of
+`parents` (patterns as a shell reads them: `*` leaves out what starts with a
+dot), by their path from `rel`, sorted. One that cannot be read is an error.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### get_tree(rel, dst_dir)
 
@@ -9609,6 +9689,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`shareable`](_autosummary/annals.tools.html.md#annals.tools.shareable)(doc_id, \*[, target, to])                | What the Share dialog offers for a document: its files, and the other annals documents its text links to. |
 | [`shares`](_autosummary/annals.tools.html.md#annals.tools.shares)(\*[, all, target, base_url, to])            | List share links, newest first (`all`: revoked and expired ones too).                                     |
 | [`show`](_autosummary/annals.tools.html.md#annals.tools.show)(doc_id, \*[, file, output, target, ...])      | A document's metadata, link, the groups it is in, and the annals links in its text.                       |
+| [`still_open`](_autosummary/annals.tools.html.md#annals.tools.still_open)(\*, to[, source, target])               | What the target `to` shows and is withdrawn or closed here: ids and states, no titles.                    |
 | [`tag`](_autosummary/annals.tools.html.md#annals.tools.tag)(doc_id, tags, \*[, target, to])                | Set a document's tags (comma separated; "" clears them), as the page's tag editor does.                   |
 | [`token_new`](_autosummary/annals.tools.html.md#annals.tools.token_new)(group, \*, name[, expires, target, to])  | Make a read token for ONE group: for an agent that cannot reach the store.                                |
 | [`token_revoke`](_autosummary/annals.tools.html.md#annals.tools.token_revoke)(ids, \*[, target, to])                | Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.              |
@@ -9625,7 +9706,7 @@ how many times a document that changes here while it is copied is fetched again
 
 what an agent or a tool is offered unless its host asks for more (MCP reads this)
 
-### annals.tools.EFFECTS *= {'aggregate': 'file', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'feedback': 'read', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
+### annals.tools.EFFECTS *= {'aggregate': 'file', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'feedback': 'read', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'still_open': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
 
 a surface serves the levels its caller
 allows. `read` changes nothing; `write` changes the store or a setting and can be undone
@@ -10107,6 +10188,27 @@ is shared, no link is made.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+### annals.tools.still_open(`*`, to, source=None, target=None)
+
+What the target `to` shows and is withdrawn or closed here: ids and states, no titles.
+
+For a room or another annals that pages were copied to. `pages` lists `{id, why}` for
+each that its readers can open while here it is in the bin, deleted, or `private` (its
+own tag, yours, or one of what it was made from), was made from a page that is in the bin,
+or has a record that cannot be read, here or there; `<id>@<n>` is an earlier version. A
+page of a room that is tagged `private` there is listed too: a room shows it all the
+same. So is one you sent on purpose (`copy --allow-private`). `only_there` are the ids
+that are unknown here: published there, or copied by an earlier version of annals and
+deleted here since. `room` says how `to` was read: a target that is a room and is not
+configured as one (`configure --room`) is judged as an annals, where a page tagged
+`private` is closed.
+
+It only reads, on both sides. `source` names the target to compare with, if not the
+default. To withdraw a page there: `annals trash <id> --to <name>`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
 ### annals.tools.tag(doc_id, tags, `*`, target=None, to=None)
 
 Set a document’s tags (comma separated; “” clears them), as the page’s tag editor does.
@@ -10153,7 +10255,7 @@ The operations whose effect is in `effects`, in the CLI’s order: the list a ca
 
 ```pycon
 >>> [f.__name__ for f in tools_with({"read"})]
-['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
+['ls', 'show', 'groups', 'references', 'shareable', 'still_open', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
 ```
 
 * **Return type:**
@@ -10212,16 +10314,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-25 01:07 UTC** from commit 09c9a9f on branch main, for **annals 0.0.162** (from pyproject.toml).
+This documentation was built on **2026-12-25 01:21 UTC** from commit 11201d0 on branch main, for **annals 0.0.163** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.163) is behind the latest release on PyPI (0.0.164): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 09c9a9f305d2692ecd976810b8c3bd83ba4503f8 |
+| Commit              | 11201d0ea4aa0deb3570c1fa744858e11cd31c9d |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10232,9 +10336,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51697774541                                                                   |
+| Run          | 51699417684                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 09c9a9f305d2692ecd976810b8c3bd83ba4503f8 (in the history of the built commit) |
+| Event commit | 11201d0ea4aa0deb3570c1fa744858e11cd31c9d (in the history of the built commit) |
 
 ## Tools
 
@@ -10259,13 +10363,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.162, the same as the documented version.
+Latest release: 0.0.164, newer than the documented version (0.0.163).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 09c9a9f305d2692ecd976810b8c3bd83ba4503f8
+git checkout 11201d0ea4aa0deb3570c1fa744858e11cd31c9d
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -341,6 +341,13 @@ The byte size of each of `files` under `rel` that is a regular file (symlinks ar
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` that matches one of `parents`, sorted.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### get_tree(rel, dst_dir)
 
 Copy the folder at `rel` into `dst_dir`; a symlinked document is refused.
@@ -491,6 +498,14 @@ The byte size of each of `files` under `rel` that is a regular file, in one remo
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+#### folders_in(rel, \*parents)
+
+The folders directly under each folder below `rel` on the host that matches one
+of `parents` (written here, never taken from a name), sorted, in one remote call.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### get_tree(rel, dst_dir)
 
@@ -788,6 +803,7 @@ Move documents to the recycle bin (restorable).
 | [`share_guard`](annals.share_guard.html.md#module-annals.share_guard)             | An answer of the share server goes out only for the version of a document that was checked.                                                        |
 | [`share_page`](annals.share_page.html.md#module-annals.share_page)               | A share link's page with its text in it, and no script, so every reader can read it.                                                               |
 | [`sources`](annals.sources.html.md#module-annals.sources)                     | Item sources: everything the page lists, wherever it lives, as rows of one shape.                                                                  |
+| [`still_open`](annals.still_open.html.md#module-annals.still_open)               | What another annals, or a room, shows and is withdrawn or closed here (`annals still-open`).                                                       |
 | [`store`](annals.store.html.md#module-annals.store)                         | The document store: a flat set of documents, tags, groups and a recycle bin, as plain files.                                                       |
 | [`tables`](annals.tables.html.md#module-annals.tables)                       | Scrolling, zooming tables for published html pages.                                                                                                |
 | [`tags`](annals.tags.html.md#module-annals.tags)                           | The owner's tags: a `MutableMapping` from item key to tag list, kept apart from the items.                                                         |

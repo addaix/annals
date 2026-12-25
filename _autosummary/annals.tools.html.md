@@ -51,6 +51,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`shareable`](#annals.tools.shareable)(doc_id, \*[, target, to])                | What the Share dialog offers for a document: its files, and the other annals documents its text links to. |
 | [`shares`](#annals.tools.shares)(\*[, all, target, base_url, to])            | List share links, newest first (`all`: revoked and expired ones too).                                     |
 | [`show`](#annals.tools.show)(doc_id, \*[, file, output, target, ...])      | A document's metadata, link, the groups it is in, and the annals links in its text.                       |
+| [`still_open`](#annals.tools.still_open)(\*, to[, source, target])               | What the target `to` shows and is withdrawn or closed here: ids and states, no titles.                    |
 | [`tag`](#annals.tools.tag)(doc_id, tags, \*[, target, to])                | Set a document's tags (comma separated; "" clears them), as the page's tag editor does.                   |
 | [`token_new`](#annals.tools.token_new)(group, \*, name[, expires, target, to])  | Make a read token for ONE group: for an agent that cannot reach the store.                                |
 | [`token_revoke`](#annals.tools.token_revoke)(ids, \*[, target, to])                | Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.              |
@@ -67,7 +68,7 @@ how many times a document that changes here while it is copied is fetched again
 
 what an agent or a tool is offered unless its host asks for more (MCP reads this)
 
-### annals.tools.EFFECTS *= {'aggregate': 'file', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'feedback': 'read', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
+### annals.tools.EFFECTS *= {'aggregate': 'file', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'feedback': 'read', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'still_open': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
 
 a surface serves the levels its caller
 allows. `read` changes nothing; `write` changes the store or a setting and can be undone
@@ -549,6 +550,27 @@ is shared, no link is made.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+### annals.tools.still_open(`*`, to, source=None, target=None)
+
+What the target `to` shows and is withdrawn or closed here: ids and states, no titles.
+
+For a room or another annals that pages were copied to. `pages` lists `{id, why}` for
+each that its readers can open while here it is in the bin, deleted, or `private` (its
+own tag, yours, or one of what it was made from), was made from a page that is in the bin,
+or has a record that cannot be read, here or there; `<id>@<n>` is an earlier version. A
+page of a room that is tagged `private` there is listed too: a room shows it all the
+same. So is one you sent on purpose (`copy --allow-private`). `only_there` are the ids
+that are unknown here: published there, or copied by an earlier version of annals and
+deleted here since. `room` says how `to` was read: a target that is a room and is not
+configured as one (`configure --room`) is judged as an annals, where a page tagged
+`private` is closed.
+
+It only reads, on both sides. `source` names the target to compare with, if not the
+default. To withdraw a page there: `annals trash <id> --to <name>`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
 ### annals.tools.tag(doc_id, tags, `*`, target=None, to=None)
 
 Set a document’s tags (comma separated; “” clears them), as the page’s tag editor does.
@@ -595,7 +617,7 @@ The operations whose effect is in `effects`, in the CLI’s order: the list a ca
 
 ```pycon
 >>> [f.__name__ for f in tools_with({"read"})]
-['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
+['ls', 'show', 'groups', 'references', 'shareable', 'still_open', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
 ```
 
 * **Return type:**

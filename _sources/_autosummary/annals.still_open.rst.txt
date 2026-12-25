@@ -1,0 +1,12 @@
+annals.still\_open
+==================
+
+.. automodule:: annals.still_open
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      still_open
+   

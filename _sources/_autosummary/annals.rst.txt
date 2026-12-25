@@ -73,6 +73,7 @@
    share_guard
    share_page
    sources
+   still_open
    store
    tables
    tags
