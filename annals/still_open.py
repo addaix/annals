@@ -126,6 +126,8 @@ def still_open(src: DocStore, dst: DocStore, *, room: bool) -> dict[str, Any]:
 
     def judge(page: _Page) -> None:
         meta, doc_id = page.meta, page.doc_id
+        if meta is not None and not isinstance(meta.get("version", 1), int):
+            raise TypeError("version")
         if meta is None:
             why[page.id] = [UNREADABLE_THERE]
         elif is_open(meta, doc_id):

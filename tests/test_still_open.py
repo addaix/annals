@@ -299,3 +299,10 @@ def test_what_no_reader_can_open_there_is_not_listed(all_open):
     waits = DocStore(room.target.root, settle=False)
     waits.publish(title="fine", text="x", replace=ids["fine"])
     assert not [i for i in listing("client") if ids["fine"] in i or "folder" in i]
+
+
+def test_nothing_of_an_odd_record_is_repeated(all_open):
+    main, other, room, ids = all_open
+    path = room.target.root / "docs" / ids["fine"] / "meta.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "version": "a word"}))
+    assert listing("client") == {ids["fine"]: ["one of its records cannot be read"]}
