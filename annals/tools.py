@@ -32,7 +32,9 @@ from annals.config import (
 )
 from annals.docfilter import DocFilter, parse_meta
 from annals.store import (
+    _marks_in,
     DOCS,
+    CLOSED_BY,
     COPIED,
     META,
     ROOM,
@@ -1515,6 +1517,8 @@ def _copy_doc(
                 metas = _metas_of_copy(folder, doc_id, read)
                 _redact_copy(folder, {p: made_of(src, m, read=read) for p, m in metas})
             _tag_as_closed(src, doc_id, folder, before, there=None if room else there)
+            if src.is_room and not room:
+                _keep_versions_there(dst, doc_id, folder)
             if dst.take_in(folder, doc_id, unless=not_now):
                 return {**meta, "kept_closed": sorted(before.there - before.here)}
         if not changed:
@@ -1638,22 +1642,32 @@ def _closing_now(
 
 
 def _withdrawn_there(src: DocStore, dst: DocStore, doc_id: str) -> frozenset[str]:
-    """The documents that were withdrawn from ``dst`` and that ``doc_id``, or an earlier
-    version of it, was made from there. A copy that does not say what it came without (an
-    earlier version of annals made it) may never have had them: those that are here are then
-    left out."""
+    """The documents that close ``doc_id``, or an earlier version of it, in ``dst``.
+
+    What a copy noted there of where it came from (``closed_by``) no longer counts for one
+    that is open here. And a page that is from here, whose copy there does not say what it
+    came without (an earlier version of annals made it), may never have had one that is here."""
     read, out = meta_reader(dst), set()
-    with suppress(KeyError):
-        refs = [
-            doc_id,
-            *(f"{doc_id}{VERSION_SEP}{n}" for n in _versions_here(dst, doc_id)),
-        ]
-        for meta in filter(None, map(read, refs)):
-            found = withdrawn_from(dst, meta, read=read)
-            if "away" not in meta:
-                found = [i for i in found if not src.holds(i)]
-            out.update(found)
+    live = set(src.target.list_dirs(DOCS))
+    live |= {mark_of(i) for i in live}
+    ours = _is_from_here(src, doc_id, read=meta_reader(src))
+    try:
+        past = [f"{doc_id}{VERSION_SEP}{n}" for n in _versions_here(dst, doc_id)]
+    except KeyError:
+        return frozenset()
+    for meta in filter(None, map(read, (doc_id, *past))):
+        noted = {*_marks_in(meta, CLOSED_BY)} - live
+        found = {*withdrawn_from(dst, {**meta, CLOSED_BY: sorted(noted)}, read=read)}
+        if ours and "away" not in meta:
+            found = {i for i in found if not src.holds(i)}
+        out |= found
     return frozenset(out)
+
+
+def _is_from_here(src: DocStore, doc_id: str, *, read: Callable) -> bool:
+    """Whether no version of ``doc_id`` that is here came by a copy."""
+    refs = (doc_id, *(f"{doc_id}{VERSION_SEP}{n}" for n in _versions_here(src, doc_id)))
+    return not any(COPIED in (read(ref) or {}) for ref in refs)
 
 
 def _closed_there(dst: DocStore, doc_id: str) -> frozenset[str]:
@@ -1716,14 +1730,22 @@ def _tag_as_closed(
         if current:
             meta[COPIED] = {"tags": sorted(((own & WITHHOLD_TAGS) | closed) - given)}
         if not room:
-            meta.pop("away", None)
-            # one that is withdrawn is not just away: without it, this stays closed there
+            for key in ("away", CLOSED_BY):
+                meta.pop(key, None)
             sources = sources_of(src, judged, read=read) - {doc_id}
-            sources -= {
-                *withdrawn_from(src, judged, read=read),
-                *closing.withdrawn_there,
-            }
-            meta["away"] = sorted(i for i in sources if i not in there)
+            away = {i for i in sources if i not in there}
+            if (
+                not current
+            ):  # it goes along closed (a page that is closed is not copied)
+                marks = {*made_of(src, judged, read=read)}
+                shut_there = {
+                    i for i in closing.withdrawn_there if i in sources or i in marks
+                }
+                away -= shut_there  # withdrawn from there, not just away
+                shut = shut_there.union(withdrawn_from(src, judged, read=read))
+                if shut:
+                    meta[CLOSED_BY] = sorted(shut)
+            meta["away"] = sorted(away)
         path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
@@ -1752,13 +1774,47 @@ def _leave_private_versions(
 
 def _leave_withdrawn_versions(src: DocStore, doc_id: str, copied: Path) -> None:
     """Take out of the copy of ``doc_id`` in ``copied`` the earlier versions that were made
-    from a document withdrawn since: a room never had that one, so it could not tell."""
+    from a document withdrawn since: a room never had that one, so it could not tell. So is
+    one whose record cannot be read."""
     import shutil
 
-    read = meta_reader(src)
-    for path, judged in _metas_of_copy(copied, doc_id, read):
-        if path.parent != copied and withdrawn_from(src, judged, read=read):
-            shutil.rmtree(path.parent)
+    read, past = meta_reader(src), copied / VERSIONS
+    for folder in [p for p in past.iterdir() if p.is_dir()] if past.is_dir() else ():
+        ref = f"{doc_id}{VERSION_SEP}{folder.name}"
+        try:
+            whole = is_record(json.loads((folder / META).read_text(encoding="utf-8")))
+            shut = not whole or withdrawn_from(src, read(ref), read=read)
+        except (AttributeError, KeyError, OSError, TypeError, ValueError):
+            shut = True
+        if shut:
+            shutil.rmtree(folder)
+
+
+def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
+    """Add to the copy of ``doc_id`` in ``copied``, which comes from a room, the earlier
+    versions that are there and that the room does not have: it was not given them."""
+    ours = copied / META
+    meta = json.loads(ours.read_text(encoding="utf-8"))
+    try:
+        there = dst.meta(doc_id).get("versions")
+        past = {n for n in _versions_here(dst, doc_id) if n.isdecimal()}
+    except KeyError:
+        return
+    missing = [
+        n
+        for n in sorted(past, key=int)
+        if int(n) < meta.get("version", 1) and not (copied / VERSIONS / n).exists()
+    ]
+    for n in missing:
+        dst.target.get_tree(
+            f"{dst.doc_rel(doc_id)}/{VERSIONS}/{n}", copied / VERSIONS / n
+        )
+    said = [v for v in there if isinstance(v, dict)] if isinstance(there, list) else []
+    kept = [v for v in said if str(v.get("n")) in missing]
+    if kept:
+        own = meta.get("versions") if isinstance(meta.get("versions"), list) else []
+        meta["versions"] = sorted([*own, *kept], key=lambda v: v["n"])
+        ours.write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
 def _refuse_private(
@@ -1971,10 +2027,7 @@ def _counts_of(
     there does not say what it came without (an earlier version made it), may be closed there
     by one it never came with: then only one that is not here either (``away``) counts. A room
     that does not say what a page was made from cannot tell, so there every one counts."""
-    past = (f"{meta['id']}{VERSION_SEP}{v}" for v in _versions_here(src, meta["id"]))
-    if not (
-        "away" in now or COPIED in meta or any(COPIED in (read(r) or {}) for r in past)
-    ):
+    if "away" not in now and _is_from_here(src, meta["id"], read=read):
         away = meta.get("away") or ()
         return lambda s: s in away
     marks = set(made_of(src, meta, read=read))
