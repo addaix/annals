@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-25T00:20:19Z",
+  "built_at": "2026-12-25T01:07:05Z",
   "package": {
     "name": "annals",
     "version": "0.0.162",
@@ -9,26 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "41559efe6b96a92f63a823bc931e350726574725",
-    "short_commit": "41559ef",
+    "commit": "09c9a9f305d2692ecd976810b8c3bd83ba4503f8",
+    "short_commit": "09c9a9f",
     "branch": "main",
-    "tags": [
-      "0.0.162"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/41559efe6b96a92f63a823bc931e350726574725",
+    "commit_url": "https://github.com/addaix/annals/commit/09c9a9f305d2692ecd976810b8c3bd83ba4503f8",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "6c1e88c65b938d8f00873072fadc92d95e631c8f",
+    "sha": "09c9a9f305d2692ecd976810b8c3bd83ba4503f8",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51691514679",
-    "run_url": "https://github.com/addaix/annals/actions/runs/51691514679",
+    "run_id": "51697774541",
+    "run_url": "https://github.com/addaix/annals/actions/runs/51697774541",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -58,20 +56,18 @@
   },
   "site": {
     "modules_documented": 44,
-    "objects_documented": 854
+    "objects_documented": 855
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.161",
-    "relation": "ahead",
+    "latest": "0.0.162",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 41559efe6b96a92f63a823bc931e350726574725\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout 09c9a9f305d2692ecd976810b8c3bd83ba4503f8\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.162) is ahead of the latest release on PyPI (0.0.161): these docs describe unreleased code."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

@@ -508,7 +508,8 @@ copy. The source must be readable from this machine (a directory, or <code class
 A copy to a room, whose readers are outside, is refused when it holds a document tagged
 <code class="docutils literal notranslate"><span class="pre">private</span></code> or made from one (nothing is copied), unless <code class="docutils literal notranslate"><span class="pre">allow_private</span></code>: the tags
 you gave on your own page stay there, so the room could not tell. An earlier version
-that was private is left out of the copy, unless <code class="docutils literal notranslate"><span class="pre">allow_private</span></code>. A copy to another
+that was private is left out of the copy, unless <code class="docutils literal notranslate"><span class="pre">allow_private</span></code>, and so is, always, one
+made from a document that is in the bin or deleted here. A copy to another
 annals carries <code class="docutils literal notranslate"><span class="pre">private</span></code> and <code class="docutils literal notranslate"><span class="pre">noindex</span></code>, whoever gave them, and a document made from
 a private one is tagged so there.</p>
 <p>A document in the bin here is not copied. When a group is copied, neither is one that was

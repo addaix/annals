@@ -57,6 +57,7 @@ replacement twice and nothing is ever deleted.
 | [`SIDECAR_SUFFIXES`](#annals.store.SIDECAR_SUFFIXES)   | timed text published beside an audio file, named `<stem><suffix>` in the same folder (the suffix in any case): a transcript (`.cues.json`, `.vtt` or `.srt`) and chapters (`.chapters.vtt`).                                                                                                                                                                           |
 | [`JOINERS`](#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                                                                                                            |
 | [`UNKNOWN_PARENT`](#annals.store.UNKNOWN_PARENT)     | nothing says it is open                                                                                                                                                                                                                                                                                                                                                |
+| [`CLOSED_BY`](#annals.store.CLOSED_BY)          | what an earlier version was closed by where it was copied from, in its record                                                                                                                                                                                                                                                                                          |
 | [`PROVENANCE_KEYS`](#annals.store.PROVENANCE_KEYS)    | `source` (the publisher's host, cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can open) and `sessions` (the sessions that made it, with their claude.ai links: [`annals.sessions`](annals.sessions.html.md#module-annals.sessions)), and `carries` ([`carried_by()`](#annals.store.carried_by)). |
 | [`COPIED`](#annals.store.COPIED)             | `{"tags": [...]}`, those that closed it where it came from.                                                                                                                                                                                                                                                                                                            |
 | [`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)     | everything a reader's page needs, and nothing else, so a field added later stays out until named here                                                                                                                                                                                                                                                                  |
@@ -108,6 +109,10 @@ version of a page lives there, and the document’s page links out to it
 
 * **Type:**
   hosts an artifact link (`publish(artifact=...)`) may point at
+
+### annals.store.CLOSED_BY *= 'closed_by'*
+
+what an earlier version was closed by where it was copied from, in its record
 
 ### annals.store.COPIED *= 'copied'*
 
@@ -544,7 +549,7 @@ the longest title a group may have (a longer one is refused, not cut)
 
 `<id>.r<stamp>-<hex>` is a pending replacement of `<id>`
 
-### annals.store.PROVENANCE_KEYS *= ('source', 'artifact', 'sessions', 'carries', 'away')*
+### annals.store.PROVENANCE_KEYS *= ('source', 'artifact', 'sessions', 'carries', 'away', 'closed_by')*
 
 `source` (the publisher’s host,
 cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can
@@ -961,12 +966,13 @@ token does. An id each, or a hash where the id is not known (a room).
 One in the bin counts, and one that is here with a record nobody can read: what that one
 was made from may be in the bin. One that is not here any more counts for what holds its text (a
 combined document, a new version of one), not for an overview of it, which has a text of
-its own, nor for a copy that came here without it (`away`).
+its own, nor for a copy that came here without it (`away`). What closed an earlier
+version where it was copied from (`closed_by`) closes it here, until that is here.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions', 'carries', 'away'))
+### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions', 'carries', 'away', 'closed_by'))
 
 `meta` without the keys that say where it came from.
 

@@ -32,6 +32,7 @@ annals.store
       SIDECAR_SUFFIXES
       JOINERS
       UNKNOWN_PARENT
+      CLOSED_BY
       PROVENANCE_KEYS
       COPIED
       ROOM_META_KEYS

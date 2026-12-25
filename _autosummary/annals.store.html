@@ -127,6 +127,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#annals.store.ARTIFACT_HOSTS"><code class="docutils literal notranslate"><span class="pre">ARTIFACT_HOSTS</span></code></a></li>
+<li><a class="reference internal" href="#annals.store.CLOSED_BY"><code class="docutils literal notranslate"><span class="pre">CLOSED_BY</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.COPIED"><code class="docutils literal notranslate"><span class="pre">COPIED</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.COPYING_PREFIX"><code class="docutils literal notranslate"><span class="pre">COPYING_PREFIX</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.COPYING_STALE_S"><code class="docutils literal notranslate"><span class="pre">COPYING_STALE_S</span></code></a></li>
@@ -374,13 +375,16 @@ replacement twice and nothing is ever deleted.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.store.UNKNOWN_PARENT" title="annals.store.UNKNOWN_PARENT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UNKNOWN_PARENT</span></code></a></p></td>
 <td><p>nothing says it is open</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.PROVENANCE_KEYS" title="annals.store.PROVENANCE_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROVENANCE_KEYS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.CLOSED_BY" title="annals.store.CLOSED_BY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLOSED_BY</span></code></a></p></td>
+<td><p>what an earlier version was closed by where it was copied from, in its record</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.PROVENANCE_KEYS" title="annals.store.PROVENANCE_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROVENANCE_KEYS</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (the publisher's host, cwd, session and <code class="docutils literal notranslate"><span class="pre">--meta</span></code> keys), <code class="docutils literal notranslate"><span class="pre">artifact</span></code> (a claude.ai link only the owner can open) and <code class="docutils literal notranslate"><span class="pre">sessions</span></code> (the sessions that made it, with their claude.ai links: <a class="reference internal" href="annals.sessions.html#module-annals.sessions" title="annals.sessions"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.sessions</span></code></a>), and <code class="docutils literal notranslate"><span class="pre">carries</span></code> (<a class="reference internal" href="#annals.store.carried_by" title="annals.store.carried_by"><code class="xref py py-func docutils literal notranslate"><span class="pre">carried_by()</span></code></a>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.COPIED" title="annals.store.COPIED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COPIED</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.COPIED" title="annals.store.COPIED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COPIED</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{&quot;tags&quot;:</span> <span class="pre">[...]}</span></code>, those that closed it where it came from.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.ROOM_META_KEYS" title="annals.store.ROOM_META_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_META_KEYS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.ROOM_META_KEYS" title="annals.store.ROOM_META_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_META_KEYS</span></code></a></p></td>
 <td><p>everything a reader's page needs, and nothing else, so a field added later stays out until named here</p></td>
 </tr>
 </tbody>
@@ -506,6 +510,12 @@ version of a page lives there, and the document’s page links out to it</p>
 <dd class="field-odd"><p>hosts an artifact link (<code class="docutils literal notranslate"><span class="pre">publish(artifact=...)</span></code>) may point at</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.store.CLOSED_BY">
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">CLOSED_BY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'closed_by'</span></span><a class="headerlink" href="#annals.store.CLOSED_BY" title="Link to this definition">#</a></dt>
+<dd><p>what an earlier version was closed by where it was copied from, in its record</p>
 </dd></dl>
 
 <dl class="py data">
@@ -1118,7 +1128,7 @@ being archived) between renames, and <code class="docutils literal notranslate">
 
 <dl class="py data">
 <dt class="sig sig-object py" id="annals.store.PROVENANCE_KEYS">
-<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">PROVENANCE_KEYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('source',</span> <span class="pre">'artifact',</span> <span class="pre">'sessions',</span> <span class="pre">'carries',</span> <span class="pre">'away')</span></span><a class="headerlink" href="#annals.store.PROVENANCE_KEYS" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">PROVENANCE_KEYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('source',</span> <span class="pre">'artifact',</span> <span class="pre">'sessions',</span> <span class="pre">'carries',</span> <span class="pre">'away',</span> <span class="pre">'closed_by')</span></span><a class="headerlink" href="#annals.store.PROVENANCE_KEYS" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (the publisher’s host,
 cwd, session and <code class="docutils literal notranslate"><span class="pre">--meta</span></code> keys), <code class="docutils literal notranslate"><span class="pre">artifact</span></code> (a claude.ai link only the owner can
 open) and <code class="docutils literal notranslate"><span class="pre">sessions</span></code> (the sessions that made it, with their claude.ai links:
@@ -1678,7 +1688,8 @@ token does. An id each, or a hash where the id is not known (a room).</p>
 <p>One in the bin counts, and one that is here with a record nobody can read: what that one
 was made from may be in the bin. One that is not here any more counts for what holds its text (a
 combined document, a new version of one), not for an overview of it, which has a text of
-its own, nor for a copy that came here without it (<code class="docutils literal notranslate"><span class="pre">away</span></code>).</p>
+its own, nor for a copy that came here without it (<code class="docutils literal notranslate"><span class="pre">away</span></code>). What closed an earlier
+version where it was copied from (<code class="docutils literal notranslate"><span class="pre">closed_by</span></code>) closes it here, until that is here.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
@@ -1688,7 +1699,7 @@ its own, nor for a copy that came here without it (<code class="docutils literal
 
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.store.without_provenance">
-<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">without_provenance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meta</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('source',</span> <span class="pre">'artifact',</span> <span class="pre">'sessions',</span> <span class="pre">'carries',</span> <span class="pre">'away')</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#without_provenance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.without_provenance" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">without_provenance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meta</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('source',</span> <span class="pre">'artifact',</span> <span class="pre">'sessions',</span> <span class="pre">'carries',</span> <span class="pre">'away',</span> <span class="pre">'closed_by')</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#without_provenance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.without_provenance" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">meta</span></code> without the keys that say where it came from.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">without_provenance</span><span class="p">({</span><span class="s2">"id"</span><span class="p">:</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"h"</span><span class="p">},</span> <span class="s2">"artifact"</span><span class="p">:</span> <span class="s2">"x"</span><span class="p">})</span>
 </span><span data-line="2"><span class="go">{'id': 'a'}</span>

@@ -1,4 +1,4 @@
-> built 2026-12-25 00:20 UTC from 41559ef (main) · annals 0.0.162. Details: build_info.json
+> built 2026-12-25 01:07 UTC from 09c9a9f (main) · annals 0.0.162. Details: build_info.json
 
 # index.html.md
 
@@ -7782,6 +7782,7 @@ replacement twice and nothing is ever deleted.
 | [`SIDECAR_SUFFIXES`](_autosummary/annals.store.html.md#annals.store.SIDECAR_SUFFIXES)   | timed text published beside an audio file, named `<stem><suffix>` in the same folder (the suffix in any case): a transcript (`.cues.json`, `.vtt` or `.srt`) and chapters (`.chapters.vtt`).                                                                                                                                                                           |
 | [`JOINERS`](_autosummary/annals.store.html.md#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                                                                                                            |
 | [`UNKNOWN_PARENT`](_autosummary/annals.store.html.md#annals.store.UNKNOWN_PARENT)     | nothing says it is open                                                                                                                                                                                                                                                                                                                                                |
+| [`CLOSED_BY`](_autosummary/annals.store.html.md#annals.store.CLOSED_BY)          | what an earlier version was closed by where it was copied from, in its record                                                                                                                                                                                                                                                                                          |
 | [`PROVENANCE_KEYS`](_autosummary/annals.store.html.md#annals.store.PROVENANCE_KEYS)    | `source` (the publisher's host, cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can open) and `sessions` (the sessions that made it, with their claude.ai links: [`annals.sessions`](_autosummary/annals.sessions.html.md#module-annals.sessions)), and `carries` ([`carried_by()`](_autosummary/annals.store.html.md#annals.store.carried_by)). |
 | [`COPIED`](_autosummary/annals.store.html.md#annals.store.COPIED)             | `{"tags": [...]}`, those that closed it where it came from.                                                                                                                                                                                                                                                                                                            |
 | [`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS)     | everything a reader's page needs, and nothing else, so a field added later stays out until named here                                                                                                                                                                                                                                                                  |
@@ -7833,6 +7834,10 @@ version of a page lives there, and the document’s page links out to it
 
 * **Type:**
   hosts an artifact link (`publish(artifact=...)`) may point at
+
+### annals.store.CLOSED_BY *= 'closed_by'*
+
+what an earlier version was closed by where it was copied from, in its record
 
 ### annals.store.COPIED *= 'copied'*
 
@@ -8269,7 +8274,7 @@ the longest title a group may have (a longer one is refused, not cut)
 
 `<id>.r<stamp>-<hex>` is a pending replacement of `<id>`
 
-### annals.store.PROVENANCE_KEYS *= ('source', 'artifact', 'sessions', 'carries', 'away')*
+### annals.store.PROVENANCE_KEYS *= ('source', 'artifact', 'sessions', 'carries', 'away', 'closed_by')*
 
 `source` (the publisher’s host,
 cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can
@@ -8686,12 +8691,13 @@ token does. An id each, or a hash where the id is not known (a room).
 One in the bin counts, and one that is here with a record nobody can read: what that one
 was made from may be in the bin. One that is not here any more counts for what holds its text (a
 combined document, a new version of one), not for an overview of it, which has a text of
-its own, nor for a copy that came here without it (`away`).
+its own, nor for a copy that came here without it (`away`). What closed an earlier
+version where it was copied from (`closed_by`) closes it here, until that is here.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions', 'carries', 'away'))
+### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions', 'carries', 'away', 'closed_by'))
 
 `meta` without the keys that say where it came from.
 
@@ -9731,7 +9737,8 @@ copy. The source must be readable from this machine (a directory, or `host:/path
 A copy to a room, whose readers are outside, is refused when it holds a document tagged
 `private` or made from one (nothing is copied), unless `allow_private`: the tags
 you gave on your own page stay there, so the room could not tell. An earlier version
-that was private is left out of the copy, unless `allow_private`. A copy to another
+that was private is left out of the copy, unless `allow_private`, and so is, always, one
+made from a document that is in the bin or deleted here. A copy to another
 annals carries `private` and `noindex`, whoever gave them, and a document made from
 a private one is tagged so there.
 
@@ -10205,20 +10212,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-25 00:20 UTC** from commit 41559ef on branch main, for **annals 0.0.162** (from pyproject.toml).
+This documentation was built on **2026-12-25 01:07 UTC** from commit 09c9a9f on branch main, for **annals 0.0.162** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.162) is ahead of the latest release on PyPI (0.0.161): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 41559efe6b96a92f63a823bc931e350726574725 |
+| Commit              | 09c9a9f305d2692ecd976810b8c3bd83ba4503f8 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.162                                  |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/annals         |
 
@@ -10227,9 +10232,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51691514679                                                                   |
+| Run          | 51697774541                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 6c1e88c65b938d8f00873072fadc92d95e631c8f (in the history of the built commit) |
+| Event commit | 09c9a9f305d2692ecd976810b8c3bd83ba4503f8 (in the history of the built commit) |
 
 ## Tools
 
@@ -10254,13 +10259,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.161, older than the documented version (0.0.162).
+Latest release: 0.0.162, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 41559efe6b96a92f63a823bc931e350726574725
+git checkout 09c9a9f305d2692ecd976810b8c3bd83ba4503f8
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -179,7 +179,8 @@ copy. The source must be readable from this machine (a directory, or `host:/path
 A copy to a room, whose readers are outside, is refused when it holds a document tagged
 `private` or made from one (nothing is copied), unless `allow_private`: the tags
 you gave on your own page stay there, so the room could not tell. An earlier version
-that was private is left out of the copy, unless `allow_private`. A copy to another
+that was private is left out of the copy, unless `allow_private`, and so is, always, one
+made from a document that is in the bin or deleted here. A copy to another
 annals carries `private` and `noindex`, whoever gave them, and a document made from
 a private one is tagged so there.
 
