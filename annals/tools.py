@@ -1648,15 +1648,15 @@ def _withdrawn_there(src: DocStore, dst: DocStore, doc_id: str) -> frozenset[str
     that is open here. And a page that is from here, whose copy there does not say what it
     came without (an earlier version of annals made it), may never have had one that is here."""
     read, out = meta_reader(dst), set()
-    live = set(src.target.list_dirs(DOCS))
-    live |= {mark_of(i) for i in live}
     ours = _is_from_here(src, doc_id, read=meta_reader(src))
     try:
         past = [f"{doc_id}{VERSION_SEP}{n}" for n in _versions_here(dst, doc_id)]
     except KeyError:
         return frozenset()
     for meta in filter(None, map(read, (doc_id, *past))):
-        noted = {*_marks_in(meta, CLOSED_BY)} - live
+        if noted := {*_marks_in(meta, CLOSED_BY)}:
+            live = src.target.list_dirs(DOCS)
+            noted -= {*live, *map(mark_of, live)}
         found = {*withdrawn_from(dst, {**meta, CLOSED_BY: sorted(noted)}, read=read)}
         if ours and "away" not in meta:
             found = {i for i in found if not src.holds(i)}
