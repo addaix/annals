@@ -14,6 +14,7 @@ can replace it (``mk_api(tags=...)``), e.g. a table in a database.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from typing import Any
 
@@ -65,6 +66,18 @@ def normalize_tags(tags: Iterable[str]) -> list[str]:
     if len(out) > MAX_TAGS_PER_ITEM:
         raise ValueError(f"at most {MAX_TAGS_PER_ITEM} tags per item")
     return sorted(out.values(), key=str.lower)
+
+
+def reads_as(tag: str, given: str) -> bool:
+    """Whether a person who wrote ``given`` meant ``tag``: other punctuation, letters of
+    another width or a space nobody sees make another tag of it, not another meaning.
+
+    >>> reads_as("private", "Private."), reads_as("private", "privately")
+    (True, False)
+    """
+    text = unicodedata.normalize("NFKC", given).casefold()
+    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return tag in (w.strip("-_") for w in re.split(r"[^\w-]+", text))
 
 
 def is_tag_list(value: Any) -> bool:

@@ -107,6 +107,7 @@ from annals.share import (
     filter_refs,
     text_kind,
 )
+from annals.share_guard import AsChecked, checked
 from annals.share_page import (
     SHARE_FILE,
     STATIC_FILE_MAX_BYTES,
@@ -302,6 +303,8 @@ def mk_share_api(
         title=f"{title} share", docs_url=None, redoc_url=None, openapi_url=None
     )
 
+    app.add_middleware(AsChecked, state_of=shares.state_of)  # inside the next one
+
     @app.middleware("http")
     async def _private_headers(request: Request, call_next):
         response = await call_next(request)
@@ -327,16 +330,38 @@ def mk_share_api(
         """The feedback settings that apply to a share's pages (``None``: a plain share)."""
         return feedback if feedback and feedback_of(rec) is not None else None
 
-    def _open(token: str, request: Request) -> dict[str, Any]:
+    def _status(token: str, request: Request, doc_id: str | None = None):
+        """The link's state and record, for the versions that are there now of ``doc_id``,
+        or of every document of the link; the answer goes out only while they are."""
+        rec = shares.record(token)
+        if (
+            rec is None
+            or shares.links.status(token)[0] != "ok"
+            or not _unlocked(rec, request)
+        ):
+            return shares.status(token)  # nothing of a page is read for it
+        ids = tuple(rec["docs"])
+        if doc_id is not None:
+            ids = (doc_id,) if doc_id in ids else ()
+        at = shares.state_of(ids)
+        checked(request.scope, ids, at)
+        return shares.status(token, at=at)
+
+    def _unlocked(rec: dict[str, Any], request: Request) -> bool:
+        return shares.unlocked(
+            rec, request.cookies.get(COOKIE_NAME), max_age_s=unlock_max_age_s
+        )
+
+    def _open(
+        token: str, request: Request, doc_id: str | None = None
+    ) -> dict[str, Any]:
         """The live record, or the HTTP error a JSON or file request gets."""
-        state, rec = shares.status(token)
+        state, rec = _status(token, request, doc_id)
         if state == "missing":
             raise HTTPException(404, "no such link")
         if state == "expired":
             raise HTTPException(410, "this link has expired")
-        if not shares.unlocked(
-            rec, request.cookies.get(COOKIE_NAME), max_age_s=unlock_max_age_s
-        ):
+        if not _unlocked(rec, request):
             raise HTTPException(401, "this link needs its password")
         return rec
 
@@ -522,7 +547,7 @@ def mk_share_api(
 
     def _page(token: str, request: Request, doc_id: str | None = None) -> Response:
         ui = f"{_root(request)}/ui"
-        state, rec = shares.status(token)
+        state, rec = _status(token, request, doc_id)
         if state == "missing":
             return _message_page(
                 "Link not found",
@@ -652,9 +677,9 @@ def mk_share_api(
     async def unlock(token: str, request: Request) -> Response:
         ui = f"{_root(request)}/ui"
         state, rec = await anyio.to_thread.run_sync(shares.status, token)
-        if state != "ok":
-            return await anyio.to_thread.run_sync(_page, token, request)
         link = _link(request, token)
+        if state != "ok":  # the page says so
+            return RedirectResponse(f"{link}/", status_code=303, headers=NO_STORE)
         body = await request.body()
         form = parse_qs(body[:MAX_FORM_BYTES].decode("utf-8", "replace"))
         password = (form.get("password") or [""])[0]
@@ -720,7 +745,7 @@ def mk_share_api(
     @app.get("/{token}/docs/{doc_id}")
     def shared_doc(token: str, doc_id: str, request: Request) -> JSONResponse:
         """One shared document: only its included files, and its text filtered."""
-        rec = _open(token, request)
+        rec = _open(token, request, doc_id)
         meta, files = _shared_files(rec, doc_id)
         out = _public_meta(meta, files)
         main_size = (meta.get("sizes") or {}).get(meta["main"], 0)
@@ -737,7 +762,7 @@ def mk_share_api(
         return JSONResponse(out, headers=NO_STORE)
 
     def _shared_path(token: str, doc_id: str, rel: str, request: Request):
-        rec = _open(token, request)
+        rec = _open(token, request, doc_id)
         _, files = _shared_files(rec, doc_id)
         if rel not in files:
             raise HTTPException(404, "no such file in this share")
@@ -827,7 +852,7 @@ def mk_share_api(
         base: str = "",
     ) -> Response:
         """The shared page as a ``.md`` or ``.pdf``: its filtered text, its included files."""
-        rec = await anyio.to_thread.run_sync(_open, token, request)
+        rec = await anyio.to_thread.run_sync(_open, token, request, doc_id)
         meta, files = await anyio.to_thread.run_sync(_shared_files, rec, doc_id)
         rel = file or meta["main"]
         if rel not in files or kind_of(rel) != "md":
@@ -892,7 +917,7 @@ def mk_share_api(
             locked = await anyio.to_thread.run_sync(_locked_form, token, request)
             if locked is not None:
                 return locked
-        rec = await anyio.to_thread.run_sync(_open, token, request)
+        rec = await anyio.to_thread.run_sync(_open, token, request, only)
         docs = await anyio.to_thread.run_sync(shares.included, rec)
         if only is not None:
             docs = [(m, f) for m, f in docs if m["id"] == only]

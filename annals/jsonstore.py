@@ -75,6 +75,11 @@ class JsonFileStore(MutableMapping[str, Any]):
     def _writing(self):
         """The thread lock, plus an exclusive lock other processes respect."""
         with self._lock:
+            if self.path.is_symlink() and not self.path.exists():
+                raise ValueError(  # a new file in its place would hold none of its entries
+                    f"{self.path.name} is a link to a file that is not there: put that "
+                    "file back, or remove the link"
+                )
             if fcntl is None:
                 yield
                 return

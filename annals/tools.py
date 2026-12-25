@@ -14,7 +14,6 @@ import dataclasses
 import json
 import os
 import hashlib
-import re
 import socket
 import time
 from contextlib import contextmanager, suppress
@@ -58,7 +57,7 @@ from annals.store import (
     without_provenance,
 )
 from annals.sessions import session_url_from_env
-from annals.tags import WITHHOLD_TAGS, is_tag_list, split_tags
+from annals.tags import WITHHOLD_TAGS, is_tag_list, reads_as, split_tags
 from annals.target import SshTarget, check_rel, parse_target
 
 _dispatch_funcs: list[
@@ -506,7 +505,7 @@ def publish(
         source, artifact = {}, None
         from annals.share import PRIVATE_TAG
 
-        if said := [t for t in split_tags(tag_list) if _reads_as(PRIVATE_TAG, t)]:
+        if said := [t for t in split_tags(tag_list) if reads_as(PRIVATE_TAG, t)]:
             raise ValueError(
                 f"refused: a document tagged '{said[0]}' does not go to a room, "
                 "which shows what it holds to people outside. Publish it without that tag."
@@ -990,7 +989,7 @@ def tag(
     kind, ref = _parse_ref(doc_id)
     if kind == "group":
         raise ValueError("annals tag names a document, not a group")
-    if settings.room and any(_reads_as(PRIVATE_TAG, t) for t in split_tags([tags])):
+    if settings.room and any(reads_as(PRIVATE_TAG, t) for t in split_tags([tags])):
         document = split_version(ref)[0]
         if isinstance(
             store.target, LocalTarget
@@ -1047,16 +1046,6 @@ def restore(
             said.insert(0, f"the room's readers can open {', '.join(opened)} again")
         out["note"] = "; ".join(said)
     return out
-
-
-def _reads_as(tag: str, given: str) -> bool:
-    """Whether a person who wrote ``given`` meant ``tag``: other punctuation, letters of
-    another width or a space nobody sees make another tag of it, not another meaning."""
-    import unicodedata
-
-    text = unicodedata.normalize("NFKC", given).casefold()
-    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
-    return tag in (w.strip("-_") for w in re.split(r"[^\w-]+", text))
 
 
 def _to_flag(to: str | None) -> str:

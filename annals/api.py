@@ -361,6 +361,14 @@ def media_type_of(rel: str) -> str:
     return override or mimetypes.guess_type(rel)[0] or "application/octet-stream"
 
 
+def _modified(records, key: str, change: Callable[[Any], Any]) -> Any:
+    """``records.modify(key, change)``; a 422 that says why when they cannot be written."""
+    try:
+        return records.modify(key, change)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
 def mk_api(
     *,
     data_dir: Path | str | None = None,
@@ -955,7 +963,7 @@ def _mk_api(
     @api.delete("/listening/{doc_id}", dependencies=[Depends(_require_same_origin)])
     def forget_listening(doc_id: str, request: Request) -> dict[str, Any]:
         """Forget what this reader heard of a document: it reads as not started again."""
-        _records(request).modify(doc_id, lambda r: None)
+        _modified(_records(request), doc_id, lambda r: None)
         return listen_log.summary(None)
 
     # -- what each reader opened: the list marks the unread documents -----------------
@@ -986,7 +994,7 @@ def _mk_api(
             "version_of"
         ):  # an older version: the document as it is now is not read
             return records.get(meta["version_of"]) or {}
-        return records.modify(meta["id"], lambda r: opened_log.record_open(r))
+        return _modified(records, meta["id"], lambda r: opened_log.record_open(r))
 
     # -- preferences: each reader's page settings, kept for all their devices ----------
     def _prefs(request: Request):
@@ -1016,7 +1024,7 @@ def _mk_api(
     def reset_prefs(section: str, request: Request) -> dict[str, Any]:
         """Forget this reader's ``section``: the page's defaults apply again."""
         records = _prefs(request)
-        records.modify(section, lambda v: None)
+        _modified(records, section, lambda v: None)
         return records.snapshot()
 
     # -- highlights: passages a reader kept, each reader's own -------------------------

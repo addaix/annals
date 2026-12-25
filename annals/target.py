@@ -237,8 +237,8 @@ class LocalTarget:
         return out
 
     def exists(self, rel: str) -> bool:
-        """Whether anything exists at ``rel``."""
-        return self._abs(rel).exists()
+        """Whether anything exists at ``rel``, a link to nothing too."""
+        return os.path.lexists(self._abs(rel))
 
     def read_text(self, rel: str) -> str:
         """The text of the file at ``rel``; a symlink pointing out of the root is refused."""
@@ -465,8 +465,9 @@ class SshTarget:
         return {f: n for f, n in zip(files, sizes) if n >= 0}
 
     def exists(self, rel: str) -> bool:
-        """Whether anything exists at ``rel`` on the host."""
-        out = self._ssh(f"test -e {_q(self._abs(rel))} && echo yes || echo no")
+        """Whether anything exists at ``rel`` on the host, a link to nothing too."""
+        path = _q(self._abs(rel))
+        out = self._ssh(f"test -e {path} -o -L {path} && echo yes || echo no")
         return out.strip() == "yes"
 
     def read_first(
@@ -509,10 +510,11 @@ class SshTarget:
         )
 
     def list_dirs(self, rel: str) -> list[str]:
-        """The names directly under ``rel`` on the host (hidden ones too), sorted; empty if ``rel`` is not a folder."""
+        """The names of the folders directly under ``rel`` on the host (hidden ones too), sorted; empty if ``rel`` is not a folder."""
         base = _q(self._abs(rel))
         out = self._ssh(
-            f"[ -d {base} ] && ls -1A {base} || true"
+            f"[ -d {base} ] && cd {base} && ls -1A | while IFS= read -r n; do "
+            '[ -d "./$n" ] && printf "%s\\n" "$n"; done; true'
         )  # as local: hidden too
         return sorted(name for name in out.splitlines() if name)
 

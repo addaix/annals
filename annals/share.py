@@ -42,14 +42,14 @@ import logging
 import re
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from collections.abc import Iterator, Mapping, MutableMapping
 from html import escape as _escape
 from types import MappingProxyType
 from html.parser import HTMLParser
 from datetime import datetime
 from typing import Any, Callable, Iterable
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 from caplinks import (  # noqa: F401  (ScryptHasher, is_expired, parse_expires: re-exported)
     DFLT_EXPIRES,
@@ -76,7 +76,8 @@ SHARES = "shares"
 #: an annals id (doc or group) as :func:`annals.store.mk_id` makes them
 ANNALS_ID = r"\d{8}-\d{6}-[a-z0-9]+(?:-[a-z0-9]+)*"
 # no lookahead: the pattern is greedy, and an id glued to more text is not shared (removed)
-_ANNALS_ID_RE = re.compile(rf"(?<!\d)(?P<id>{ANNALS_ID})")
+# (a digit that ends a percent escape is no part of what follows it)
+_ANNALS_ID_RE = re.compile(rf"(?:(?<!\d)|(?<=%[0-9a-fA-F]\d))(?P<id>{ANNALS_ID})")
 #: path segments that name a document (or group) in any annals url
 _ID_IN_URL_RE = re.compile(
     rf"/(?P<seg>d|g|raw|thumb|docs|groups)/(?P<id>{ANNALS_ID})(?![\w-])"
@@ -889,9 +890,10 @@ def filter_refs(
     ``kind`` is :func:`text_kind` of the file. Best effort by design, and the second line of defence: the share server answers 404
     for anything outside the share however the text names it.
     """
+    files = set(files)
     decide = ref_decider(
         from_dir=from_dir,
-        files=set(files),
+        files=files,
         shared=shared,
         private_hosts=private_hosts,
         share_refs=share_refs,
@@ -940,14 +942,69 @@ def filter_refs(
         text = markup(text)
     # everywhere, code included: an annals page or id only the owner may open
     text = _sub_bare_urls(text, lambda url: decide(url) or REMOVED_LINK)
-    return remove_unshared_ids(text, shared)
+    return remove_unshared_ids(text, shared, files=files)
 
 
-def remove_unshared_ids(text: str, shared: Callable[[str], str | None]) -> str:
-    """``text`` with every annals id that ``shared`` does not map replaced by a marker."""
-    return _ANNALS_ID_RE.sub(
-        lambda m: m.group(0) if shared(m.group("id")) else REMOVED_ID, text
-    )
+def _coded(chars: str, codes: str) -> str:
+    """A pattern for one of ``chars``, as it is or percent-encoded (more than once, even)."""
+    return rf"(?:[{chars}]|%(?:25)*(?:{codes}))"
+
+
+_DIGIT, _DASH = _coded("0-9", "3[0-9]"), _coded("-", "2[dD]")
+_ALNUM = _coded("a-z0-9", "3[0-9]|6[1-9a-fA-F]|7[0-9aA]")
+#: an annals id (:data:`ANNALS_ID`) with any of its characters percent-encoded
+_CODED_ID_RE = re.compile(
+    # after a digit it is no id, but for the digit that ends a percent escape
+    r"(?:(?<!\d)|(?P<before>%(?:25)*[0-9a-fA-F]{2}))"
+    rf"(?P<id>{_DIGIT}{{8}}{_DASH}{_DIGIT}{{6}}{_DASH}{_ALNUM}+(?:{_DASH}{_ALNUM}+)*)"
+)
+
+
+def _decoded(text: str) -> str:
+    text = re.sub("%(?:25)+", "%", text)  # one round for all of a deep nesting
+    while (plain := unquote(text)) != text:
+        text = plain
+    return text
+
+
+def remove_unshared_ids(
+    text: str, shared: Callable[[str], str | None], *, files: Iterable[str] = ()
+) -> str:
+    """``text`` with every annals id that ``shared`` does not map replaced by a marker, also
+    one that is percent-encoded. What looks like an id in the name of one of ``files``, which
+    the share includes, stays where that name is written: a photo may be named by its date."""
+    named = _names_by_id(files)
+
+    def is_in_a_name(ref: str, start: int) -> bool:
+        for name, at in named.get(ref, ()):
+            begin = start - at
+            if begin >= 0 and text.startswith(name, begin):
+                if not begin or not re.match(r"[\w-]", text[begin - 1]):
+                    return True
+        return False
+
+    def kept_or_not(m: re.Match) -> str:
+        ref, start = m.group("id"), m.start("id")
+        if is_in_a_name(ref, start) or shared(_decoded(ref)):
+            return m.group(0)
+        return text[m.start() : start] + REMOVED_ID
+
+    return (_CODED_ID_RE if "%" in text else _ANNALS_ID_RE).sub(kept_or_not, text)
+
+
+def _names_by_id(files: Iterable[str]) -> dict[str, set[tuple[str, int]]]:
+    """What looks like an annals id in the name of a file, or of its folder: each way that
+    name is written in a text, and where in it the id begins."""
+    out: dict[str, set[tuple[str, int]]] = {}
+    for name in {n for f in files for n in f.split("/") if _ANNALS_ID_RE.search(n)}:
+        coded = {quote(name), quote(name, safe="!~*'()+,;=@&$")}
+        coded |= {re.sub("%..", lambda m: m.group(0).lower(), c) for c in coded}
+        for form in {
+            f for c in (name, *coded) for f in (c, _escape(c), _escape(c, quote=False))
+        }:
+            for m in _CODED_ID_RE.finditer(form):
+                out.setdefault(m.group("id"), set()).add((form, m.start("id")))
+    return out
 
 
 # -- the store of shares ------------------------------------------------------------
@@ -1259,6 +1316,8 @@ def tags_through(target) -> dict[str, list[str]]:
                 "a damaged tag file was set aside, and its tags do not count"
             )
         if not target.exists(rel):
+            if target.exists(TAGS_DIR) and TAGS_DIR not in target.list_dirs(""):
+                raise ValueError(f"{TAGS_DIR} is not a folder")
             return {}
         data = json.loads(target.read_text(rel))
     except (OSError, RuntimeError, ValueError) as e:
@@ -1324,13 +1383,14 @@ DFLT_TAGS_TTL_S = 2.0  # how stale a guard's read of the owner's tag file may be
 
 def tags_reader(
     target, *, ttl_s: float = DFLT_TAGS_TTL_S, clock: Callable[[], float] | None = None
-) -> Callable[[], Mapping[str, tuple[str, ...]]]:
+) -> Callable[..., Mapping[str, tuple[str, ...]]]:
     """A function giving :func:`tags_through` ``target``, read at most once per ``ttl_s`` seconds.
 
     For a guard asked about many documents per request (a read token's listing): one read
     of the tag file, here or over ssh, serves them all, and a retag made on another machine
     counts within ``ttl_s``. A file that cannot be read is the same ``ValueError`` on every
     call until it is read again, so the guard refuses for that long rather than passes.
+    ``read(fresh=True)`` reads it now, whenever it was read last.
     ``clock`` gives monotonic seconds (tests pin it). The mapping is read-only and so is
     each tag list in it (a tuple), since one read serves every caller.
     """
@@ -1338,10 +1398,10 @@ def tags_reader(
     lock = threading.Lock()
     last: list[tuple[float, Mapping | TagFileError]] = []
 
-    def read() -> Mapping[str, tuple[str, ...]]:
+    def read(*, fresh: bool = False) -> Mapping[str, tuple[str, ...]]:
         with lock:
             now = clock()
-            if not last or now - last[0][0] > ttl_s:
+            if fresh or not last or now - last[0][0] > ttl_s:
                 try:
                     got: Mapping | TagFileError = MappingProxyType(
                         {k: tuple(v) for k, v in tags_through(target).items()}
@@ -1357,13 +1417,21 @@ def tags_reader(
     return read
 
 
+@dataclass(frozen=True)
+class _Closed:
+    """The closed documents among those asked about, and what each said then."""
+
+    ids: frozenset[str] = frozenset()
+    at: Mapping[str, Any] = field(default_factory=dict)
+
+
 class _Answers:
     """An answer per question, kept for ``ttl_s`` from when it was ready. Of many who ask
     the same at once, one works it out and the others wait for it; other questions go on.
 
     >>> kept, asked = _Answers(ttl_s=60), []
     >>> [kept.get("q", lambda last: asked.append(last) or 7) for _ in range(3)], asked
-    ([7, 7, 7], [frozenset()])
+    ([7, 7, 7], [None])
     """
 
     def __init__(self, *, ttl_s: float, most: int = 500):
@@ -1371,16 +1439,22 @@ class _Answers:
         self._lock = threading.Lock()
         self._cells: dict[Any, list] = {}  # question: [its lock, ready at, answer]
 
-    def get(self, question, work_out: Callable[[Any], Any]):
-        """The answer; ``work_out(last)`` gives it anew, ``last`` being the one before."""
+    def get(
+        self,
+        question,
+        work_out: Callable[[Any], Any],
+        *,
+        fits: Callable[[Any], bool] = lambda answer: True,
+    ):
+        """The answer; ``work_out(last)`` gives it anew, ``last`` being the one before, when
+        that has grown old or no longer ``fits``."""
         with self._lock:
             if question not in self._cells and len(self._cells) >= self.most:
                 self._cells.clear()
-            cell = self._cells.setdefault(
-                question, [threading.Lock(), None, frozenset()]
-            )
+            cell = self._cells.setdefault(question, [threading.Lock(), None, None])
         with cell[0]:
-            if cell[1] is None or time.monotonic() - cell[1] >= self.ttl_s:
+            old = cell[1] is None or time.monotonic() - cell[1] >= self.ttl_s
+            if old or not fits(cell[2]):
                 cell[2] = work_out(cell[2])
                 cell[1] = time.monotonic()
             return cell[2]
@@ -1678,7 +1752,19 @@ class Shares:
         rec = self.links.record(token)
         return rec if self._in_sight(rec) else None
 
-    def status(self, token: str) -> tuple[str, dict[str, Any] | None]:
+    def state_of(self, doc_ids: Iterable[str]) -> dict[str, Any]:
+        """What each document says of itself now: another value, another version."""
+        out = {}
+        for i in doc_ids:
+            try:
+                out[i] = self.store.meta(i, settle=False)
+            except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):  # fmt: skip
+                out[i] = None
+        return out
+
+    def status(
+        self, token: str, *, at: Mapping[str, Any] | None = None
+    ) -> tuple[str, dict[str, Any] | None]:
         """``("ok" | "expired" | "missing", record)``; a revoked link is ``missing``.
 
         The record of a live link holds the documents it reaches now: those that became
@@ -1687,26 +1773,45 @@ class Shares:
         was made for, the link is ``missing``. A link made with ``allow_private``, and one
         from before links recorded that, reaches them still. No link reaches what was made
         from a document that is in the bin (:func:`annals.store.withdrawn_from`).
+
+        ``at`` (:meth:`state_of`) are the versions the caller is about to read: an answer
+        kept from before one of them does not count.
         """
         state, rec = self.links.status(token)
         if not self._in_sight(rec):
             return "missing", None
         if state == "ok":
-            closed = self._closed(rec["docs"], private=_heeds_private(rec))
+            closed = self._closed(rec["docs"], private=_heeds_private(rec), at=at)
             docs = {i: files for i, files in rec["docs"].items() if i not in closed}
             if not docs or rec["root"].get("id") in closed:
                 return "missing", None
             rec = {**rec, "docs": docs}
         return state, rec
 
-    def _closed(self, doc_ids: Iterable[str], *, private: bool) -> frozenset[str]:
+    def _closed(
+        self,
+        doc_ids: Iterable[str],
+        *,
+        private: bool,
+        at: Mapping[str, Any] | None = None,
+    ) -> frozenset[str]:
         """Those of ``doc_ids`` that were made from a withdrawn document or, where
         ``private`` counts, are private now (kept for a moment: a page of many images asks
         once for each)."""
         ids = frozenset(doc_ids)
-        return self._answers.get(
-            (ids, private), lambda last: self._find_closed(ids, last, private=private)
-        )
+        at = {i: v for i, v in (at or {}).items() if i in ids}
+
+        def work_out(last: _Closed | None) -> _Closed:
+            last = last or _Closed()
+            before = self.state_of(ids) if at else {}
+            # the owner's tags as they are for these versions, not for the ones before
+            found = self._find_closed(ids, last.ids, private=private, fresh=bool(at))
+            return _Closed(found, before)
+
+        def fits(answer: _Closed) -> bool:
+            return all(i in answer.at and answer.at[i] == v for i, v in at.items())
+
+        return self._answers.get((ids, private), work_out, fits=fits).ids
 
     def _find_closed(
         self,
@@ -1714,13 +1819,14 @@ class Shares:
         last: frozenset[str] = frozenset(),
         *,
         private: bool = True,
+        fresh: bool = False,
     ) -> frozenset[str]:
         """Those of ``ids`` that are closed (:meth:`_closed`); all, while nobody can read the owner's tags
         (as a read token refuses then), which is logged once per cause. One that was open
         (``last`` are those that were not) is asked about again for a moment: while a new
         version of it, or of what it was made from, goes live, the old one cannot be read."""
         try:
-            owners = [self._tag_file()] if private else None
+            owners = [self._tag_file(fresh=fresh)] if private else None
         except TagFileError as e:
             if self._said.due(e.kind):
                 logging.getLogger(__name__).warning("share links are closed: %s", e)
