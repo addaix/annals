@@ -97,6 +97,10 @@ def _q(path: str) -> str:
     return shlex.quote(path)
 
 
+#: the last line of a remote listing: without it the answer is not whole
+LIST_END = ":end"
+
+
 class Target(Protocol):
     """What the store needs from wherever the documents live."""
 
@@ -141,9 +145,10 @@ class Target(Protocol):
         """Every JSON file under ``rel`` matching ``pattern``, read in one go (hidden ones skipped)."""
         ...
 
-    def folders_like(self, rel: str, *globs: str) -> list[str]:
-        """The folders under ``rel`` whose path from there matches one of ``globs`` (as a
-        shell reads them: a name that starts with a dot is matched by name only), sorted."""
+    def folders_in(self, rel: str, *parents: str) -> list[str]:
+        """The folders directly under each folder below ``rel`` that matches one of
+        ``parents`` (patterns as a shell reads them: ``*`` leaves out what starts with a
+        dot), by their path from ``rel``, sorted. One that cannot be read is an error."""
 
     def list_files(self, rel: str) -> list[str]:
         """The names of the files directly under ``rel``, sorted; empty if ``rel`` is not a folder."""
@@ -284,12 +289,15 @@ class LocalTarget:
         with os.scandir(base) as entries:
             return sorted(e.name for e in entries if is_dir(e))
 
-    def folders_like(self, rel: str, *globs: str) -> list[str]:
-        """The folders under ``rel`` that match one of ``globs``, sorted."""
+    def folders_in(self, rel: str, *parents: str) -> list[str]:
+        """The folders directly under each folder below ``rel`` that matches one of ``parents``, sorted."""
         base = self._abs(rel)
-        found = {
-            p for g in globs for p in glob.glob(g, root_dir=base) if (base / p).is_dir()
-        }
+        found = set()
+        for pattern in parents:
+            for parent in glob.glob(pattern, root_dir=base):
+                if (base / parent).is_dir():
+                    with os.scandir(base / parent) as entries:
+                        found |= {f"{parent}/{e.name}" for e in entries if e.is_dir()}
         return sorted(found)
 
     def list_files(self, rel: str) -> list[str]:
@@ -530,15 +538,23 @@ class SshTarget:
         )  # as local: hidden too
         return sorted(name for name in out.splitlines() if name)
 
-    def folders_like(self, rel: str, *globs: str) -> list[str]:
-        """The folders under ``rel`` on the host that match one of ``globs`` (written here,
-        never taken from a name), sorted, in one remote call."""
-        script = (  # to sh: a login shell may refuse a pattern that nothing matches
-            f"cd {_q(self._abs(rel))} || exit 1\n"
-            f"for d in {' '.join(globs)}; do\n"
-            '  if [ -d "$d" ]; then printf "%s\\n" "$d"; fi\ndone\n'
-        )
-        return sorted(set(self._ssh("sh -s", stdin=script).splitlines()))
+    def folders_in(self, rel: str, *parents: str) -> list[str]:
+        """The folders directly under each folder below ``rel`` on the host that matches one
+        of ``parents`` (written here, never taken from a name), sorted, in one remote call."""
+        script = f"""cd {_q(self._abs(rel))} || exit 1
+for p in {" ".join(parents)}; do
+  [ -d "$p" ] || continue
+  if ! [ -r "$p" ] || ! [ -x "$p" ]; then echo "cannot read $p" >&2; exit 1; fi
+  for d in "$p"/* "$p"/.[!.]*; do
+    if [ -d "$d" ]; then printf '%s\\n' "$d"; fi
+  done
+done
+echo {LIST_END}
+"""  # to sh: a login shell may refuse a pattern that nothing matches
+        *found, end = self._ssh("sh -s", stdin=script).splitlines() or [""]
+        if end != LIST_END:  # something else read the script, or it stopped half way
+            raise RuntimeError(f"no whole answer from {self.host} for {rel}")
+        return sorted(set(found))
 
     def list_files(self, rel: str) -> list[str]:
         """The names of the files directly under ``rel`` on the host, sorted; empty if ``rel`` is not a folder."""

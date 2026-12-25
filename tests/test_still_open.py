@@ -265,7 +265,32 @@ def test_over_ssh_the_answer_is_the_same_and_more_pages_take_no_more_calls(all_o
 
 def test_a_place_that_cannot_be_read_over_ssh_is_an_error(far, tmp_path):
     with pytest.raises(RuntimeError):
-        far(tmp_path / "nowhere").target.folders_like("docs", "*")
+        far(tmp_path / "nowhere").target.folders_in("docs", "*")
+
+
+@pytest.mark.parametrize("mode", [0o000, 0o311, 0o600])
+def test_versions_that_cannot_be_listed_are_an_error_not_a_gap(all_open, far, mode):
+    main, other, room, ids = all_open
+    folder = room.target.root / "docs" / ids["old"] / ".versions"
+    folder.chmod(mode)
+    try:
+        if os.access(folder, os.R_OK | os.X_OK):
+            pytest.skip("this user may read everything")
+        for store in (far(room.target.root), room):
+            if mode == 0o600 and store is room:
+                continue  # its names can be read here, and what is in it then cannot
+            with pytest.raises((PermissionError, RuntimeError)):
+                store.target.folders_in("docs", "*/.versions")
+    finally:
+        folder.chmod(0o755)
+
+
+def test_an_answer_that_is_not_whole_is_an_error(far, monkeypatch):
+    from annals.target import SshTarget
+
+    monkeypatch.setattr(SshTarget, "_ssh", lambda self, script, *, stdin=None: "")
+    with pytest.raises(RuntimeError, match="no whole answer"):
+        SshTarget("host", "/x").folders_in("docs", "*")
 
 
 def test_it_says_whether_the_other_place_was_read_as_a_room(all_open):

@@ -216,9 +216,8 @@ def _versions(store: DocStore) -> dict[str, list[int]]:
     """The numbers of the earlier versions that are there, by the folder (in ``docs/``) of
     the document; one call over ssh."""
     out: dict[str, list[int]] = {}
-    for path in store.target.folders_like(
-        DOCS, f"*/{VERSIONS}/*", f"{LOCK_PREFIX}*/old/{VERSIONS}/*"
-    ):
+    parents = (f"*/{VERSIONS}", f"{LOCK_PREFIX}*/old/{VERSIONS}")
+    for path in store.target.folders_in(DOCS, *parents):
         folder, _, n = path.rpartition(f"/{VERSIONS}/")
         if n.isdecimal() and str(int(n)) == n:  # what ``<id>@<n>`` can name
             out.setdefault(folder, []).append(int(n))
