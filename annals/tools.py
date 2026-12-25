@@ -8,7 +8,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Container, Iterable, Iterator
+from collections.abc import Callable, Collection, Container, Iterable, Iterator
 from typing import Any
 import dataclasses
 import json
@@ -1700,7 +1700,7 @@ def _tag_as_closed(
     folder: Path,
     closing: _Closing,
     *,
-    there: Container[str] | None,
+    there: Collection[str] | None,
 ) -> None:
     """Write into the copy of ``doc_id`` in ``folder``, and into each of its versions, the
     tags that close it here: the owner's, which are kept apart from it, and those of what it
@@ -1739,10 +1739,17 @@ def _tag_as_closed(
             ):  # it goes along closed (a page that is closed is not copied)
                 marks = {*made_of(src, judged, read=read)}
                 shut_there = {
-                    i for i in closing.withdrawn_there if i in sources or i in marks
+                    i
+                    for i in closing.withdrawn_there
+                    if i in sources or i in marks or mark_of(i) in marks
                 }
                 away -= shut_there  # withdrawn from there, not just away
-                shut = shut_there.union(withdrawn_from(src, judged, read=read))
+                shut = {*withdrawn_from(src, judged, read=read)}
+                if (
+                    src.is_room
+                ):  # it names them by mark: one that is open there is not shut
+                    shut -= set(map(mark_of, there))
+                shut |= shut_there
                 if shut:
                     meta[CLOSED_BY] = sorted(shut)
             meta["away"] = sorted(away)
@@ -1791,29 +1798,39 @@ def _leave_withdrawn_versions(src: DocStore, doc_id: str, copied: Path) -> None:
 
 
 def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
-    """Add to the copy of ``doc_id`` in ``copied``, which comes from a room, the earlier
-    versions that are there and that the room does not have: it was not given them."""
+    """Add to the copy of ``doc_id`` in ``copied``, which comes from a room, what is there
+    and the room was not given: the versions before its own that it does not have, and the
+    owner's tags of each. A page there whose record cannot be read has none to keep."""
     ours = copied / META
     meta = json.loads(ours.read_text(encoding="utf-8"))
     try:
         there = dst.meta(doc_id).get("versions")
         past = {n for n in _versions_here(dst, doc_id) if n.isdecimal()}
-    except KeyError:
+    except (AttributeError, KeyError, TypeError, ValueError):
         return
-    missing = [
+    missing = {
         n
-        for n in sorted(past, key=int)
+        for n in past
         if int(n) < meta.get("version", 1) and not (copied / VERSIONS / n).exists()
-    ]
+    }
     for n in missing:
         dst.target.get_tree(
             f"{dst.doc_rel(doc_id)}/{VERSIONS}/{n}", copied / VERSIONS / n
         )
-    said = [v for v in there if isinstance(v, dict)] if isinstance(there, list) else []
-    kept = [v for v in said if str(v.get("n")) in missing]
-    if kept:
-        own = meta.get("versions") if isinstance(meta.get("versions"), list) else []
-        meta["versions"] = sorted([*own, *kept], key=lambda v: v["n"])
+
+    def by_number(found: Any) -> dict[str, dict[str, Any]]:
+        found = found if isinstance(found, list) else []
+        found = [v for v in found if isinstance(v, dict)]
+        return {str(v["n"]): v for v in found if str(v.get("n")).isdecimal()}
+
+    own, said = by_number(meta.get("versions")), by_number(there)
+    for n, v in said.items():
+        if n in missing:
+            own[n] = v
+        elif n in own and v.get("owner_tags"):
+            own[n] = {**own[n], "owner_tags": v["owner_tags"]}
+    if own:
+        meta["versions"] = [own[n] for n in sorted(own, key=int)]
         ours.write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 

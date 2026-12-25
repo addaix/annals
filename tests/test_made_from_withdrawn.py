@@ -904,3 +904,66 @@ def test_a_source_deleted_at_home_closes_the_version_also_when_the_other_annals_
     ok("copy", prices, "--source", "other", "--to", "home")  # it is back
     ok("copy", both, "--source", "other", "--to", "home")
     assert not withdrawn_among(main, [f"{both}@1"])
+
+
+@pytest.fixture
+def cleaned(places):
+    """A page made again without one of its sources, which is open still."""
+    main, *_ = places
+    home(main)
+    prices = page(main, "prices")
+    both = combined(main, page(main, "offer"), prices)
+    redact(main, both)
+    return both, prices
+
+
+@pytest.mark.parametrize("via", ["client", "other"])
+def test_a_version_closed_at_home_stays_so_when_the_copy_returns(places, cleaned, via):
+    main, other, room = places
+    both, prices = cleaned
+    ok("copy", both, "--to", via)
+    purge(main, prices)
+    for _ in range(2):
+        ok("copy", both, "--source", via, "--to", "home")
+        assert withdrawn_among(main, [f"{both}@1"])
+    ok("configure", "--to", "second", "--target", str(main.target.root.parent / "second"), "--base-url", "https://a.test/second", "--room")  # fmt: skip
+    ok("copy", both, "--to", "second")
+    assert not list((main.target.root.parent / "second").rglob("combined.md"))
+
+
+def test_a_version_open_at_home_stays_so_when_a_room_closed_it(places, cleaned):
+    main, _, room = places
+    both, prices = cleaned
+    ok("copy", both, prices, "--to", "client")
+    room.trash(prices)
+    ok("copy", both, "--source", "client", "--to", "home")
+    assert not withdrawn_among(main, [f"{both}@1"])
+    main.trash(prices)
+    assert withdrawn_among(main, [f"{both}@1"])
+
+
+@pytest.mark.parametrize("text", ["{", "[]", '{"id": "x", "versions": [{"n": "1"}, {"n": []}, 5]}'])  # fmt: skip
+def test_a_copy_from_a_room_repairs_a_page_whose_record_is_damaged(
+    places, cleaned, text
+):
+    main, _, room = places
+    both, _ = cleaned
+    ok("copy", both, "--to", "client")
+    (main.target.root / "docs" / both / "meta.json").write_text(text)
+    ok("copy", both, "--source", "client", "--to", "home")
+    assert main.read_text(both) == "clean" and main.meta(both)["id"] == both
+
+
+def test_a_copy_from_a_room_keeps_what_the_owner_closed_a_version_with(places):
+    main, _, room = places
+    home(main)
+    own = page(main, "own")
+    ok("copy", own, "--to", "client")
+    tags, key = mk_catalog(main).tags, mk_key(PUBLISHED, own)
+    tags[key] = ["private"]
+    main.publish(title="own", text="second", replace=own)
+    tags[key] = []
+    ok("copy", own, "--to", "client", "--allow-private")
+    ok("copy", own, "--source", "client", "--to", "home")
+    [first] = main.meta(own)["versions"]
+    assert first["owner_tags"] == ["private"]
