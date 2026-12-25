@@ -240,3 +240,62 @@ def test_over_ssh_more_pages_take_no_more_calls(all_open, monkeypatch):
     asked.clear()
     assert still_open(src, far, room=True)["looked_at"] == before + len(more)
     assert len(asked) == calls  # it does not grow with the pages
+
+
+def test_a_version_made_there_from_a_page_closed_here_is_listed(all_open):
+    """The room got it from another annals, under the number of a clean version here."""
+    main, other, room, ids = all_open
+    prices, own = page(main, "prices"), page(main, "own")
+    ok("copy", prices, own, "--to", "other")
+    main.publish(title="own", text="clean", replace=own)
+    other.publish(title="own", text="text-prices", replace=own, source={"combines": [prices], "combines_versions": [1]})  # fmt: skip
+    ok("copy", own, "--source", "other", "--to", "client")
+    assert own not in listing("client")
+    mk_catalog(main).set_tags(mk_key(PUBLISHED, prices), ["private"])
+    assert listing("client")[own] == ["made there from a page closed here"]
+    assert listing("other")[own] == ["made there from a page closed here"]
+    main.trash(prices)
+    assert listing("client")[own] == ["made there from a page withdrawn here"]
+
+
+def test_an_earlier_version_of_a_page_deleted_here_is_listed(all_open):
+    """What is shown there was published there; the version before it came from here."""
+    main, other, room, ids = all_open
+    own = page(main, "own")
+    ok("copy", own, "--to", "client")
+    room.publish(title="own", text="made there", replace=own)
+    main.trash(own)
+    purge_document(main, mk_catalog(main), own)
+    assert listing("client") == {f"{own}@1": ["not here"]}
+
+
+def test_a_page_between_two_renames_there_has_its_versions_judged(all_open):
+    main, other, room, ids = all_open
+    past = main.target.root / "docs" / ids["old"] / ".versions" / "1" / "meta.json"
+    past.write_text(json.dumps({**json.loads(past.read_text()), "tags": ["private"]}))
+    found = listing("client")
+    assert found[f"{ids['old']}@1"] == ["private here"]
+    docs = room.target.root / "docs"
+    (docs / f".lock-{ids['old']}").mkdir()
+    (docs / ids["old"]).rename(docs / f".lock-{ids['old']}" / "old")
+    assert listing("client") == found
+
+
+@pytest.mark.parametrize("fields", [{"updated": 5}, {"versions": [{"n": []}]}, {"version": "../.."}, {"source": {"of": 5}}, {"carries": [[[]]]}, {"made_of": 5}])  # fmt: skip
+@pytest.mark.parametrize("side", [0, 2])
+def test_an_odd_record_does_not_hide_another_page(all_open, fields, side):
+    *_, ids = all_open
+    path = all_open[side].target.root / "docs" / ids["fine"] / "meta.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), **fields}))
+    all_open[0].trash(ids["bin"])
+    assert listing("client")[ids["bin"]] == ["it is in the bin here"]
+
+
+def test_what_no_reader_can_open_there_is_not_listed(all_open):
+    main, other, room, ids = all_open
+    (room.target.root / "docs" / "a folder").mkdir()
+    room.trash(ids["fine"])
+    main.trash(ids["fine"])
+    waits = DocStore(room.target.root, settle=False)
+    waits.publish(title="fine", text="x", replace=ids["fine"])
+    assert not [i for i in listing("client") if ids["fine"] in i or "folder" in i]

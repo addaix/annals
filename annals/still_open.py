@@ -299,14 +299,22 @@ def _version_closed_here(
     when it came from here (``copied``), not when it was published there."""
     own = here.version(doc_id, n)
     if own is None:
-        ref = f"{here.store.doc_rel(split_version(doc_id)[0])}/{VERSIONS}/{n}"
-        if here.store.target.exists(ref):
+        if _has_version(here.store, doc_id, n):
             return [UNREADABLE_HERE]
         return ["not here"] if copied else []
     if own.get("purged"):
         return ["deleted here"]
     why = [PRIVATE_HERE] if here.is_private(own) else []
     return [*why, *_made_from(here.withdrawn_from(own))]
+
+
+def _has_version(store: DocStore, doc_id: str, n: Any) -> bool:
+    """Whether there is a folder for that version, whatever is in it."""
+    try:
+        folder = store.doc_rel(split_version(doc_id)[0])
+    except KeyError:
+        return False
+    return store.target.exists(f"{folder}/{VERSIONS}/{n}")
 
 
 def _made_from_closed(
