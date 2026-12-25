@@ -12,7 +12,7 @@ from annals.auth import BasicAuth
 from annals.catalog import mk_catalog, purge_document
 from annals.overview import combined_document
 from annals.records import records, title_records
-from annals.share import PrivateShareError, Shares, make_share
+from annals.share import PrivateShareError, Shares, make_share, withdrawn_among
 from annals.share_api import mk_share_api
 from annals.sources import PUBLISHED, mk_key
 from annals.store import DocStore, RoomStore
@@ -669,3 +669,346 @@ def test_a_copy_edited_there_still_says_that_it_came_whole(places):
     code, _, err = cli("copy", both, "--to", "other")
     assert code == 1 and prices in err
     assert visitor_reads(other, token, both) is False
+
+
+@pytest.fixture(params=["bin", "deleted", "one above"])
+def redacted(request, places):
+    """A page made again without a source that is withdrawn since: its first version holds it."""
+    main, *_ = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    below = combined(main, offer, prices, title="Below")
+    both = combined(main, *((below,) if request.param == "one above" else (offer, prices)))  # fmt: skip
+    main.trash(prices)
+    if request.param == "deleted":
+        purge_document(main, mk_catalog(main), prices)
+    main.publish(title="Both", text="clean", replace=both, drop_tags=["private"])
+    return {"offer": offer, "prices": prices, "below": below, "both": both}
+
+
+@pytest.mark.parametrize("flags", [[], ["--allow-private"]])
+def test_a_room_gets_no_version_made_from_a_withdrawn_page(places, redacted, flags):
+    main, _, room = places
+    ok("copy", redacted["both"], "--to", "client", *flags)
+    client = TestClient(mk_api(store=room, room=True))
+    assert client.get(f"/docs/{redacted['both']}").status_code == 200
+    assert client.get(f"/docs/{redacted['both']}@1").status_code == 404
+    assert "prices" not in "".join(
+        p.read_text() for p in room.target.root.rglob("*.md")
+    )
+
+
+def test_a_version_made_from_a_withdrawn_page_stays_closed_there_and_back(
+    places, redacted
+):
+    main, other, _ = places
+    home(main)
+    past = f"{redacted['both']}@1"
+    assert withdrawn_among(main, [past])
+    ok("copy", redacted["both"], redacted["offer"], "--to", "other")
+    assert withdrawn_among(other, [past]) and not withdrawn_among(other, [redacted["both"]])  # fmt: skip
+    ok("copy", redacted["both"], "--source", "other", "--to", "home")
+    assert withdrawn_among(main, [past]) and not withdrawn_among(main, [redacted["both"]])  # fmt: skip
+
+
+def test_a_version_comes_along_again_once_its_source_is_back(places):
+    main, other, room = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    both = combined(main, offer, prices)
+    main.publish(title="Both", text="clean", replace=both, drop_tags=["private"])
+    main.trash(prices)
+    main.restore(prices)
+    ok("copy", both, "--to", "other")
+    ok("copy", both, "--to", "client")
+    assert not withdrawn_among(other, [f"{both}@1"])  # it did not come: it is away
+    client = TestClient(mk_api(store=room, room=True))
+    assert client.get(f"/docs/{both}@1").status_code == 200
+
+
+def test_a_source_binned_while_the_copy_is_made_closes_the_version(places, monkeypatch):
+    from annals import tools
+
+    main, _, room = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    both = combined(main, offer, prices)
+    main.publish(title="Both", text="clean", replace=both, drop_tags=["private"])
+    fetch, tries = tools._fetch_copy, []
+
+    def slow(src, doc_id, folder):
+        fetch(src, doc_id, folder)
+        tries.append(doc_id)
+
+    tag = tools._tag_as_closed
+
+    def tag_then_bin(*args, **kwargs):
+        tag(*args, **kwargs)
+        if len(tries) == 1:
+            main.trash(prices)
+
+    monkeypatch.setattr(tools, "_fetch_copy", slow)
+    monkeypatch.setattr(tools, "_tag_as_closed", tag_then_bin)
+    ok("copy", both, "--to", "client")
+    assert len(tries) == 2
+    client = TestClient(mk_api(store=room, room=True))
+    assert client.get(f"/docs/{both}@1").status_code == 404
+
+
+@pytest.mark.parametrize("by_group", [False, True])
+def test_a_version_closed_at_home_stays_so_when_a_copy_that_never_had_its_source_returns(places, by_group):  # fmt: skip
+    main, other, _ = places
+    home(main)
+    offer, prices = page(main, "offer"), page(main, "prices")
+    both = combined(main, offer, prices)
+    ok("copy", both, "--to", "other")
+    purge(main, prices)
+    for store in (main, other):
+        store.publish(title="Both", text="clean", replace=both, drop_tags=["private"])
+    assert withdrawn_among(main, [f"{both}@1"])
+    assert not withdrawn_among(other, [f"{both}@1"])
+    ref = other.make_group("Back", [both])["id"] if by_group else both
+    ok("copy", ref, "--source", "other", "--to", "home")
+    assert withdrawn_among(main, [f"{both}@1"]) and not withdrawn_among(main, [both])
+
+
+def redact(store, ref):
+    store.publish(title="Clean", text="clean", replace=ref, drop_tags=["private"])
+
+
+def withdraw(store, ref, how):
+    store.trash(ref)
+    if how == "deleted":
+        purge_document(store, mk_catalog(store), ref)
+
+
+def _overview(main, prices):
+    return page(main, "said", source={"of": prices, "of_version": 1})
+
+
+def _nested(main, prices):
+    """Made from a combined page that was edited since, and does not come along."""
+    below = combined(main, page(main, "offer"), prices, title="Below")
+    main.publish(title="Below", text="edited text-prices", replace=below)
+    return combined(main, below, page(main, "more"))
+
+
+def _twice(main, prices):
+    """Made from it, and from a page whose copy there came without it."""
+    below = combined(main, page(main, "offer"), prices, title="Below")
+    main.publish(title="Below", text="edited", replace=below)
+    ok("copy", below, "--to", "other")
+    return combined(main, below, prices)
+
+
+@pytest.mark.parametrize(
+    "make, how",
+    [
+        (_overview, "bin"),
+        *((m, h) for m in (_nested, _twice) for h in ("bin", "deleted")),
+    ],
+)
+def test_a_version_closed_here_is_closed_wherever_the_copy_goes_on_to(
+    places, make, how
+):
+    main, other, room = places
+    third = DocStore(main.target.root.parent / "third")
+    ok("configure", "--to", "third", "--target", str(third.target.root), "--base-url", "https://a.test/third")  # fmt: skip
+    prices = page(main, "prices")
+    ref = make(main, prices)
+    redact(main, ref)
+    withdraw(main, prices, how)
+    past = f"{ref}@1"
+    assert withdrawn_among(main, [past])
+    ok("copy", ref, "--to", "other")
+    ok("copy", ref, "--source", "other", "--to", "third")
+    ok("copy", ref, "--source", "other", "--to", "client", "--allow-private")
+    assert withdrawn_among(other, [past]) and withdrawn_among(third, [past])
+    client = TestClient(mk_api(store=room, room=True))
+    assert client.get(f"/docs/{ref}").status_code == 200
+    assert client.get(f"/docs/{past}").status_code == 404
+    kept = (room.target.root / "docs" / ref / "meta.json").read_text()
+    assert "closed_by" not in kept and "prices" not in kept
+    if how == "bin":  # it is back: a new copy says so
+        main.restore(prices)
+        ok("copy", ref, "--to", "other")
+        assert not withdrawn_among(other, [past])
+
+
+@pytest.mark.parametrize("how", ["bin", "deleted"])
+def test_a_version_closed_in_a_room_is_closed_where_it_is_copied_to(places, how):
+    main, other, room = places
+    prices = page(main, "prices")
+    both = combined(main, page(main, "offer"), prices)
+    redact(main, both)
+    ok("copy", both, prices, "--to", "client")
+    withdraw(room, prices, how)
+    ok("copy", both, "--source", "client", "--to", "other")
+    assert withdrawn_among(other, [f"{both}@1"]) and not withdrawn_among(other, [both])
+
+
+@pytest.mark.parametrize("how", ["bin", "deleted"])
+def test_a_page_follows_the_version_its_text_was_taken_from(places, how):
+    """The page it combines was made again without the withdrawn one: its own text was not."""
+    main, *_ = places
+    prices = page(main, "prices")
+    below = combined(main, page(main, "offer"), prices, title="Below")
+    both = combined(main, below, page(main, "more"))
+    redact(main, below)
+    withdraw(main, prices, how)
+    assert withdrawn_among(main, [both, below]) == [both]
+
+
+def test_a_copy_from_a_room_leaves_the_versions_it_never_had(places):
+    main, _, room = places
+    home(main)
+    prices = page(main, "prices")
+    both = combined(main, page(main, "offer"), prices)
+    redact(main, both)
+    main.trash(prices)
+    ok("copy", both, "--to", "client")
+    ok("copy", both, "--source", "client", "--to", "home")
+    assert withdrawn_among(main, [f"{both}@1"])
+    main.restore(prices)
+    assert "text-prices" in main.read_text(f"{both}@1")
+    assert not withdrawn_among(main, [f"{both}@1"])
+    assert [v["n"] for v in main.meta(both)["versions"]] == [1]
+    ok("copy", both, "--to", "client")
+    assert "text-prices" in room.read_text(f"{both}@1")
+
+
+@pytest.mark.parametrize("text", ["{", "[]", '{"id": 1}', '{"id": "x", "tags": {"a": 1}}'])  # fmt: skip
+def test_a_room_gets_no_version_whose_record_cannot_be_read(places, text):
+    main, _, room = places
+    own = page(main, "own")
+    main.publish(title="own", text="second", replace=own)
+    past = main.target.root / "docs" / own / ".versions" / "1" / "meta.json"
+    past.write_text(text)
+    ok("copy", own, "--to", "client", "--allow-private")
+    client = TestClient(mk_api(store=room, room=True))
+    assert client.get(f"/docs/{own}").status_code == 200
+    assert client.get(f"/docs/{own}@1").status_code == 404
+
+
+def test_a_source_deleted_at_home_closes_the_version_also_when_the_other_annals_has_it(places):  # fmt: skip
+    main, other, _ = places
+    home(main)
+    prices = page(main, "prices")
+    both = combined(main, page(main, "offer"), prices)
+    ok("copy", both, prices, "--to", "other")
+    purge(main, prices)
+    redact(main, both)
+    redact(other, both)
+    ok("copy", both, "--source", "other", "--to", "home")
+    assert withdrawn_among(main, [f"{both}@1"])
+    for source, to in (("home", "other"), ("other", "home")):  # and once more round
+        ok("copy", both, "--source", source, "--to", to)
+    assert withdrawn_among(main, [f"{both}@1"])
+    ok("copy", prices, "--source", "other", "--to", "home")  # it is back
+    ok("copy", both, "--source", "other", "--to", "home")
+    assert not withdrawn_among(main, [f"{both}@1"])
+
+
+@pytest.fixture
+def cleaned(places):
+    """A page made again without one of its sources, which is open still."""
+    main, *_ = places
+    home(main)
+    prices = page(main, "prices")
+    both = combined(main, page(main, "offer"), prices)
+    redact(main, both)
+    return both, prices
+
+
+@pytest.mark.parametrize("via", ["client", "other"])
+def test_a_version_closed_at_home_stays_so_when_the_copy_returns(places, cleaned, via):
+    main, other, room = places
+    both, prices = cleaned
+    ok("copy", both, "--to", via)
+    purge(main, prices)
+    for _ in range(2):
+        ok("copy", both, "--source", via, "--to", "home")
+        assert withdrawn_among(main, [f"{both}@1"])
+    ok("configure", "--to", "second", "--target", str(main.target.root.parent / "second"), "--base-url", "https://a.test/second", "--room")  # fmt: skip
+    ok("copy", both, "--to", "second")
+    assert not list((main.target.root.parent / "second").rglob("combined.md"))
+
+
+def test_a_version_open_at_home_stays_so_when_a_room_closed_it(places, cleaned):
+    main, _, room = places
+    both, prices = cleaned
+    ok("copy", both, prices, "--to", "client")
+    room.trash(prices)
+    ok("copy", both, "--source", "client", "--to", "home")
+    assert not withdrawn_among(main, [f"{both}@1"])
+    main.trash(prices)
+    assert withdrawn_among(main, [f"{both}@1"])
+
+
+@pytest.mark.parametrize("text", ["{", "[]", '{"id": "x", "versions": [{"n": "1"}, {"n": []}, 5]}'])  # fmt: skip
+def test_a_copy_from_a_room_repairs_a_page_whose_record_is_damaged(
+    places, cleaned, text
+):
+    main, _, room = places
+    both, _ = cleaned
+    ok("copy", both, "--to", "client")
+    (main.target.root / "docs" / both / "meta.json").write_text(text)
+    ok("copy", both, "--source", "client", "--to", "home")
+    assert main.read_text(both) == "clean" and main.meta(both)["id"] == both
+
+
+def test_a_copy_from_a_room_keeps_what_the_owner_closed_a_version_with(places):
+    main, _, room = places
+    home(main)
+    own = page(main, "own")
+    ok("copy", own, "--to", "client")
+    tags, key = mk_catalog(main).tags, mk_key(PUBLISHED, own)
+    tags[key] = ["private"]
+    main.publish(title="own", text="second", replace=own)
+    tags[key] = []
+    ok("copy", own, "--to", "client", "--allow-private")
+    ok("copy", own, "--source", "client", "--to", "home")
+    [first] = main.meta(own)["versions"]
+    assert first["owner_tags"] == ["private"]
+
+
+def test_a_version_of_a_private_page_stays_closed_when_the_copy_returns_from_a_room(places, cleaned):  # fmt: skip
+    main, _, room = places
+    both, prices = cleaned
+    ok("copy", both, prices, "--to", "client")
+    mk_catalog(main).set_tags(mk_key(PUBLISHED, prices), ["private"])
+    room.trash(prices)
+    ok("copy", both, "--source", "client", "--to", "home")
+    ok("configure", "--to", "second", "--target", str(main.target.root.parent / "second"), "--base-url", "https://a.test/second", "--room")  # fmt: skip
+    ok("copy", both, "--to", "second")
+    assert not list((main.target.root.parent / "second").rglob("combined.md"))
+
+
+def test_a_damaged_record_loses_no_version_and_opens_none(places):
+    main, _, room = places
+    home(main)
+    own = page(main, "own")
+    tags, key = mk_catalog(main).tags, mk_key(PUBLISHED, own)
+    tags[key] = ["private"]
+    main.publish(title="own", text="second", replace=own)
+    tags[key] = []
+    ok("copy", own, "--to", "client")
+    assert not room.target.exists(f"docs/{own}/.versions/1")
+    (main.target.root / "docs" / own / "meta.json").write_text("{")
+    ok("copy", own, "--source", "client", "--to", "home")
+    assert "text-own" in main.read_text(f"{own}@1")
+    main.publish(title="own", text="third", replace=own, drop_tags=["private", "noindex"])  # fmt: skip
+    ok("copy", own, "--to", "client")
+    assert room.read_text(own) == "third"
+    assert not room.target.exists(f"docs/{own}/.versions/1")
+
+
+def test_another_text_under_the_same_number_is_the_one_of_the_copy(places):
+    main, _, room = places
+    home(main)
+    own = page(main, "own")
+    ok("copy", own, "--to", "client")
+    for store, words in ((main, "from home"), (room, "from the room")):
+        store.publish(title="own", text=words, replace=own)
+        store.publish(title="own", text=f"{words}, again", replace=own)
+    ok("copy", own, "--source", "client", "--to", "home")
+    assert main.read_text(own) == "from the room, again"
+    assert main.read_text(f"{own}@2") == "from the room"
+    assert "text-own" in main.read_text(f"{own}@1")

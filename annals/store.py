@@ -629,6 +629,10 @@ def _marks_on(meta: Mapping[str, Any], above: Iterable[Mapping[str, Any]]) -> se
     return {x for m in (meta, *above) for x in _marks_in(m)}
 
 
+#: what an earlier version was closed by where it was copied from, in its record
+CLOSED_BY = "closed_by"
+
+
 def _marks_in(meta: Mapping[str, Any], key: str = "made_of") -> list[str]:
     found = meta.get(key)
     return [x for x in found if isinstance(x, str)] if isinstance(found, list) else []
@@ -649,7 +653,8 @@ def withdrawn_from(
     One in the bin counts, and one that is here with a record nobody can read: what that one
     was made from may be in the bin. One that is not here any more counts for what holds its text (a
     combined document, a new version of one), not for an overview of it, which has a text of
-    its own, nor for a copy that came here without it (``away``)."""
+    its own, nor for a copy that came here without it (``away``). What closed an earlier
+    version where it was copied from (``closed_by``) closes it here, until that is here."""
     read = read or meta_reader(store)
     above = made_from(store, meta, read=read)
     found = [
@@ -657,34 +662,49 @@ def withdrawn_from(
         for m in above
         if (m.get("in_trash") and not m.get("purged")) or m.get("unreadable")
     ]
-    todo, seen, missing, away = _texts_in(meta), set(), [], set(_away(meta))
+    todo, seen, missing, away = _texts_in(read, meta), set(), [], set(_away(meta))
     while todo:
-        doc_id = todo.pop()
-        if doc_id in seen:
+        parent = todo.pop()
+        if parent in seen:
             continue
-        seen.add(doc_id)
-        source = read(doc_id)
+        seen.add(parent)
+        source = read(parent[0])
         if source is None:
-            missing.append(doc_id)
+            missing.append(parent[0])
         elif source.get("purged"):
-            found.append(doc_id)
+            found.append(parent[0])
         else:
-            todo += _texts_in(source)
-            away.update(_away(source))
+            for used in _as_used(
+                read, *parent
+            ):  # the version the text was taken from too
+                todo += _texts_in(read, used)
+                away.update(_away(used))
     found += [i for i in missing if i not in away]
+    found += _still_closed_by(read, (meta, *above))
     if marks := _marks_on(meta, above):
         found += sorted(read.taken_out() & marks)
     return list(dict.fromkeys(found))
 
 
-def _texts_in(meta: Mapping[str, Any]) -> list[str]:
-    """The documents whose own text is in ``meta``'s: those it combines, and those an
-    earlier version of it was made from."""
+def _still_closed_by(read, metas: Iterable[Mapping[str, Any]]) -> list[str]:
+    """What closed ``metas`` where they were copied from, and is not here to say otherwise:
+    an id each, or a hash (:func:`mark_of`) from a room."""
+    out = []
+    for i in dict.fromkeys(i for m in metas for i in _marks_in(m, CLOSED_BY)):
+        now = read(i)
+        if now is None or now.get("in_trash") or now.get("unreadable"):
+            out.append(i)
+    return out
+
+
+def _texts_in(read, meta: Mapping[str, Any]) -> list[tuple[str, int | None]]:
+    """The documents whose own text is in ``meta``'s, and the version it was taken from:
+    those it combines, and those an earlier version of it was made from."""
     src = meta.get("source")
     if isinstance(src, dict):
         src = {k: v for k, v in src.items() if k != "of"}
-    held = [*parents_of({"source": src}), *carried_by(meta)]
-    return [i for i, _ in held if i is not None]
+    held = _sources_of(read, {**meta, "source": src})
+    return [(i, n) for i, n in held if i is not None]
 
 
 def _next_carries(new: Mapping[str, Any], prev: Mapping[str, Any]) -> list[list[Any]]:
@@ -2193,7 +2213,7 @@ class HidingStore(DocStore):
 #: open) and ``sessions`` (the sessions that made it, with their claude.ai links:
 #: :mod:`annals.sessions`), and ``carries`` (:func:`carried_by`). ``copy`` to a room drops
 #: them from what it writes.
-PROVENANCE_KEYS = ("source", "artifact", "sessions", "carries", "away")
+PROVENANCE_KEYS = ("source", "artifact", "sessions", "carries", "away", "closed_by")
 #: the field that says a document came by :func:`annals.tools.copy`: ``{"tags": [...]}``,
 #: those that closed it where it came from. A new version published here does not have it
 COPIED = "copied"
