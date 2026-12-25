@@ -8,7 +8,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Container, Iterable, Iterator
+from collections.abc import Callable, Container, Iterable, Iterator
 from typing import Any
 import dataclasses
 import json
@@ -1700,7 +1700,7 @@ def _tag_as_closed(
     folder: Path,
     closing: _Closing,
     *,
-    there: Collection[str] | None,
+    there: Container[str] | None,
 ) -> None:
     """Write into the copy of ``doc_id`` in ``folder``, and into each of its versions, the
     tags that close it here: the owner's, which are kept apart from it, and those of what it
@@ -1744,12 +1744,7 @@ def _tag_as_closed(
                     if i in sources or i in marks or mark_of(i) in marks
                 }
                 away -= shut_there  # withdrawn from there, not just away
-                shut = {*withdrawn_from(src, judged, read=read)}
-                if (
-                    src.is_room
-                ):  # it names them by mark: one that is open there is not shut
-                    shut -= set(map(mark_of, there))
-                shut |= shut_there
+                shut = shut_there.union(withdrawn_from(src, judged, read=read))
                 if shut:
                     meta[CLOSED_BY] = sorted(shut)
             meta["away"] = sorted(away)
@@ -1798,40 +1793,69 @@ def _leave_withdrawn_versions(src: DocStore, doc_id: str, copied: Path) -> None:
 
 
 def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
-    """Add to the copy of ``doc_id`` in ``copied``, which comes from a room, what is there
-    and the room was not given: the versions before its own that it does not have, and the
-    owner's tags of each. A page there whose record cannot be read has none to keep."""
+    """Put into the copy of ``doc_id`` in ``copied``, which comes from a room, the versions
+    before its own as they are there: those the room was not given, and those it has too,
+    since a room's record does not say what a version was made from, nor what the owner
+    closed it with. One that is another text there and in the room is the room's."""
+    import shutil
+
     ours = copied / META
     meta = json.loads(ours.read_text(encoding="utf-8"))
     try:
-        there = dst.meta(doc_id).get("versions")
-        past = {n for n in _versions_here(dst, doc_id) if n.isdecimal()}
-    except (AttributeError, KeyError, TypeError, ValueError):
+        past = [n for n in _versions_here(dst, doc_id) if n.isdecimal()]
+    except KeyError:
         return
-    missing = {
-        n
-        for n in past
-        if int(n) < meta.get("version", 1) and not (copied / VERSIONS / n).exists()
-    }
-    for n in missing:
-        dst.target.get_tree(
-            f"{dst.doc_rel(doc_id)}/{VERSIONS}/{n}", copied / VERSIONS / n
-        )
-
-    def by_number(found: Any) -> dict[str, dict[str, Any]]:
-        found = found if isinstance(found, list) else []
-        found = [v for v in found if isinstance(v, dict)]
-        return {str(v["n"]): v for v in found if str(v.get("n")).isdecimal()}
-
-    own, said = by_number(meta.get("versions")), by_number(there)
-    for n, v in said.items():
-        if n in missing:
-            own[n] = v
-        elif n in own and v.get("owner_tags"):
-            own[n] = {**own[n], "owner_tags": v["owner_tags"]}
+    try:
+        there = _by_number(dst.meta(doc_id).get("versions"))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        there = {}  # its record cannot be read: its versions are kept all the same
+    own = _by_number(meta.get("versions"))
+    for n in past:
+        if int(n) >= meta.get("version", 1):
+            continue
+        folder, beside = copied / VERSIONS / n, copied.parent / f"version-{n}"
+        dst.target.get_tree(f"{dst.doc_rel(doc_id)}/{VERSIONS}/{n}", beside)
+        if folder.exists():
+            if not _same_files(folder, beside):
+                if n in own and n in there:  # the owner closed what had that number
+                    kept = there[n].get("owner_tags")
+                    own[n] = {**own[n], **({"owner_tags": kept} if kept else {})}
+                continue
+            shutil.rmtree(folder)
+        folder.parent.mkdir(exist_ok=True)
+        beside.rename(folder)
+        own[n] = there.get(n) or _unknown_version(n, folder)
     if own:
         meta["versions"] = [own[n] for n in sorted(own, key=int)]
         ours.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+
+
+def _by_number(versions: Any) -> dict[str, dict[str, Any]]:
+    """The entries of a record's ``versions`` that name a version, by its number."""
+    found = versions if isinstance(versions, list) else []
+    found = [v for v in found if isinstance(v, dict)]
+    return {str(v["n"]): v for v in found if str(v.get("n")).isdecimal()}
+
+
+def _unknown_version(n: str, folder: Path) -> dict[str, Any]:
+    """The entry of a version that no record names: what the owner closed it with is not
+    known, so it is closed."""
+    meta: Any = None
+    with suppress(OSError, ValueError):
+        meta = json.loads((folder / META).read_text(encoding="utf-8"))
+    said = meta if is_record(meta) else {}
+    entry = {k: said[k] for k in ("title", "kind", "size", "created") if k in said}
+    return {"n": int(n), **entry, "owner_tags": sorted(WITHHOLD_TAGS)}
+
+
+def _same_files(one: Path, other: Path) -> bool:
+    """Whether two versions hold the same files, whatever their records say."""
+
+    def files(folder: Path) -> dict[str, bytes]:
+        found = (p for p in folder.rglob("*") if p.is_file() and p != folder / META)
+        return {str(p.relative_to(folder)): p.read_bytes() for p in found}
+
+    return files(one) == files(other)
 
 
 def _refuse_private(

@@ -967,3 +967,48 @@ def test_a_copy_from_a_room_keeps_what_the_owner_closed_a_version_with(places):
     ok("copy", own, "--source", "client", "--to", "home")
     [first] = main.meta(own)["versions"]
     assert first["owner_tags"] == ["private"]
+
+
+def test_a_version_of_a_private_page_stays_closed_when_the_copy_returns_from_a_room(places, cleaned):  # fmt: skip
+    main, _, room = places
+    both, prices = cleaned
+    ok("copy", both, prices, "--to", "client")
+    mk_catalog(main).set_tags(mk_key(PUBLISHED, prices), ["private"])
+    room.trash(prices)
+    ok("copy", both, "--source", "client", "--to", "home")
+    ok("configure", "--to", "second", "--target", str(main.target.root.parent / "second"), "--base-url", "https://a.test/second", "--room")  # fmt: skip
+    ok("copy", both, "--to", "second")
+    assert not list((main.target.root.parent / "second").rglob("combined.md"))
+
+
+def test_a_damaged_record_loses_no_version_and_opens_none(places):
+    main, _, room = places
+    home(main)
+    own = page(main, "own")
+    tags, key = mk_catalog(main).tags, mk_key(PUBLISHED, own)
+    tags[key] = ["private"]
+    main.publish(title="own", text="second", replace=own)
+    tags[key] = []
+    ok("copy", own, "--to", "client")
+    assert not room.target.exists(f"docs/{own}/.versions/1")
+    (main.target.root / "docs" / own / "meta.json").write_text("{")
+    ok("copy", own, "--source", "client", "--to", "home")
+    assert "text-own" in main.read_text(f"{own}@1")
+    main.publish(title="own", text="third", replace=own, drop_tags=["private", "noindex"])  # fmt: skip
+    ok("copy", own, "--to", "client")
+    assert room.read_text(own) == "third"
+    assert not room.target.exists(f"docs/{own}/.versions/1")
+
+
+def test_another_text_under_the_same_number_is_the_one_of_the_copy(places):
+    main, _, room = places
+    home(main)
+    own = page(main, "own")
+    ok("copy", own, "--to", "client")
+    for store, words in ((main, "from home"), (room, "from the room")):
+        store.publish(title="own", text=words, replace=own)
+        store.publish(title="own", text=f"{words}, again", replace=own)
+    ok("copy", own, "--source", "client", "--to", "home")
+    assert main.read_text(own) == "from the room, again"
+    assert main.read_text(f"{own}@2") == "from the room"
+    assert "text-own" in main.read_text(f"{own}@1")
