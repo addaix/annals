@@ -141,6 +141,10 @@ class Target(Protocol):
         """Every JSON file under ``rel`` matching ``pattern``, read in one go (hidden ones skipped)."""
         ...
 
+    def folders_like(self, rel: str, *globs: str) -> list[str]:
+        """The folders under ``rel`` whose path from there matches one of ``globs`` (as a
+        shell reads them: a name that starts with a dot is matched by name only), sorted."""
+
     def list_files(self, rel: str) -> list[str]:
         """The names of the files directly under ``rel``, sorted; empty if ``rel`` is not a folder."""
 
@@ -279,6 +283,14 @@ class LocalTarget:
 
         with os.scandir(base) as entries:
             return sorted(e.name for e in entries if is_dir(e))
+
+    def folders_like(self, rel: str, *globs: str) -> list[str]:
+        """The folders under ``rel`` that match one of ``globs``, sorted."""
+        base = self._abs(rel)
+        found = {
+            p for g in globs for p in glob.glob(g, root_dir=base) if (base / p).is_dir()
+        }
+        return sorted(found)
 
     def list_files(self, rel: str) -> list[str]:
         """The names of the files directly under ``rel``, sorted; empty if ``rel`` is not a folder."""
@@ -517,6 +529,16 @@ class SshTarget:
             '[ -d "./$n" ] && printf "%s\\n" "$n"; done; true'
         )  # as local: hidden too
         return sorted(name for name in out.splitlines() if name)
+
+    def folders_like(self, rel: str, *globs: str) -> list[str]:
+        """The folders under ``rel`` on the host that match one of ``globs`` (written here,
+        never taken from a name), sorted, in one remote call."""
+        script = (  # to sh: a login shell may refuse a pattern that nothing matches
+            f"cd {_q(self._abs(rel))} || exit 1\n"
+            f"for d in {' '.join(globs)}; do\n"
+            '  if [ -d "$d" ]; then printf "%s\\n" "$d"; fi\ndone\n'
+        )
+        return sorted(set(self._ssh("sh -s", stdin=script).splitlines()))
 
     def list_files(self, rel: str) -> list[str]:
         """The names of the files directly under ``rel`` on the host, sorted; empty if ``rel`` is not a folder."""

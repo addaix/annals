@@ -2128,7 +2128,9 @@ def still_open(
     page of a room that is tagged ``private`` there is listed too: a room shows it all the
     same. So is one you sent on purpose (``copy --allow-private``). ``only_there`` are the ids
     that are unknown here: published there, or copied by an earlier version of annals and
-    deleted here since.
+    deleted here since. ``room`` says how ``to`` was read: a target that is a room and is not
+    configured as one (``configure --room``) is judged as an annals, where a page tagged
+    ``private`` is closed.
 
     It only reads, on both sides. ``source`` names the target to compare with, if not the
     default. To withdraw a page there: ``annals trash <id> --to <name>``.

@@ -10,7 +10,6 @@ rules a copy and a share go by (:func:`annals.records.closing_tags`,
 from __future__ import annotations
 
 import json
-import shlex
 from collections.abc import Iterable
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -104,7 +103,7 @@ class _Page:
 
 def still_open(src: DocStore, dst: DocStore, *, room: bool) -> dict[str, Any]:
     """The pages of ``dst`` that its readers can open and that are withdrawn or closed in
-    ``src``: ``{"looked_at", "pages": [{"id", "why"}], "only_there": [id]}``.
+    ``src``: ``{"room", "looked_at", "pages": [{"id", "why"}], "only_there": [id]}``.
 
     ``room``: whether ``dst`` shows what it holds whatever its tags. ``only_there`` are open
     there and unknown here: published there, or copied by an earlier version of annals and
@@ -167,6 +166,7 @@ def still_open(src: DocStore, dst: DocStore, *, room: bool) -> dict[str, Any]:
             why[page.id] = [ODD_RECORD]
     found = ({"id": i, "why": list(dict.fromkeys(w))} for i, w in sorted(why.items()))
     return {
+        "room": room,
         "looked_at": len(pages),
         "pages": list(found),
         "only_there": sorted(i for i in only_there if i not in why),
@@ -216,26 +216,12 @@ def _versions(store: DocStore) -> dict[str, list[int]]:
     """The numbers of the earlier versions that are there, by the folder (in ``docs/``) of
     the document; one call over ssh."""
     out: dict[str, list[int]] = {}
-
-    def add(folder: str, name: str) -> None:
-        if name.isdecimal() and str(int(name)) == name:  # what ``<id>@<n>`` can name
-            out.setdefault(folder, []).append(int(name))
-
-    target = store.target
-    if not isinstance(target, SshTarget):
-        for name in target.list_dirs(DOCS):
-            folder = f"{name}/old" if name.startswith(LOCK_PREFIX) else name
-            for n in target.list_dirs(f"{DOCS}/{folder}/{VERSIONS}"):
-                add(folder, n)
-        return out
-    listed = target.run(
-        f"cd {shlex.quote(f'{target.root}/{DOCS}')} && "
-        f"for d in */{VERSIONS}/*/ {LOCK_PREFIX}*/old/{VERSIONS}/*/; do "
-        '[ -d "$d" ] && printf "%s\\n" "$d"; done; true'
-    )
-    for line in listed.splitlines():
-        folder, _, n = line.rstrip("/").partition(f"/{VERSIONS}/")
-        add(folder, n)
+    for path in store.target.folders_like(
+        DOCS, f"*/{VERSIONS}/*", f"{LOCK_PREFIX}*/old/{VERSIONS}/*"
+    ):
+        folder, _, n = path.rpartition(f"/{VERSIONS}/")
+        if n.isdecimal() and str(int(n)) == n:  # what ``<id>@<n>`` can name
+            out.setdefault(folder, []).append(int(n))
     return out
 
 

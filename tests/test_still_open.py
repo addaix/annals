@@ -1,6 +1,8 @@
 """``annals still-open``: what another annals or a room shows and is withdrawn or closed here."""
 
 import json
+import os
+import shutil
 import subprocess
 
 import pytest
@@ -211,35 +213,64 @@ def test_a_record_that_is_no_record_stops_no_listing(all_open):
     assert listing("client") == {ids["fine"]: ["its record cannot be read there"]}
 
 
-def test_over_ssh_more_pages_take_no_more_calls(all_open, monkeypatch):
-    from annals.still_open import still_open
+@pytest.fixture(params=["sh", "zsh", "bash"])
+def far(request, tmp_path, monkeypatch):
+    """Targets as over ssh, by a shell on this machine whose home is ``tmp_path``; what is
+    asked of it is in ``far.asked``."""
     from annals.target import SshTarget
 
-    main, other, room, ids = all_open
-    close(main, ids)
-    asked = []
+    shell = shutil.which(request.param)
+    if shell is None:
+        pytest.skip(f"no {request.param}")
 
-    def here(self, script, *, stdin=None):
-        asked.append(script)
-        done = subprocess.run(["sh", "-c", script], input=stdin, capture_output=True, text=True)  # fmt: skip
+    def run_here(self, script, *, stdin=None):
+        store.asked.append(script)
+        done = subprocess.run([shell, "-c", script], input=stdin, capture_output=True, text=True, env={**os.environ, "HOME": str(tmp_path)})  # fmt: skip
         if done.returncode:
             raise RuntimeError(done.stderr)
         return done.stdout
 
-    monkeypatch.setattr(SshTarget, "_ssh", here)
-    src = DocStore(main.target.root, settle=False)
-    far = DocStore(SshTarget("host", str(room.target.root)), settle=False)
-    near = DocStore(room.target.root, settle=False)
-    assert still_open(src, far, room=True) == still_open(src, near, room=True)
-    calls = len(asked)
-    before = still_open(src, near, room=True)["looked_at"]
+    monkeypatch.setattr(SshTarget, "_ssh", run_here)
+
+    def store(root):
+        return DocStore(SshTarget("host", str(root)), settle=False)
+
+    store.asked = []
+    return store
+
+
+@pytest.mark.parametrize("from_home", [False, True])
+def test_over_ssh_the_answer_is_the_same_and_more_pages_take_no_more_calls(all_open, far, tmp_path, from_home):  # fmt: skip
+    from annals.still_open import still_open
+
+    main, other, room, ids = all_open
+    past = main.target.root / "docs" / ids["old"] / ".versions" / "1" / "meta.json"
+    past.write_text(json.dumps({**json.loads(past.read_text()), "tags": ["private"]}))
+    close(main, ids)
+    root = room.target.root
+    there = far(f"~/{root.relative_to(tmp_path)}" if from_home else root)
+    src, near = DocStore(main.target.root, settle=False), DocStore(root, settle=False)
+    said = still_open(src, there, room=True)
+    assert said == still_open(src, near, room=True)
+    assert f"{ids['old']}@1" in {p["id"] for p in said["pages"]}
+    calls = len(far.asked)
     more = [page(main, f"more {n}") for n in range(6)]
     for i in more:
         main.publish(title="more", text="two", replace=i)
     ok("copy", *more, "--to", "client")
-    asked.clear()
-    assert still_open(src, far, room=True)["looked_at"] == before + len(more)
-    assert len(asked) == calls  # it does not grow with the pages
+    far.asked.clear()
+    assert still_open(src, there, room=True)["looked_at"] == said["looked_at"] + 6
+    assert len(far.asked) == calls
+
+
+def test_a_place_that_cannot_be_read_over_ssh_is_an_error(far, tmp_path):
+    with pytest.raises(RuntimeError):
+        far(tmp_path / "nowhere").target.folders_like("docs", "*")
+
+
+def test_it_says_whether_the_other_place_was_read_as_a_room(all_open):
+    for name, room in (("client", True), ("other", False)):
+        assert json.loads(ok("still-open", "--to", name)[0])["room"] is room
 
 
 def test_a_version_made_there_from_a_page_closed_here_is_listed(all_open):
