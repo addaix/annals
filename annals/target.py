@@ -101,6 +101,16 @@ def _q(path: str) -> str:
 LIST_END = ":end"
 
 
+def _patterns_above(pattern: str) -> list[str]:
+    """The folders on the way to ``pattern``.
+
+    >>> _patterns_above("*/old/x")
+    ['*', '*/old']
+    """
+    parts = pattern.split("/")
+    return ["/".join(parts[:n]) for n in range(1, len(parts))]
+
+
 class Target(Protocol):
     """What the store needs from wherever the documents live."""
 
@@ -292,8 +302,15 @@ class LocalTarget:
     def folders_in(self, rel: str, *parents: str) -> list[str]:
         """The folders directly under each folder below ``rel`` that matches one of ``parents``, sorted."""
         base = self._abs(rel)
+        os.listdir(base)  # a pattern would only find nothing in one that cannot be read
         found = set()
         for pattern in parents:
+            for above in _patterns_above(pattern):
+                for folder in glob.glob(above, root_dir=base):
+                    if (base / folder).is_dir() and not os.access(
+                        base / folder, os.X_OK
+                    ):
+                        raise PermissionError(f"cannot read {rel}/{folder}")
             for parent in glob.glob(pattern, root_dir=base):
                 if (base / parent).is_dir():
                     with os.scandir(base / parent) as entries:
@@ -541,16 +558,26 @@ class SshTarget:
     def folders_in(self, rel: str, *parents: str) -> list[str]:
         """The folders directly under each folder below ``rel`` on the host that matches one
         of ``parents`` (written here, never taken from a name), sorted, in one remote call."""
-        script = f"""cd {_q(self._abs(rel))} || exit 1
+        above = [a for pattern in parents for a in _patterns_above(pattern)]
+        # in braces: read whole or not at all. To sh: a login shell may refuse a pattern
+        # that nothing matches
+        script = f"""{{
+no() {{ echo "cannot read $1" >&2; exit 1; }}
+cd {_q(self._abs(rel))} || exit 1
+[ -r . ] || no .
+for p in {" ".join(above)}; do
+  if [ -d "$p" ] && ! [ -x "$p" ]; then no "$p"; fi
+done
 for p in {" ".join(parents)}; do
   [ -d "$p" ] || continue
-  if ! [ -r "$p" ] || ! [ -x "$p" ]; then echo "cannot read $p" >&2; exit 1; fi
+  if ! [ -r "$p" ] || ! [ -x "$p" ]; then no "$p"; fi
   for d in "$p"/* "$p"/.[!.]*; do
     if [ -d "$d" ]; then printf '%s\\n' "$d"; fi
   done
 done
 echo {LIST_END}
-"""  # to sh: a login shell may refuse a pattern that nothing matches
+}}
+"""
         *found, end = self._ssh("sh -s", stdin=script).splitlines() or [""]
         if end != LIST_END:  # something else read the script, or it stopped half way
             raise RuntimeError(f"no whole answer from {self.host} for {rel}")

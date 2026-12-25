@@ -362,3 +362,36 @@ def test_nothing_of_an_odd_record_is_repeated(all_open):
     path = room.target.root / "docs" / ids["fine"] / "meta.json"
     path.write_text(json.dumps({**json.loads(path.read_text()), "version": "a word"}))
     assert listing("client") == {ids["fine"]: ["one of its records cannot be read"]}
+
+
+@pytest.mark.parametrize("folder, mode", [("docs", 0o311), ("docs/{old}", 0o600), ("docs/{old}", 0o000)])  # fmt: skip
+def test_a_folder_on_the_way_that_cannot_be_read_is_an_error(all_open, far, folder, mode):  # fmt: skip
+    main, other, room, ids = all_open
+    path = room.target.root / folder.format(**ids)
+    path.chmod(mode)
+    try:
+        if os.access(path, os.R_OK | os.X_OK):
+            pytest.skip("this user may read everything")
+        for store in (far(room.target.root), room):
+            with pytest.raises((PermissionError, RuntimeError)):
+                store.target.folders_in("docs", "*/.versions")
+    finally:
+        path.chmod(0o755)
+
+
+@pytest.mark.parametrize("lines", [1, 2, 5, 9])
+def test_a_login_that_reads_some_of_the_script_is_an_error(tmp_path, monkeypatch, lines):  # fmt: skip
+    from annals.target import SshTarget
+
+    (tmp_path / "docs" / "a" / ".versions" / "1").mkdir(parents=True)
+
+    def run_here(self, script, *, stdin=None):
+        eats = "read x; " * lines
+        done = subprocess.run(["sh", "-c", eats + script], input=stdin, capture_output=True, text=True)  # fmt: skip
+        if done.returncode:
+            raise RuntimeError(done.stderr)
+        return done.stdout
+
+    monkeypatch.setattr(SshTarget, "_ssh", run_here)
+    with pytest.raises(RuntimeError):
+        SshTarget("host", str(tmp_path)).folders_in("docs", "*/.versions")
