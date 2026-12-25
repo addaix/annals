@@ -1628,10 +1628,15 @@ class DocStore:
         Pending replacements are applied first (when this store settles). One whose
         document is not here is listed under its own id, so it is never out of sight.
         """
-        metas = self.target.read_metas(TRASH if trash else DOCS)
+
+        def read() -> list[dict[str, Any]]:
+            found = self.target.read_metas(TRASH if trash else DOCS)
+            return [m for m in found if isinstance(m, dict)]
+
+        metas = read()
         if self.auto_settle and any("replaces" in m for m in metas):
             if self.settle():
-                metas = self.target.read_metas(TRASH if trash else DOCS)
+                metas = read()
         metas = [
             {**m, "id": m["pending_id"], "pending": True} if "replaces" in m else m
             for m in metas
@@ -1639,7 +1644,10 @@ class DocStore:
         ]
         return sorted(
             metas,
-            key=lambda m: (m.get("updated") or m.get("created", ""), m.get("id", "")),
+            key=lambda m: (
+                str(m.get("updated") or m.get("created", "")),
+                str(m.get("id", "")),
+            ),
             reverse=True,
         )
 

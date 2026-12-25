@@ -169,7 +169,7 @@ annals copy <link-or-id> --to inoocq --source other     # read from a named targ
 
 A target saved with `--room` is a room: a page an outside audience reads (a client). Put something there only when the owner asks, preferably `annals copy <link> --to <room>` of a document the owner has already read; what reaches a room carries no host, cwd or session. Without `--to` documents go to the default target, as always. Use `--to <name>` only when you were told to (for example: material meant for the whole inoocq team goes `--to inoocq`, private notes do not). `copy` reads the documents from a place this machine can read (a directory or `ssh`), so it works where the documents live, not from a machine that only has the link. An unknown name is an error that lists the known ones.
 
-To withdraw a page from a room: `annals trash <id> --to <room>` (a `private` tag is refused there). A group copied again leaves out what was withdrawn and says so; never bring such a page back (`annals copy <id> --to <room>`, `annals restore`) unless the owner asks. A combined document or an overview made from it goes and comes back with it.
+To withdraw a page from a room: `annals trash <id> --to <room>` (a `private` tag is refused there). A group copied again leaves out what was withdrawn and says so; never bring such a page back (`annals copy <id> --to <room>`, `annals restore`) unless the owner asks. A combined document or an overview made from it goes and comes back with it. `annals still-open --to <room>` lists what the room shows and is withdrawn or private here (read only, ids and reasons).
 
 ## Sharing one page with someone else
 

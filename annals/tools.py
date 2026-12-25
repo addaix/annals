@@ -2116,6 +2116,36 @@ def _made_from_withdrawn(
     return out
 
 
+def still_open(
+    *, to: str, source: str | None = None, target: str | None = None
+) -> dict[str, Any]:
+    """What the target ``to`` shows and is withdrawn or closed here: ids and states, no titles.
+
+    For a room or another annals that pages were copied to. ``pages`` lists ``{id, why}`` for
+    each that its readers can open while here it is in the bin, deleted, or ``private`` (its
+    own tag, yours, or one of what it was made from), was made from a page that is in the bin,
+    or has a record that cannot be read, here or there; ``<id>@<n>`` is an earlier version. A
+    page of a room that is tagged ``private`` there is listed too: a room shows it all the
+    same. So is one you sent on purpose (``copy --allow-private``). ``only_there`` are the ids
+    that are unknown here: published there, or copied by an earlier version of annals and
+    deleted here since. ``room`` says how ``to`` was read: a target that is a room and is not
+    configured as one (``configure --room``) is judged as an annals, where a page tagged
+    ``private`` is closed.
+
+    It only reads, on both sides. ``source`` names the target to compare with, if not the
+    default. To withdraw a page there: ``annals trash <id> --to <name>``.
+    """
+    from annals.still_open import still_open as look
+
+    here, there = load_settings(to=source), _load_there(target=target, to=to)
+    for settings in (here, there):
+        _readable(settings)
+    if _same_place(here.target, there.target):
+        raise ValueError(f"source and destination are the same place: {here.target}")
+    src, dst = (DocStore(parse_target(s.target), settle=False) for s in (here, there))
+    return look(src, dst, room=there.room)
+
+
 def _said_of_copy(
     back: set[str],
     *,
@@ -2995,6 +3025,7 @@ _dispatch_funcs[:] = [
     references,
     shareable,
     copy,
+    still_open,
     share,
     shares,
     feedback,
@@ -3039,6 +3070,7 @@ EFFECTS = {
     "export": "file",
     "shareable": "read",
     "copy": "write",
+    "still_open": "read",
     "share": "write",
     "shares": "read",
     "feedback": "read",
@@ -3066,6 +3098,6 @@ def tools_with(effects: Container[str] = DFLT_EFFECTS) -> list[Any]:
     """The operations whose effect is in ``effects``, in the CLI's order: the list a caller-facing surface serves.
 
     >>> [f.__name__ for f in tools_with({"read"})]
-    ['ls', 'show', 'groups', 'references', 'shareable', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
+    ['ls', 'show', 'groups', 'references', 'shareable', 'still_open', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
     """
     return [f for f in _dispatch_funcs if EFFECTS[f.__name__] in effects]
