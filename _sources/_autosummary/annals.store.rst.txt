@@ -41,13 +41,16 @@ annals.store
    .. autosummary::
    
       as_judged
+      base_of
       carried_by
       check_artifact_url
       check_id
       clean_title
+      is_record
       is_sidecar_of
       kind_of
       made_from
+      made_of
       mark_of
       meta_reader
       mk_id
@@ -59,9 +62,11 @@ annals.store
       source_dir
       source_dirs
       source_paths
+      sources_of
       split_version
       title_and_excerpt
       visible_text
+      withdrawn_from
       without_provenance
    
    .. rubric:: Classes

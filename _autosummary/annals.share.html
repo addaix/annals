@@ -143,6 +143,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share.Shares"><code class="docutils literal notranslate"><span class="pre">Shares</span></code></a><ul>
 <li><a class="reference internal" href="#annals.share.Shares.check_password"><code class="docutils literal notranslate"><span class="pre">Shares.check_password()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.create"><code class="docutils literal notranslate"><span class="pre">Shares.create()</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.Shares.forget"><code class="docutils literal notranslate"><span class="pre">Shares.forget()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.included"><code class="docutils literal notranslate"><span class="pre">Shares.included()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.is_live"><code class="docutils literal notranslate"><span class="pre">Shares.is_live()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.Shares.list"><code class="docutils literal notranslate"><span class="pre">Shares.list()</span></code></a></li>
@@ -168,9 +169,11 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share.private_among"><code class="docutils literal notranslate"><span class="pre">private_among()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.ref_decider"><code class="docutils literal notranslate"><span class="pre">ref_decider()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.references"><code class="docutils literal notranslate"><span class="pre">references()</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.refuse_withdrawn"><code class="docutils literal notranslate"><span class="pre">refuse_withdrawn()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.remove_unshared_ids"><code class="docutils literal notranslate"><span class="pre">remove_unshared_ids()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.resolve_rel"><code class="docutils literal notranslate"><span class="pre">resolve_rel()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.said_private"><code class="docutils literal notranslate"><span class="pre">said_private()</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.said_withdrawn"><code class="docutils literal notranslate"><span class="pre">said_withdrawn()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.script_bodies"><code class="docutils literal notranslate"><span class="pre">script_bodies()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.share_links"><code class="docutils literal notranslate"><span class="pre">share_links()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.share_token"><code class="docutils literal notranslate"><span class="pre">share_token()</span></code></a></li>
@@ -178,6 +181,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share.tags_reader"><code class="docutils literal notranslate"><span class="pre">tags_reader()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.tags_through"><code class="docutils literal notranslate"><span class="pre">tags_through()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share.text_kind"><code class="docutils literal notranslate"><span class="pre">text_kind()</span></code></a></li>
+<li><a class="reference internal" href="#annals.share.withdrawn_among"><code class="docutils literal notranslate"><span class="pre">withdrawn_among()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -320,7 +324,7 @@ password or revoking the link ends every open session.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.make_share" title="annals.share.make_share"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_share</span></code></a>(shares, ref, *[, base, include, ...])</p></td>
 <td><p>Make a share link: the one function behind the page's Share button and <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">share</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.private_among" title="annals.share.private_among"><code class="xref py py-obj docutils literal notranslate"><span class="pre">private_among</span></code></a>(store, doc_ids, owners)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.private_among" title="annals.share.private_among"><code class="xref py py-obj docutils literal notranslate"><span class="pre">private_among</span></code></a>(store, doc_ids, owners, *[, read])</p></td>
 <td><p>The metas of those of <code class="docutils literal notranslate"><span class="pre">doc_ids</span></code> that are tagged <a class="reference internal" href="#annals.share.PRIVATE_TAG" title="annals.share.PRIVATE_TAG"><code class="xref py py-data docutils literal notranslate"><span class="pre">PRIVATE_TAG</span></code></a> by the owner (<code class="docutils literal notranslate"><span class="pre">owners</span></code>: each place the owner's tags may be) or the publisher, or that carry the text of one that is: a combined document, an overview (<a class="reference internal" href="annals.store.html#annals.store.made_from" title="annals.store.made_from"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.store.made_from()</span></code></a>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.ref_decider" title="annals.share.ref_decider"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ref_decider</span></code></a>(*, from_dir, files, shared[, ...])</p></td>
@@ -329,14 +333,20 @@ password or revoking the link ends every open session.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.share.references" title="annals.share.references"><code class="xref py py-obj docutils literal notranslate"><span class="pre">references</span></code></a>(text, kind, *[, from_dir])</p></td>
 <td><p>What a page points at: files of its document, and annals pages (by id).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.remove_unshared_ids" title="annals.share.remove_unshared_ids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_unshared_ids</span></code></a>(text, shared)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.refuse_withdrawn" title="annals.share.refuse_withdrawn"><code class="xref py py-obj docutils literal notranslate"><span class="pre">refuse_withdrawn</span></code></a>(store, meta, *[, read])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when <code class="docutils literal notranslate"><span class="pre">meta</span></code> was made from a document withdrawn since.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.remove_unshared_ids" title="annals.share.remove_unshared_ids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_unshared_ids</span></code></a>(text, shared)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">text</span></code> with every annals id that <code class="docutils literal notranslate"><span class="pre">shared</span></code> does not map replaced by a marker.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.resolve_rel" title="annals.share.resolve_rel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_rel</span></code></a>(url[, from_dir])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.resolve_rel" title="annals.share.resolve_rel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_rel</span></code></a>(url[, from_dir])</p></td>
 <td><p>A relative url as a file path inside the document, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if it is not one.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.said_private" title="annals.share.said_private"><code class="xref py py-obj docutils literal notranslate"><span class="pre">said_private</span></code></a>(titles)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.share.said_private" title="annals.share.said_private"><code class="xref py py-obj docutils literal notranslate"><span class="pre">said_private</span></code></a>(titles)</p></td>
 <td><p>Which documents were refused, and why, for every surface that hands documents out.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.said_withdrawn" title="annals.share.said_withdrawn"><code class="xref py py-obj docutils literal notranslate"><span class="pre">said_withdrawn</span></code></a>(meta, gone)</p></td>
+<td><p>Why a document made from <code class="docutils literal notranslate"><span class="pre">gone</span></code> is not handed out, and the way on.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.share.script_bodies" title="annals.share.script_bodies"><code class="xref py py-obj docutils literal notranslate"><span class="pre">script_bodies</span></code></a>(text, *[, xml])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(start,</span> <span class="pre">end)</span></code> of the text of each <code class="docutils literal notranslate"><span class="pre">&lt;script&gt;</span></code> element of an html page.</p></td>
@@ -358,6 +368,9 @@ password or revoking the link ends every open session.</p>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.share.text_kind" title="annals.share.text_kind"><code class="xref py py-obj docutils literal notranslate"><span class="pre">text_kind</span></code></a>(rel)</p></td>
 <td><p>How <a class="reference internal" href="#annals.share.filter_refs" title="annals.share.filter_refs"><code class="xref py py-func docutils literal notranslate"><span class="pre">filter_refs()</span></code></a> reads a file: <code class="docutils literal notranslate"><span class="pre">md</span></code>, <code class="docutils literal notranslate"><span class="pre">html</span></code>, <code class="docutils literal notranslate"><span class="pre">svg</span></code>, <code class="docutils literal notranslate"><span class="pre">script</span></code> or another kind of <a class="reference internal" href="annals.store.html#annals.store.kind_of" title="annals.store.kind_of"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.store.kind_of()</span></code></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share.withdrawn_among" title="annals.share.withdrawn_among"><code class="xref py py-obj docutils literal notranslate"><span class="pre">withdrawn_among</span></code></a>(store, doc_ids)</p></td>
+<td><p>Those of <code class="docutils literal notranslate"><span class="pre">doc_ids</span></code> that were made from a document withdrawn since (<a class="reference internal" href="annals.store.html#annals.store.withdrawn_from" title="annals.store.withdrawn_from"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.store.withdrawn_from()</span></code></a>).</p></td>
 </tr>
 </tbody>
 </table>
@@ -591,6 +604,18 @@ not stored).</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="annals.share.Shares.forget">
+<span class="sig-name descname"><span class="pre">forget</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">doc_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares.forget"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares.forget" title="Link to this definition">#</a></dt>
+<dd><p>No link opens <code class="docutils literal notranslate"><span class="pre">doc_id</span></code> any more: one made for it is revoked, and one that
+reaches others too goes on without it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="annals.share.Shares.included">
 <span class="sig-name descname"><span class="pre">included</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares.included"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares.included" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">(meta,</span> <span class="pre">files)</span></code> for each document of a share still there, in the share’s order.</p>
@@ -627,7 +652,7 @@ the bin since the link was made is left out.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="annals.share.Shares.private">
-<span class="sig-name descname"><span class="pre">private</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares.private"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares.private" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">private</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">read</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares.private"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares.private" title="Link to this definition">#</a></dt>
 <dd><p>The metas of <code class="docutils literal notranslate"><span class="pre">doc_ids</span></code> a share may not reach unasked (<a class="reference internal" href="#annals.share.private_among" title="annals.share.private_among"><code class="xref py py-func docutils literal notranslate"><span class="pre">private_among()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -680,7 +705,8 @@ links; <code class="docutils literal notranslate"><span class="pre">pages</span>
 <a class="reference internal" href="#annals.share.PRIVATE_TAG" title="annals.share.PRIVATE_TAG"><code class="xref py py-data docutils literal notranslate"><span class="pre">PRIVATE_TAG</span></code></a> since it was made are left out (by the owner, by a new version,
 or because they were made from one), and with none left, or without the document it
 was made for, the link is <code class="docutils literal notranslate"><span class="pre">missing</span></code>. A link made with <code class="docutils literal notranslate"><span class="pre">allow_private</span></code>, and one
-from before links recorded that, reaches them still.</p>
+from before links recorded that, reaches them still. No link reaches what was made
+from a document that is in the bin (<a class="reference internal" href="annals.store.html#annals.store.withdrawn_from" title="annals.store.withdrawn_from"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.store.withdrawn_from()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span></p>
@@ -714,7 +740,8 @@ from before links recorded that, reaches them still.</p>
 <dt class="sig sig-object py" id="annals.share.Shares.with_closed">
 <span class="sig-name descname"><span class="pre">with_closed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">records</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#Shares.with_closed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.Shares.with_closed" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">records</span></code> for the owner’s list, with <code class="docutils literal notranslate"><span class="pre">closed:</span> <span class="pre">True</span></code> on each link that opens
-nothing now, because what it was made for became private (<a class="reference internal" href="#annals.share.Shares.status" title="annals.share.Shares.status"><code class="xref py py-meth docutils literal notranslate"><span class="pre">status()</span></code></a>).</p>
+nothing now, because what it was made for became private, or was made from a
+document that is in the bin (<a class="reference internal" href="#annals.share.Shares.status" title="annals.share.Shares.status"><code class="xref py py-meth docutils literal notranslate"><span class="pre">status()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#annals.share.Shares.list" title="annals.share.Shares.list"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
@@ -867,11 +894,12 @@ the ids of those it reached anyway. The other arguments are <a class="reference 
 
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.share.private_among">
-<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">private_among</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owners</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#private_among"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.private_among" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">private_among</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owners</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">read</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#private_among"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.private_among" title="Link to this definition">#</a></dt>
 <dd><p>The metas of those of <code class="docutils literal notranslate"><span class="pre">doc_ids</span></code> that are tagged <a class="reference internal" href="#annals.share.PRIVATE_TAG" title="annals.share.PRIVATE_TAG"><code class="xref py py-data docutils literal notranslate"><span class="pre">PRIVATE_TAG</span></code></a> by the owner
 (<code class="docutils literal notranslate"><span class="pre">owners</span></code>: each place the owner’s tags may be) or the publisher, or that carry the
 text of one that is: a combined document, an overview
-(<a class="reference internal" href="annals.store.html#annals.store.made_from" title="annals.store.made_from"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.store.made_from()</span></code></a>).</p>
+(<a class="reference internal" href="annals.store.html#annals.store.made_from" title="annals.store.made_from"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.store.made_from()</span></code></a>). <code class="docutils literal notranslate"><span class="pre">read</span></code> is a <a class="reference internal" href="annals.store.html#annals.store.meta_reader" title="annals.store.meta_reader"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.store.meta_reader()</span></code></a> to
+share between calls.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
@@ -908,6 +936,17 @@ feeds the Share dialog, which offers them to the owner.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="annals.share.refuse_withdrawn">
+<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">refuse_withdrawn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meta</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">read</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#refuse_withdrawn"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.refuse_withdrawn" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when <code class="docutils literal notranslate"><span class="pre">meta</span></code> was made from a document withdrawn since.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="annals.share.remove_unshared_ids">
 <span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">remove_unshared_ids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shared</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#remove_unshared_ids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.remove_unshared_ids" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">text</span></code> with every annals id that <code class="docutils literal notranslate"><span class="pre">shared</span></code> does not map replaced by a marker.</p>
@@ -939,6 +978,17 @@ feeds the Share dialog, which offers them to the owner.</p>
 <dt class="sig sig-object py" id="annals.share.said_private">
 <span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">said_private</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">titles</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#said_private"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.said_private" title="Link to this definition">#</a></dt>
 <dd><p>Which documents were refused, and why, for every surface that hands documents out.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.share.said_withdrawn">
+<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">said_withdrawn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gone</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#said_withdrawn"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.said_withdrawn" title="Link to this definition">#</a></dt>
+<dd><p>Why a document made from <code class="docutils literal notranslate"><span class="pre">gone</span></code> is not handed out, and the way on.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -1061,6 +1111,18 @@ kind of <a class="reference internal" href="annals.store.html#annals.store.kind_
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.share.withdrawn_among">
+<span class="sig-prename descclassname"><span class="pre">annals.share.</span></span><span class="sig-name descname"><span class="pre">withdrawn_among</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share.html#withdrawn_among"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share.withdrawn_among" title="Link to this definition">#</a></dt>
+<dd><p>Those of <code class="docutils literal notranslate"><span class="pre">doc_ids</span></code> that were made from a document withdrawn since
+(<a class="reference internal" href="annals.store.html#annals.store.withdrawn_from" title="annals.store.withdrawn_from"><code class="xref py py-func docutils literal notranslate"><span class="pre">annals.store.withdrawn_from()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -1103,7 +1165,7 @@ kind of <a class="reference internal" href="annals.store.html#annals.store.kind_
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=21fc5ab0"></script>
+      <script src="../_static/documentation_options.js?v=8584dea9"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

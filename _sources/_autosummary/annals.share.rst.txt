@@ -36,9 +36,11 @@ annals.share
       private_among
       ref_decider
       references
+      refuse_withdrawn
       remove_unshared_ids
       resolve_rel
       said_private
+      said_withdrawn
       script_bodies
       share_links
       share_token
@@ -46,6 +48,7 @@ annals.share
       tags_reader
       tags_through
       text_kind
+      withdrawn_among
    
    .. rubric:: Classes
 

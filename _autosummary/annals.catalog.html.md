@@ -198,6 +198,8 @@ The owner’s tags (set by `annals tag` or the page), keyed by item key, as one 
 Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
 What was made from it stays withheld if it was ([`annals.store.DocStore.purge()`](annals.store.html.md#annals.store.DocStore.purge)).
 
+No link opens it any more, also if a document comes back under its id.
+
 `PermissionError` for one that is not in the bin. Every surface purges through here.
 
 * **Return type:**

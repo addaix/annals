@@ -1,4 +1,4 @@
-> built 2026-12-24 23:23 UTC from 3bc18a8 (main) · annals 0.0.160. Details: build_info.json
+> built 2026-12-25 00:01 UTC from 258e948 (main) · annals 0.0.161. Details: build_info.json
 
 # index.html.md
 
@@ -111,6 +111,8 @@ A config file can name more places: `annals configure --to team --target host:/p
 ### A room for an outside audience (`--room`)
 
 A room is an annals for people outside (a client, a team): `annals configure --to client --target host:/path --base-url https://.../client_files --room`, then `annals copy <link> --to client` or `annals publish f.pdf --to client`, and nothing written there carries provenance (host, cwd, session, `--meta`). Serve it with `mk_api(data_dir=..., room=True)` behind the host’s login: read only, no bin, no ledgers, listening, overviews or shares, and only the meta fields a reader needs (no provenance) in any page or API answer, even for documents written by other means. Withdraw a document with `annals trash <id> --to client`. It stays withdrawn when its group is copied there again, also once it is deleted for good (`annals purge <id> --to client`): the copy leaves it out and names it. To bring one back, name it by itself: `annals copy <id> --to client` (as it is now) or `annals restore <id> --to client` (as it was); each says that readers can open it again. (Through an outbox the copy cannot see what was withdrawn where it lands, and says so.) A room shows a page whatever its tags, so `private` is refused there, by `annals publish --tags private --to client` and by `annals tag <id> private --to client`. The data folder of a room says that it is one (`room.json`), so it is treated as one by whatever name or path you reach it; remove that file if it is not. A copy to a room is refused, whole, when it holds a document tagged `private` or one made from it (a combined document, an overview); one that was private in an earlier version, by the publisher’s tag or yours, is copied without that version. `--allow-private` copies everything anyway.
+
+What was made from a withdrawn page is withdrawn with it: a combined document or an overview that holds its text is neither shown in the room nor copied there, and is back once the page is. The room learns from the copy what a page was made from, and shows none of it: copy a page again to bring an older copy up to date.
 
 ## Hosting the page
 
@@ -274,6 +276,8 @@ annals unshare <link-or-token>                               # off at once (any 
 ```
 
 The link is `<share_base_url>/<token>/`: 128 random bits, `noindex`, `no-referrer`. A document that becomes `private` after the link was made (you tag it, or a new version is published with that tag) leaves the link within about two seconds, unless the link was made with `--allow-private`. Every request is checked against the share’s record (`shares/<token>.json` under the data root), so a file you did not choose is a 404 even beside the shared page, a revoke or an expiry takes effect on the next request, and references to anything outside the share (an image you left out, a link to another annals page or to anything else on your annals’ host, an annals id in the text) are removed from every text file before it is sent (markdown, html, plain text, svg). A linked page you tick goes with the files it shows, not every file beside it. The password is a gate on the link, not an account: at least 8 characters, stored hashed (stdlib scrypt), with attempts limited per client and per link, and a correct one earns a cookie scoped to that link. Links are read-only and last 7 days unless you say otherwise. A document tagged `private` (by you or by its publisher), or a group or chosen linked page holding one, is refused unless you pass `--allow-private` (the API’s `allow_private`; the Share sheet offers *Share it anyway*), and then the CLI warns which documents it reached.
+
+**A page made from others follows them.** A combined document or an overview carries the text of what it was made from, so a share link and a read token follow one rule: while one of those is in the bin, or `private`, or its record cannot be read, what was made from it is closed too (`--allow-private` lifts `private` only). Restore the page and it opens again; or combine the others again, which leaves out the one in the bin. Once that page is deleted for good, a combined document that holds its text stays closed; an overview, which has a text of its own, stays closed only if the page was `private` or `noindex` (delete the overview too if it should go). A copy of a combined document that an earlier version of annals made, without its sources, is closed until it is copied again. No link opens a page that was deleted for good, also if it is copied back under its id: share it again.
 
 **One link, readable by people and agents.** The page a link opens is the shared text itself, rendered on the server, with no script: markdown rendered, a group’s documents one after another, audio and video with the browser’s players. A document that is an html page is served as itself, sandboxed, with its own scripts running as on your page (a canvas viewer stays interactive): only the references outside the share are taken out of its markup, never out of its script or a long inline image. So a person, NotebookLM, a link preview or `curl` all read the document, not only its title. The script viewer (galleries, downloads) is a link away (`<link>/?viewer`). The same link also answers as one file, under the same token, expiry, password and revocation:
 
@@ -1866,6 +1870,8 @@ The owner’s tags (set by `annals tag` or the page), keyed by item key, as one 
 
 Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
 What was made from it stays withheld if it was ([`annals.store.DocStore.purge()`](_autosummary/annals.store.html.md#annals.store.DocStore.purge)).
+
+No link opens it any more, also if a document comes back under its id.
 
 `PermissionError` for one that is not in the bin. Every surface purges through here.
 
@@ -6561,12 +6567,14 @@ password or revoking the link ends every open session.
 | [`filter_refs`](_autosummary/annals.share.html.md#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                                                                                                                                                                  |
 | [`is_private`](_autosummary/annals.share.html.md#annals.share.is_private)(store, meta, owners, \*[, read])       | Whether the document of `meta` is private, as [`private_among()`](_autosummary/annals.share.html.md#annals.share.private_among) says it.                                                                                                                                                                                                                                                |
 | [`make_share`](_autosummary/annals.share.html.md#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                                                                                                                                                                 |
-| [`private_among`](_autosummary/annals.share.html.md#annals.share.private_among)(store, doc_ids, owners)             | The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) by the owner (`owners`: each place the owner's tags may be) or the publisher, or that carry the text of one that is: a combined document, an overview ([`annals.store.made_from()`](_autosummary/annals.store.html.md#annals.store.made_from)). |
+| [`private_among`](_autosummary/annals.share.html.md#annals.share.private_among)(store, doc_ids, owners, \*[, read]) | The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) by the owner (`owners`: each place the owner's tags may be) or the publisher, or that carry the text of one that is: a combined document, an overview ([`annals.store.made_from()`](_autosummary/annals.store.html.md#annals.store.made_from)). |
 | [`ref_decider`](_autosummary/annals.share.html.md#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                                                                                               |
 | [`references`](_autosummary/annals.share.html.md#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                                                                                                |
+| [`refuse_withdrawn`](_autosummary/annals.share.html.md#annals.share.refuse_withdrawn)(store, meta, \*[, read])         | `ValueError` when `meta` was made from a document withdrawn since.                                                                                                                                                                                                                                                                                                     |
 | [`remove_unshared_ids`](_autosummary/annals.share.html.md#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                                                                                                           |
 | [`resolve_rel`](_autosummary/annals.share.html.md#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                                                                                                         |
 | [`said_private`](_autosummary/annals.share.html.md#annals.share.said_private)(titles)                              | Which documents were refused, and why, for every surface that hands documents out.                                                                                                                                                                                                                                                                                     |
+| [`said_withdrawn`](_autosummary/annals.share.html.md#annals.share.said_withdrawn)(meta, gone)                        | Why a document made from `gone` is not handed out, and the way on.                                                                                                                                                                                                                                                                                                     |
 | [`script_bodies`](_autosummary/annals.share.html.md#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                                                                                                 |
 | [`share_links`](_autosummary/annals.share.html.md#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured.                                                                               |
 | [`share_token`](_autosummary/annals.share.html.md#annals.share.share_token)(ref, known)                           | The share token in `ref`: a token, or any link under a share's ([`share_links()`](_autosummary/annals.share.html.md#annals.share.share_links), one of its documents or files), with whatever punctuation a sentence left at its ends.                                                                                                                                                 |
@@ -6574,6 +6582,7 @@ password or revoking the link ends every open session.
 | [`tags_reader`](_autosummary/annals.share.html.md#annals.share.tags_reader)(target, \*[, ttl_s, clock])           | A function giving [`tags_through()`](_autosummary/annals.share.html.md#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.                                                                                                                                                                                                                                     |
 | [`tags_through`](_autosummary/annals.share.html.md#annals.share.tags_through)(target)                              | The owner's tags under `target`'s root, read once through the target (over ssh too).                                                                                                                                                                                                                                                                                   |
 | [`text_kind`](_autosummary/annals.share.html.md#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](_autosummary/annals.share.html.md#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](_autosummary/annals.store.html.md#annals.store.kind_of).                                                                                                                                        |
+| [`withdrawn_among`](_autosummary/annals.share.html.md#annals.share.withdrawn_among)(store, doc_ids)                   | Those of `doc_ids` that were made from a document withdrawn since ([`annals.store.withdrawn_from()`](_autosummary/annals.store.html.md#annals.store.withdrawn_from)).                                                                                                                                                                                        |
 
 ### Classes
 
@@ -6741,6 +6750,14 @@ not stored).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+#### forget(doc_id)
+
+No link opens `doc_id` any more: one made for it is revoked, and one that
+reaches others too goes on without it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### included(record)
 
 `(meta, files)` for each document of a share still there, in the share’s order.
@@ -6765,7 +6782,7 @@ Every share, newest first, without hashes; `all` adds revoked and expired.
 * **Return type:**
   [`list`](_autosummary/annals.share.html.md#annals.share.Shares.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### private(doc_ids)
+#### private(doc_ids, `*`, read=None)
 
 The metas of `doc_ids` a share may not reach unasked ([`private_among()`](_autosummary/annals.share.html.md#annals.share.private_among)).
 
@@ -6805,7 +6822,8 @@ The record of a live link holds the documents it reaches now: those that became
 [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) since it was made are left out (by the owner, by a new version,
 or because they were made from one), and with none left, or without the document it
 was made for, the link is `missing`. A link made with `allow_private`, and one
-from before links recorded that, reaches them still.
+from before links recorded that, reaches them still. No link reaches what was made
+from a document that is in the bin ([`annals.store.withdrawn_from()`](_autosummary/annals.store.html.md#annals.store.withdrawn_from)).
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
@@ -6827,7 +6845,8 @@ Whether a cookie value is a live unlock of this record (no password: always).
 #### with_closed(records)
 
 `records` for the owner’s list, with `closed: True` on each link that opens
-nothing now, because what it was made for became private ([`status()`](_autosummary/annals.share.html.md#annals.share.Shares.status)).
+nothing now, because what it was made for became private, or was made from a
+document that is in the bin ([`status()`](_autosummary/annals.share.html.md#annals.share.Shares.status)).
 
 * **Return type:**
   [`list`](_autosummary/annals.share.html.md#annals.share.Shares.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -6945,12 +6964,13 @@ the ids of those it reached anyway. The other arguments are [`Shares.create()`](
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.share.private_among(store, doc_ids, owners)
+### annals.share.private_among(store, doc_ids, owners, `*`, read=None)
 
 The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) by the owner
 (`owners`: each place the owner’s tags may be) or the publisher, or that carry the
 text of one that is: a combined document, an overview
-([`annals.store.made_from()`](_autosummary/annals.store.html.md#annals.store.made_from)).
+([`annals.store.made_from()`](_autosummary/annals.store.html.md#annals.store.made_from)). `read` is a [`annals.store.meta_reader()`](_autosummary/annals.store.html.md#annals.store.meta_reader) to
+share between calls.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -6977,6 +6997,13 @@ feeds the Share dialog, which offers them to the owner.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+### annals.share.refuse_withdrawn(store, meta, `*`, read=None)
+
+`ValueError` when `meta` was made from a document withdrawn since.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### annals.share.remove_unshared_ids(text, shared)
 
 `text` with every annals id that `shared` does not map replaced by a marker.
@@ -7001,6 +7028,13 @@ A relative url as a file path inside the document, or `None` if it is not one.
 ### annals.share.said_private(titles)
 
 Which documents were refused, and why, for every surface that hands documents out.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.share.said_withdrawn(meta, gone)
+
+Why a document made from `gone` is not handed out, and the way on.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -7097,6 +7131,14 @@ kind of [`annals.store.kind_of()`](_autosummary/annals.store.html.md#annals.stor
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.share.withdrawn_among(store, doc_ids)
+
+Those of `doc_ids` that were made from a document withdrawn since
+([`annals.store.withdrawn_from()`](_autosummary/annals.store.html.md#annals.store.withdrawn_from)).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 
 # _autosummary/annals.share_page.html.md
@@ -7688,30 +7730,35 @@ replacement twice and nothing is ever deleted.
 
 ### Functions
 
-| [`as_judged`](_autosummary/annals.store.html.md#annals.store.as_judged)(read, meta)                | The metas whose tags close `meta` itself: its own, and for a version or a waiting replacement those of the document it belongs to.                                                                                                               |
-|---------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`carried_by`](_autosummary/annals.store.html.md#annals.store.carried_by)(meta)                     | What the earlier versions of a document were made from (`carries`, as [`parents_of()`](_autosummary/annals.store.html.md#annals.store.parents_of)): a new version may hold the same text and no longer say so.                                                 |
-| [`check_artifact_url`](_autosummary/annals.store.html.md#annals.store.check_artifact_url)(url, \*[, hosts]) | `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.                                                                                                                                                                   |
-| [`check_id`](_autosummary/annals.store.html.md#annals.store.check_id)(doc_id)                     | Raise `ValueError` on an id that could not have come from [`mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id).                                                                                                                              |
-| [`clean_title`](_autosummary/annals.store.html.md#annals.store.clean_title)(title)                   | A title as the page shows it ([`visible_text()`](_autosummary/annals.store.html.md#annals.store.visible_text)).                                                                                                                                                  |
-| [`is_sidecar_of`](_autosummary/annals.store.html.md#annals.store.is_sidecar_of)(path, media)           | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
-| [`kind_of`](_autosummary/annals.store.html.md#annals.store.kind_of)(filename)                    | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
-| [`made_from`](_autosummary/annals.store.html.md#annals.store.made_from)(store, meta, \*[, read])   | The metas of every document `meta`'s text was made from, all the way up (an overview of a combined document carries the text of each document in that one), without `meta` itself.                                                               |
-| [`mark_of`](_autosummary/annals.store.html.md#annals.store.mark_of)(doc_id)                      | Names a document without a word of its title.                                                                                                                                                                                                    |
-| [`meta_reader`](_autosummary/annals.store.html.md#annals.store.meta_reader)(store)                   | A function giving the meta of a document or of a version of it (`<id>@<n>`), read once each; `None` for one that is not there.                                                                                                                   |
-| [`mk_id`](_autosummary/annals.store.html.md#annals.store.mk_id)(title, \*[, when])             | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
-| [`mk_pending_id`](_autosummary/annals.store.html.md#annals.store.mk_pending_id)(doc_id, \*[, when])    | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
-| [`now_iso`](_autosummary/annals.store.html.md#annals.store.now_iso)()                            | UTC timestamp with second precision, the format every meta.json uses.                                                                                                                                                                            |
-| [`parents_of`](_autosummary/annals.store.html.md#annals.store.parents_of)(meta)                     | `(id, version)` of each document a document's text was made from, as its meta gives them: the documents a combined one joins, the one an overview is of.                                                                                         |
-| [`room_meta`](_autosummary/annals.store.html.md#annals.store.room_meta)(meta, \*[, keys])          | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS)).                                                                                                                                        |
-| [`slugify`](_autosummary/annals.store.html.md#annals.store.slugify)(text, \*[, max_len])         | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                                                                                                              |
-| [`source_dir`](_autosummary/annals.store.html.md#annals.store.source_dir)(meta)                     | The folder a document's files were in when published (`source.path`), or `None`.                                                                                                                                                                 |
-| [`source_dirs`](_autosummary/annals.store.html.md#annals.store.source_dirs)(meta)                    | Every name of the folder a document was published from: [`source_dir()`](_autosummary/annals.store.html.md#annals.store.source_dir), then the same folder with its symlinks resolved (`source.real`) when that differs, so a link written either way finds it. |
-| [`source_paths`](_autosummary/annals.store.html.md#annals.store.source_paths)(meta)                   | `(absolute path, file)` for each file of a document, under each name of where it was published from (`source.path`, then `source.real`; nothing when neither is recorded).                                                                       |
-| [`split_version`](_autosummary/annals.store.html.md#annals.store.split_version)(doc_id)                | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                                                                                                        |
-| [`title_and_excerpt`](_autosummary/annals.store.html.md#annals.store.title_and_excerpt)(head, kind)        | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                                                                                                                  |
-| [`visible_text`](_autosummary/annals.store.html.md#annals.store.visible_text)(text)                   | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                                                                                                               |
-| [`without_provenance`](_autosummary/annals.store.html.md#annals.store.without_provenance)(meta, \*[, keys]) | `meta` without the keys that say where it came from.                                                                                                                                                                                             |
+| [`as_judged`](_autosummary/annals.store.html.md#annals.store.as_judged)(read, meta)                   | The metas whose tags close `meta` itself: its own, and for a version or a waiting replacement those of the document it belongs to.                                                                                                               |
+|------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`base_of`](_autosummary/annals.store.html.md#annals.store.base_of)(meta)                           | The id of the document of `meta`, which may be that of one of its versions.                                                                                                                                                                      |
+| [`carried_by`](_autosummary/annals.store.html.md#annals.store.carried_by)(meta)                        | What the earlier versions of a document were made from (`carries`, as [`parents_of()`](_autosummary/annals.store.html.md#annals.store.parents_of)): a new version may hold the same text and no longer say so.                                                 |
+| [`check_artifact_url`](_autosummary/annals.store.html.md#annals.store.check_artifact_url)(url, \*[, hosts])    | `url` if it is an `https` link to one of `hosts` (or a subdomain), else raise.                                                                                                                                                                   |
+| [`check_id`](_autosummary/annals.store.html.md#annals.store.check_id)(doc_id)                        | Raise `ValueError` on an id that could not have come from [`mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id).                                                                                                                              |
+| [`clean_title`](_autosummary/annals.store.html.md#annals.store.clean_title)(title)                      | A title as the page shows it ([`visible_text()`](_autosummary/annals.store.html.md#annals.store.visible_text)).                                                                                                                                                  |
+| [`is_record`](_autosummary/annals.store.html.md#annals.store.is_record)(meta)                         | Whether `meta` is a record at all: one without its id, or whose tags are not tags, says nothing to go by.                                                                                                                                        |
+| [`is_sidecar_of`](_autosummary/annals.store.html.md#annals.store.is_sidecar_of)(path, media)              | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
+| [`kind_of`](_autosummary/annals.store.html.md#annals.store.kind_of)(filename)                       | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
+| [`made_from`](_autosummary/annals.store.html.md#annals.store.made_from)(store, meta, \*[, read])      | The metas of every document `meta`'s text was made from, all the way up (an overview of a combined document carries the text of each document in that one), without `meta` itself.                                                               |
+| [`made_of`](_autosummary/annals.store.html.md#annals.store.made_of)(store, meta, \*[, read])        | What a copy of `meta` in a room says of what it was made from: a hash for each document ([`mark_of()`](_autosummary/annals.store.html.md#annals.store.mark_of)), since the id of one holds words of its title.                                              |
+| [`mark_of`](_autosummary/annals.store.html.md#annals.store.mark_of)(doc_id)                         | Names a document without a word of its title.                                                                                                                                                                                                    |
+| [`meta_reader`](_autosummary/annals.store.html.md#annals.store.meta_reader)(store)                      | A function giving the meta of a document or of a version of it (`<id>@<n>`), read once each; `None` for one that is not there.                                                                                                                   |
+| [`mk_id`](_autosummary/annals.store.html.md#annals.store.mk_id)(title, \*[, when])                | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
+| [`mk_pending_id`](_autosummary/annals.store.html.md#annals.store.mk_pending_id)(doc_id, \*[, when])       | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
+| [`now_iso`](_autosummary/annals.store.html.md#annals.store.now_iso)()                               | UTC timestamp with second precision, the format every meta.json uses.                                                                                                                                                                            |
+| [`parents_of`](_autosummary/annals.store.html.md#annals.store.parents_of)(meta)                        | `(id, version)` of each document a document's text was made from, as its meta gives them: the documents a combined one joins, the one an overview is of.                                                                                         |
+| [`room_meta`](_autosummary/annals.store.html.md#annals.store.room_meta)(meta, \*[, keys])             | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS)).                                                                                                                                        |
+| [`slugify`](_autosummary/annals.store.html.md#annals.store.slugify)(text, \*[, max_len])            | Lowercase ascii words joined by hyphens; empty input becomes `doc`.                                                                                                                                                                              |
+| [`source_dir`](_autosummary/annals.store.html.md#annals.store.source_dir)(meta)                        | The folder a document's files were in when published (`source.path`), or `None`.                                                                                                                                                                 |
+| [`source_dirs`](_autosummary/annals.store.html.md#annals.store.source_dirs)(meta)                       | Every name of the folder a document was published from: [`source_dir()`](_autosummary/annals.store.html.md#annals.store.source_dir), then the same folder with its symlinks resolved (`source.real`) when that differs, so a link written either way finds it. |
+| [`source_paths`](_autosummary/annals.store.html.md#annals.store.source_paths)(meta)                      | `(absolute path, file)` for each file of a document, under each name of where it was published from (`source.path`, then `source.real`; nothing when neither is recorded).                                                                       |
+| [`sources_of`](_autosummary/annals.store.html.md#annals.store.sources_of)(store, meta, \*[, read])     | The id of every document `meta`'s text was made from, all the way up, whether it is here, was deleted, or never came ([`made_from()`](_autosummary/annals.store.html.md#annals.store.made_from) gives the metas of those known here).                         |
+| [`split_version`](_autosummary/annals.store.html.md#annals.store.split_version)(doc_id)                   | `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.                                                                                                                                                                        |
+| [`title_and_excerpt`](_autosummary/annals.store.html.md#annals.store.title_and_excerpt)(head, kind)           | A title (markdown `# h1` or html `<title>`) and a plain-text excerpt of `head`.                                                                                                                                                                  |
+| [`visible_text`](_autosummary/annals.store.html.md#annals.store.visible_text)(text)                      | `text` with control and invisible format characters dropped, whitespace collapsed.                                                                                                                                                               |
+| [`withdrawn_from`](_autosummary/annals.store.html.md#annals.store.withdrawn_from)(store, meta, \*[, read]) | The documents that `meta`'s text was made from and that were withdrawn since, all the way up: while there is one, a share, a room and a copy leave `meta` out, as a read token does.                                                             |
+| [`without_provenance`](_autosummary/annals.store.html.md#annals.store.without_provenance)(meta, \*[, keys])    | `meta` without the keys that say where it came from.                                                                                                                                                                                             |
 
 ### Classes
 
@@ -8164,7 +8211,7 @@ the longest title a group may have (a longer one is refused, not cut)
 
 `<id>.r<stamp>-<hex>` is a pending replacement of `<id>`
 
-### annals.store.PROVENANCE_KEYS *= ('source', 'artifact', 'sessions', 'carries')*
+### annals.store.PROVENANCE_KEYS *= ('source', 'artifact', 'sessions', 'carries', 'away')*
 
 `source` (the publisher’s host,
 cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can
@@ -8213,9 +8260,9 @@ Bases: [`HidingStore`](_autosummary/annals.store.html.md#annals.store.HidingStor
 The documents of `store` as an outside audience reads them (a room).
 
 Nothing in the bin: a binned document is absent, as in [`HidingStore`](_autosummary/annals.store.html.md#annals.store.HidingStore), so the
-owner withdraws a document from a room by binning it; a group left with no document
-to show is absent too (its title included). And only the fields in
-[`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS): every meta read through this store (one, a listing, a search,
+owner withdraws a document from a room by binning it, and with it whatever was made from
+it ([`withdrawn_from()`](_autosummary/annals.store.html.md#annals.store.withdrawn_from)); a group left with no document to show is absent too (its
+title included). And only the fields in [`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS): every meta read through this store (one, a listing, a search,
 a group’s) comes without the rest, so whatever an API builds from it cannot show or
 match them. Writes go to `store` unchanged. Reading may still settle a pending
 replacement the publisher left, as the owner’s store does.
@@ -8295,6 +8342,13 @@ replacement those of the document it belongs to.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
+### annals.store.base_of(meta)
+
+The id of the document of `meta`, which may be that of one of its versions.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### annals.store.carried_by(meta)
 
 What the earlier versions of a document were made from (`carries`, as
@@ -8329,6 +8383,14 @@ longer than `MAX_GROUP_TITLE`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### annals.store.is_record(meta)
+
+Whether `meta` is a record at all: one without its id, or whose tags are not tags,
+says nothing to go by.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 ### annals.store.is_sidecar_of(path, media)
 
 True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for
@@ -8360,6 +8422,14 @@ back under its id). One that nothing is known of is left out. `read` is a [`meta
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.store.made_of(store, meta, `*`, read=None)
+
+What a copy of `meta` in a room says of what it was made from: a hash for each
+document ([`mark_of()`](_autosummary/annals.store.html.md#annals.store.mark_of)), since the id of one holds words of its title.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### annals.store.mark_of(doc_id)
 
@@ -8496,6 +8566,14 @@ document’s other files sit beside it.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
+### annals.store.sources_of(store, meta, `*`, read=None)
+
+The id of every document `meta`’s text was made from, all the way up, whether it is
+here, was deleted, or never came ([`made_from()`](_autosummary/annals.store.html.md#annals.store.made_from) gives the metas of those known here).
+
+* **Return type:**
+  [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 ### annals.store.split_version(doc_id)
 
 `("<id>", n)` from `<id>@<n>` (version `n`), `("<id>", None)` from an id.
@@ -8541,7 +8619,21 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions', 'carries'))
+### annals.store.withdrawn_from(store, meta, `*`, read=None)
+
+The documents that `meta`’s text was made from and that were withdrawn since, all
+the way up: while there is one, a share, a room and a copy leave `meta` out, as a read
+token does. An id each, or a hash where the id is not known (a room).
+
+One in the bin counts, and one that is here with a record nobody can read: what that one
+was made from may be in the bin. One that is not here any more counts for what holds its text (a
+combined document, a new version of one), not for an overview of it, which has a text of
+its own, nor for a copy that came here without it (`away`).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### annals.store.without_provenance(meta, `*`, keys=('source', 'artifact', 'sessions', 'carries', 'away'))
 
 `meta` without the keys that say where it came from.
 
@@ -9913,7 +10005,8 @@ choices `annals share` takes for what a link may show.
 ### annals.tools.shares(`*`, all=False, target=None, base_url=None, to=None)
 
 List share links, newest first (`all`: revoked and expired ones too). `closed`
-is on a link that opens nothing now, because what it was made for became `private`.
+is on a link that opens nothing now, because what it was made for became `private` or
+was made from a page that is in the bin.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -10040,18 +10133,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 23:23 UTC** from commit 3bc18a8 on branch main, for **annals 0.0.160** (from pyproject.toml).
+This documentation was built on **2026-12-25 00:01 UTC** from commit 258e948 on branch main, for **annals 0.0.161** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.161) is ahead of the latest release on PyPI (0.0.160): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 3bc18a847e33365cd36bb246c41f06b361a67885 |
+| Commit              | 258e94831ff46cda6a4aa3bb393ef87b351788ef |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.160                                  |
+| Tags at this commit | 0.0.161                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/annals         |
 
@@ -10060,9 +10155,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51683694524                                                                   |
+| Run          | 51689214268                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 6b39bce03fe4eb444273615714181fba47c862e8 (in the history of the built commit) |
+| Event commit | c9e295b13edb7ad0d5d6ad42c22c4307a9a5634d (in the history of the built commit) |
 
 ## Tools
 
@@ -10087,13 +10182,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.160, the same as the documented version.
+Latest release: 0.0.160, older than the documented version (0.0.161).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 3bc18a847e33365cd36bb246c41f06b361a67885
+git checkout 258e94831ff46cda6a4aa3bb393ef87b351788ef
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

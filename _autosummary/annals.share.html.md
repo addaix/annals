@@ -64,12 +64,14 @@ password or revoking the link ends every open session.
 | [`filter_refs`](#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                                                                                                                                                                  |
 | [`is_private`](#annals.share.is_private)(store, meta, owners, \*[, read])       | Whether the document of `meta` is private, as [`private_among()`](#annals.share.private_among) says it.                                                                                                                                                                                                                                                |
 | [`make_share`](#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                                                                                                                                                                 |
-| [`private_among`](#annals.share.private_among)(store, doc_ids, owners)             | The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) by the owner (`owners`: each place the owner's tags may be) or the publisher, or that carry the text of one that is: a combined document, an overview ([`annals.store.made_from()`](annals.store.html.md#annals.store.made_from)). |
+| [`private_among`](#annals.share.private_among)(store, doc_ids, owners, \*[, read]) | The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) by the owner (`owners`: each place the owner's tags may be) or the publisher, or that carry the text of one that is: a combined document, an overview ([`annals.store.made_from()`](annals.store.html.md#annals.store.made_from)). |
 | [`ref_decider`](#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                                                                                               |
 | [`references`](#annals.share.references)(text, kind, \*[, from_dir])            | What a page points at: files of its document, and annals pages (by id).                                                                                                                                                                                                                                                                                                |
+| [`refuse_withdrawn`](#annals.share.refuse_withdrawn)(store, meta, \*[, read])         | `ValueError` when `meta` was made from a document withdrawn since.                                                                                                                                                                                                                                                                                                     |
 | [`remove_unshared_ids`](#annals.share.remove_unshared_ids)(text, shared)                 | `text` with every annals id that `shared` does not map replaced by a marker.                                                                                                                                                                                                                                                                                           |
 | [`resolve_rel`](#annals.share.resolve_rel)(url[, from_dir])                      | A relative url as a file path inside the document, or `None` if it is not one.                                                                                                                                                                                                                                                                                         |
 | [`said_private`](#annals.share.said_private)(titles)                              | Which documents were refused, and why, for every surface that hands documents out.                                                                                                                                                                                                                                                                                     |
+| [`said_withdrawn`](#annals.share.said_withdrawn)(meta, gone)                        | Why a document made from `gone` is not handed out, and the way on.                                                                                                                                                                                                                                                                                                     |
 | [`script_bodies`](#annals.share.script_bodies)(text, \*[, xml])                    | `(start, end)` of the text of each `<script>` element of an html page.                                                                                                                                                                                                                                                                                                 |
 | [`share_links`](#annals.share.share_links)(base, token, \*[, feedback])          | The forms of one share link: `page` (people, and fetchers that run no script), `markdown` (agents: the whole share as one text) and `pdf` (images inside, or for an upload), and with `feedback` the link where readers highlight and comment; empty when no share server is configured.                                                                               |
 | [`share_token`](#annals.share.share_token)(ref, known)                           | The share token in `ref`: a token, or any link under a share's ([`share_links()`](#annals.share.share_links), one of its documents or files), with whatever punctuation a sentence left at its ends.                                                                                                                                                 |
@@ -77,6 +79,7 @@ password or revoking the link ends every open session.
 | [`tags_reader`](#annals.share.tags_reader)(target, \*[, ttl_s, clock])           | A function giving [`tags_through()`](#annals.share.tags_through) `target`, read at most once per `ttl_s` seconds.                                                                                                                                                                                                                                     |
 | [`tags_through`](#annals.share.tags_through)(target)                              | The owner's tags under `target`'s root, read once through the target (over ssh too).                                                                                                                                                                                                                                                                                   |
 | [`text_kind`](#annals.share.text_kind)(rel)                                    | How [`filter_refs()`](#annals.share.filter_refs) reads a file: `md`, `html`, `svg`, `script` or another kind of [`annals.store.kind_of()`](annals.store.html.md#annals.store.kind_of).                                                                                                                                        |
+| [`withdrawn_among`](#annals.share.withdrawn_among)(store, doc_ids)                   | Those of `doc_ids` that were made from a document withdrawn since ([`annals.store.withdrawn_from()`](annals.store.html.md#annals.store.withdrawn_from)).                                                                                                                                                                                        |
 
 ### Classes
 
@@ -244,6 +247,14 @@ not stored).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+#### forget(doc_id)
+
+No link opens `doc_id` any more: one made for it is revoked, and one that
+reaches others too goes on without it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### included(record)
 
 `(meta, files)` for each document of a share still there, in the share’s order.
@@ -268,7 +279,7 @@ Every share, newest first, without hashes; `all` adds revoked and expired.
 * **Return type:**
   [`list`](#annals.share.Shares.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### private(doc_ids)
+#### private(doc_ids, `*`, read=None)
 
 The metas of `doc_ids` a share may not reach unasked ([`private_among()`](#annals.share.private_among)).
 
@@ -308,7 +319,8 @@ The record of a live link holds the documents it reaches now: those that became
 [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) since it was made are left out (by the owner, by a new version,
 or because they were made from one), and with none left, or without the document it
 was made for, the link is `missing`. A link made with `allow_private`, and one
-from before links recorded that, reaches them still.
+from before links recorded that, reaches them still. No link reaches what was made
+from a document that is in the bin ([`annals.store.withdrawn_from()`](annals.store.html.md#annals.store.withdrawn_from)).
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
@@ -330,7 +342,8 @@ Whether a cookie value is a live unlock of this record (no password: always).
 #### with_closed(records)
 
 `records` for the owner’s list, with `closed: True` on each link that opens
-nothing now, because what it was made for became private ([`status()`](#annals.share.Shares.status)).
+nothing now, because what it was made for became private, or was made from a
+document that is in the bin ([`status()`](#annals.share.Shares.status)).
 
 * **Return type:**
   [`list`](#annals.share.Shares.list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -448,12 +461,13 @@ the ids of those it reached anyway. The other arguments are [`Shares.create()`](
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.share.private_among(store, doc_ids, owners)
+### annals.share.private_among(store, doc_ids, owners, `*`, read=None)
 
 The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) by the owner
 (`owners`: each place the owner’s tags may be) or the publisher, or that carry the
 text of one that is: a combined document, an overview
-([`annals.store.made_from()`](annals.store.html.md#annals.store.made_from)).
+([`annals.store.made_from()`](annals.store.html.md#annals.store.made_from)). `read` is a [`annals.store.meta_reader()`](annals.store.html.md#annals.store.meta_reader) to
+share between calls.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
@@ -480,6 +494,13 @@ feeds the Share dialog, which offers them to the owner.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+### annals.share.refuse_withdrawn(store, meta, `*`, read=None)
+
+`ValueError` when `meta` was made from a document withdrawn since.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### annals.share.remove_unshared_ids(text, shared)
 
 `text` with every annals id that `shared` does not map replaced by a marker.
@@ -504,6 +525,13 @@ A relative url as a file path inside the document, or `None` if it is not one.
 ### annals.share.said_private(titles)
 
 Which documents were refused, and why, for every surface that hands documents out.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.share.said_withdrawn(meta, gone)
+
+Why a document made from `gone` is not handed out, and the way on.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -600,3 +628,11 @@ kind of [`annals.store.kind_of()`](annals.store.html.md#annals.store.kind_of).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.share.withdrawn_among(store, doc_ids)
+
+Those of `doc_ids` that were made from a document withdrawn since
+([`annals.store.withdrawn_from()`](annals.store.html.md#annals.store.withdrawn_from)).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
