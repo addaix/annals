@@ -1576,6 +1576,7 @@ class _Closing:
     """What closes a document as it is copied: the tags (of
     :data:`annals.tags.WITHHOLD_TAGS`) that close it ``here``, those it was given ``there``,
     which version of it that is about, and what closes each version before it (``past``).
+    ``withdrawn_there`` are the documents that close it, or a version of it, there.
     ``owners`` are the owner's tags this was read
     from, of every page: a change there may be about another one."""
 
@@ -1583,6 +1584,7 @@ class _Closing:
     there: frozenset[str]
     updated: tuple[Any, ...]
     past: tuple[tuple[str, frozenset[str]], ...]
+    withdrawn_there: frozenset[str]
     owners: list[dict[str, Any]] = dataclasses.field(compare=False)
 
 
@@ -1630,8 +1632,28 @@ def _closing_now(
         there=_closed_there(dst, doc_id),
         updated=(meta.get("version"), meta.get("updated"), meta.get("created")),
         past=_past_closing(src, doc_id, owners),
+        withdrawn_there=_withdrawn_there(src, dst, doc_id),
         owners=owners,
     )
+
+
+def _withdrawn_there(src: DocStore, dst: DocStore, doc_id: str) -> frozenset[str]:
+    """The documents that were withdrawn from ``dst`` and that ``doc_id``, or an earlier
+    version of it, was made from there. A copy that does not say what it came without (an
+    earlier version of annals made it) may never have had them: those that are here are then
+    left out."""
+    read, out = meta_reader(dst), set()
+    with suppress(KeyError):
+        refs = [
+            doc_id,
+            *(f"{doc_id}{VERSION_SEP}{n}" for n in _versions_here(dst, doc_id)),
+        ]
+        for meta in filter(None, map(read, refs)):
+            found = withdrawn_from(dst, meta, read=read)
+            if "away" not in meta:
+                found = [i for i in found if not src.holds(i)]
+            out.update(found)
+    return frozenset(out)
 
 
 def _closed_there(dst: DocStore, doc_id: str) -> frozenset[str]:
@@ -1695,9 +1717,12 @@ def _tag_as_closed(
             meta[COPIED] = {"tags": sorted(((own & WITHHOLD_TAGS) | closed) - given)}
         if not room:
             meta.pop("away", None)
-            # one that is withdrawn here is not just away: without it, this stays closed there
+            # one that is withdrawn is not just away: without it, this stays closed there
             sources = sources_of(src, judged, read=read) - {doc_id}
-            sources -= {*withdrawn_from(src, judged, read=read)}
+            sources -= {
+                *withdrawn_from(src, judged, read=read),
+                *closing.withdrawn_there,
+            }
             meta["away"] = sorted(i for i in sources if i not in there)
         path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
 

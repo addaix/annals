@@ -750,3 +750,20 @@ def test_a_source_binned_while_the_copy_is_made_closes_the_version(places, monke
     assert len(tries) == 2
     client = TestClient(mk_api(store=room, room=True))
     assert client.get(f"/docs/{both}@1").status_code == 404
+
+
+@pytest.mark.parametrize("by_group", [False, True])
+def test_a_version_closed_at_home_stays_so_when_a_copy_that_never_had_its_source_returns(places, by_group):  # fmt: skip
+    main, other, _ = places
+    home(main)
+    offer, prices = page(main, "offer"), page(main, "prices")
+    both = combined(main, offer, prices)
+    ok("copy", both, "--to", "other")
+    purge(main, prices)
+    for store in (main, other):
+        store.publish(title="Both", text="clean", replace=both, drop_tags=["private"])
+    assert withdrawn_among(main, [f"{both}@1"])
+    assert not withdrawn_among(other, [f"{both}@1"])
+    ref = other.make_group("Back", [both])["id"] if by_group else both
+    ok("copy", ref, "--source", "other", "--to", "home")
+    assert withdrawn_among(main, [f"{both}@1"]) and not withdrawn_among(main, [both])
