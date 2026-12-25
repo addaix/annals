@@ -12,7 +12,7 @@ from annals.auth import BasicAuth
 from annals.catalog import mk_catalog, purge_document
 from annals.overview import combined_document
 from annals.records import records, title_records
-from annals.share import PrivateShareError, Shares, make_share
+from annals.share import PrivateShareError, Shares, make_share, withdrawn_among
 from annals.share_api import mk_share_api
 from annals.sources import PUBLISHED, mk_key
 from annals.store import DocStore, RoomStore
@@ -669,3 +669,84 @@ def test_a_copy_edited_there_still_says_that_it_came_whole(places):
     code, _, err = cli("copy", both, "--to", "other")
     assert code == 1 and prices in err
     assert visitor_reads(other, token, both) is False
+
+
+@pytest.fixture(params=["bin", "deleted", "one above"])
+def redacted(request, places):
+    """A page made again without a source that is withdrawn since: its first version holds it."""
+    main, *_ = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    below = combined(main, offer, prices, title="Below")
+    both = combined(main, *((below,) if request.param == "one above" else (offer, prices)))  # fmt: skip
+    main.trash(prices)
+    if request.param == "deleted":
+        purge_document(main, mk_catalog(main), prices)
+    main.publish(title="Both", text="clean", replace=both, drop_tags=["private"])
+    return {"offer": offer, "prices": prices, "below": below, "both": both}
+
+
+@pytest.mark.parametrize("flags", [[], ["--allow-private"]])
+def test_a_room_gets_no_version_made_from_a_withdrawn_page(places, redacted, flags):
+    main, _, room = places
+    ok("copy", redacted["both"], "--to", "client", *flags)
+    client = TestClient(mk_api(store=room, room=True))
+    assert client.get(f"/docs/{redacted['both']}").status_code == 200
+    assert client.get(f"/docs/{redacted['both']}@1").status_code == 404
+    assert "prices" not in "".join(
+        p.read_text() for p in room.target.root.rglob("*.md")
+    )
+
+
+def test_a_version_made_from_a_withdrawn_page_stays_closed_there_and_back(
+    places, redacted
+):
+    main, other, _ = places
+    home(main)
+    past = f"{redacted['both']}@1"
+    assert withdrawn_among(main, [past])
+    ok("copy", redacted["both"], redacted["offer"], "--to", "other")
+    assert withdrawn_among(other, [past]) and not withdrawn_among(other, [redacted["both"]])  # fmt: skip
+    ok("copy", redacted["both"], "--source", "other", "--to", "home")
+    assert withdrawn_among(main, [past]) and not withdrawn_among(main, [redacted["both"]])  # fmt: skip
+
+
+def test_a_version_comes_along_again_once_its_source_is_back(places):
+    main, other, room = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    both = combined(main, offer, prices)
+    main.publish(title="Both", text="clean", replace=both, drop_tags=["private"])
+    main.trash(prices)
+    main.restore(prices)
+    ok("copy", both, "--to", "other")
+    ok("copy", both, "--to", "client")
+    assert not withdrawn_among(other, [f"{both}@1"])  # it did not come: it is away
+    client = TestClient(mk_api(store=room, room=True))
+    assert client.get(f"/docs/{both}@1").status_code == 200
+
+
+def test_a_source_binned_while_the_copy_is_made_closes_the_version(places, monkeypatch):
+    from annals import tools
+
+    main, _, room = places
+    offer, prices = page(main, "offer"), page(main, "prices")
+    both = combined(main, offer, prices)
+    main.publish(title="Both", text="clean", replace=both, drop_tags=["private"])
+    fetch, tries = tools._fetch_copy, []
+
+    def slow(src, doc_id, folder):
+        fetch(src, doc_id, folder)
+        tries.append(doc_id)
+
+    tag = tools._tag_as_closed
+
+    def tag_then_bin(*args, **kwargs):
+        tag(*args, **kwargs)
+        if len(tries) == 1:
+            main.trash(prices)
+
+    monkeypatch.setattr(tools, "_fetch_copy", slow)
+    monkeypatch.setattr(tools, "_tag_as_closed", tag_then_bin)
+    ok("copy", both, "--to", "client")
+    assert len(tries) == 2
+    client = TestClient(mk_api(store=room, room=True))
+    assert client.get(f"/docs/{both}@1").status_code == 404

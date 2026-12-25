@@ -1510,6 +1510,7 @@ def _copy_doc(
             if (
                 room
             ):  # what it was made from is told by marks: withdrawing one withdraws it
+                _leave_withdrawn_versions(src, doc_id, folder)
                 read = meta_reader(src)
                 metas = _metas_of_copy(folder, doc_id, read)
                 _redact_copy(folder, {p: made_of(src, m, read=read) for p, m in metas})
@@ -1588,8 +1589,8 @@ class _Closing:
 def _past_closing(
     src: DocStore, doc_id: str, owners: list[dict[str, Any]]
 ) -> tuple[tuple[str, frozenset[str]], ...]:
-    """The tags that close each earlier version of ``doc_id``, of those that are there to be
-    copied, whatever its record says of them."""
+    """What closes each earlier version of ``doc_id``, of those that are there to be copied,
+    whatever its record says of them: the tags, and what it was made from that is withdrawn."""
     from annals.records import closing_tags
 
     read = meta_reader(src)
@@ -1599,7 +1600,8 @@ def _past_closing(
             meta = read(f"{doc_id}{VERSION_SEP}{n}") or UNKNOWN_PARENT
         except (AttributeError, TypeError):  # not a record
             meta = UNKNOWN_PARENT
-        return frozenset(closing_tags(src, meta, owners, read=read))
+        gone = withdrawn_from(src, meta, read=read)
+        return frozenset((*closing_tags(src, meta, owners, read=read), *gone))
 
     past = _versions_here(src, doc_id)
     with suppress(AttributeError, TypeError):  # each is then read alone
@@ -1693,7 +1695,9 @@ def _tag_as_closed(
             meta[COPIED] = {"tags": sorted(((own & WITHHOLD_TAGS) | closed) - given)}
         if not room:
             meta.pop("away", None)
+            # one that is withdrawn here is not just away: without it, this stays closed there
             sources = sources_of(src, judged, read=read) - {doc_id}
+            sources -= {*withdrawn_from(src, judged, read=read)}
             meta["away"] = sorted(i for i in sources if i not in there)
         path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
@@ -1719,6 +1723,17 @@ def _leave_private_versions(
             private = True
         if private:
             shutil.rmtree(folder)
+
+
+def _leave_withdrawn_versions(src: DocStore, doc_id: str, copied: Path) -> None:
+    """Take out of the copy of ``doc_id`` in ``copied`` the earlier versions that were made
+    from a document withdrawn since: a room never had that one, so it could not tell."""
+    import shutil
+
+    read = meta_reader(src)
+    for path, judged in _metas_of_copy(copied, doc_id, read):
+        if path.parent != copied and withdrawn_from(src, judged, read=read):
+            shutil.rmtree(path.parent)
 
 
 def _refuse_private(
@@ -1761,7 +1776,8 @@ def copy(
     A copy to a room, whose readers are outside, is refused when it holds a document tagged
     ``private`` or made from one (nothing is copied), unless ``allow_private``: the tags
     you gave on your own page stay there, so the room could not tell. An earlier version
-    that was private is left out of the copy, unless ``allow_private``. A copy to another
+    that was private is left out of the copy, unless ``allow_private``, and so is, always, one
+    made from a document that is in the bin or deleted here. A copy to another
     annals carries ``private`` and ``noindex``, whoever gave them, and a document made from
     a private one is tagged so there.
 
