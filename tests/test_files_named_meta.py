@@ -1,6 +1,7 @@
 """A published folder's own files named ``meta.json``: files like any other, but at the top."""
 
 import io
+import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -244,3 +245,111 @@ def test_a_file_of_that_name_alone_is_refused_with_the_reason(store, tmp_path):
     for source in (only, only / "meta.json"):
         with pytest.raises(ValueError, match="nothing to publish: .*another name"):
             store.publish(source, title="M")
+
+
+def test_such_a_file_is_left_out_by_the_same_rules_as_the_files_beside_it(store, places, tmp_path):  # fmt: skip
+    """What keeps a file of a folder from being published keeps this one too, by each way in."""
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA, data__b_csv="1")
+    for at in (".hidden", "__pycache__", "drafts"):
+        for name in ("meta.json", "b.csv"):
+            (src / at).mkdir(exist_ok=True)
+            (src / at / name).write_text(DATA)
+    seen = ["a.md", "data/b.csv", "data/meta.json"]
+    drafts = ["drafts/b.csv", "drafts/meta.json"]
+    assert store.publish(src, title="A")["files"] == seen + drafts
+    but = store.publish(src, title="A", exclude=(".*", "__pycache__", "drafts"))
+    assert but["files"] == seen
+    no_json = store.publish(src, title="A", exclude=(".*", "__pycache__", "*.json"))
+    assert no_json["files"] == ["a.md", "data/b.csv", "drafts/b.csv"]
+    code, said = places("publish", src, "--to", "home", "--title", "By command")
+    assert code == 0, said
+    (made,) = [d for d in store.list() if d["title"] == "By command"]
+    assert made["files"] == seen + drafts
+    for doc in (but, no_json, made):
+        kept = {p.name for p in (tmp_path / "data" / "docs" / doc["id"]).iterdir()}
+        assert not kept & {".hidden", "__pycache__"}
+
+
+# A store as the release before wrote it ----------------------------------------------------
+
+OLD = "20260301-101500-beds-2e11"
+OLD_LINK = "bKR5qFbwM69Kp56qW5wLHg"
+OLD_RECORD = {
+    "id": OLD,
+    "title": "Beds",
+    "kind": "md",
+    "main": "beds.md",
+    "files": ["beds.md", "data/beds.csv"],
+    "tags": [],
+    "source": {},
+    "created": "2026-03-01T10:15:00+00:00",
+    "size": 10,
+    "sizes": {"beds.md": 6, "data/beds.csv": 4},
+    "excerpt": "",
+}
+OLD_ENTRY = {
+    "n": 1,
+    "title": "Beds",
+    "kind": "md",
+    "size": 10,
+    "created": "2026-03-01T10:15:00+00:00",
+    "from_pending": None,
+}
+OLD_SHARE = {
+    "token": OLD_LINK,
+    "created": "2026-03-01T10:15:00+00:00",
+    "title": "Beds",
+    "root": {"kind": "doc", "id": OLD},
+    "docs": {OLD: ["beds.md", "data/beds.csv"]},
+    "allow_private": False,
+    "expires": None,
+    "password": None,
+    "revoked": None,
+}
+
+
+@pytest.fixture
+def old(tmp_path):
+    """That store: a page with two versions and a link to it. The file is in its folder, and
+    its record does not name it."""
+    page = tmp_path / "data" / "docs" / OLD
+    now = {**OLD_RECORD, "version": 2, "versions": [OLD_ENTRY]}
+    for at, record in ((page, now), (page / ".versions" / "1", OLD_RECORD)):
+        (at / "data").mkdir(parents=True)
+        (at / "beds.md").write_text("# Beds")
+        (at / "data" / "beds.csv").write_text("a,1\n")
+        (at / "data" / "meta.json").write_text(DATA)
+        (at / "meta.json").write_text(json.dumps(record, indent=1))
+    shares = tmp_path / "data" / "shares"
+    shares.mkdir()
+    (shares / f"{OLD_LINK}.json").write_text(json.dumps(OLD_SHARE, indent=1))
+    return DocStore(tmp_path / "data")
+
+
+def statuses(store, name):
+    """What the page, its first version and the link to it answer for the file ``name``."""
+    app = TestClient(mk_app(store=store, authorizer=no_auth))
+    paths = (f"api/raw/{OLD}", f"api/raw/{OLD}@1", f"shared/{OLD_LINK}/raw/{OLD}")
+    return [app.get(f"/annals/{at}/{name}").status_code for at in paths]
+
+
+def test_a_page_published_before_does_not_start_to_show_one(old, places):
+    def unchanged():
+        assert statuses(old, "data/beds.csv") == [200, 200, 200]
+        assert statuses(old, "data/meta.json") == [404, 404, 404]
+        for ref in (OLD, f"{OLD}@1"):
+            assert old.meta(ref)["files"] == ["beds.md", "data/beds.csv"]
+
+    unchanged()
+    old.trash(OLD)
+    old.restore(OLD)
+    unchanged()
+    assert places("copy", OLD, "--to", "club") == (0, "")
+    assert places("copy", OLD, "--source", "club", "--to", "home") == (0, "")
+    unchanged()
+
+
+def test_nor_does_its_link_when_the_page_is_published_again(old, tmp_path):
+    src = folder(tmp_path, beds_md="# Beds", data__beds_csv="a,1", data__meta_json=DATA)
+    old.publish(src, title="Beds", replace=OLD)
+    assert statuses(old, "data/meta.json") == [200, 404, 404]
