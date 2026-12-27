@@ -658,8 +658,11 @@ def test_the_shell_and_api_answers_are_never_stored_and_the_shell_framed_by_itse
     Raw files keep their own cache and sandbox, and page assets stay revalidated."""
     shell = client.get("/annals/d/x")
     assert shell.headers["cache-control"] == "no-store"
-    assert shell.headers["content-security-policy"] == PAGE_CSP
-    assert PAGE_CSP.endswith("; frame-ancestors 'self'")
+    assert shell.headers["content-security-policy"] == (
+        "img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; "
+        "connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'"
+    )
+    assert f'<meta http-equiv="Content-Security-Policy" content="{PAGE_CSP}">' in shell.text
     assert shell.headers["x-frame-options"] == "SAMEORIGIN"
     docs = client.get("/annals/api/docs")
     assert docs.headers["cache-control"] == "no-store"

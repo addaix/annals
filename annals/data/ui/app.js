@@ -447,24 +447,44 @@
       }, Promise.resolve());
     }, function (e) { codes.forEach(function (code) { failed(code, String(e.message || e)); }); });
   }
-  /* The page loads no picture from another site (its content policy says so too, PAGE_CSP):
-     one in a markdown document is shown as a link to it, or as its words where it is in a
-     link already. Done in a template, where nothing loads, and before the html is made safe. */
+  /* The owner's page loads no picture, video or audio from another site (its content policy
+     refuses them, PAGE_CSP): one in a markdown document is shown as a link to it, or as its
+     words where it is in a link already. Done in a template, where nothing loads, and before
+     the html is made safe. A share's page has its own policy and is left as it is. */
   function outside(url) {
     try { var u = new URL(url, location.href); return /^https?:$/.test(u.protocol) && u.origin !== location.origin; } catch (e) { return false; }
   }
-  function linkOutsidePictures(html) {
+  /* the first address of a srcset */
+  function firstOf(srcset) { return (srcset || "").trim().split(/\s+/)[0].replace(/,+$/, ""); }
+  function linkOutsideMedia(html) {
+    if (SHARE) return html;
     var t = document.createElement("template"); t.innerHTML = html;
-    t.content.querySelectorAll("[srcset]").forEach(function (el) {
-      if (el.getAttribute("srcset").split(/[\s,]+/).some(outside)) el.removeAttribute("srcset");
+    function link(el, kind, src) {
+      var said = (el.getAttribute("alt") || el.getAttribute("title") || "").trim() || decode(basename(src.split(/[?#]/)[0])) || src;
+      return el.closest("a[href]") ? document.createTextNode(said)
+        : h("a", { class: "outside-media", href: src, target: "_blank", rel: "noopener noreferrer", title: el.getAttribute("title") || src }, [kind + ": " + said]);
+    }
+    t.content.querySelectorAll("img").forEach(function (img) {
+      var box = img.closest("picture"), src = img.getAttribute("src"), set = img.getAttribute("srcset"), gone = null;
+      if (outside(src || "")) { gone = src; img.removeAttribute("src"); }
+      if (set && set.split(/[\s,]+/).some(outside)) { gone = gone || firstOf(set); img.removeAttribute("srcset"); }
+      if (box) box.querySelectorAll("source[srcset]").forEach(function (s) {
+        if (s.getAttribute("srcset").split(/[\s,]+/).some(outside)) { gone = gone || firstOf(s.getAttribute("srcset")); s.remove(); }
+      });
+      /* a picture that also has a file of the document's own is still shown */
+      if (!gone || img.getAttribute("src") || img.getAttribute("srcset")) return;
+      (box || img).replaceWith(link(img, "Picture", gone));
     });
-    t.content.querySelectorAll("video[poster]").forEach(function (el) { if (outside(el.getAttribute("poster"))) el.removeAttribute("poster"); });
-    t.content.querySelectorAll("img[src]").forEach(function (el) {
-      var src = el.getAttribute("src"), alt = (el.getAttribute("alt") || "").trim();
-      if (!outside(src)) return;
-      var said = alt || decode(basename(src.split(/[?#]/)[0])) || src;
-      (el.closest("picture") || el).replaceWith(el.closest("a") ? document.createTextNode(said)
-        : h("a", { class: "outside-picture", href: src, target: "_blank", rel: "noopener noreferrer", title: src }, ["Picture: " + said]));
+    t.content.querySelectorAll("video, audio").forEach(function (el) {
+      var gone = null;
+      if (outside(el.getAttribute("poster") || "")) el.removeAttribute("poster");
+      if (outside(el.getAttribute("src") || "")) { gone = el.getAttribute("src"); el.removeAttribute("src"); }
+      el.querySelectorAll("source").forEach(function (s) {
+        var src = s.getAttribute("src") || "";
+        if (outside(src)) { gone = gone || src; s.remove(); }
+      });
+      if (!gone || el.getAttribute("src") || el.querySelector("source[src]")) return;
+      el.replaceWith(link(el, el.localName === "video" ? "Video" : "Audio", gone));
     });
     return t.innerHTML;
   }
@@ -1781,7 +1801,7 @@
         container.innerHTML = "";
         if (mode === "source") { container.appendChild(h("pre", { class: "source" }, [text])); withCodeCopy(container); drawn(ctx); return; }
         withMarked().then(function (mk) {
-          var art = h("article", { class: "rendered", html: safeHtml(linkOutsidePictures(mk.parse(text, { gfm: true, breaks: false }))) });
+          var art = h("article", { class: "rendered", html: safeHtml(linkOutsideMedia(mk.parse(text, { gfm: true, breaks: false }))) });
           rebase(art, ctx, rel); withCodeCopy(art); container.innerHTML = ""; container.appendChild(art);
           if (window.annalsTables) window.annalsTables.enhance(art);
           return drawDiagrams(art).then(function () { drawn(ctx); });
