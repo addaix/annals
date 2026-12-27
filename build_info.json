@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-27T06:04:50Z",
+  "built_at": "2026-12-27T06:32:43Z",
   "package": {
     "name": "annals",
-    "version": "0.0.164",
+    "version": "0.0.165",
     "display_name": "annals",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "b9b2580782637a5b835f99d13b897af947b6e82c",
-    "short_commit": "b9b2580",
+    "commit": "dd1aa2bf3aa2043ee03d8b148e66f1891700e949",
+    "short_commit": "dd1aa2b",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/annals",
-    "commit_url": "https://github.com/addaix/annals/commit/b9b2580782637a5b835f99d13b897af947b6e82c",
+    "commit_url": "https://github.com/addaix/annals/commit/dd1aa2bf3aa2043ee03d8b148e66f1891700e949",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/annals",
-    "sha": "b9b2580782637a5b835f99d13b897af947b6e82c",
+    "sha": "dd1aa2bf3aa2043ee03d8b148e66f1891700e949",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "52065222284",
-    "run_url": "https://github.com/addaix/annals/actions/runs/52065222284",
+    "run_id": "52068111072",
+    "run_url": "https://github.com/addaix/annals/actions/runs/52068111072",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 45,
-    "objects_documented": 863
+    "objects_documented": 864
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.164",
+    "latest": "0.0.165",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout b9b2580782637a5b835f99d13b897af947b6e82c\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/annals && cd annals\ngit checkout dd1aa2bf3aa2043ee03d8b148e66f1891700e949\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

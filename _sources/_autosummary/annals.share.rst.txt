@@ -32,6 +32,7 @@ annals.share
       feedback_of
       filter_refs
       is_private
+      line_starts
       make_share
       private_among
       ref_decider

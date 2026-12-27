@@ -63,6 +63,7 @@ password or revoking the link ends every open session.
 | [`feedback_of`](#annals.share.feedback_of)(record)                               | A share's feedback options (`{"discuss": bool}`), or `None` for a plain share.                                                                                                                                                                                                                                                                                         |
 | [`filter_refs`](#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                                                                                                                                                                  |
 | [`is_private`](#annals.share.is_private)(store, meta, owners, \*[, read])       | Whether the document of `meta` is private, as [`private_among()`](#annals.share.private_among) says it.                                                                                                                                                                                                                                                |
+| [`line_starts`](#annals.share.line_starts)(text)                                 | Where each line of `text` starts, as `HTMLParser.getpos` counts lines: a newline ends one, and nothing else does (`str.splitlines` knows ten more ends).                                                                                                                                                                                                               |
 | [`make_share`](#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                                                                                                                                                                 |
 | [`private_among`](#annals.share.private_among)(store, doc_ids, owners, \*[, read]) | The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) by the owner (`owners`: each place the owner's tags may be) or the publisher, or that carry the text of one that is: a combined document, an overview ([`annals.store.made_from()`](annals.store.html.md#annals.store.made_from)). |
 | [`ref_decider`](#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                                                                                               |
@@ -453,6 +454,19 @@ Whether the document of `meta` is private, as [`private_among()`](#annals.share.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.share.line_starts(text)
+
+Where each line of `text` starts, as `HTMLParser.getpos` counts lines: a newline
+ends one, and nothing else does (`str.splitlines` knows ten more ends).
+
+```pycon
+>>> line_starts("a\r\nb\x0cc\u2028d\n")
+[0, 3, 9]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
 ### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False)
 
