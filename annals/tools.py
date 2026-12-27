@@ -39,6 +39,7 @@ from annals.store import (
     DOCS,
     CLOSED_BY,
     COPIED,
+    DFLT_EXCLUDE,
     META,
     ROOM,
     TRASH,
@@ -569,7 +570,10 @@ def publish(
                     drop_tags=dropped if replace_id else (),
                     artifact=artifact,
                     pdf=not no_pdf,
-                    **({"exclude": ()} if all_files else {}),
+                    exclude=(
+                        *(() if all_files else DFLT_EXCLUDE),
+                        *((META,) if settings.room else ()),  # an outbox of one too
+                    ),
                 )
             docs.append(
                 {
@@ -1566,10 +1570,10 @@ def _metas_of_copy(
 def _redact_copy(folder: Path, marks: dict[Path, list[str]]) -> None:
     """Every meta of the copy in ``folder``, its versions' too, without provenance but for
     the ``marks`` (by the path of the meta) of what it was made from, before anything leaves
-    here. A page's own data file of that name stays here (:func:`_leave_named_meta`)."""
+    here. A page's own data file of that name is written so too, and a room lists none."""
     records = [folder / META, *(folder / VERSIONS).glob(f"*/{META}")]
     for mp in {*folder.rglob(META)}.difference(records):
-        _leave_named_meta(mp)
+        _redact_named_meta(mp)
     left = {
         mp: _of_what_is_left(json.loads(mp.read_text(encoding="utf-8")))
         for mp in records
@@ -1591,15 +1595,16 @@ def _redact_copy(folder: Path, marks: dict[Path, list[str]]) -> None:
         mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
 
 
-def _leave_named_meta(path: Path) -> None:
-    """Take a page's own data file named ``meta.json`` out of what goes to a room. One that
-    is no json object stops the copy."""
+def _redact_named_meta(path: Path) -> None:
+    """A page's own data file named ``meta.json``, without the keys a record says where it
+    was made with: nobody knows here that it is no record. One that is no json object stops
+    the copy."""
     said = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
     if not isinstance(said, dict):
         raise ValueError(
             f"refusing to copy {path.parent.name}/{path.name} to a room: it is not a json object"
         )
-    path.unlink()
+    path.write_text(json.dumps(without_provenance(said)), encoding="utf-8")
 
 
 def _of_what_is_left(meta: dict[str, Any]) -> dict[str, Any]:
@@ -1863,8 +1868,6 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
 
     ours, now = copied / META, copied.parent / "there"
     meta = json.loads(ours.read_text(encoding="utf-8"))
-    if meta.get("version", 1) == 1:  # no version is before it
-        return
     try:
         dst.target.get_tree(dst.doc_rel(doc_id), now)
     except KeyError:
@@ -1909,17 +1912,43 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
             if beside == now or any(p.parent != beside for p in beside.rglob(META)):
                 entry = there.get(n) or _unknown_version(n, beside)
                 there[n] = _closed_in_room(folder / META, beside / META, entry)
-            for at in (folder, *(p for p in folder.rglob("*") if p.is_dir())):
-                at.chmod(
-                    at.stat().st_mode | 0o700
-                )  # a copy keeps a read-only folder so
+            _let_change(folder)
             shutil.rmtree(folder)
         folder.parent.mkdir(exist_ok=True)
         beside.rename(folder)
         own[n] = there.get(n) or _unknown_version(n, folder)
     if own:
         meta["versions"] = [own[n] for n in sorted(own, key=int)]
-        ours.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    if record.get("version", 1) == meta.get("version", 1):
+        _give_back(now, record, copied, meta)
+    ours.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+
+
+def _give_back(
+    here: Path, record: dict[str, Any], copied: Path, meta: dict[str, Any]
+) -> None:
+    """Put into the page ``copied`` from a room, and into its ``meta``, the files a room does
+    not list (:func:`_redact_named_meta`), as the same page has them ``here``."""
+    files = record.get("files")
+    held = [p for p in here.rglob(META) if p.parent != here and p.is_file()]
+    held = [p for p in held if is_tag_list(files) and str(p.relative_to(here)) in files]
+    if not held or not _same_files(here, copied):
+        return
+    _let_change(copied)
+    for path in held:
+        to = copied / path.relative_to(here)
+        to.parent.mkdir(parents=True, exist_ok=True)
+        to.write_bytes(path.read_bytes())
+    meta.update({k: record[k] for k in ("files", "sizes", "size") if k in record})
+    if meta.get("kind") == FOLDER:
+        meta["excerpt"] = folder_summary(meta["files"])
+
+
+def _let_change(folder: Path) -> None:
+    """Make a folder of a copy, and those in it, ones that can be changed: a copy keeps the
+    modes of what it was made from."""
+    for at in (folder, *(p for p in folder.rglob("*") if p.is_dir())):
+        at.chmod(at.stat().st_mode | 0o700)
 
 
 def _closed_in_room(theirs: Path, kept: Path, entry: dict[str, Any]) -> dict[str, Any]:

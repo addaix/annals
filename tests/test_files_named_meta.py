@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from annals.__main__ import run
-from annals.api import mk_app
+from annals.api import mk_api, mk_app
 from annals.auth import no_auth
 from annals.share import Shares, make_share
 from annals.store import DocStore
@@ -124,6 +124,7 @@ def places(store, tmp_path, monkeypatch):
         return run([str(a) for a in argv], out=out, err=err), err.getvalue()
 
     ran("configure", "--target", tmp_path / "data", "--base-url", "https://a.example/annals")  # fmt: skip
+    ran("configure", "--to", "home", "--target", tmp_path / "data", "--base-url", "https://a.example/annals")  # fmt: skip
     ran("configure", "--to", "club", "--target", tmp_path / "room", "--base-url", "https://a.example/club", "--room")  # fmt: skip
     return ran
 
@@ -131,7 +132,7 @@ def places(store, tmp_path, monkeypatch):
 DATA = '{"rows": 3, "source": "a survey"}'
 
 
-def test_a_room_is_given_no_file_of_that_name(store, places, tmp_path):
+def test_a_room_lists_no_file_of_that_name(store, places, tmp_path):
     src = folder(tmp_path, a_csv="1", b_csv="2", data__meta_json=DATA)
     doc = store.publish(src, title="A")["id"]
     store.publish(src, title="A", replace=doc)
@@ -145,7 +146,8 @@ def test_a_room_is_given_no_file_of_that_name(store, places, tmp_path):
         app = TestClient(mk_app(store=room, authorizer=no_auth))
         assert app.get(f"/annals/api/raw/{ref}/data/meta.json").status_code == 404
     assert [v["size"] for v in room.meta(doc)["versions"]] == [2]
-    assert not list((tmp_path / "room").rglob("data/meta.json"))
+    for path in (tmp_path / "room").rglob("data/meta.json"):  # there, and not shown
+        assert path.read_text() == '{"rows": 3}'
 
 
 @pytest.mark.parametrize("more", [[], ["--all-files"]])
@@ -158,6 +160,57 @@ def test_nor_when_it_is_published_there(places, tmp_path, more):
     for ref in (doc["id"], f"{doc['id']}@1"):
         assert room.meta(ref)["files"] == ["a.md"]
     assert not list((tmp_path / "room").rglob("data/meta.json"))
+
+
+def test_nor_through_an_outbox(places, tmp_path):
+    places("configure", "--to", "out", "--target", tmp_path / "out", "--base-url", "https://a.example/club", "--room", "--outbox")  # fmt: skip
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA)
+    assert places("publish", src, "--to", "out")[0] == 0
+    (doc,) = DocStore(tmp_path / "out", settle=False).list()
+    assert doc["files"] == ["a.md"]
+
+
+def test_nor_is_one_shown_that_came_by_another_way(places, tmp_path):
+    unmarked = DocStore(tmp_path / "room")
+    doc = unmarked.publish(folder(tmp_path, a_md="# A", data__meta_json=DATA), title="A")["id"]  # fmt: skip
+    assert "data/meta.json" in unmarked.meta(doc)["files"]
+    room = TestClient(mk_api(store=unmarked, room=True))
+    assert room.get(f"/docs/{doc}").json()["files"] == ["a.md"]
+    assert room.get(f"/raw/{doc}/a.md").status_code == 200
+    assert room.get(f"/raw/{doc}/data/meta.json").status_code == 404
+
+
+@pytest.mark.parametrize("versions", [1, 2])
+@pytest.mark.parametrize("read_only", [False, True])
+def test_the_page_here_keeps_it_when_the_page_comes_back(store, places, tmp_path, versions, read_only):  # fmt: skip
+    src = folder(tmp_path, a_csv="1", data__b_csv="2", data__meta_json=DATA)
+    (src / "data").chmod(0o555 if read_only else 0o755)
+    try:
+        doc = store.publish(src, title="A")["id"]
+        for _ in range(versions - 1):
+            store.publish(src, title="A", replace=doc)
+        before = store.meta(doc)
+        assert places("copy", doc, "--to", "club") == (0, "")
+        for _ in range(1 if read_only else 2):
+            assert places("copy", doc, "--source", "club", "--to", "home") == (0, "")
+        for ref in (doc, f"{doc}@1")[:versions]:
+            now = store.meta(ref)
+            assert now["files"] == ["a.csv", "data/b.csv", "data/meta.json"]
+            assert store.read_text(ref, "data/meta.json") == DATA
+        assert {k: before[k] for k in ("sizes", "size", "excerpt")} == {k: store.meta(doc)[k] for k in ("sizes", "size", "excerpt")}  # fmt: skip
+    finally:
+        for at in tmp_path.rglob("data"):
+            at.chmod(0o755)
+
+
+def test_a_later_text_from_the_room_does_not_take_it(store, places, tmp_path):
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA)
+    doc = store.publish(src, title="A")["id"]
+    places("copy", doc, "--to", "club")
+    DocStore(tmp_path / "room").publish(title="A", text="# B", replace=doc)
+    places("copy", doc, "--source", "club", "--to", "home")
+    assert store.read_text(doc) == "# B" and "data/meta.json" not in store.meta(doc)["files"]
+    assert store.read_text(f"{doc}@1", "data/meta.json") == DATA
 
 
 def test_a_page_with_a_list_in_that_file_is_not_copied_to_a_room(store, places, tmp_path):  # fmt: skip

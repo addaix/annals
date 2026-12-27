@@ -2353,6 +2353,11 @@ def room_meta(
     """
     keys = frozenset(keys)
     out = {k: v for k, v in meta.items() if k in keys}
+    # a page may have come by a way that did not know it was to a room
+    if is_tag_list(files := out.get("files")):
+        out["files"] = [f for f in files if Path(f).name != META]
+    if isinstance(sizes := out.get("sizes"), dict):
+        out["sizes"] = {f: n for f, n in sizes.items() if Path(f).name != META}
     if isinstance(out.get("versions"), list):
         out["versions"] = [
             {k: v[k] for k in _ROOM_VERSION_KEYS if k in v}
