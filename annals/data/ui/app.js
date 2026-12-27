@@ -454,25 +454,31 @@
   function outside(url) {
     try { var u = new URL(url, location.href); return /^https?:$/.test(u.protocol) && u.origin !== location.origin; } catch (e) { return false; }
   }
-  /* the first address of a srcset */
-  function firstOf(srcset) { return (srcset || "").trim().split(/\s+/)[0].replace(/,+$/, ""); }
+  /* the first address of another site in a srcset: addresses end at a space, since one may hold commas */
+  function firstOutside(srcset) {
+    var each = /[\s,]*(\S*[^\s,])(?:\s[^,]*)?/g, m;
+    while ((m = each.exec(srcset || ""))) if (outside(m[1])) return m[1];
+    return null;
+  }
   function linkOutsideMedia(html) {
     if (SHARE) return html;
     var t = document.createElement("template"); t.innerHTML = html;
     function link(el, kind, src) {
       var said = (el.getAttribute("alt") || el.getAttribute("title") || "").trim() || decode(basename(src.split(/[?#]/)[0])) || src;
-      return el.closest("a[href]") ? document.createTextNode(said)
-        : h("a", { class: "outside-media", href: src, target: "_blank", rel: "noopener noreferrer", title: el.getAttribute("title") || src }, [kind + ": " + said]);
+      /* the words are drawn by the style sheet: in the text, they would break a highlight across them */
+      return el.closest("a[href]") ? h("span", { class: "outside-media", "data-said": said })
+        : h("a", { class: "outside-media", "data-said": kind + ": " + said, href: src, target: "_blank", rel: "noopener noreferrer", title: el.getAttribute("title") || src });
     }
     t.content.querySelectorAll("img").forEach(function (img) {
       var box = img.closest("picture"), src = img.getAttribute("src"), set = img.getAttribute("srcset"), gone = null;
       if (outside(src || "")) { gone = src; img.removeAttribute("src"); }
-      if (set && set.split(/[\s,]+/).some(outside)) { gone = gone || firstOf(set); img.removeAttribute("srcset"); }
+      if (firstOutside(set)) { gone = gone || firstOutside(set); img.removeAttribute("srcset"); }
       if (box) box.querySelectorAll("source[srcset]").forEach(function (s) {
-        if (s.getAttribute("srcset").split(/[\s,]+/).some(outside)) { gone = gone || firstOf(s.getAttribute("srcset")); s.remove(); }
+        var far = firstOutside(s.getAttribute("srcset"));
+        if (far) { gone = gone || far; s.remove(); }
       });
-      /* a picture that also has a file of the document's own is still shown */
-      if (!gone || img.getAttribute("src") || img.getAttribute("srcset")) return;
+      /* one whose src is the document's own file is still shown */
+      if (!gone || img.getAttribute("src")) return;
       (box || img).replaceWith(link(img, "Picture", gone));
     });
     t.content.querySelectorAll("video, audio").forEach(function (el) {

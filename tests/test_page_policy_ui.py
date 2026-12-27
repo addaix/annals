@@ -22,6 +22,8 @@ DOC = f"""# Pictures
 
 <img srcset="{OTHER}/only.png 1x, {OTHER}/twice.png 2x">
 
+<img srcset="own.svg 1x, {OTHER}/second.png 2x" alt="Second"> <img src="{OTHER}/first.png" srcset="own.svg 2x" alt="First">
+
 ![Beds]({OTHER}/beds.png "All three beds")
 
 <a name="here"><img src="{OTHER}/here.png" alt="In a named place"></a>
@@ -31,6 +33,8 @@ DOC = f"""# Pictures
 <audio controls><source src="{OTHER}/talk.mp3"><source src="{OTHER}/talk.ogg"></audio>
 
 ![Upper](HTTPS://OTHER.example/x.png) ![No scheme](//other.example/y.png)
+
+<img src="own.svg" srcset="data:image/png;base64,//8A 3x" alt="Commas">
 
 ![Made here](data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==)
 """
@@ -78,11 +82,15 @@ def test_a_picture_or_media_on_another_site_is_a_link_to_it(tmp_path, opened, en
     page, asked, refused = opened(engine, store, f"d/{doc['id']}")
     links = page.locator("article a.outside-media")
     links.first.wait_for()
-    assert [(a.inner_text(), a.get_attribute("href")) for a in links.all()] == [
+    assert "Picture: A chart" in links.first.evaluate("a => getComputedStyle(a, '::before').content")  # fmt: skip
+    assert page.get_by_role("link", name="Picture: A chart").count() == 1
+    assert [(a.get_attribute("data-said"), a.get_attribute("href")) for a in links.all()] == [
         ("Picture: A chart", f"{OTHER}/chart.png"),
         ("Picture: plan.svg", f"{OTHER}/a%20b/plan.svg?v=2"),
         ("Picture: Two sizes", f"{OTHER}/narrow.png"),
         ("Picture: only.png", f"{OTHER}/only.png"),
+        ("Picture: Second", f"{OTHER}/second.png"),
+        ("Picture: First", f"{OTHER}/first.png"),
         ("Picture: Beds", f"{OTHER}/beds.png"),
         ("Picture: In a named place", f"{OTHER}/here.png"),
         ("Video: film.mp4", f"{OTHER}/film.mp4"),
@@ -90,12 +98,13 @@ def test_a_picture_or_media_on_another_site_is_a_link_to_it(tmp_path, opened, en
         ("Picture: Upper", "HTTPS://OTHER.example/x.png"),
         ("Picture: No scheme", "//other.example/y.png"),
     ]
-    assert page.locator('article a[title="All three beds"]').inner_text() == "Picture: Beds"
+    assert page.locator('article a[title="All three beds"]').get_attribute("data-said") == "Picture: Beds"
     badge = page.locator('article a[href="https://site.example/builds"]')
-    assert badge.inner_text() == "Status" and badge.locator("a, img").count() == 0
-    for alt, width in (("Mine", 40), ("Mine too", 40), ("Made here", 1)):
+    assert badge.locator("span").get_attribute("data-said") == "Status"
+    assert badge.locator("a, img").count() == 0
+    for alt, width in (("Mine", 40), ("Mine too", 40), ("Commas", 40), ("Made here", 1)):
         page.wait_for_function("([alt, width]) => document.querySelector(`article img[alt='${alt}']`).naturalWidth === width", arg=[alt, width])  # fmt: skip
-    assert page.locator("article img").count() == 3
+    assert page.locator("article img").count() == 4
     assert asked == [] and refused == []  # nothing was tried, so nothing had to be refused
 
 
@@ -108,17 +117,33 @@ def test_the_browser_refuses_what_a_document_would_load_from_another_site(tmp_pa
     page.locator("article h1").wait_for()
     page.evaluate(
         """async other => {
-            const settled = el => new Promise(ok => { el.onload = el.onerror = ok; document.body.append(el); });
+            const soon = tried => Promise.race([tried, new Promise(ok => setTimeout(ok, 2000))]);
+            const settled = el => soon(new Promise(ok => { el.onload = el.onerror = ok; document.body.append(el); }));
             await settled(Object.assign(new Image(), {src: other + "/i.png"}));
             await settled(Object.assign(document.createElement("link"), {rel: "stylesheet", href: other + "/s.css"}));
             const video = document.createElement("video");
-            await new Promise(ok => { video.onerror = ok; video.src = other + "/v.mp4"; document.body.append(video); });
-            await fetch(other + "/data").catch(() => 0);
-            await new FontFace("Other", `url(${other}/f.woff2)`).load().catch(() => 0);
+            await soon(new Promise(ok => { video.onerror = ok; video.src = other + "/v.mp4"; document.body.append(video); }));
+            await soon(fetch(other + "/data").catch(() => 0));
+            await soon(new FontFace("Other", `url(${other}/f.woff2)`).load().catch(() => 0));
         }""",
         OTHER,
     )
     assert asked == [] and len(refused) >= 5
+
+
+def test_a_highlight_across_such_a_picture_is_still_marked(tmp_path, opened):
+    store = DocStore(tmp_path / "data")
+    text = f"The oven ![dial]({OTHER}/d.png) stays warm, [![b]({OTHER}/b.png)](https://site.example) and bright."
+    doc = store.publish(text=text, title="Oven")
+    page, *_ = opened("chromium", store, f"d/{doc['id']}")
+    page.locator("article a.outside-media").wait_for()
+    said = page.evaluate("document.querySelector('article p').textContent")
+    assert said == "The oven  stays warm,  and bright."
+    base = page.url.split("/d/")[0]
+    quote = {"source": {"id": doc["id"], "title": "Oven", "url": f"d/{doc['id']}"}, "part": "body", "quote": {"exact": said}}  # fmt: skip
+    assert page.request.post(f"{base}/api/highlights", data={"target": quote, "comment": "c"}).ok  # fmt: skip
+    page.reload()
+    page.wait_for_function("said => [...CSS.highlights.values()].some(marks => [...marks].map(String).join('') === said)", arg=said, timeout=5000)  # fmt: skip
 
 
 def test_a_framed_page_keeps_its_own_policy(tmp_path, opened):

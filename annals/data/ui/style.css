@@ -22,6 +22,7 @@ a:hover { text-decoration: underline; }
 button { font: inherit; }
 .wrap { max-width: var(--max); margin: 0 auto; }
 .muted { color: var(--muted); }
+.outside-media::before { content: attr(data-said); }
 .row { display: flex; gap: var(--gap); align-items: center; flex-wrap: wrap; }
 .grow { flex: 1 1 auto; }
 
