@@ -599,8 +599,9 @@ def _notice_in_background(shares, *, share_base, store, notify):
 
 def _comments_base(share_base: str | None) -> str | None:
     """The share address that readers' comments are kept under, which names a host:
-    ``share_base`` when it does, else (:func:`mk_app` passes its own path) the configured one."""
-    if share_base is None or urlsplit(share_base).netloc:
+    ``share_base`` when it does, else (:func:`mk_app` passes its own path) the configured one.
+    Without a ``share_base`` there is no share server, and none."""
+    if not share_base or urlsplit(share_base).netloc:
         return share_base
     return load_settings().share_base_url
 

@@ -217,3 +217,21 @@ def test_the_shares_page_counts_comments_under_the_configured_address(tmp_path, 
     [row] = client.get("/annals/api/shares").json()["shares"]
     page = f"{url}/{rec['token']}/" if "SHARE" in name else f"{url}/shared/{rec['token']}/"
     assert row["comments"] == 1 and fake_annoquest["rid"] == f"rid({page},S|{page})"
+
+
+def test_without_a_share_server_nothing_is_counted(tmp_path, monkeypatch, fake_annoquest):
+    from fastapi.testclient import TestClient
+
+    from annals.api import mk_api
+    from annals.share import Shares
+    from annals.store import DocStore
+
+    monkeypatch.setenv("ANNALS_SHARE_BASE_URL", "https://s.example/x")
+    monkeypatch.setenv("ANNOQUEST_SERVER_DATA_DIR", str(tmp_path))
+    (tmp_path / "secret").write_text("S")
+    store = DocStore(tmp_path / "data")
+    doc = store.publish(text="# a", title="a")["id"]
+    Shares(store).create(doc, feedback={"discuss": False})
+    answer = TestClient(mk_api(store=store, share_base_url="")).get("/shares").json()
+    assert answer["linkable"] is False and answer["shares"][0]["comments"] is None
+    assert "rid" not in fake_annoquest

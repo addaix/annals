@@ -3,7 +3,7 @@ answers as one Markdown file and one PDF, under the share's own token, expiry an
 
 import re
 from datetime import datetime, timedelta, timezone
-from urllib.parse import quote, urljoin
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -341,4 +341,4 @@ def test_an_html_page_in_a_subfolder_is_shared_with_its_files(client, shares, st
     page = client.get(f"{link}/")
     base = re.search(r'<base href="([^"]+)">', page.text).group(1)
     assert base == f"{link}/raw/{d['id']}/{quote(folder)}/"
-    assert client.get(urljoin(base, "img/a.png")).content == b"\x89PNG"
+    assert client.get(base + "img/a.png").content == b"\x89PNG"
