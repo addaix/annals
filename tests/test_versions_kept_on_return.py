@@ -284,6 +284,53 @@ def test_a_version_with_such_a_file_made_from_a_page_closed_since_stays_closed(p
     assert not is_open(main, f"{own}@1")
 
 
+def test_a_version_the_room_says_is_made_from_a_page_closes_with_it(places):
+    main, room = places
+    prices = page(main, "prices")
+    own = page(main, "over", source={"of": prices, "of_version": 1})
+    ok("copy", own, "--to", "client")
+    again(main, own, "the same", drop_tags=["private"])
+    again(room, own, "the same")
+    again(room, own, "clean", drop_tags=["private"])
+    comes_home(own)
+    assert is_open(main, f"{own}@2")
+    main.trash(prices)
+    assert not is_open(main, f"{own}@2") and is_open(main, own)
+
+
+@pytest.mark.parametrize("close", ["bin", "tag"])
+def test_a_version_that_came_with_its_source_closes_with_it(places, close):
+    main, room = places
+    prices, own = page(main, "prices"), page(main, "own")
+    ok("copy", own, "--to", "client")
+    again(main, own, "the same")
+    again(room, own, "the same", source={"of": prices, "of_version": 1})
+    again(room, own, "clean", drop_tags=["private"])
+    comes_home(own)
+    assert is_open(main, f"{own}@2")
+    main.trash(prices) if close == "bin" else tag(main, prices, "private")
+    assert not is_open(main, f"{own}@2")
+
+
+def test_a_page_with_a_read_only_folder_comes_back(places, tmp_path):
+    main, room = places
+    folder = tmp_path / "s"
+    (folder / "data").mkdir(parents=True)
+    (folder / "index.html").write_text("<p>one</p>")
+    (folder / "data" / "a.csv").write_text("1")
+    (folder / "data").chmod(0o555)
+    try:
+        own = main.publish(folder, title="site")["id"]
+        ok("copy", own, "--to", "client")
+        again(room, own, "from the room")
+        comes_home(own)
+        assert main.read_text(own) == "from the room"
+        assert main.read_text(f"{own}@1", "data/a.csv") == "1"
+    finally:
+        for at in tmp_path.rglob("data"):
+            at.chmod(0o755)
+
+
 # Damaged data ------------------------------------------------------------------------------
 
 

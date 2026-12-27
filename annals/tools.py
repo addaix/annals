@@ -49,6 +49,7 @@ from annals.store import (
     DocStore,
     check_artifact_url,
     check_id,
+    carried_by,
     clean_title,
     is_sidecar_of,
     kind_of,
@@ -56,6 +57,7 @@ from annals.store import (
     mark_of,
     meta_reader,
     is_record,
+    parents_of,
     sources_of,
     split_version,
     withdrawn_from,
@@ -1864,6 +1866,10 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
             if beside == now or any(p.parent != beside for p in beside.rglob(META)):
                 entry = there.get(n) or _unknown_version(n, beside)
                 there[n] = _closed_in_room(folder / META, beside / META, entry)
+            for at in (folder, *(p for p in folder.rglob("*") if p.is_dir())):
+                at.chmod(
+                    at.stat().st_mode | 0o700
+                )  # a copy keeps a read-only folder so
             shutil.rmtree(folder)
         folder.parent.mkdir(exist_ok=True)
         beside.rename(folder)
@@ -1874,15 +1880,24 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
 
 
 def _closed_in_room(theirs: Path, kept: Path, entry: dict[str, Any]) -> dict[str, Any]:
-    """The ``entry`` of a version that is ``kept`` as it is here, closed by what closed it in
-    the room it came back from: the tags in its record there (``theirs``), and the documents
-    it was made from that are withdrawn there, which go into the record that is kept."""
+    """The ``entry`` of a version that is ``kept`` as it is here, closed by what closes it in
+    the room it came back from: the tags in its record there (``theirs``), and what that
+    record says it was made from, and is withdrawn, which goes into the record that is kept."""
     try:
         said = json.loads(theirs.read_text(encoding="utf-8"))
         ours = json.loads(kept.read_text(encoding="utf-8"))
-        tags = said.get("tags") or []
-        if shut := {*(said.get(CLOSED_BY) or ())}:
-            ours[CLOSED_BY] = sorted(shut.union(ours.get(CLOSED_BY) or ()))
+        tags, before = said.get("tags") or [], json.dumps(ours)
+        for key in (CLOSED_BY, "made_of"):
+            if marks := {*(said.get(key) or ())}:
+                ours[key] = sorted(marks.union(ours.get(key) or ()))
+        known = {*parents_of(ours), *carried_by(ours)}
+        told = dict.fromkeys([*parents_of(said), *carried_by(said)])
+        if more := [p for p in told if p not in known]:
+            ids = {i for i, _ in more} - {i for i, _ in known}
+            ours["carries"] = [*(ours.get("carries") or ()), *map(list, more)]
+            away = ids.intersection(said.get("away") or ())
+            ours["away"] = sorted(away.union(ours.get("away") or ()))
+        if json.dumps(ours) != before:
             kept.write_text(json.dumps(ours, indent=1), encoding="utf-8")
         tags = {t.casefold() for t in split_tags(tags)} & WITHHOLD_TAGS
     except (OSError, ValueError, TypeError, AttributeError):  # nobody can read it
