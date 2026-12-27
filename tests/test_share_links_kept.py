@@ -2,12 +2,14 @@
 share's token is the access. A revoked or unknown share's link, and any other path on the
 owner's host, still go."""
 
+import time
 from datetime import datetime, timezone
+from urllib.parse import unquote
 
 import pytest
 from fastapi.testclient import TestClient
 
-from annals.share import ScryptHasher, ShareRefs, Shares, filter_refs
+from annals.share import ScryptHasher, ShareRefs, Shares, _url_host, filter_refs
 from annals.share_api import mk_share_api
 from annals.store import DocStore
 
@@ -134,3 +136,52 @@ def test_a_dot_segment_split_by_an_entity_is_still_a_dot_segment(ws):
     assert "annals/" not in _filtered(f'<a href="{url}">x</a>', "html")
     refresh = f'<meta http-equiv="refresh" content="0;url={url}">'
     assert "annals/" not in _filtered(refresh, "html")
+
+
+@pytest.mark.parametrize(
+    "host", [HOST, f"{HOST}:8765", f"{HOST}.", f"{HOST}.:8765", f" {HOST.upper()}:8765"]
+)
+def test_the_owners_host_is_known_by_its_name_whatever_its_port(host):
+    for url in (f"https://{HOST}/notes/", f"http://{HOST}:8765/notes/", f"//{HOST}:99/x"):
+        for text, kind in ((f"[n]({url})", "md"), (f'<a href="{url}">n</a>', "html")):
+            out = filter_refs(
+                text, kind, files=set(), shared=lambda i: None, private_hosts={host}
+            )
+            assert HOST not in out
+    for end in (".", ":", ".:8765.", ":8765:"):  # what a sentence leaves at its end
+        for text, kind in (
+            (f"// see http://{HOST}:8765{end}", "script"),
+            (f"see <http://{HOST}:8765{end}>", "md"),
+        ):
+            out = filter_refs(
+                text, kind, files=set(), shared=lambda i: None, private_hosts={host}
+            )
+            assert HOST not in out
+    elsewhere = f"[n](https://not-{HOST}:8765/notes/)"
+    assert elsewhere == filter_refs(
+        elsewhere, "md", files=set(), shared=lambda i: None, private_hosts={host}
+    )
+
+
+def test_a_server_on_a_port_removes_links_to_its_own_host(tmp_path):
+    store = DocStore(tmp_path)
+    text = "[own](http://127.0.0.1:8765/notes/) [six](http://[::1]:8765/notes/) [web](https://web.example/x)"
+    doc = store.publish(text=text, title="T")["id"]
+    shares = Shares(store, hasher=ScryptHasher(n=2**4))
+    token = shares.create(doc)["token"]
+    client = TestClient(mk_share_api(shares=shares, thumbnailer=None))
+    own, six = "http://127.0.0.1:8765/notes/", "http://[::1]:8765/notes/"
+    for host, gone, kept in (("127.0.0.1:8765", own, six), ("[::1]:8765", six, own), ("[::1]", six, own)):  # fmt: skip
+        for form in ("/", "/share.md"):
+            body = unquote(client.get(f"/{token}{form}", headers={"host": host}).text)
+            assert gone not in body
+            assert kept in body and "https://web.example/x" in body
+        behind = {"host": "elsewhere.example", "x-forwarded-host": host}
+        assert gone not in client.get(f"/{token}/share.md", headers=behind).text
+
+
+def test_a_long_run_of_ports_is_read_once():
+    start = time.perf_counter()
+    for run in (":1", ".", "1", ":", "1."):
+        _url_host("http://h" + run * 20_000 + "x")
+    assert time.perf_counter() - start < 3
