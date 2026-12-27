@@ -571,14 +571,26 @@
     document.title = title ? title + " · " + NAME : NAME;
     viewLabel = title || NAME;
     var wrap = h("div", { class: "wrap" });
-    wrap.appendChild(h("header", { class: "bar" }, [h("div", { class: "row" }, [
+    var head = h("header", { class: "bar" }, [h("div", { class: "row" }, [
       h("h1", { class: "grow" }, [link(BASE + "/", NAME)]),
       h("nav", null, nav || [])
-    ]), otherPages()]));
+    ]), otherPages()]);
+    wrap.appendChild(head);
     body.forEach(function (b) { if (b) wrap.appendChild(b); });
     app.appendChild(wrap);
+    tellHeadHeight(head);
     liveBars = liveBars.filter(function (b) { return b.el.isConnected; });   /* the last view's bars go */
     window.scrollTo(0, 0);
+  }
+  /* What sticks under the masthead (--head-h) follows its height, which changes with the
+     number of links, their size and the width of the screen. */
+  var headWatch = null;
+  function tellHeadHeight(head) {
+    function tell() { document.documentElement.style.setProperty("--head-h", head.offsetHeight + "px"); }
+    if (headWatch) headWatch.disconnect();
+    headWatch = window.ResizeObserver ? new ResizeObserver(tell) : null;
+    if (headWatch) headWatch.observe(head);
+    tell();
   }
   /* The owner's other pages (config [links]): a row on a wide screen, one menu button on a
      phone. Each opens in the top window; the one whose address is this page's is marked. */
@@ -1792,8 +1804,6 @@
     withSpeechPlayer().then(function (ZS) {
       return timedTextOf(ctx, rel, ZS).then(function (tt) {
         if (!box.isConnected) return;  /* the reader moved on while it loaded */
-        var head = document.querySelector("header.bar");
-        if (head) box.style.setProperty("--zs-bar-top", head.offsetHeight + "px");
         dropPlayer();
         mountedPlayer = ZS.mount(box, { title: ctx.title || basename(rel), audio: { src: src }, filename: basename(rel), cues: tt.cues, chapters: tt.chapters }, { audio: el });
         box.classList.remove("loading"); status.remove();
