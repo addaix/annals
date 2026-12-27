@@ -990,6 +990,30 @@ def _folder_summary(files: list[str]) -> str:
     )
 
 
+def _may_be_record(path: Path) -> bool:
+    """Whether the ``meta.json`` at ``path`` may be the record annals keeps of a document,
+    which says where it was made and is no page's content: one that says so, and one that
+    cannot be read."""
+    try:
+        meta = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return True
+    if not isinstance(meta, dict):
+        return False
+    source, keys = meta.get("source"), meta.keys()
+    return (
+        {"main", "kind"} <= keys
+        or ("id" in keys and bool(_ONLY_IN_RECORDS & keys))
+        or (isinstance(source, dict) and bool(_MADE_WHERE & source.keys()))
+    )
+
+
+#: fields that, beside an ``id``, make a ``meta.json`` a document's record, even a damaged one
+_ONLY_IN_RECORDS = frozenset({"files", "sessions", "carries", "away", "closed_by"})
+#: what a record's ``source`` says of where a document was made
+_MADE_WHERE = frozenset({"host", "cwd", "session", "session_url", "path", "real"})
+
+
 def _stage(
     sources: list[Path], tmp: Path, *, exclude: Iterable[str] = DFLT_EXCLUDE
 ) -> tuple[Path, str, list[str]]:
@@ -997,8 +1021,9 @@ def _stage(
 
     Inside a directory, names matching ``exclude`` (glob patterns) are skipped; a file
     named explicitly is always published. A ``meta.json`` at the top is left out, since the
-    document's own record is kept there; one in a sub-folder is a file like any other, but
-    does not count when the main file is chosen.
+    document's own record is kept there. One in a sub-folder is a file like any other, though
+    never the main one, unless it may be a document's record (:func:`_may_be_record`): that
+    is left out wherever it is.
     """
     ignore = shutil.ignore_patterns(*exclude) if exclude else None
     if len(sources) == 1 and sources[0].is_dir():
@@ -1009,20 +1034,30 @@ def _stage(
                 shutil.copytree(src, tmp / src.name, dirs_exist_ok=True, ignore=ignore)
             else:
                 shutil.copy2(src, tmp / src.name)
-    files = sorted(p for p in tmp.rglob("*") if p.is_file() and p != tmp / META)
-    if not files and (tmp / META).is_file():
+    own, taken = tmp / META, False
+    for p in [p for p in tmp.iterdir() if p.name.lower() == META and p.is_file()]:
+        # on a disk that ignores case, META.JSON is that file too
+        if own.exists() and p.samefile(own):
+            p.unlink()
+            taken = True
+    for p in [p for p in tmp.rglob("*") if p.name.lower() == META and p.parent != tmp]:
+        if p.is_file() and _may_be_record(p):
+            p.unlink()
+    files = sorted(p for p in tmp.rglob("*") if p.is_file())
+    pages = [p for p in files if p.name != META]
+    if taken and not pages:
         raise ValueError(
             f"nothing to publish: annals keeps its own record of a document in {META}, so a "
             f"file of that name cannot be at the top of one. Publish it under another name"
         )
-    if not files:
+    if not pages:
         raise ValueError("nothing to publish: no files found")
     reserved = [p for p in tmp.iterdir() if p.name in RESERVED]
     if reserved:
         raise ValueError(
             f"a document may not contain {reserved[0].name!r}: annals keeps versions there"
         )
-    main, kind = _pick_main([p for p in files if p.name != META] or files)
+    main, kind = _pick_main(pages)
     return main, kind, [str(p.relative_to(tmp)) for p in files]
 
 

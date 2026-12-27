@@ -1564,7 +1564,7 @@ def _metas_of_copy(
 def _redact_copy(folder: Path, marks: dict[Path, list[str]]) -> None:
     """Every meta of the copy in ``folder``, its versions' too, without provenance but for
     the ``marks`` (by the path of the meta) of what it was made from, before anything leaves
-    here."""
+    here. A page's own file of that name is written the same way, and a room lists none."""
     for mp in folder.rglob(META):
         m = json.loads(mp.read_text(encoding="utf-8"))
         own = mp.parent == folder or mp.parent.parent == folder / VERSIONS
@@ -1575,6 +1575,10 @@ def _redact_copy(folder: Path, marks: dict[Path, list[str]]) -> None:
                 if isinstance(v, dict)
                 and (folder / VERSIONS / str(v.get("n"))).is_dir()
             ]
+        if own and isinstance(m.get("files"), list):
+            m["files"] = [f for f in m["files"] if Path(str(f)).name != META]
+        if own and isinstance(m.get("sizes"), dict):
+            m["sizes"] = {f: n for f, n in m["sizes"].items() if Path(f).name != META}
         if made := marks.get(mp):
             m["made_of"] = made
         mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
