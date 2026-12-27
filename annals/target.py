@@ -396,6 +396,13 @@ class LocalTarget:
         return True
 
 
+def _run(cmd: list[str], *, stdin: str | None = None) -> subprocess.CompletedProcess:
+    """Run ``cmd`` with ``stdin`` as its input, or an empty one: never this process's own,
+    which ssh would read to its end (the MCP server is spoken to on it)."""
+    given = {"stdin": subprocess.DEVNULL} if stdin is None else {"input": stdin}
+    return subprocess.run(cmd, **given, capture_output=True, text=True)
+
+
 class SshTarget:
     """``host:path`` on another machine, via the system ssh and rsync in batch mode."""
 
@@ -418,7 +425,7 @@ class SshTarget:
 
     def _ssh(self, script: str, *, stdin: str | None = None) -> str:
         cmd = ["ssh", *ssh_opts(), self.host, script]
-        proc = subprocess.run(cmd, input=stdin, capture_output=True, text=True)
+        proc = _run(cmd, stdin=stdin)
         if proc.returncode != 0:
             raise RuntimeError(
                 f"ssh {self.host} failed ({proc.returncode}): {proc.stderr.strip()[:500]}"
@@ -438,7 +445,7 @@ class SshTarget:
             f"{src_dir}/",
             f"{self.host}:{dst}/",
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True)
+        proc = _run(cmd)
         if proc.returncode != 0:
             raise RuntimeError(
                 f"rsync to {self.host} failed: {proc.stderr.strip()[:500]}"
@@ -456,7 +463,7 @@ class SshTarget:
             f"{self.host}:{self._abs(rel)}/",
             f"{dst_dir}/",
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True)
+        proc = _run(cmd)
         if proc.returncode != 0:
             raise RuntimeError(
                 f"rsync from {self.host} failed: {proc.stderr.strip()[:500]}"

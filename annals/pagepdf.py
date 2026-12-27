@@ -286,6 +286,7 @@ def print_with_chromium(page: Path, *, timeout: float = DFLT_PRINT_TIMEOUT_S) ->
     try:
         proc = subprocess.Popen(
             [sys.executable, "-c", _PRINT_SCRIPT, str(copy), str(out)],
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             start_new_session=True,  # its own process group: the browser dies with it
