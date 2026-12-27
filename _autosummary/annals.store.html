@@ -208,12 +208,14 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.store.UNKNOWN_PARENT"><code class="docutils literal notranslate"><span class="pre">UNKNOWN_PARENT</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.VERSIONS"><code class="docutils literal notranslate"><span class="pre">VERSIONS</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.VERSION_SEP"><code class="docutils literal notranslate"><span class="pre">VERSION_SEP</span></code></a></li>
+<li><a class="reference internal" href="#annals.store.archived_history"><code class="docutils literal notranslate"><span class="pre">archived_history()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.as_judged"><code class="docutils literal notranslate"><span class="pre">as_judged()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.base_of"><code class="docutils literal notranslate"><span class="pre">base_of()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.carried_by"><code class="docutils literal notranslate"><span class="pre">carried_by()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.check_artifact_url"><code class="docutils literal notranslate"><span class="pre">check_artifact_url()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.check_id"><code class="docutils literal notranslate"><span class="pre">check_id()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.clean_title"><code class="docutils literal notranslate"><span class="pre">clean_title()</span></code></a></li>
+<li><a class="reference internal" href="#annals.store.entry_closed_by"><code class="docutils literal notranslate"><span class="pre">entry_closed_by()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.is_record"><code class="docutils literal notranslate"><span class="pre">is_record()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.is_sidecar_of"><code class="docutils literal notranslate"><span class="pre">is_sidecar_of()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.kind_of"><code class="docutils literal notranslate"><span class="pre">kind_of()</span></code></a></li>
@@ -395,23 +397,29 @@ replacement twice and nothing is ever deleted.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.as_judged" title="annals.store.as_judged"><code class="xref py py-obj docutils literal notranslate"><span class="pre">as_judged</span></code></a>(read, meta)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.archived_history" title="annals.store.archived_history"><code class="xref py py-obj docutils literal notranslate"><span class="pre">archived_history</span></code></a>(prev, history, n, owner_tags)</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">versions</span></code> of a document once its current version <code class="docutils literal notranslate"><span class="pre">n</span></code>, of the meta <code class="docutils literal notranslate"><span class="pre">prev</span></code>, is an earlier one after those of <code class="docutils literal notranslate"><span class="pre">history</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.as_judged" title="annals.store.as_judged"><code class="xref py py-obj docutils literal notranslate"><span class="pre">as_judged</span></code></a>(read, meta)</p></td>
 <td><p>The metas whose tags close <code class="docutils literal notranslate"><span class="pre">meta</span></code> itself: its own, and for a version or a waiting replacement those of the document it belongs to.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.base_of" title="annals.store.base_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base_of</span></code></a>(meta)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.base_of" title="annals.store.base_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base_of</span></code></a>(meta)</p></td>
 <td><p>The id of the document of <code class="docutils literal notranslate"><span class="pre">meta</span></code>, which may be that of one of its versions.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.carried_by" title="annals.store.carried_by"><code class="xref py py-obj docutils literal notranslate"><span class="pre">carried_by</span></code></a>(meta)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.carried_by" title="annals.store.carried_by"><code class="xref py py-obj docutils literal notranslate"><span class="pre">carried_by</span></code></a>(meta)</p></td>
 <td><p>What the earlier versions of a document were made from (<code class="docutils literal notranslate"><span class="pre">carries</span></code>, as <a class="reference internal" href="#annals.store.parents_of" title="annals.store.parents_of"><code class="xref py py-func docutils literal notranslate"><span class="pre">parents_of()</span></code></a>): a new version may hold the same text and no longer say so.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.check_artifact_url" title="annals.store.check_artifact_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_artifact_url</span></code></a>(url, *[, hosts])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.check_artifact_url" title="annals.store.check_artifact_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_artifact_url</span></code></a>(url, *[, hosts])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">url</span></code> if it is an <code class="docutils literal notranslate"><span class="pre">https</span></code> link to one of <code class="docutils literal notranslate"><span class="pre">hosts</span></code> (or a subdomain), else raise.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.check_id" title="annals.store.check_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_id</span></code></a>(doc_id)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.check_id" title="annals.store.check_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_id</span></code></a>(doc_id)</p></td>
 <td><p>Raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> on an id that could not have come from <a class="reference internal" href="#annals.store.mk_id" title="annals.store.mk_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">mk_id()</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.clean_title" title="annals.store.clean_title"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clean_title</span></code></a>(title)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.clean_title" title="annals.store.clean_title"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clean_title</span></code></a>(title)</p></td>
 <td><p>A title as the page shows it (<a class="reference internal" href="#annals.store.visible_text" title="annals.store.visible_text"><code class="xref py py-func docutils literal notranslate"><span class="pre">visible_text()</span></code></a>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.entry_closed_by" title="annals.store.entry_closed_by"><code class="xref py py-obj docutils literal notranslate"><span class="pre">entry_closed_by</span></code></a>(owner_tags, entry)</p></td>
+<td><p>A version's <code class="docutils literal notranslate"><span class="pre">entry</span></code>, with <code class="docutils literal notranslate"><span class="pre">owner_tags</span></code> added to those the owner closed it with.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.is_record" title="annals.store.is_record"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_record</span></code></a>(meta)</p></td>
 <td><p>Whether <code class="docutils literal notranslate"><span class="pre">meta</span></code> is a record at all: one without its id, or whose tags are not tags, says nothing to go by.</p></td>
@@ -1307,6 +1315,26 @@ skips hidden names, and a document that carries one anyway is refused)</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="annals.store.archived_history">
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">archived_history</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prev</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">history</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_tags</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#archived_history"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.archived_history" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">versions</span></code> of a document once its current version <code class="docutils literal notranslate"><span class="pre">n</span></code>, of the meta <code class="docutils literal notranslate"><span class="pre">prev</span></code>, is
+an earlier one after those of <code class="docutils literal notranslate"><span class="pre">history</span></code>. The owner’s tags that withhold the document
+(<code class="docutils literal notranslate"><span class="pre">owner_tags</span></code>) are the document’s: they closed every version it had, not the last alone.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">archived_history</span><span class="p">({</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"T"</span><span class="p">,</span> <span class="s2">"size"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"created"</span><span class="p">:</span> <span class="s2">"c"</span><span class="p">},</span> <span class="p">[{</span><span class="s2">"n"</span><span class="p">:</span> <span class="mi">1</span><span class="p">}],</span> <span class="mi">2</span><span class="p">,</span> <span class="p">[</span><span class="s2">"private"</span><span class="p">])</span>
+</span><span data-line="2"><span class="gp">...</span>
+</span><span data-line="3"><span class="go">[{'n': 1, 'owner_tags': ['private']},</span>
+</span><span data-line="4"><span class="go"> {'n': 2, 'title': 'T', 'kind': '', 'size': 3, 'created': 'c', 'from_pending': None,</span>
+</span><span data-line="5"><span class="go">  'owner_tags': ['private']}]</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="annals.store.as_judged">
 <span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">as_judged</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">read</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meta</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#as_judged"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.as_judged" title="Link to this definition">#</a></dt>
 <dd><p>The metas whose tags close <code class="docutils literal notranslate"><span class="pre">meta</span></code> itself: its own, and for a version or a waiting
@@ -1374,6 +1402,23 @@ longer than <code class="docutils literal notranslate"><span class="pre">MAX_GRO
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.store.entry_closed_by">
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">entry_closed_by</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">owner_tags</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entry</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#entry_closed_by"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.entry_closed_by" title="Link to this definition">#</a></dt>
+<dd><p>A version’s <code class="docutils literal notranslate"><span class="pre">entry</span></code>, with <code class="docutils literal notranslate"><span class="pre">owner_tags</span></code> added to those the owner closed it with.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">entry_closed_by</span><span class="p">([</span><span class="s2">"private"</span><span class="p">],</span> <span class="p">{</span><span class="s2">"n"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"owner_tags"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"noindex"</span><span class="p">]})</span>
+</span><span data-line="2"><span class="go">{'n': 1, 'owner_tags': ['noindex', 'private']}</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">entry_closed_by</span><span class="p">([],</span> <span class="p">{</span><span class="s2">"n"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
+</span><span data-line="4"><span class="go">{'n': 1}</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1755,7 +1800,7 @@ version where it was copied from (<code class="docutils literal notranslate"><sp
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=79f5c40e"></script>
+      <script src="../_static/documentation_options.js?v=4e0d4e64"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

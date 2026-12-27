@@ -41,12 +41,14 @@ annals.store
 
    .. autosummary::
    
+      archived_history
       as_judged
       base_of
       carried_by
       check_artifact_url
       check_id
       clean_title
+      entry_closed_by
       is_record
       is_sidecar_of
       kind_of
