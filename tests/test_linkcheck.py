@@ -35,7 +35,7 @@ def test_mentions_found_and_links_respected():
 def test_publish_warns_on_stderr_and_still_prints_the_link(tmp_path, monkeypatch):
     _env(tmp_path, monkeypatch)
     src = tmp_path / "r.md"
-    src.write_text("# R\n\nNila asked in a thread on 03-21; tracked in o/r#4.\n")
+    src.write_text("# R\n\nNila asked in a thread on 11-06; tracked in o/r#4.\n")
     out, err = io.StringIO(), io.StringIO()
     assert run(["publish", str(src)], out=out, err=err) == 0
     assert out.getvalue().startswith("https://example.com/annals/d/")
@@ -64,7 +64,7 @@ def test_a_colour_is_not_an_issue_but_a_real_reference_still_is():
 def test_the_shapes_of_one_message_are_still_found():
     for line in [
         "Nila said on 2026-03-14 that it broke.",
-        "See Nila's message of 03-14.",
+        "See Nila's message of 10-14.",
         "The thread from 2026-03-14 has it.",
         "On 03-14 Nila wrote that it broke.",
     ]:

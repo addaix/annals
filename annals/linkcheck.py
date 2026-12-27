@@ -30,7 +30,7 @@ Ordinary prose is not flagged: a colour, a date that is not tied to the conversa
 table row.
 
 >>> prose = '''A base surface of #121212 and #0b0b12.
-... The composition review of 2026-11-12 [19] found that the owner's reply reaches an agent.
+... The soil review of 2026-11-12 [19] found that the pump's reply reaches a valve.
 ... | library | archived, last push 2026-09-18 | can post to a URL |
 ... Released 2026-05-01; its documentation said nothing about this.
 ... '''
