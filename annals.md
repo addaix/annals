@@ -1,4 +1,4 @@
-> built 2026-12-27 07:23 UTC from 8028a35 (main) · annals 0.0.167. Details: build_info.json
+> built 2026-12-27 07:34 UTC from 42f41fe (main) · annals 0.0.168. Details: build_info.json
 
 # index.html.md
 
@@ -48,14 +48,14 @@ A link finds its own annals: its host is matched against every place the config 
 
 What each kind looks like on the page:
 
-| Published                                      | Shown as                                                                                                                 |
-|------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| a `.md` file                                   | rendered markdown, with a toggle to the source and a copy button; its relative images and links resolve to its own files |
-| an `.html` file, or a folder with `index.html` | the page itself, in a sandboxed frame                                                                                    |
-| an image, video, audio file or PDF             | inline: image, player (byte-range streaming, so video seeks), PDF viewer                                                 |
-| a folder with one page in it                   | that page, with the other files below it                                                                                 |
-| any other folder                               | a gallery: image thumbnails (a page at a time), players, a file list; every file opens on its own with prev/next         |
-| anything else                                  | a download                                                                                                               |
+| Published                                      | Shown as                                                                                                                                                                                                                                                                                                                                             |
+|------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| a `.md` file                                   | rendered markdown, with a toggle to the source and a copy button; its relative images and links resolve to its own files, and an image, video or audio element whose file is on another site is shown as a link to it (the page’s content policy lets it load none, nor fonts, styles or data; a page you share does show pictures from other sites) |
+| an `.html` file, or a folder with `index.html` | the page itself, in a sandboxed frame                                                                                                                                                                                                                                                                                                                |
+| an image, video, audio file or PDF             | inline: image, player (byte-range streaming, so video seeks), PDF viewer                                                                                                                                                                                                                                                                             |
+| a folder with one page in it                   | that page, with the other files below it                                                                                                                                                                                                                                                                                                             |
+| any other folder                               | a gallery: image thumbnails (a page at a time), players, a file list; every file opens on its own with prev/next                                                                                                                                                                                                                                     |
+| anything else                                  | a download                                                                                                                                                                                                                                                                                                                                           |
 
 A folder skips hidden files and caches (`.*`, `__pycache__`, `*.pyc`); `--all-files` keeps them.
 
@@ -136,7 +136,7 @@ and write the page shell once as the app’s frontend:
 annals page-shell --api /api/annals --base /annals > frontend/index.html
 ```
 
-The shell only names those two paths; the page’s script and style load from the API, so upgrading the package upgrades the page. Gallery thumbnails are made with Pillow when it is installed (cached under the data root’s `cache/`), and fall back to the original image when it is not.
+The shell only names those two paths; the page’s script and style load from the API, so upgrading the package upgrades the page. The shell also holds the page’s content policy: write it again after an upgrade that changes the policy. Gallery thumbnails are made with Pillow when it is installed (cached under the data root’s `cache/`), and fall back to the original image when it is not.
 
 **Standalone**, for a machine with no platform:
 
@@ -10420,7 +10420,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 07:23 UTC** from commit 8028a35 on branch main, for **annals 0.0.167** (from pyproject.toml).
+This documentation was built on **2026-12-27 07:34 UTC** from commit 42f41fe on branch main, for **annals 0.0.168** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10429,7 +10429,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8028a35040d67fc11bc7db4626e6a1b5ec109f7d |
+| Commit              | 42f41fea529f62b0af64260d6fe6dcf1b81115f1 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10440,9 +10440,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52073279786                                                                   |
+| Run          | 52074719195                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 8028a35040d67fc11bc7db4626e6a1b5ec109f7d (in the history of the built commit) |
+| Event commit | 42f41fea529f62b0af64260d6fe6dcf1b81115f1 (in the history of the built commit) |
 
 ## Tools
 
@@ -10467,13 +10467,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.167, the same as the documented version.
+Latest release: 0.0.168, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 8028a35040d67fc11bc7db4626e6a1b5ec109f7d
+git checkout 42f41fea529f62b0af64260d6fe6dcf1b81115f1
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

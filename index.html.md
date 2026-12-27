@@ -44,14 +44,14 @@ A link finds its own annals: its host is matched against every place the config 
 
 What each kind looks like on the page:
 
-| Published                                      | Shown as                                                                                                                 |
-|------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| a `.md` file                                   | rendered markdown, with a toggle to the source and a copy button; its relative images and links resolve to its own files |
-| an `.html` file, or a folder with `index.html` | the page itself, in a sandboxed frame                                                                                    |
-| an image, video, audio file or PDF             | inline: image, player (byte-range streaming, so video seeks), PDF viewer                                                 |
-| a folder with one page in it                   | that page, with the other files below it                                                                                 |
-| any other folder                               | a gallery: image thumbnails (a page at a time), players, a file list; every file opens on its own with prev/next         |
-| anything else                                  | a download                                                                                                               |
+| Published                                      | Shown as                                                                                                                                                                                                                                                                                                                                             |
+|------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| a `.md` file                                   | rendered markdown, with a toggle to the source and a copy button; its relative images and links resolve to its own files, and an image, video or audio element whose file is on another site is shown as a link to it (the page’s content policy lets it load none, nor fonts, styles or data; a page you share does show pictures from other sites) |
+| an `.html` file, or a folder with `index.html` | the page itself, in a sandboxed frame                                                                                                                                                                                                                                                                                                                |
+| an image, video, audio file or PDF             | inline: image, player (byte-range streaming, so video seeks), PDF viewer                                                                                                                                                                                                                                                                             |
+| a folder with one page in it                   | that page, with the other files below it                                                                                                                                                                                                                                                                                                             |
+| any other folder                               | a gallery: image thumbnails (a page at a time), players, a file list; every file opens on its own with prev/next                                                                                                                                                                                                                                     |
+| anything else                                  | a download                                                                                                                                                                                                                                                                                                                                           |
 
 A folder skips hidden files and caches (`.*`, `__pycache__`, `*.pyc`); `--all-files` keeps them.
 
@@ -132,7 +132,7 @@ and write the page shell once as the app’s frontend:
 annals page-shell --api /api/annals --base /annals > frontend/index.html
 ```
 
-The shell only names those two paths; the page’s script and style load from the API, so upgrading the package upgrades the page. Gallery thumbnails are made with Pillow when it is installed (cached under the data root’s `cache/`), and fall back to the original image when it is not.
+The shell only names those two paths; the page’s script and style load from the API, so upgrading the package upgrades the page. The shell also holds the page’s content policy: write it again after an upgrade that changes the policy. Gallery thumbnails are made with Pillow when it is installed (cached under the data root’s `cache/`), and fall back to the original image when it is not.
 
 **Standalone**, for a machine with no platform:
 

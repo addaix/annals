@@ -229,7 +229,7 @@ data-aria-dark="Switch to auto color mode">
 </thead>
 <tbody>
 <tr class="row-even"><td><p>a <code class="docutils literal notranslate"><span class="pre">.md</span></code> file</p></td>
-<td><p>rendered markdown, with a toggle to the source and a copy button; its relative images and links resolve to its own files</p></td>
+<td><p>rendered markdown, with a toggle to the source and a copy button; its relative images and links resolve to its own files, and an image, video or audio element whose file is on another site is shown as a link to it (the page’s content policy lets it load none, nor fonts, styles or data; a page you share does show pictures from other sites)</p></td>
 </tr>
 <tr class="row-odd"><td><p>an <code class="docutils literal notranslate"><span class="pre">.html</span></code> file, or a folder with <code class="docutils literal notranslate"><span class="pre">index.html</span></code></p></td>
 <td><p>the page itself, in a sandboxed frame</p></td>
@@ -318,7 +318,7 @@ data-aria-dark="Switch to auto color mode">
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">annals<span class="w"> </span>page-shell<span class="w"> </span>--api<span class="w"> </span>/api/annals<span class="w"> </span>--base<span class="w"> </span>/annals<span class="w"> </span>&gt;<span class="w"> </span>frontend/index.html
 </span></pre></div>
 </div>
-<p>The shell only names those two paths; the page’s script and style load from the API, so upgrading the package upgrades the page. Gallery thumbnails are made with Pillow when it is installed (cached under the data root’s <code class="docutils literal notranslate"><span class="pre">cache/</span></code>), and fall back to the original image when it is not.</p>
+<p>The shell only names those two paths; the page’s script and style load from the API, so upgrading the package upgrades the page. The shell also holds the page’s content policy: write it again after an upgrade that changes the policy. Gallery thumbnails are made with Pillow when it is installed (cached under the data root’s <code class="docutils literal notranslate"><span class="pre">cache/</span></code>), and fall back to the original image when it is not.</p>
 <p><strong>Standalone</strong>, for a machine with no platform:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'annals[server]'</span>
 </span><span data-line="2"><span class="nv">ANNALS_DATA_DIR</span><span class="o">=</span>~/.local/share/annals<span class="w"> </span>annals<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span>
@@ -606,7 +606,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 07:23 UTC from <a href="https://github.com/addaix/annals/commit/8028a35040d67fc11bc7db4626e6a1b5ec109f7d">8028a35</a> (main) · annals 0.0.167 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 07:34 UTC from <a href="https://github.com/addaix/annals/commit/42f41fea529f62b0af64260d6fe6dcf1b81115f1">42f41fe</a> (main) · annals 0.0.168 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -641,7 +641,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=ea75ca7d"></script>
+      <script src="_static/documentation_options.js?v=026f69bf"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
