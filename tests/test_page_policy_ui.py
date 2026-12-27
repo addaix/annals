@@ -146,6 +146,16 @@ def test_a_highlight_across_such_a_picture_is_still_marked(tmp_path, opened):
     page.wait_for_function("said => [...CSS.highlights.values()].some(marks => [...marks].map(String).join('') === said)", arg=said, timeout=5000)  # fmt: skip
 
 
+def test_a_long_srcset_does_not_hold_the_page(tmp_path, opened):
+    store = DocStore(tmp_path / "data")
+    sets = ["own.svg 1x" + "," * 20_000, "a" + " " * 20_000 + "b", "a" + ", " * 20_000]
+    text = "# Long\n\n" + "\n\n".join(f'<img src="own.svg" srcset="{s}">' for s in sets)
+    doc = store.publish(text=text, title="Long")
+    page, *_ = opened("chromium", store, f"d/{doc['id']}")
+    page.locator("article h1").wait_for(timeout=10_000)
+    assert page.locator("article img").count() == 3
+
+
 def test_a_framed_page_keeps_its_own_policy(tmp_path, opened):
     """An html document may show pictures of other sites: it is framed, not the page."""
     store = DocStore(tmp_path / "data")

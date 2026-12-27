@@ -456,8 +456,18 @@
   }
   /* the first address of another site in a srcset: addresses end at a space, since one may hold commas */
   function firstOutside(srcset) {
-    var each = /[\s,]*(\S*[^\s,])(?:\s[^,]*)?/g, m;
-    while ((m = each.exec(srcset || ""))) if (outside(m[1])) return m[1];
+    var s = srcset || "", each = /[^\s,]\S*/g, m;
+    while ((m = each.exec(s))) {
+      var end = m[0].length;
+      while (m[0][end - 1] === ",") end--;   /* by hand: an expression for it is slow on many commas */
+      var url = m[0].slice(0, end);
+      if (outside(url)) return url;
+      if (end === m[0].length) {   /* no comma yet: a width or density comes first */
+        var comma = s.indexOf(",", each.lastIndex);
+        if (comma < 0) break;
+        each.lastIndex = comma;
+      }
+    }
     return null;
   }
   function linkOutsideMedia(html) {
