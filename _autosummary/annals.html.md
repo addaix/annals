@@ -684,7 +684,8 @@ shows the transcript and chapters (`annals.store.SIDECAR_SUFFIXES`).
 
 `paths`: files of any kind (markdown, html, images, video, audio, pdf, text), a
 directory (one document: an `index.html` or single page with its assets, else a
-gallery of everything in it), or `-` for stdin (markdown). `tags` is comma separated. `group`
+gallery of everything in it), or `-` for stdin (markdown; on the command
+line only). `tags` is comma separated. `group`
 names a group to create from the published documents; the reply then carries
 `group_url` too. `add_to` appends them to an existing group instead (its id, as
 printed in a group link), so a second batch lands under the link the owner already has. `session` records who published (the source shown on the page), and `session_url`

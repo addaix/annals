@@ -466,79 +466,80 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="286">    <span class="k">try</span><span class="p">:</span>
 </span><span data-line="287">        <span class="n">proc</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">(</span>
 </span><span data-line="288">            <span class="p">[</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-c"</span><span class="p">,</span> <span class="n">_PRINT_SCRIPT</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">copy</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">)],</span>
-</span><span data-line="289">            <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">DEVNULL</span><span class="p">,</span>
-</span><span data-line="290">            <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span>
-</span><span data-line="291">            <span class="n">start_new_session</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># its own process group: the browser dies with it</span>
-</span><span data-line="292">        <span class="p">)</span>
-</span><span data-line="293">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="294">            <span class="n">_</span><span class="p">,</span> <span class="n">err</span> <span class="o">=</span> <span class="n">proc</span><span class="o">.</span><span class="n">communicate</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
-</span><span data-line="295">        <span class="k">except</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">TimeoutExpired</span><span class="p">:</span>
-</span><span data-line="296">            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">os</span><span class="p">,</span> <span class="s2">"killpg"</span><span class="p">):</span>  <span class="c1"># POSIX: the whole group, browser included</span>
-</span><span data-line="297">                <span class="n">os</span><span class="o">.</span><span class="n">killpg</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">pid</span><span class="p">,</span> <span class="n">signal</span><span class="o">.</span><span class="n">SIGKILL</span><span class="p">)</span>
-</span><span data-line="298">            <span class="k">else</span><span class="p">:</span>
-</span><span data-line="299">                <span class="n">proc</span><span class="o">.</span><span class="n">kill</span><span class="p">()</span>
-</span><span data-line="300">            <span class="n">proc</span><span class="o">.</span><span class="n">communicate</span><span class="p">()</span>
-</span><span data-line="301">            <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"printing took more than </span><span class="si">{</span><span class="n">timeout</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="302">        <span class="k">if</span> <span class="n">proc</span><span class="o">.</span><span class="n">returncode</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">out</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span data-line="303">            <span class="n">lines</span> <span class="o">=</span> <span class="n">err</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
-</span><span data-line="304">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">lines</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"exit </span><span class="si">{</span><span class="n">proc</span><span class="o">.</span><span class="n">returncode</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="305">        <span class="k">return</span> <span class="n">out</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
-</span><span data-line="306">    <span class="k">finally</span><span class="p">:</span>
-</span><span data-line="307">        <span class="n">copy</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="308">        <span class="n">out</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+</span><span data-line="289">            <span class="n">stdin</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">DEVNULL</span><span class="p">,</span>
+</span><span data-line="290">            <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">DEVNULL</span><span class="p">,</span>
+</span><span data-line="291">            <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span>
+</span><span data-line="292">            <span class="n">start_new_session</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># its own process group: the browser dies with it</span>
+</span><span data-line="293">        <span class="p">)</span>
+</span><span data-line="294">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="295">            <span class="n">_</span><span class="p">,</span> <span class="n">err</span> <span class="o">=</span> <span class="n">proc</span><span class="o">.</span><span class="n">communicate</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
+</span><span data-line="296">        <span class="k">except</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">TimeoutExpired</span><span class="p">:</span>
+</span><span data-line="297">            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">os</span><span class="p">,</span> <span class="s2">"killpg"</span><span class="p">):</span>  <span class="c1"># POSIX: the whole group, browser included</span>
+</span><span data-line="298">                <span class="n">os</span><span class="o">.</span><span class="n">killpg</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">pid</span><span class="p">,</span> <span class="n">signal</span><span class="o">.</span><span class="n">SIGKILL</span><span class="p">)</span>
+</span><span data-line="299">            <span class="k">else</span><span class="p">:</span>
+</span><span data-line="300">                <span class="n">proc</span><span class="o">.</span><span class="n">kill</span><span class="p">()</span>
+</span><span data-line="301">            <span class="n">proc</span><span class="o">.</span><span class="n">communicate</span><span class="p">()</span>
+</span><span data-line="302">            <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"printing took more than </span><span class="si">{</span><span class="n">timeout</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="303">        <span class="k">if</span> <span class="n">proc</span><span class="o">.</span><span class="n">returncode</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">out</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="304">            <span class="n">lines</span> <span class="o">=</span> <span class="n">err</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+</span><span data-line="305">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">lines</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"exit </span><span class="si">{</span><span class="n">proc</span><span class="o">.</span><span class="n">returncode</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="306">        <span class="k">return</span> <span class="n">out</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
+</span><span data-line="307">    <span class="k">finally</span><span class="p">:</span>
+</span><span data-line="308">        <span class="n">copy</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="309">        <span class="n">out</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
 
-</span><span data-line="309">
 </span><span data-line="310">
-</span><span data-line="311"><span class="c1">#: what :func:`attach_pdf` prints with when not told; read at call time, so a test or an</span>
-</span><span data-line="312"><span class="c1">#: embedding app can swap it once</span>
-</span><span data-line="313"><span class="n">DFLT_PDF_RENDERER</span><span class="p">:</span> <span class="n">PdfRenderer</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">print_with_chromium</span>
-</span><span data-line="314"><span class="c1">#: "the default renderer", told apart from ``None`` (never print)</span>
-</span><span data-line="315"><span class="n">DFLT</span> <span class="o">=</span> <span class="s2">"default"</span>
-</span><span data-line="316">
+</span><span data-line="311">
+</span><span data-line="312"><span class="c1">#: what :func:`attach_pdf` prints with when not told; read at call time, so a test or an</span>
+</span><span data-line="313"><span class="c1">#: embedding app can swap it once</span>
+</span><span data-line="314"><span class="n">DFLT_PDF_RENDERER</span><span class="p">:</span> <span class="n">PdfRenderer</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">print_with_chromium</span>
+</span><span data-line="315"><span class="c1">#: "the default renderer", told apart from ``None`` (never print)</span>
+</span><span data-line="316"><span class="n">DFLT</span> <span class="o">=</span> <span class="s2">"default"</span>
 </span><span data-line="317">
+</span><span data-line="318">
 <div class="viewcode-block" id="attach_pdf">
 <a class="viewcode-back" href="../../_autosummary/annals.pagepdf.html#annals.pagepdf.attach_pdf">[docs]</a>
-</span><span data-line="318"><span class="k">def</span><span class="w"> </span><span class="nf">attach_pdf</span><span class="p">(</span>
-</span><span data-line="319">    <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
-</span><span data-line="320">    <span class="n">main</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="321">    <span class="n">files</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span data-line="322">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="323">    <span class="n">pdf_renderer</span><span class="p">:</span> <span class="n">PdfRenderer</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT</span><span class="p">,</span>
-</span><span data-line="324"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
-</span><span data-line="325"><span class="w">    </span><span class="sd">"""Give the staged html page ``root/main`` its PDF button (and its PDF).</span>
-</span><span data-line="326">
-</span><span data-line="327"><span class="sd">    Returns ``(files, pdf)``: ``files`` (relative to ``root``) gains ``&lt;stem&gt;.pdf`` when it</span>
-</span><span data-line="328"><span class="sd">    is printed here, and ``pdf`` is where the page's PDF is (a file of the document, or</span>
-</span><span data-line="329"><span class="sd">    the url the page declared), ``None`` when there is none. ``pdf_renderer`` defaults to</span>
-</span><span data-line="330"><span class="sd">    :data:`DFLT_PDF_RENDERER`; ``None`` never prints: the button links to a PDF the</span>
-</span><span data-line="331"><span class="sd">    document or the page already has, else opens the print dialog. A renderer that fails</span>
-</span><span data-line="332"><span class="sd">    is logged and treated the same way; publishing never fails for want of a PDF.</span>
-</span><span data-line="333"><span class="sd">    """</span>
-</span><span data-line="334">    <span class="k">if</span> <span class="n">pdf_renderer</span> <span class="o">==</span> <span class="n">DFLT</span><span class="p">:</span>
-</span><span data-line="335">        <span class="n">pdf_renderer</span> <span class="o">=</span> <span class="n">DFLT_PDF_RENDERER</span>
-</span><span data-line="336">    <span class="n">path</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="n">main</span>
-</span><span data-line="337">    <span class="n">page</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"surrogateescape"</span><span class="p">)</span>
-</span><span data-line="338">    <span class="k">if</span> <span class="ow">not</span> <span class="n">wants_button</span><span class="p">(</span><span class="n">page</span><span class="p">):</span>
-</span><span data-line="339">        <span class="k">return</span> <span class="n">files</span><span class="p">,</span> <span class="kc">None</span>
-</span><span data-line="340">    <span class="n">pdf_rel</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">main</span><span class="p">)</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".pdf"</span><span class="p">))</span>
-</span><span data-line="341">    <span class="n">pdf</span> <span class="o">=</span> <span class="n">href</span> <span class="o">=</span> <span class="n">declared_pdf</span><span class="p">(</span><span class="n">page</span><span class="p">)</span>
-</span><span data-line="342">    <span class="k">if</span> <span class="n">pdf</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="343">        <span class="n">pdf</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="n">pdf_rel</span><span class="o">.</span><span class="n">lower</span><span class="p">()),</span> <span class="kc">None</span><span class="p">)</span>
-</span><span data-line="344">    <span class="k">if</span> <span class="n">pdf</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">pdf_renderer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="345">        <span class="n">clean</span> <span class="o">=</span> <span class="n">strip_button</span><span class="p">(</span><span class="n">page</span><span class="p">)</span>
-</span><span data-line="346">        <span class="k">if</span> <span class="n">clean</span> <span class="o">!=</span> <span class="n">page</span><span class="p">:</span>  <span class="c1"># print the page itself, not its old button</span>
-</span><span data-line="347">            <span class="n">path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">clean</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"surrogateescape"</span><span class="p">))</span>
-</span><span data-line="348">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="349">            <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">pdf_rel</span><span class="p">)</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">pdf_renderer</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
-</span><span data-line="350">            <span class="n">files</span><span class="p">,</span> <span class="n">pdf</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="o">*</span><span class="n">files</span><span class="p">,</span> <span class="n">pdf_rel</span><span class="p">}),</span> <span class="n">pdf_rel</span>
-</span><span data-line="351">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - any failure falls back to print</span>
-</span><span data-line="352">            <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-</span><span data-line="353">                <span class="s2">"annals: no PDF for </span><span class="si">%s</span><span class="s2"> (</span><span class="si">%s</span><span class="s2">); the button prints instead"</span><span class="p">,</span> <span class="n">main</span><span class="p">,</span> <span class="n">e</span>
-</span><span data-line="354">            <span class="p">)</span>
-</span><span data-line="355">    <span class="k">if</span> <span class="n">href</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">pdf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="356">        <span class="n">href</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">pdf</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-</span><span data-line="357">    <span class="n">path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">add_button</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">href</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"surrogateescape"</span><span class="p">))</span>
-</span><span data-line="358">    <span class="k">return</span> <span class="n">files</span><span class="p">,</span> <span class="n">pdf</span></div>
+</span><span data-line="319"><span class="k">def</span><span class="w"> </span><span class="nf">attach_pdf</span><span class="p">(</span>
+</span><span data-line="320">    <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+</span><span data-line="321">    <span class="n">main</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="322">    <span class="n">files</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span data-line="323">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="324">    <span class="n">pdf_renderer</span><span class="p">:</span> <span class="n">PdfRenderer</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT</span><span class="p">,</span>
+</span><span data-line="325"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+</span><span data-line="326"><span class="w">    </span><span class="sd">"""Give the staged html page ``root/main`` its PDF button (and its PDF).</span>
+</span><span data-line="327">
+</span><span data-line="328"><span class="sd">    Returns ``(files, pdf)``: ``files`` (relative to ``root``) gains ``&lt;stem&gt;.pdf`` when it</span>
+</span><span data-line="329"><span class="sd">    is printed here, and ``pdf`` is where the page's PDF is (a file of the document, or</span>
+</span><span data-line="330"><span class="sd">    the url the page declared), ``None`` when there is none. ``pdf_renderer`` defaults to</span>
+</span><span data-line="331"><span class="sd">    :data:`DFLT_PDF_RENDERER`; ``None`` never prints: the button links to a PDF the</span>
+</span><span data-line="332"><span class="sd">    document or the page already has, else opens the print dialog. A renderer that fails</span>
+</span><span data-line="333"><span class="sd">    is logged and treated the same way; publishing never fails for want of a PDF.</span>
+</span><span data-line="334"><span class="sd">    """</span>
+</span><span data-line="335">    <span class="k">if</span> <span class="n">pdf_renderer</span> <span class="o">==</span> <span class="n">DFLT</span><span class="p">:</span>
+</span><span data-line="336">        <span class="n">pdf_renderer</span> <span class="o">=</span> <span class="n">DFLT_PDF_RENDERER</span>
+</span><span data-line="337">    <span class="n">path</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="n">main</span>
+</span><span data-line="338">    <span class="n">page</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"surrogateescape"</span><span class="p">)</span>
+</span><span data-line="339">    <span class="k">if</span> <span class="ow">not</span> <span class="n">wants_button</span><span class="p">(</span><span class="n">page</span><span class="p">):</span>
+</span><span data-line="340">        <span class="k">return</span> <span class="n">files</span><span class="p">,</span> <span class="kc">None</span>
+</span><span data-line="341">    <span class="n">pdf_rel</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">main</span><span class="p">)</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".pdf"</span><span class="p">))</span>
+</span><span data-line="342">    <span class="n">pdf</span> <span class="o">=</span> <span class="n">href</span> <span class="o">=</span> <span class="n">declared_pdf</span><span class="p">(</span><span class="n">page</span><span class="p">)</span>
+</span><span data-line="343">    <span class="k">if</span> <span class="n">pdf</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="344">        <span class="n">pdf</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="n">pdf_rel</span><span class="o">.</span><span class="n">lower</span><span class="p">()),</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="345">    <span class="k">if</span> <span class="n">pdf</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">pdf_renderer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="346">        <span class="n">clean</span> <span class="o">=</span> <span class="n">strip_button</span><span class="p">(</span><span class="n">page</span><span class="p">)</span>
+</span><span data-line="347">        <span class="k">if</span> <span class="n">clean</span> <span class="o">!=</span> <span class="n">page</span><span class="p">:</span>  <span class="c1"># print the page itself, not its old button</span>
+</span><span data-line="348">            <span class="n">path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">clean</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"surrogateescape"</span><span class="p">))</span>
+</span><span data-line="349">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="350">            <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">pdf_rel</span><span class="p">)</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">pdf_renderer</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+</span><span data-line="351">            <span class="n">files</span><span class="p">,</span> <span class="n">pdf</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="o">*</span><span class="n">files</span><span class="p">,</span> <span class="n">pdf_rel</span><span class="p">}),</span> <span class="n">pdf_rel</span>
+</span><span data-line="352">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - any failure falls back to print</span>
+</span><span data-line="353">            <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+</span><span data-line="354">                <span class="s2">"annals: no PDF for </span><span class="si">%s</span><span class="s2"> (</span><span class="si">%s</span><span class="s2">); the button prints instead"</span><span class="p">,</span> <span class="n">main</span><span class="p">,</span> <span class="n">e</span>
+</span><span data-line="355">            <span class="p">)</span>
+</span><span data-line="356">    <span class="k">if</span> <span class="n">href</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">pdf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="357">        <span class="n">href</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">pdf</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</span><span data-line="358">    <span class="n">path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">add_button</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">href</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"surrogateescape"</span><span class="p">))</span>
+</span><span data-line="359">    <span class="k">return</span> <span class="n">files</span><span class="p">,</span> <span class="n">pdf</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -567,7 +568,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=45338af4"></script>
+      <script src="../../_static/documentation_options.js?v=e14b0eed"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

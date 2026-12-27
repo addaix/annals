@@ -27,6 +27,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 | [`bundle_html`](#annals.tools.bundle_html)(folder, \*[, output, entry, check])    | A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.          |
 | [`configure`](#annals.tools.configure)(\*[, target, base_url, to, outbox, ...]) | Write the publisher config (where to publish, what link to print) and show it.                            |
 | [`copy`](#annals.tools.copy)(refs, \*, to[, source, target, ...])          | Copy documents or groups to a named target, keeping their ids; print the new link.                        |
+| [`dash_reads`](#annals.tools.dash_reads)(stream)                                 | Within it, a `-` given to an operation (a page's text, a password) reads `stream`.                        |
 | [`export`](#annals.tools.export)(doc_id, \*[, format, file, output, ...])    | One markdown file of a document as a `.md` or a titled `.pdf`, as the page's Export gives it.             |
 | [`feedback`](#annals.tools.feedback)(ref, \*[, threads, target, base_url, to]) | The comments readers made on a document's feedback shares, as Markdown.                                   |
 | [`group`](#annals.tools.group)(title, doc_ids, \*[, add_to, target, ...])   | Make a group (one URL for a set of documents) from existing document ids.                                 |
@@ -193,6 +194,23 @@ withdrawn from there (in the bin there, or deleted from it). Each is named in
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.tools.dash_reads(stream)
+
+Within it, a `-` given to an operation (a page’s text, a password) reads `stream`.
+
+The surface says so, as the command line does of its standard input. An operation takes
+nothing for granted: another surface may be speaking on that stream (the MCP server).
+
+```pycon
+>>> import io
+>>> with dash_reads(io.StringIO("# Log")):
+...     _standard_input().read()
+'# Log'
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
 ### annals.tools.export(doc_id, `*`, format='pdf', file=None, output=None, target=None, to=None)
 
@@ -377,7 +395,8 @@ shows the transcript and chapters (`annals.store.SIDECAR_SUFFIXES`).
 
 `paths`: files of any kind (markdown, html, images, video, audio, pdf, text), a
 directory (one document: an `index.html` or single page with its assets, else a
-gallery of everything in it), or `-` for stdin (markdown). `tags` is comma separated. `group`
+gallery of everything in it), or `-` for stdin (markdown; on the command
+line only). `tags` is comma separated. `group`
 names a group to create from the published documents; the reply then carries
 `group_url` too. `add_to` appends them to an existing group instead (its id, as
 printed in a group link), so a second batch lands under the link the owner already has. `session` records who published (the source shown on the page), and `session_url`
@@ -502,7 +521,7 @@ is), or ids of other annals pages it links to; by default every file of the docu
 (for a group: every document; `include` then picks documents). `exclude` drops
 files. `expires` (7 days unless told): `12h`, `30d`, `2w`, a date (`2026-11-01`,
 through that day, UTC), an ISO time, or `never`. `password` gates the link (stored hashed; `-` reads it from
-stdin, so it stays out of the shell history). `files`: `all` (the default) or
+stdin, on the command line only, so it stays out of the shell history). `files`: `all` (the default) or
 `sources`, only each document’s pages and what they show (for a notebook).
 `feedback`: the readers can also highlight and comment, and `feedback` (printed
 first) is the link to hand over; each reviewer sees only their own comments unless

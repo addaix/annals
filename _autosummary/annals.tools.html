@@ -141,6 +141,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.tools.bundle_html"><code class="docutils literal notranslate"><span class="pre">bundle_html()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.configure"><code class="docutils literal notranslate"><span class="pre">configure()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.copy"><code class="docutils literal notranslate"><span class="pre">copy()</span></code></a></li>
+<li><a class="reference internal" href="#annals.tools.dash_reads"><code class="docutils literal notranslate"><span class="pre">dash_reads()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.export"><code class="docutils literal notranslate"><span class="pre">export()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.feedback"><code class="docutils literal notranslate"><span class="pre">feedback()</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.group"><code class="docutils literal notranslate"><span class="pre">group()</span></code></a></li>
@@ -268,100 +269,103 @@ in parity. Nothing here prints or exits; the surfaces do that.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.copy" title="annals.tools.copy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy</span></code></a>(refs, *, to[, source, target, ...])</p></td>
 <td><p>Copy documents or groups to a named target, keeping their ids; print the new link.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.export" title="annals.tools.export"><code class="xref py py-obj docutils literal notranslate"><span class="pre">export</span></code></a>(doc_id, *[, format, file, output, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.dash_reads" title="annals.tools.dash_reads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dash_reads</span></code></a>(stream)</p></td>
+<td><p>Within it, a <code class="docutils literal notranslate"><span class="pre">-</span></code> given to an operation (a page's text, a password) reads <code class="docutils literal notranslate"><span class="pre">stream</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.export" title="annals.tools.export"><code class="xref py py-obj docutils literal notranslate"><span class="pre">export</span></code></a>(doc_id, *[, format, file, output, ...])</p></td>
 <td><p>One markdown file of a document as a <code class="docutils literal notranslate"><span class="pre">.md</span></code> or a titled <code class="docutils literal notranslate"><span class="pre">.pdf</span></code>, as the page's Export gives it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.feedback" title="annals.tools.feedback"><code class="xref py py-obj docutils literal notranslate"><span class="pre">feedback</span></code></a>(ref, *[, threads, target, base_url, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.feedback" title="annals.tools.feedback"><code class="xref py py-obj docutils literal notranslate"><span class="pre">feedback</span></code></a>(ref, *[, threads, target, base_url, to])</p></td>
 <td><p>The comments readers made on a document's feedback shares, as Markdown.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.group" title="annals.tools.group"><code class="xref py py-obj docutils literal notranslate"><span class="pre">group</span></code></a>(title, doc_ids, *[, add_to, target, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.group" title="annals.tools.group"><code class="xref py py-obj docutils literal notranslate"><span class="pre">group</span></code></a>(title, doc_ids, *[, add_to, target, ...])</p></td>
 <td><p>Make a group (one URL for a set of documents) from existing document ids.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.groups" title="annals.tools.groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">groups</span></code></a>(*[, target, base_url, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.groups" title="annals.tools.groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">groups</span></code></a>(*[, target, base_url, to])</p></td>
 <td><p>List groups, newest first.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.highlight_add" title="annals.tools.highlight_add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">highlight_add</span></code></a>(doc, exact, *[, file, prefix, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.highlight_add" title="annals.tools.highlight_add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">highlight_add</span></code></a>(doc, exact, *[, file, prefix, ...])</p></td>
 <td><p>Keep a passage of a document as a highlight, as selecting it on the page does.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.highlight_edit" title="annals.tools.highlight_edit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">highlight_edit</span></code></a>(highlight_id, *[, name, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.highlight_edit" title="annals.tools.highlight_edit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">highlight_edit</span></code></a>(highlight_id, *[, name, ...])</p></td>
 <td><p>Change a highlight's name, note, tags or colour; its passage never changes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.highlight_remove" title="annals.tools.highlight_remove"><code class="xref py py-obj docutils literal notranslate"><span class="pre">highlight_remove</span></code></a>(highlight_id, *[, reader, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.highlight_remove" title="annals.tools.highlight_remove"><code class="xref py py-obj docutils literal notranslate"><span class="pre">highlight_remove</span></code></a>(highlight_id, *[, reader, ...])</p></td>
 <td><p>Delete a highlight.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.highlights" title="annals.tools.highlights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">highlights</span></code></a>([q, doc, tag, reader, limit, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.highlights" title="annals.tools.highlights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">highlights</span></code></a>([q, doc, tag, reader, limit, ...])</p></td>
 <td><p>List or search the highlights a reader kept on documents' pages, newest first.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.listen" title="annals.tools.listen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listen</span></code></a>(doc_id, *[, minutes, instructions, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.listen" title="annals.tools.listen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listen</span></code></a>(doc_id, *[, minutes, instructions, ...])</p></td>
 <td><p>Ask for a spoken overview of a document, as its page's Listen button does.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.listen_down" title="annals.tools.listen_down"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listen_down</span></code></a>([reason, link, clear, target, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.listen_down" title="annals.tools.listen_down"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listen_down</span></code></a>([reason, link, clear, target, to])</p></td>
 <td><p>Say why spoken overviews cannot be made, and where that is being fixed; or clear it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.listen_work" title="annals.tools.listen_work"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listen_work</span></code></a>(*[, command, target, to])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.listen_work" title="annals.tools.listen_work"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listen_work</span></code></a>(*[, command, target, to])</p></td>
 <td><p>Fulfil the queued overview requests, one at a time (a timer runs this on the server).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.ls" title="annals.tools.ls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ls</span></code></a>([q, trash, limit, target, base_url, to, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.ls" title="annals.tools.ls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ls</span></code></a>([q, trash, limit, target, base_url, to, ...])</p></td>
 <td><p>List documents (newest first), optionally filtered by words or showing the bin.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.overview_state" title="annals.tools.overview_state"><code class="xref py py-obj docutils literal notranslate"><span class="pre">overview_state</span></code></a>(doc_id, *[, target, to])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.overview_state" title="annals.tools.overview_state"><code class="xref py py-obj docutils literal notranslate"><span class="pre">overview_state</span></code></a>(doc_id, *[, target, to])</p></td>
 <td><p>Where a document's spoken overview stands (not asked for, queued, made, failed), without asking for one.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.page_shell" title="annals.tools.page_shell"><code class="xref py py-obj docutils literal notranslate"><span class="pre">page_shell</span></code></a>(*[, api, base, title])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.page_shell" title="annals.tools.page_shell"><code class="xref py py-obj docutils literal notranslate"><span class="pre">page_shell</span></code></a>(*[, api, base, title])</p></td>
 <td><p>The page's html shell, for a host that serves the API under its own prefix.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.publish" title="annals.tools.publish"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish</span></code></a>(paths, *[, title, tags, group, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.publish" title="annals.tools.publish"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish</span></code></a>(paths, *[, title, tags, group, ...])</p></td>
 <td><p>Publish one document and print its link; several paths become several documents.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.purge" title="annals.tools.purge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">purge</span></code></a>(doc_ids, *[, target, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.purge" title="annals.tools.purge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">purge</span></code></a>(doc_ids, *[, target, to])</p></td>
 <td><p>Delete documents that are in the bin for good (not restorable).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.references" title="annals.tools.references"><code class="xref py py-obj docutils literal notranslate"><span class="pre">references</span></code></a>(ref, *[, form, also, target, to])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.references" title="annals.tools.references"><code class="xref py py-obj docutils literal notranslate"><span class="pre">references</span></code></a>(ref, *[, form, also, target, to])</p></td>
 <td><p>The references of a document or a group, as its page's References action gives them.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.rename" title="annals.tools.rename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename</span></code></a>(ref, title, *[, target, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.rename" title="annals.tools.rename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename</span></code></a>(ref, title, *[, target, to])</p></td>
 <td><p>Rename a document or a group (its link or id), as the page's Rename does.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.restore" title="annals.tools.restore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">restore</span></code></a>(doc_ids, *[, target, to])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.restore" title="annals.tools.restore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">restore</span></code></a>(doc_ids, *[, target, to])</p></td>
 <td><p>Bring documents back from the recycle bin.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.serve" title="annals.tools.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a>(*[, host, port, data_dir, base_path, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.serve" title="annals.tools.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a>(*[, host, port, data_dir, base_path, ...])</p></td>
 <td><p>Serve the annals page and API (needs <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'annals[server]'</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.share" title="annals.tools.share"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share</span></code></a>(ref, *[, password, expires, include, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.share" title="annals.tools.share"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share</span></code></a>(ref, *[, password, expires, include, ...])</p></td>
 <td><p>Make a public link to ONE document (or group) and print it; nothing else is reachable.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.shareable" title="annals.tools.shareable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shareable</span></code></a>(doc_id, *[, target, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.shareable" title="annals.tools.shareable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shareable</span></code></a>(doc_id, *[, target, to])</p></td>
 <td><p>What the Share dialog offers for a document: its files, and the other annals documents its text links to.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.shares" title="annals.tools.shares"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shares</span></code></a>(*[, all, target, base_url, to])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.shares" title="annals.tools.shares"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shares</span></code></a>(*[, all, target, base_url, to])</p></td>
 <td><p>List share links, newest first (<code class="docutils literal notranslate"><span class="pre">all</span></code>: revoked and expired ones too).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.show" title="annals.tools.show"><code class="xref py py-obj docutils literal notranslate"><span class="pre">show</span></code></a>(doc_id, *[, file, output, target, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.show" title="annals.tools.show"><code class="xref py py-obj docutils literal notranslate"><span class="pre">show</span></code></a>(doc_id, *[, file, output, target, ...])</p></td>
 <td><p>A document's metadata, link, the groups it is in, and the annals links in its text.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.still_open" title="annals.tools.still_open"><code class="xref py py-obj docutils literal notranslate"><span class="pre">still_open</span></code></a>(*, to[, source, target])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.still_open" title="annals.tools.still_open"><code class="xref py py-obj docutils literal notranslate"><span class="pre">still_open</span></code></a>(*, to[, source, target])</p></td>
 <td><p>What the target <code class="docutils literal notranslate"><span class="pre">to</span></code> shows and is withdrawn or closed here: ids and states, no titles.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.tag" title="annals.tools.tag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tag</span></code></a>(doc_id, tags, *[, target, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.tag" title="annals.tools.tag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tag</span></code></a>(doc_id, tags, *[, target, to])</p></td>
 <td><p>Set a document's tags (comma separated; &quot;&quot; clears them), as the page's tag editor does.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.token_new" title="annals.tools.token_new"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_new</span></code></a>(group, *, name[, expires, target, to])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.token_new" title="annals.tools.token_new"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_new</span></code></a>(group, *, name[, expires, target, to])</p></td>
 <td><p>Make a read token for ONE group: for an agent that cannot reach the store.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.token_revoke" title="annals.tools.token_revoke"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_revoke</span></code></a>(ids, *[, target, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.token_revoke" title="annals.tools.token_revoke"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_revoke</span></code></a>(ids, *[, target, to])</p></td>
 <td><p>Revoke read tokens (their id from <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">tokens</span></code>, or the token): they stop working at once.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.tokens" title="annals.tools.tokens"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tokens</span></code></a>(*[, all, target, to])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.tokens" title="annals.tools.tokens"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tokens</span></code></a>(*[, all, target, to])</p></td>
 <td><p>List read tokens, newest first (<code class="docutils literal notranslate"><span class="pre">all</span></code>: revoked and expired ones too); never the token.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.tools_with" title="annals.tools.tools_with"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools_with</span></code></a>([effects])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.tools_with" title="annals.tools.tools_with"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools_with</span></code></a>([effects])</p></td>
 <td><p>The operations whose effect is in <code class="docutils literal notranslate"><span class="pre">effects</span></code>, in the CLI's order: the list a caller-facing surface serves.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.trash" title="annals.tools.trash"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trash</span></code></a>(doc_ids, *[, target, to])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.trash" title="annals.tools.trash"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trash</span></code></a>(doc_ids, *[, target, to])</p></td>
 <td><p>Move documents to the recycle bin (restorable).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.unshare" title="annals.tools.unshare"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unshare</span></code></a>(links, *[, target, to])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.unshare" title="annals.tools.unshare"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unshare</span></code></a>(links, *[, target, to])</p></td>
 <td><p>Revoke share links (their token, or any form of the link): they stop working at once.</p></td>
 </tr>
 </tbody>
@@ -526,6 +530,25 @@ withdrawn from there (in the bin there, or deleted from it). Each is named in
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.tools.dash_reads">
+<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">dash_reads</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">stream</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tools.html#dash_reads"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tools.dash_reads" title="Link to this definition">#</a></dt>
+<dd><p>Within it, a <code class="docutils literal notranslate"><span class="pre">-</span></code> given to an operation (a page’s text, a password) reads <code class="docutils literal notranslate"><span class="pre">stream</span></code>.</p>
+<p>The surface says so, as the command line does of its standard input. An operation takes
+nothing for granted: another surface may be speaking on that stream (the MCP server).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">dash_reads</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="s2">"# Log"</span><span class="p">)):</span>
+</span><span data-line="3"><span class="gp">... </span>    <span class="n">_standard_input</span><span class="p">()</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+</span><span data-line="4"><span class="go">'# Log'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -754,7 +777,8 @@ with the package.</p>
 shows the transcript and chapters (<code class="docutils literal notranslate"><span class="pre">annals.store.SIDECAR_SUFFIXES</span></code>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">paths</span></code>: files of any kind (markdown, html, images, video, audio, pdf, text), a
 directory (one document: an <code class="docutils literal notranslate"><span class="pre">index.html</span></code> or single page with its assets, else a
-gallery of everything in it), or <code class="docutils literal notranslate"><span class="pre">-</span></code> for stdin (markdown). <code class="docutils literal notranslate"><span class="pre">tags</span></code> is comma separated. <code class="docutils literal notranslate"><span class="pre">group</span></code>
+gallery of everything in it), or <code class="docutils literal notranslate"><span class="pre">-</span></code> for stdin (markdown; on the command
+line only). <code class="docutils literal notranslate"><span class="pre">tags</span></code> is comma separated. <code class="docutils literal notranslate"><span class="pre">group</span></code>
 names a group to create from the published documents; the reply then carries
 <code class="docutils literal notranslate"><span class="pre">group_url</span></code> too. <code class="docutils literal notranslate"><span class="pre">add_to</span></code> appends them to an existing group instead (its id, as
 printed in a group link), so a second batch lands under the link the owner already has. <code class="docutils literal notranslate"><span class="pre">session</span></code> records who published (the source shown on the page), and <code class="docutils literal notranslate"><span class="pre">session_url</span></code>
@@ -894,7 +918,7 @@ is), or ids of other annals pages it links to; by default every file of the docu
 (for a group: every document; <code class="docutils literal notranslate"><span class="pre">include</span></code> then picks documents). <code class="docutils literal notranslate"><span class="pre">exclude</span></code> drops
 files. <code class="docutils literal notranslate"><span class="pre">expires</span></code> (7 days unless told): <code class="docutils literal notranslate"><span class="pre">12h</span></code>, <code class="docutils literal notranslate"><span class="pre">30d</span></code>, <code class="docutils literal notranslate"><span class="pre">2w</span></code>, a date (<code class="docutils literal notranslate"><span class="pre">2026-11-01</span></code>,
 through that day, UTC), an ISO time, or <code class="docutils literal notranslate"><span class="pre">never</span></code>. <code class="docutils literal notranslate"><span class="pre">password</span></code> gates the link (stored hashed; <code class="docutils literal notranslate"><span class="pre">-</span></code> reads it from
-stdin, so it stays out of the shell history). <code class="docutils literal notranslate"><span class="pre">files</span></code>: <code class="docutils literal notranslate"><span class="pre">all</span></code> (the default) or
+stdin, on the command line only, so it stays out of the shell history). <code class="docutils literal notranslate"><span class="pre">files</span></code>: <code class="docutils literal notranslate"><span class="pre">all</span></code> (the default) or
 <code class="docutils literal notranslate"><span class="pre">sources</span></code>, only each document’s pages and what they show (for a notebook).
 <code class="docutils literal notranslate"><span class="pre">feedback</span></code>: the readers can also highlight and comment, and <code class="docutils literal notranslate"><span class="pre">feedback</span></code> (printed
 first) is the link to hand over; each reviewer sees only their own comments unless
@@ -1111,7 +1135,7 @@ is 14 days unless told, 90 at most: <code class="docutils literal notranslate"><
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=45338af4"></script>
+      <script src="../_static/documentation_options.js?v=e14b0eed"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

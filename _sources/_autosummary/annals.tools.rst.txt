@@ -26,6 +26,7 @@ annals.tools
       bundle_html
       configure
       copy
+      dash_reads
       export
       feedback
       group
