@@ -3,6 +3,7 @@
 import re
 from importlib.resources import files
 
+import pytest
 from fastapi.testclient import TestClient
 
 from annals.api import HTML_SERVING_VERSION, RAW_SANDBOX_FLAGS, links_open_apart, mk_app
@@ -61,3 +62,10 @@ def test_page_frame_uses_the_server_sandbox_flags():
     flags = re.search(r'var FRAME_SANDBOX = "([^"]+)"', js).group(1).split()
     assert flags == list(RAW_SANDBOX_FLAGS)
     assert 'sandbox: "allow' not in js  # every frame takes the one list
+
+
+@pytest.mark.parametrize("ends", ["\r", "\x0b", "\x0c", "\x1c", "\x85", "\u2028", "\u2029", "\r\n", "\n"])
+def test_a_link_opens_apart_after_any_character_that_may_end_a_line(ends):
+    before = f"<p>one{ends}two{ends}</p>\n<p>three{ends}</p>"
+    out = links_open_apart(f'{before}<a href="https://x.org">x</a>'.encode()).decode()
+    assert out == f'{before}<a target="_blank" href="https://x.org">x</a>'

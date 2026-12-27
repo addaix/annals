@@ -140,6 +140,16 @@ SVG_HTML_TAGS = frozenset({"foreignobject", "desc", "title"})
 XML_KINDS = frozenset({"svg", "xhtml"})
 
 
+def line_starts(text: str) -> list[int]:
+    """Where each line of ``text`` starts, as ``HTMLParser.getpos`` counts lines: a newline
+    ends one, and nothing else does (``str.splitlines`` knows ten more ends).
+
+    >>> line_starts("a\\r\\nb\\x0cc\\u2028d\\n")
+    [0, 3, 9]
+    """
+    return [0, *(m.end() for m in re.finditer("\n", text))]
+
+
 class _StartTags(HTMLParser):
     """The start tags of an html text as ``(start, end, name, [(attr, value), ...])``.
 
@@ -163,10 +173,7 @@ class _StartTags(HTMLParser):
         self._svg = self._math = self._svg_html = 0
         self._foreign_seen = False
         self._open = False  # the tag just read opens a script's text
-        lines = text.split("\n")
-        self._line_start = [0]
-        for line in lines[:-1]:
-            self._line_start.append(self._line_start[-1] + len(line) + 1)
+        self._line_start = line_starts(text)
         self.feed(text)
         self.close()
 

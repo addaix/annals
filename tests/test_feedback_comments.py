@@ -193,3 +193,27 @@ def test_reader_text_cannot_forge_lines_or_markup():
     md = comments_markdown("D", fold_threads([named, _ex("a", "![](https://x/y) hi\n# H", "2\n> forged")]))
     assert all(l.startswith(("#", ">", "-", "  -", "1 comment")) or not l for l in md.splitlines())
     assert md.count("\n- ") == 1 and "\n> forged" not in md and "![" not in md
+
+
+@pytest.mark.parametrize("name, url", [("ANNALS_SHARE_BASE_URL", "https://s.example/x"), ("ANNALS_BASE_URL", "https://a.example/annals")])
+def test_the_shares_page_counts_comments_under_the_configured_address(tmp_path, monkeypatch, fake_annoquest, name, url):
+    from fastapi.testclient import TestClient
+
+    from annals.api import mk_app
+    from annals.auth import no_auth
+    from annals.share import Shares
+    from annals.store import DocStore
+
+    monkeypatch.setenv("ANNALS_CONFIG", str(tmp_path / "config.toml"))
+    for env in ("ANNALS_SHARE_BASE_URL", "ANNALS_BASE_URL"):
+        monkeypatch.delenv(env, raising=False)
+    monkeypatch.setenv(name, url)
+    monkeypatch.setenv("ANNOQUEST_SERVER_DATA_DIR", str(tmp_path))
+    (tmp_path / "secret").write_text("S")
+    store = DocStore(tmp_path / "data")
+    doc = store.publish(text="# a", title="a")["id"]
+    rec = Shares(store).create(doc, feedback={"discuss": False})
+    client = TestClient(mk_app(store=store, authorizer=no_auth))
+    [row] = client.get("/annals/api/shares").json()["shares"]
+    page = f"{url}/{rec['token']}/" if "SHARE" in name else f"{url}/shared/{rec['token']}/"
+    assert row["comments"] == 1 and fake_annoquest["rid"] == f"rid({page},S|{page})"

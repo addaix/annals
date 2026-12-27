@@ -126,6 +126,7 @@ from annals.share import (
     PrivateShareError,
     Shares,
     feedback_of,
+    line_starts,
     make_share,
     share_links,
     share_url,
@@ -195,7 +196,9 @@ RAW_SANDBOX_FLAGS = (
 RAW_SANDBOX_CSP = "sandbox " + " ".join(RAW_SANDBOX_FLAGS)
 #: Bumped whenever what an html file is served with changes (its ETag carries it), so a
 #: browser holding the old body and headers does not get a 304 for them.
-HTML_SERVING_VERSION = "3"  # 3: the PDF button is a footer (pagepdf.refresh_button)
+HTML_SERVING_VERSION = (
+    "4"  # 4: a link's place is counted in newlines (links_open_apart)
+)
 #: Above this an html file is served without its links rewritten (it is parsed to find them).
 LINK_REWRITE_MAX_BYTES = 5_000_000
 # Types a browser would otherwise download or mis-render; served as text so a viewer can
@@ -592,6 +595,14 @@ def _notice_in_background(shares, *, share_base, store, notify):
     return feedback_notice.notice_in_background(
         run, every_s=feedback_notice.check_every_from_env()
     )
+
+
+def _comments_base(share_base: str | None) -> str | None:
+    """The share address that readers' comments are kept under, which names a host:
+    ``share_base`` when it does, else (:func:`mk_app` passes its own path) the configured one."""
+    if share_base is None or urlsplit(share_base).netloc:
+        return share_base
+    return load_settings().share_base_url
 
 
 def _is_public(url: str | None) -> bool:
@@ -1439,7 +1450,7 @@ def _mk_api(
         rec["url"] = share_url(share_base, rec["token"])
         if feedback_of(rec) is not None:
             try:  # the count is a nicety: never lose the listing for it
-                threads = comments_of(rec, share_base=share_base)
+                threads = comments_of(rec, share_base=_comments_base(share_base))
             except CommentsUnreadable:
                 threads = None  # not readable here: unknown, said as no count
             except Exception:
@@ -1897,9 +1908,7 @@ def _other_site_link_offsets(text: str) -> list[int]:
     parser.close()
     if parser.base_target:
         return []
-    starts = [0]
-    for line in text.splitlines(keepends=True):
-        starts.append(starts[-1] + len(line))
+    starts = line_starts(text)
     return [starts[line - 1] + col for line, col in parser.at]
 
 
