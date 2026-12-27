@@ -71,6 +71,10 @@ A ` ```mermaid ` block in a markdown document is drawn as a diagram on its page,
 
 The owner reads on a phone and clicks through, so a document that mentions an issue or a message should link to it. `annals publish` reads markdown and text documents before publishing and warns on stderr about bare issue references (`#12`, `owner/repo#12`) and dated mentions of a message ("Nila asked on 03-14 in #garden-club") that have no link (`annals.linkcheck`). It is a warning, not a gate: the document is published either way. `--no-link-check` turns it off.
 
+### Pages that can be taken in at a glance
+
+`annals publish` also warns, in one line on stderr, when a long markdown page (600 words on show) has no picture, table or diagram, nothing folded in `<details>`, and hardly a link (`annals.glance`). It takes all three: a page that helps its reader in any of these ways is left alone. The document is published either way. A page that is not meant for that says so anywhere in it: `<!-- glance: off: a transcript -->`.
+
 ### Every html page carries its own PDF button
 
 A page is often read without the annals page around it: opened full page, its raw link mailed on, or shared. So `annals publish` puts a **Download this page as PDF** link inside the stored html itself (a line of its own at the end of the page, in its flow, so it never covers anything; hidden when printing, and taken out inside a frame, where annals offers the PDF in its own bar), pointing at `<stem>.pdf` beside it in the same document, printed at publish time by headless Chromium with the page's print css (the `pdf` extra, then `playwright install chromium`). Printing runs in a child process killed after 60 seconds (`annals.pagepdf.DFLT_PRINT_TIMEOUT_S`); without Chromium, or when the page does not print in time, the button opens the browser's print dialog instead, so it is never missing. The `server` extra leaves Playwright out on purpose (a server publishes only its own overview pages), so those get the print button. The document's meta records the PDF as `pdf`. A share of the page includes the PDF, since the page links to it.
