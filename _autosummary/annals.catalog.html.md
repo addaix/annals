@@ -157,7 +157,7 @@ someone types, every word asks for the whole listing again (~0.55 s on a store o
 items), so the next words within this window read the same one. `0` lists every time.
 
 * **Type:**
-  how long a search may reuse a source’s listing made for an earlier search (seconds)
+  how long a search may reuse a source’s listing made for an earlier search ([*seconds*](annals.keys.html.md#annals.keys.Within.seconds))
 
 ### annals.catalog.SLOW_QUERY_S *= 2.0*
 

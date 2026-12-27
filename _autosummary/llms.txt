@@ -19,6 +19,7 @@
 - [annals.glance](annals.glance.html.md): The glance check: a long markdown page with no picture, nothing folded and few links.
 - [annals.highlights](annals.highlights.html.md): Each reader’s highlights: passages of documents kept with a name, tags and a note.
 - [annals.jsonstore](annals.jsonstore.html.md): A MutableMapping kept in one JSON file, safe with several server processes.
+- [annals.keys](annals.keys.html.md): Does a page hold a key or a token? Said when it is published, asked before others can open it.
 - [annals.linkcheck](annals.linkcheck.html.md): Find what a document mentions without linking to it: the owner reads on a phone and clicks through.
 - [annals.listening](annals.listening.html.md): What each reader has heard of each audio document: percent heard, listens, where they stopped.
 - [annals.mcp](annals.mcp.html.md): MCP surface: the same operations as the CLI, from annals.tools, via py2mcp.

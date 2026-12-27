@@ -84,10 +84,10 @@ password or revoking the link ends every open session.
 
 ### Classes
 
-| [`SaidLately`](#annals.share.SaidLately)(\*[, again_s, clock])                | Which causes were logged lately, so that one that comes and goes is said once in a while.   |
-|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| [`ShareRefs`](#annals.share.ShareRefs)(root, link, live)                     | The share links a shared text may keep although they are on the owner's host.               |
-| [`Shares`](#annals.share.Shares)(store, \*[, hasher, clock, tags, ttl_s]) | Create, read, list and revoke shares of a `DocStore`'s documents.                           |
+| [`SaidLately`](#annals.share.SaidLately)(\*[, again_s, clock])              | Which causes were logged lately, so that one that comes and goes is said once in a while.   |
+|------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`ShareRefs`](#annals.share.ShareRefs)(root, link, live)                   | The share links a shared text may keep although they are on the owner's host.               |
+| [`Shares`](#annals.share.Shares)(store, \*[, hasher, clock, tags, ...]) | Create, read, list and revoke shares of a `DocStore`'s documents.                           |
 
 ### Exceptions
 
@@ -205,7 +205,7 @@ it answers at the root), `link` this share’s address (`"<root>/<token>"`) and
 (None, None, None)
 ```
 
-### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>, tags=None, ttl_s=2.0)
+### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>, tags=None, ttl_s=2.0, scan=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -226,7 +226,7 @@ Whether `password` opens `record`.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### create(ref, `*`, include=None, exclude=(), password=None, expires='7d', title=None, files_of=None, feedback=None, allow_private=False)
+#### create(ref, `*`, include=None, exclude=(), password=None, expires='7d', title=None, files_of=None, feedback=None, allow_private=False, allow_keys=False)
 
 Share a document or a group (`ref` is its id); return the record (no hash).
 
@@ -243,7 +243,9 @@ what they show). `feedback` (`{"discuss": bool}`) makes it a feedback share
 ([`annals.feedback`](annals.feedback.html.md#module-annals.feedback)). A share reaching any document tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG)
 is refused ([`PrivateShareError`](#annals.share.PrivateShareError), before anything is written) unless
 `allow_private`; the record returned then lists their ids in `private` (it is
-not stored).
+not stored). So is one that opens what looks like a key or a token
+([`annals.keys`](annals.keys.html.md#module-annals.keys)), unless `allow_keys`; the record returned says where in
+`keys` and, in `unchecked`, what was not looked at (neither is stored).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -468,7 +470,7 @@ ends one, and nothing else does (`str.splitlines` knows ten more ends).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False)
+### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False)
 
 Make a share link: the one function behind the page’s Share button and `annals share`.
 
@@ -480,7 +482,9 @@ lets the link’s readers highlight and comment ([`annals.feedback`](annals.feed
 `feedback`, the link to hand over); with `discuss` they also see and answer each
 other’s comments. A share reaching a document tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) is refused
 ([`PrivateShareError`](#annals.share.PrivateShareError)) unless `allow_private`; `private` in the result lists
-the ids of those it reached anyway. The other arguments are [`Shares.create()`](#annals.share.Shares.create)’s.
+the ids of those it reached anyway. One that opens what looks like a key or a token is
+refused too ([`annals.keys.KeysFound`](annals.keys.html.md#annals.keys.KeysFound)) unless `allow_keys`; `keys` then says
+where, and `unchecked` what was not looked at. The other arguments are [`Shares.create()`](#annals.share.Shares.create)’s.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

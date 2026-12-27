@@ -1,4 +1,4 @@
-> built 2026-12-27 10:23 UTC from 2db0fdb (main) · annals 0.0.173. Details: build_info.json
+> built 2026-12-27 10:43 UTC from c757ef0 (main) · annals 0.0.174. Details: build_info.json
 
 # index.html.md
 
@@ -114,7 +114,7 @@ A config file can name more places: `annals configure --to team --target host:/p
 
 ### A room for an outside audience (`--room`)
 
-A room is an annals for people outside (a client, a team): `annals configure --to client --target host:/path --base-url https://.../client_files --room`, then `annals copy <link> --to client` or `annals publish f.pdf --to client`, and nothing written there carries provenance (host, cwd, session, `--meta`). Serve it with `mk_api(data_dir=..., room=True)` behind the host’s login: read only, no bin, no ledgers, listening, overviews or shares, and only the meta fields a reader needs (no provenance) in any page or API answer, even for documents written by other means. Withdraw a document with `annals trash <id> --to client`. It stays withdrawn when its group is copied there again, also once it is deleted for good (`annals purge <id> --to client`): the copy leaves it out and names it. To bring one back, name it by itself: `annals copy <id> --to client` (as it is now) or `annals restore <id> --to client` (as it was); each says that readers can open it again. (Through an outbox the copy cannot see what was withdrawn where it lands, and says so.) A room shows a page whatever its tags, so `private` is refused there, by `annals publish --tags private --to client` and by `annals tag <id> private --to client`. The data folder of a room says that it is one (`room.json`), so it is treated as one by whatever name or path you reach it; remove that file if it is not. A copy to a room is refused, whole, when it holds a document tagged `private` or one made from it (a combined document, an overview); one that was private in an earlier version, by the publisher’s tag or yours, is copied without that version. `--allow-private` copies everything anyway.
+A room is an annals for people outside (a client, a team): `annals configure --to client --target host:/path --base-url https://.../client_files --room`, then `annals copy <link> --to client` or `annals publish f.pdf --to client`, and nothing written there carries provenance (host, cwd, session, `--meta`). Serve it with `mk_api(data_dir=..., room=True)` behind the host’s login: read only, no bin, no ledgers, listening, overviews or shares, and only the meta fields a reader needs (no provenance) in any page or API answer, even for documents written by other means. Withdraw a document with `annals trash <id> --to client`. It stays withdrawn when its group is copied there again, also once it is deleted for good (`annals purge <id> --to client`): the copy leaves it out and names it. To bring one back, name it by itself: `annals copy <id> --to client` (as it is now) or `annals restore <id> --to client` (as it was); each says that readers can open it again. (Through an outbox the copy cannot see what was withdrawn where it lands, and says so.) A room shows a page whatever its tags, so `private` is refused there, by `annals publish --tags private --to client` and by `annals tag <id> private --to client`. The data folder of a room says that it is one (`room.json`), so it is treated as one by whatever name or path you reach it; remove that file if it is not. A copy to a room is refused, whole, when it holds a document tagged `private` or one made from it (a combined document, an overview); one that was private in an earlier version, by the publisher’s tag or yours, is copied without that version. `--allow-private` copies everything anyway. A page that looks like it holds a key or a token needs `--allow-keys` (see [Sharing one page]()).
 
 `annals still-open --to client` lists what the room (or another annals) shows that is in the bin, deleted, `private` or unreadable here, or was made from such a page, earlier versions too: ids and reasons, no titles. `only_there` are the pages this annals does not know. `room` says whether the target was read as a room: configure it with `--room` first, or a page that is `private` there counts as closed. It changes nothing; `annals trash <id> --to client` withdraws a page.
 
@@ -277,11 +277,14 @@ annals share <id-or-link> --password -                       # 7 days by default
 annals share <id> --expires 2026-11-30                       # or 12h, 30d, an ISO time, `never`
 annals share <id> --include img/chart.png,img/map.png        # only these files (the page always goes)
 annals share <id> --allow-private                           # a document tagged `private`, or made from one, is refused without it
+annals share <id> --allow-keys                              # one that looks like it holds a key or a token is refused without it
 annals shares                                                # live links (--all: revoked and expired too)
 annals unshare <link-or-token>                               # off at once (any form of the link: page, feedback, share.md…)
 ```
 
 The link is `<share_base_url>/<token>/`: 128 random bits, `noindex`, `no-referrer`. A document that becomes `private` after the link was made (you tag it, or a new version is published with that tag) leaves the link within about two seconds, unless the link was made with `--allow-private`. Every request is checked against the share’s record (`shares/<token>.json` under the data root), so a file you did not choose is a 404 even beside the shared page, a revoke or an expiry takes effect on the next request, and references to anything outside the share (an image you left out, a link to another annals page or to anything else on your annals’ host, an annals id in the text) are removed from every text file before it is sent (markdown, html, plain text, svg). A linked page you tick goes with the files it shows, not every file beside it. The password is a gate on the link, not an account: at least 8 characters, stored hashed (stdlib scrypt), with attempts limited per client and per link, and a correct one earns a cookie scoped to that link. Links are read-only and last 7 days unless you say otherwise. A document tagged `private` (by you or by its publisher), or a group or chosen linked page holding one, is refused unless you pass `--allow-private` (the API’s `allow_private`; the Share sheet offers *Share it anyway*), and then the CLI warns which documents it reached.
+
+**Keys and tokens.** With the `scan` extra (`pip install 'annals[scan]'`, which brings in [openloops](https://github.com/addaix/openloops)’ scanner), every text file of a page is looked at for what looks like a key or a token. `annals publish` says so in a warning that names the file, the line and the kind, never the value, and publishes the page (one with a key in its title, or in the name of the file, is published as “Untitled”, since a title is in the link; a tag with one is left out). What would open one to others is refused until you pass `--allow-keys` (the API’s `allow_keys`; the Share sheet asks, and this question is apart from the one about `private`): a share link, a new version of a page that a live link opens (published, or copied over it; through an outbox, where nobody can see whether a link does, any new version), a copy to a room and a page published in one. An earlier version that holds one is always left out of a copy to a room. Your own annals hears only of what is likely a key; where others read it, doubtful ones count too (a password in a link, a line that sets a secret). A few well-known example keys never count. A scan finds known forms of keys, not every secret. What was not read is named where others read it: a file that is no text (a picture, audio, a PDF, an archive), and one that is too large, unreadable, or that the time did not reach. A read token is not asked about: it is for an agent of your own. Without the extra nothing is looked at, and a share says so. `annals.keys` holds the limits and the two thresholds; `Shares(scan=...)` takes any function from a text to `(kind, offset)` pairs.
 
 **A page made from others follows them.** A combined document or an overview carries the text of what it was made from, so a share link and a read token follow one rule: while one of those is in the bin, or `private`, or its record cannot be read, what was made from it is closed too (`--allow-private` lifts `private` only). Restore the page and it opens again; or combine the others again, which leaves out the one in the bin. Once that page is deleted for good, a combined document that holds its text stays closed; an overview, which has a text of its own, stays closed only if the page was `private` or `noindex` (delete the overview too if it should go). A copy of a combined document that an earlier version of annals made, without its sources, is closed until it is copied again. No link opens a page that was deleted for good, also if it is copied back under its id: share it again.
 
@@ -574,7 +577,7 @@ Pending replacements (directory names), oldest first; of one document if given.
 * **Return type:**
   [`list`](_autosummary/annals.html.md#annals.DocStore.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default', drop_tags=())
+#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default', drop_tags=(), check=None)
 
 Publish files (or a directory, or `text`) as ONE document; return its meta.
 
@@ -597,6 +600,10 @@ replacement that names none keeps the document’s current one.
 An html page gets its own Download PDF button, and `<stem>.pdf` printed beside
 it by `pdf_renderer` unless it has one ([`annals.pagepdf`](_autosummary/annals.pagepdf.html.md#module-annals.pagepdf), which says how a
 page declares or opts out). `pdf=False` leaves the page as it is.
+
+`check` is given the folder of the files as they will be stored, and the record,
+which it may change, before any of it is: what it raises stops the publish, and
+nothing is written.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -831,6 +838,13 @@ Copy `src_dir` to `rel` under the root, replacing what was there.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### read_bytes(rel)
+
+The file at `rel` as it is; a symlink pointing out of the root is refused.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
@@ -1009,6 +1023,13 @@ Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### read_bytes(rel)
+
+The remote file at `rel` as it is, by way of base64.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_first(asked)
 
 For each `(markers, sub)` of `asked`: the first marker file that exists picks
@@ -1135,7 +1156,7 @@ several allowed, against the document’s `source`: `corpus=annals`). A row is
 * **Return type:**
   [`Target`](_autosummary/annals.target.html.md#annals.target.Target)
 
-### annals.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None, drop_tags='')
+### annals.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None, drop_tags='', allow_keys=False)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -1168,7 +1189,12 @@ A markdown or text document that mentions an issue or a Slack/email/chat message
 without linking to it gets a warning on stderr ([`annals.linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)); it is
 published either way. `no_link_check` turns that check off. A long
 markdown page with no picture, nothing folded and few links gets one too
-([`annals.glance`](_autosummary/annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`.
+([`annals.glance`](_autosummary/annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`. A page that looks
+like it holds a key or a token gets one that says where, and never what
+([`annals.keys`](_autosummary/annals.keys.html.md#module-annals.keys); needs the `scan` extra), and none in its title or its id. What
+opens it to others at once is refused unless `allow_keys`: a room, or a new version
+(`replace`, `upsert`) of a page that a live share link opens, or may open where an
+outbox goes.
 
 An html page gets its own Download PDF button, inside the page, so it survives “open
 full page”, raw links and shares, and `<stem>.pdf` printed beside it (headless
@@ -1246,6 +1272,7 @@ Move documents to the recycle bin (restorable).
 | [`glance`](_autosummary/annals.glance.html.md#module-annals.glance)                       | The glance check: a long markdown page with no picture, nothing folded and few links.                                                              |
 | [`highlights`](_autosummary/annals.highlights.html.md#module-annals.highlights)               | Each reader's highlights: passages of documents kept with a name, tags and a note.                                                                 |
 | [`jsonstore`](_autosummary/annals.jsonstore.html.md#module-annals.jsonstore)                 | A `MutableMapping` kept in one JSON file, safe with several server processes.                                                                      |
+| [`keys`](_autosummary/annals.keys.html.md#module-annals.keys)                           | Does a page hold a key or a token? Said when it is published, asked before others can open it.                                                     |
 | [`linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)                 | Find what a document mentions without linking to it: the owner reads on a phone and clicks through.                                                |
 | [`listening`](_autosummary/annals.listening.html.md#module-annals.listening)                 | What each reader has heard of each audio document: percent heard, listens, where they stopped.                                                     |
 | [`mcp`](_autosummary/annals.mcp.html.md#module-annals.mcp)                             | MCP surface: the same operations as the CLI, from [`annals.tools`](_autosummary/annals.tools.html.md#module-annals.tools), via `py2mcp`. |
@@ -1894,7 +1921,7 @@ someone types, every word asks for the whole listing again (~0.55 s on a store o
 items), so the next words within this window read the same one. `0` lists every time.
 
 * **Type:**
-  how long a search may reuse a source’s listing made for an earlier search (seconds)
+  how long a search may reuse a source’s listing made for an earlier search ([*seconds*](_autosummary/annals.keys.html.md#annals.keys.Within.seconds))
 
 ### annals.catalog.SLOW_QUERY_S *= 2.0*
 
@@ -3674,6 +3701,280 @@ Whether a value read from the file is kept (an invalid one is logged and skipped
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+
+# _autosummary/annals.keys.html.md
+
+# annals.keys
+
+Does a page hold a key or a token? Said when it is published, asked before others can open it.
+
+[`look()`](_autosummary/annals.keys.html.md#annals.keys.look) reads the text files of a document and gives, for each thing that looks like a
+credential, the file, the line and the kind, and never the thing itself: no result, message
+or error made here holds any of the text.
+
+What a wrong answer costs is not the same in the two places it is used, so neither is what
+counts ([`DOUBTFUL`](_autosummary/annals.keys.html.md#annals.keys.DOUBTFUL), [`Within`](_autosummary/annals.keys.html.md#annals.keys.Within)):
+
+|                    | a false alarm                                         | a miss                                                                          |
+|--------------------|-------------------------------------------------------|---------------------------------------------------------------------------------|
+| publishing         | one line, that is read less<br/>each time it is wrong | small: only the owner reads the page,<br/>and it is looked at again when shared |
+| a share, a room, a | one question to answer                                | large: the key is out, and has to be                                            |
+| new version that a |                                                       | replaced                                                                        |
+| live link opens    |                                                       |                                                                                 |
+
+The scanner is a function from a text to `(kind, offset)` pairs. By default it is
+openloops’ `find_credentials` (`pip install 'annals[scan]'`); without it nothing is
+looked at, and a share says so.
+
+### Module Attributes
+
+| [`Scanner`](_autosummary/annals.keys.html.md#annals.keys.Scanner)    | the kind of each, and where it begins                                                                               |
+|-------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| [`DOUBTFUL`](_autosummary/annals.keys.html.md#annals.keys.DOUBTFUL)   | asked about before a page opens to others, not worth a line each time one is published.                             |
+| [`PUBLISHING`](_autosummary/annals.keys.html.md#annals.keys.PUBLISHING) | the time is the limit                                                                                               |
+| [`OPENING`](_autosummary/annals.keys.html.md#annals.keys.OPENING)    | a person, or an agent, is about to hand the page to others                                                          |
+| [`PIECE`](_autosummary/annals.keys.html.md#annals.keys.PIECE)      | a text is read in pieces, so that the time can be watched.                                                          |
+| [`BEFORE`](_autosummary/annals.keys.html.md#annals.keys.BEFORE)     | a text is read in pieces, so that the time can be watched.                                                          |
+| [`AFTER`](_autosummary/annals.keys.html.md#annals.keys.AFTER)      | a text is read in pieces, so that the time can be watched.                                                          |
+| [`TITLE`](_autosummary/annals.keys.html.md#annals.keys.TITLE)      | what a [`Key`](_autosummary/annals.keys.html.md#annals.keys.Key) says instead of a file, when it is not in a file's text |
+| [`NAME`](_autosummary/annals.keys.html.md#annals.keys.NAME)       | what a [`Key`](_autosummary/annals.keys.html.md#annals.keys.Key) says instead of a file, when it is not in a file's text |
+| [`MAX_NAMED`](_autosummary/annals.keys.html.md#annals.keys.MAX_NAMED)  | how many places, or files, one message names                                                                        |
+
+### Functions
+
+| [`default_scanner`](_autosummary/annals.keys.html.md#annals.keys.default_scanner)()               | openloops' scanner, or `None` where it is not installed.                                                                                              |
+|----------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`files_in`](_autosummary/annals.keys.html.md#annals.keys.files_in)(folder)                | The files of the document in `folder`, its earlier versions' too, without the records annals keeps of them.                                           |
+| [`files_in_docs`](_autosummary/annals.keys.html.md#annals.keys.files_in_docs)(store, docs)      | The files that `docs` names, by document, of those in `store`.                                                                                        |
+| [`holds_key`](_autosummary/annals.keys.html.md#annals.keys.holds_key)(title)                | Whether `title` holds what is likely a key: it is then told and linked nowhere.                                                                       |
+| [`is_past`](_autosummary/annals.keys.html.md#annals.keys.is_past)(rel, \*[, depth])       | Whether the file `rel` of a document is one of an earlier version's.                                                                                  |
+| [`listed`](_autosummary/annals.keys.html.md#annals.keys.listed)(things)                  | `things` in one line, the first [`MAX_NAMED`](_autosummary/annals.keys.html.md#annals.keys.MAX_NAMED) of them.                                                   |
+| [`look`](_autosummary/annals.keys.html.md#annals.keys.look)(files, \*[, within, scan]) | Look for keys in `files`, the smallest first, for as long as `within` allows ([`OPENING`](_autosummary/annals.keys.html.md#annals.keys.OPENING) unless given). |
+| [`safe_name`](_autosummary/annals.keys.html.md#annals.keys.safe_name)(name)                 | `name`, a title or the name of a file, as a message may say it.                                                                                       |
+| [`words_of`](_autosummary/annals.keys.html.md#annals.keys.words_of)(title[, tags, doc])    | A page's title and tags, which its readers see too, as a file to look at.                                                                             |
+
+### Classes
+
+| [`File`](_autosummary/annals.keys.html.md#annals.keys.File)(name, size, read[, doc])            | A file to look at: its size is known before it is read.                                                                                          |
+|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`Key`](_autosummary/annals.keys.html.md#annals.keys.Key)(file, line, kind[, doc])             | What looks like a key: where it is and of what kind, never what it says.                                                                         |
+| [`Look`](_autosummary/annals.keys.html.md#annals.keys.Look)([keys, too_much, no_text, scanned]) | What was found, and which files were not read: `too_much` are those over a limit or that could not be read, `no_text` are pictures and the like. |
+| [`Within`](_autosummary/annals.keys.html.md#annals.keys.Within)(file_bytes, seconds)              | How much of a document is looked at: the largest file, and the seconds for it all.                                                               |
+
+### Exceptions
+
+| [`KeysFound`](_autosummary/annals.keys.html.md#annals.keys.KeysFound)(seen, \*, opened_by)   | A page that others are about to be able to open looks like it holds a key.   |
+|-----------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+
+### annals.keys.AFTER *= 8000*
+
+a text is read in pieces, so that the time can be watched. Each piece is read with some of
+the text on either side, so that nothing is cut in two (in characters)
+
+### annals.keys.BEFORE *= 200*
+
+a text is read in pieces, so that the time can be watched. Each piece is read with some of
+the text on either side, so that nothing is cut in two (in characters)
+
+### annals.keys.DOUBTFUL *= frozenset({'json_web_token', 'secret_assignment', 'url_inline_password'})*
+
+asked about before a
+page opens to others, not worth a line each time one is published. Any other kind, also
+one of a scanner we do not know, is likely a key.
+
+* **Type:**
+  kinds that are as often an example, or no secret at all, as a key
+
+### *class* annals.keys.File(name, size, read, doc='')
+
+Bases: [`NamedTuple`](https://docs.python.org/3/library/typing.html#typing.NamedTuple)
+
+A file to look at: its size is known before it is read. `doc` is the document it is
+of, to be named with it.
+
+#### doc *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+Alias for field number 3
+
+#### name *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+Alias for field number 0
+
+#### read *: [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [bytes](https://docs.python.org/3/builtins/stdtypes.html#bytes)]*
+
+Alias for field number 2
+
+#### size *: [int](https://docs.python.org/3/builtins/functions.html#int)*
+
+Alias for field number 1
+
+### *class* annals.keys.Key(file, line, kind, doc='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What looks like a key: where it is and of what kind, never what it says. `line` is 0
+when it is not in a file’s text but in its name, or in the page’s title.
+
+#### *property* likely *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether it is a key more often than not.
+
+### *exception* annals.keys.KeysFound(seen, `*`, opened_by)
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A page that others are about to be able to open looks like it holds a key.
+
+`reason` says where and of what kind; each surface words the way past it (the message
+adds the command line’s and the API’s).
+
+### *class* annals.keys.Look(keys=(), too_much=(), no_text=(), scanned=True)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What was found, and which files were not read: `too_much` are those over a limit
+or that could not be read,
+`no_text` are pictures and the like. `scanned` is false when there is no scanner.
+
+#### *property* cut_short *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+What to say of the files that a limit kept from being read; `None` for none.
+
+#### *property* unread *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+What to say, to who opens it to others, of everything that was not read.
+
+### annals.keys.MAX_NAMED *= 5*
+
+how many places, or files, one message names
+
+### annals.keys.NAME *= 'the name of a file'*
+
+what a [`Key`](_autosummary/annals.keys.html.md#annals.keys.Key) says instead of a file, when it is not in a file’s text
+
+### annals.keys.OPENING *= (32000000, 30)*
+
+a person, or an agent, is about to hand the page to others
+
+### annals.keys.PIECE *= 200000*
+
+a text is read in pieces, so that the time can be watched. Each piece is read with some of
+the text on either side, so that nothing is cut in two (in characters)
+
+### annals.keys.PUBLISHING *= (32000000, 8)*
+
+the time is the limit
+
+* **Type:**
+  nobody waits for this one
+
+### annals.keys.Scanner
+
+the kind of each, and where it begins
+
+* **Type:**
+  finds what looks like a credential in a text
+
+alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]]
+
+### annals.keys.TITLE *= 'the title or a tag'*
+
+what a [`Key`](_autosummary/annals.keys.html.md#annals.keys.Key) says instead of a file, when it is not in a file’s text
+
+### *class* annals.keys.Within(file_bytes, seconds)
+
+Bases: [`NamedTuple`](https://docs.python.org/3/library/typing.html#typing.NamedTuple)
+
+How much of a document is looked at: the largest file, and the seconds for it all.
+
+#### file_bytes *: [int](https://docs.python.org/3/builtins/functions.html#int)*
+
+Alias for field number 0
+
+#### seconds *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Alias for field number 1
+
+### annals.keys.default_scanner()
+
+openloops’ scanner, or `None` where it is not installed.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.keys.files_in(folder)
+
+The files of the document in `folder`, its earlier versions’ too, without the
+records annals keeps of them.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`File`](_autosummary/annals.keys.html.md#annals.keys.File)]
+
+### annals.keys.files_in_docs(store, docs)
+
+The files that `docs` names, by document, of those in `store`.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`File`](_autosummary/annals.keys.html.md#annals.keys.File)]
+
+### annals.keys.holds_key(title)
+
+Whether `title` holds what is likely a key: it is then told and linked nowhere.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.keys.is_past(rel, `*`, depth=None)
+
+Whether the file `rel` of a document is one of an earlier version’s.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### annals.keys.listed(things)
+
+`things` in one line, the first [`MAX_NAMED`](_autosummary/annals.keys.html.md#annals.keys.MAX_NAMED) of them.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.keys.look(files, `*`, within=None, scan=None)
+
+Look for keys in `files`, the smallest first, for as long as `within` allows
+([`OPENING`](_autosummary/annals.keys.html.md#annals.keys.OPENING) unless given).
+
+`scan` is the scanner ([`default_scanner()`](_autosummary/annals.keys.html.md#annals.keys.default_scanner) unless given).
+
+```pycon
+>>> page = File("a.md", 11, lambda: b"one\ntwo KEY")
+>>> def scan(text):
+...     return [("some_key", text.index("KEY"))] if "KEY" in text else []
+>>> look([page], scan=scan).keys
+(Key(file='a.md', line=2, kind='some_key', doc=''),)
+```
+
+* **Return type:**
+  [`Look`](_autosummary/annals.keys.html.md#annals.keys.Look)
+
+### annals.keys.safe_name(name)
+
+`name`, a title or the name of a file, as a message may say it.
+
+```pycon
+>>> safe_name("a.md")
+'a.md'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.keys.words_of(title, tags=(), `*`, doc='')
+
+A page’s title and tags, which its readers see too, as a file to look at.
+
+* **Return type:**
+  [`File`](_autosummary/annals.keys.html.md#annals.keys.File)
 
 
 # _autosummary/annals.linkcheck.html.md
@@ -6701,10 +7002,10 @@ password or revoking the link ends every open session.
 
 ### Classes
 
-| [`SaidLately`](_autosummary/annals.share.html.md#annals.share.SaidLately)(\*[, again_s, clock])                | Which causes were logged lately, so that one that comes and goes is said once in a while.   |
-|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| [`ShareRefs`](_autosummary/annals.share.html.md#annals.share.ShareRefs)(root, link, live)                     | The share links a shared text may keep although they are on the owner's host.               |
-| [`Shares`](_autosummary/annals.share.html.md#annals.share.Shares)(store, \*[, hasher, clock, tags, ttl_s]) | Create, read, list and revoke shares of a `DocStore`'s documents.                           |
+| [`SaidLately`](_autosummary/annals.share.html.md#annals.share.SaidLately)(\*[, again_s, clock])              | Which causes were logged lately, so that one that comes and goes is said once in a while.   |
+|------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`ShareRefs`](_autosummary/annals.share.html.md#annals.share.ShareRefs)(root, link, live)                   | The share links a shared text may keep although they are on the owner's host.               |
+| [`Shares`](_autosummary/annals.share.html.md#annals.share.Shares)(store, \*[, hasher, clock, tags, ...]) | Create, read, list and revoke shares of a `DocStore`'s documents.                           |
 
 ### Exceptions
 
@@ -6822,7 +7123,7 @@ it answers at the root), `link` this share’s address (`"<root>/<token>"`) and
 (None, None, None)
 ```
 
-### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>, tags=None, ttl_s=2.0)
+### *class* annals.share.Shares(store, \*, hasher=None, clock=<function now_utc>, tags=None, ttl_s=2.0, scan=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -6843,7 +7144,7 @@ Whether `password` opens `record`.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### create(ref, `*`, include=None, exclude=(), password=None, expires='7d', title=None, files_of=None, feedback=None, allow_private=False)
+#### create(ref, `*`, include=None, exclude=(), password=None, expires='7d', title=None, files_of=None, feedback=None, allow_private=False, allow_keys=False)
 
 Share a document or a group (`ref` is its id); return the record (no hash).
 
@@ -6860,7 +7161,9 @@ what they show). `feedback` (`{"discuss": bool}`) makes it a feedback share
 ([`annals.feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)). A share reaching any document tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG)
 is refused ([`PrivateShareError`](_autosummary/annals.share.html.md#annals.share.PrivateShareError), before anything is written) unless
 `allow_private`; the record returned then lists their ids in `private` (it is
-not stored).
+not stored). So is one that opens what looks like a key or a token
+([`annals.keys`](_autosummary/annals.keys.html.md#module-annals.keys)), unless `allow_keys`; the record returned says where in
+`keys` and, in `unchecked`, what was not looked at (neither is stored).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -7085,7 +7388,7 @@ ends one, and nothing else does (`str.splitlines` knows ten more ends).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False)
+### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False)
 
 Make a share link: the one function behind the page’s Share button and `annals share`.
 
@@ -7097,7 +7400,9 @@ lets the link’s readers highlight and comment ([`annals.feedback`](_autosummar
 `feedback`, the link to hand over); with `discuss` they also see and answer each
 other’s comments. A share reaching a document tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) is refused
 ([`PrivateShareError`](_autosummary/annals.share.html.md#annals.share.PrivateShareError)) unless `allow_private`; `private` in the result lists
-the ids of those it reached anyway. The other arguments are [`Shares.create()`](_autosummary/annals.share.html.md#annals.share.Shares.create)’s.
+the ids of those it reached anyway. One that opens what looks like a key or a token is
+refused too ([`annals.keys.KeysFound`](_autosummary/annals.keys.html.md#annals.keys.KeysFound)) unless `allow_keys`; `keys` then says
+where, and `unchecked` what was not looked at. The other arguments are [`Shares.create()`](_autosummary/annals.share.html.md#annals.share.Shares.create)’s.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -7939,6 +8244,7 @@ replacement twice and nothing is ever deleted.
 | [`SIDECAR_SUFFIXES`](_autosummary/annals.store.html.md#annals.store.SIDECAR_SUFFIXES)   | timed text published beside an audio file, named `<stem><suffix>` in the same folder (the suffix in any case): a transcript (`.cues.json`, `.vtt` or `.srt`) and chapters (`.chapters.vtt`).                                                                                                                                                                           |
 | [`ID_DRAWS`](_autosummary/annals.store.html.md#annals.store.ID_DRAWS)           | how many ids one title has in one second (the 4 hex of [`mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id))                                                                                                                                                                                                                                                       |
 | [`JOINERS`](_autosummary/annals.store.html.md#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                                                                                                            |
+| [`UNTITLED`](_autosummary/annals.store.html.md#annals.store.UNTITLED)           | a link has it in it                                                                                                                                                                                                                                                                                                                                                    |
 | [`UNKNOWN_PARENT`](_autosummary/annals.store.html.md#annals.store.UNKNOWN_PARENT)     | nothing says it is open                                                                                                                                                                                                                                                                                                                                                |
 | [`CLOSED_BY`](_autosummary/annals.store.html.md#annals.store.CLOSED_BY)          | what an earlier version was closed by where it was copied from, in its record                                                                                                                                                                                                                                                                                          |
 | [`PROVENANCE_KEYS`](_autosummary/annals.store.html.md#annals.store.PROVENANCE_KEYS)    | `source` (the publisher's host, cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can open) and `sessions` (the sessions that made it, with their claude.ai links: [`annals.sessions`](_autosummary/annals.sessions.html.md#module-annals.sessions)), and `carries` ([`carried_by()`](_autosummary/annals.store.html.md#annals.store.carried_by)). |
@@ -8147,7 +8453,7 @@ Pending replacements (directory names), oldest first; of one document if given.
 * **Return type:**
   [`list`](_autosummary/annals.store.html.md#annals.store.DocStore.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default', drop_tags=())
+#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default', drop_tags=(), check=None)
 
 Publish files (or a directory, or `text`) as ONE document; return its meta.
 
@@ -8170,6 +8476,10 @@ replacement that names none keeps the document’s current one.
 An html page gets its own Download PDF button, and `<stem>.pdf` printed beside
 it by `pdf_renderer` unless it has one ([`annals.pagepdf`](_autosummary/annals.pagepdf.html.md#module-annals.pagepdf), which says how a
 page declares or opts out). `pdf=False` leaves the page as it is.
+
+`check` is given the folder of the files as they will be stored, and the record,
+which it may change, before any of it is: what it raises stops the publish, and
+nothing is written.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -8551,6 +8861,13 @@ nothing says it is open
 * **Type:**
   what a document whose sources nobody can read counts as made from
 
+### annals.store.UNTITLED *= 'Untitled'*
+
+a link has it in it
+
+* **Type:**
+  the title of a page that has none but one with what looks like a key
+
 ### annals.store.VERSIONS *= '.versions'*
 
 a published folder’s own content
@@ -8623,8 +8940,9 @@ Raise `ValueError` on an id that could not have come from [`mk_id()`](_autosumma
 
 ### annals.store.clean_title(title)
 
-A title as the page shows it ([`visible_text()`](_autosummary/annals.store.html.md#annals.store.visible_text)). `ValueError` when blank or
-longer than `MAX_GROUP_TITLE`.
+A title as the page shows it ([`visible_text()`](_autosummary/annals.store.html.md#annals.store.visible_text)). `ValueError` when blank, when
+longer than `MAX_GROUP_TITLE`, or when it looks like it holds a key: who reads the page
+or its link reads its title.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -9238,6 +9556,13 @@ Copy `src_dir` to `rel` under the root, replacing what was there.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### read_bytes(rel)
+
+The file at `rel` as it is; a symlink pointing out of the root is refused.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
@@ -9396,6 +9721,13 @@ Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### read_bytes(rel)
+
+The remote file at `rel` as it is, by way of base64.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_first(asked)
 
 For each `(markers, sub)` of `asked`: the first marker file that exists picks
@@ -9547,6 +9879,13 @@ Copy the folder `src_dir` to `rel`, replacing what was there.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_bytes(rel)
+
+The file at `rel` as it is, text or not.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
 #### read_metas(rel, `*`, pattern='\*/meta.json')
 
@@ -9880,16 +10219,18 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 ### Module Attributes
 
-| [`LINK_CHECKED_SUFFIXES`](_autosummary/annals.tools.html.md#annals.tools.LINK_CHECKED_SUFFIXES)   | the suffixes whose text the link check reads (prose an author writes by hand)                                               |
-|--------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| [`MAX_LINK_PROBLEMS`](_autosummary/annals.tools.html.md#annals.tools.MAX_LINK_PROBLEMS)       | how many unfollowable relative links one warning names                                                                      |
-| [`UPSERT_LOCK_TTL_S`](_autosummary/annals.tools.html.md#annals.tools.UPSERT_LOCK_TTL_S)       | how long a crashed upsert's lock is honoured before it is recovered                                                         |
-| [`LINKS_READ_SUFFIXES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](_autosummary/annals.tools.html.md#annals.tools.show) reads for the annals links a document makes |
-| [`LINKS_MAX_FILES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_MAX_FILES)         | [`show()`](_autosummary/annals.tools.html.md#annals.tools.show) reads at most this many of a document's text files for links ...    |
-| [`LINKS_MAX_FILE_BYTES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                             |
-| [`COPY_TRIES`](_autosummary/annals.tools.html.md#annals.tools.COPY_TRIES)              | how many times a document that changes here while it is copied is fetched again                                             |
-| [`EFFECTS`](_autosummary/annals.tools.html.md#annals.tools.EFFECTS)                 | a surface serves the levels its caller allows.                                                                              |
-| [`DFLT_EFFECTS`](_autosummary/annals.tools.html.md#annals.tools.DFLT_EFFECTS)            | what an agent or a tool is offered unless its host asks for more (MCP reads this)                                           |
+| [`LINK_CHECKED_SUFFIXES`](_autosummary/annals.tools.html.md#annals.tools.LINK_CHECKED_SUFFIXES)   | the suffixes whose text the link check reads (prose an author writes by hand)                                                       |
+|--------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| [`MAX_LINK_PROBLEMS`](_autosummary/annals.tools.html.md#annals.tools.MAX_LINK_PROBLEMS)       | how many unfollowable relative links one warning names                                                                              |
+| [`UPSERT_LOCK_TTL_S`](_autosummary/annals.tools.html.md#annals.tools.UPSERT_LOCK_TTL_S)       | how long a crashed upsert's lock is honoured before it is recovered                                                                 |
+| [`ROOM_OPENS`](_autosummary/annals.tools.html.md#annals.tools.ROOM_OPENS)              | why a key matters there, as [`annals.keys.KeysFound`](_autosummary/annals.keys.html.md#annals.keys.KeysFound) says it    |
+| [`Readers`](_autosummary/annals.tools.html.md#annals.tools.Readers)                 | why (see [`ROOM_OPENS`](_autosummary/annals.tools.html.md#annals.tools.ROOM_OPENS)) and which files, `None` for all of them; or `None` for nobody |
+| [`LINKS_READ_SUFFIXES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](_autosummary/annals.tools.html.md#annals.tools.show) reads for the annals links a document makes         |
+| [`LINKS_MAX_FILES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_MAX_FILES)         | [`show()`](_autosummary/annals.tools.html.md#annals.tools.show) reads at most this many of a document's text files for links ...            |
+| [`LINKS_MAX_FILE_BYTES`](_autosummary/annals.tools.html.md#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                                     |
+| [`COPY_TRIES`](_autosummary/annals.tools.html.md#annals.tools.COPY_TRIES)              | how many times a document that changes here while it is copied is fetched again                                                     |
+| [`EFFECTS`](_autosummary/annals.tools.html.md#annals.tools.EFFECTS)                 | a surface serves the levels its caller allows.                                                                                      |
+| [`DFLT_EFFECTS`](_autosummary/annals.tools.html.md#annals.tools.DFLT_EFFECTS)            | what an agent or a tool is offered unless its host asks for more (MCP reads this)                                                   |
 
 ### Functions
 
@@ -9972,6 +10313,18 @@ the suffixes whose text the link check reads (prose an author writes by hand)
 
 how many unfollowable relative links one warning names
 
+### annals.tools.ROOM_OPENS *= 'a room shows what it holds to people outside'*
+
+why a key matters there, as [`annals.keys.KeysFound`](_autosummary/annals.keys.html.md#annals.keys.KeysFound) says it
+
+### annals.tools.Readers *= tuple[str, 'set[str] | None'] | None*
+
+why (see [`ROOM_OPENS`](_autosummary/annals.tools.html.md#annals.tools.ROOM_OPENS)) and which files, `None` for
+all of them; or `None` for nobody
+
+* **Type:**
+  who else reads a page at once
+
 ### annals.tools.UPSERT_LOCK_TTL_S *= 120*
 
 how long a crashed upsert’s lock is honoured before it is recovered
@@ -10039,7 +10392,7 @@ without writing.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.copy(refs, `*`, to, source=None, target=None, base_url=None, allow_private=False)
+### annals.tools.copy(refs, `*`, to, source=None, target=None, base_url=None, allow_private=False, allow_keys=False)
 
 Copy documents or groups to a named target, keeping their ids; print the new link.
 
@@ -10053,7 +10406,10 @@ A copy to a room, whose readers are outside, is refused when it holds a document
 `private` or made from one (nothing is copied), unless `allow_private`: the tags
 you gave on your own page stay there, so the room could not tell. An earlier version
 that was private is left out of the copy, unless `allow_private`, and so is, always, one
-made from a document that is in the bin or deleted here. A copy to another
+made from a document that is in the bin or deleted here. It is refused too when a page
+looks like it holds a key or a token ([`annals.keys`](_autosummary/annals.keys.html.md#module-annals.keys)), unless `allow_keys`; an
+earlier version that does is always left out. So is a copy over a page that a live share
+link opens there. A copy to another
 annals carries `private` and `noindex`, whoever gave them, and a document made from
 a private one is tagged so there.
 
@@ -10256,7 +10612,7 @@ with the package.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.tools.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None, drop_tags='')
+### annals.tools.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None, drop_tags='', allow_keys=False)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -10289,7 +10645,12 @@ A markdown or text document that mentions an issue or a Slack/email/chat message
 without linking to it gets a warning on stderr ([`annals.linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)); it is
 published either way. `no_link_check` turns that check off. A long
 markdown page with no picture, nothing folded and few links gets one too
-([`annals.glance`](_autosummary/annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`.
+([`annals.glance`](_autosummary/annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`. A page that looks
+like it holds a key or a token gets one that says where, and never what
+([`annals.keys`](_autosummary/annals.keys.html.md#module-annals.keys); needs the `scan` extra), and none in its title or its id. What
+opens it to others at once is refused unless `allow_keys`: a room, or a new version
+(`replace`, `upsert`) of a page that a live share link opens, or may open where an
+outbox goes.
 
 An html page gets its own Download PDF button, inside the page, so it survives “open
 full page”, raw links and shares, and `<stem>.pdf` printed beside it (headless
@@ -10375,7 +10736,7 @@ only on this machine.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.tools.share(ref, `*`, password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, allow_private=False, target=None, base_url=None, to=None)
+### annals.tools.share(ref, `*`, password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False, target=None, base_url=None, to=None)
 
 Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
@@ -10398,7 +10759,9 @@ stdin, on the command line only, so it stays out of the shell history). `files`:
 first) is the link to hand over; each reviewer sees only their own comments unless
 `discuss`, which lets them see and answer each other’s.
 A document tagged `private` (or a group holding one) is refused unless
-`allow_private`; with it, the link is made and a warning names what it reaches.
+`allow_private`; with it, the link is made and a warning names what it reaches. So is
+one that looks like it holds a key or a token, unless `allow_keys`: the refusal says
+where it is and never what ([`annals.keys`](_autosummary/annals.keys.html.md#module-annals.keys); needs the `scan` extra).
 
 The link is made by [`annals.share.make_share()`](_autosummary/annals.share.html.md#annals.share.make_share), as the page’s Share button makes
 it: the two give the same link for the same choices.
@@ -10568,7 +10931,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 10:23 UTC** from commit 2db0fdb on branch main, for **annals 0.0.173** (from pyproject.toml).
+This documentation was built on **2026-12-27 10:43 UTC** from commit c757ef0 on branch main, for **annals 0.0.174** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10577,7 +10940,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2db0fdb53abfb1005dfa8869c2d54510eb9398e3 |
+| Commit              | c757ef0ad5544a85c4456df6658ae126836d82cc |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10588,9 +10951,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52092919597                                                                   |
+| Run          | 52095115721                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 2db0fdb53abfb1005dfa8869c2d54510eb9398e3 (in the history of the built commit) |
+| Event commit | c757ef0ad5544a85c4456df6658ae126836d82cc (in the history of the built commit) |
 
 ## Tools
 
@@ -10615,13 +10978,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.173, the same as the documented version.
+Latest release: 0.0.174, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 2db0fdb53abfb1005dfa8869c2d54510eb9398e3
+git checkout c757ef0ad5544a85c4456df6658ae126836d82cc
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

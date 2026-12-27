@@ -9,16 +9,18 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 ### Module Attributes
 
-| [`LINK_CHECKED_SUFFIXES`](#annals.tools.LINK_CHECKED_SUFFIXES)   | the suffixes whose text the link check reads (prose an author writes by hand)                                               |
-|--------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| [`MAX_LINK_PROBLEMS`](#annals.tools.MAX_LINK_PROBLEMS)       | how many unfollowable relative links one warning names                                                                      |
-| [`UPSERT_LOCK_TTL_S`](#annals.tools.UPSERT_LOCK_TTL_S)       | how long a crashed upsert's lock is honoured before it is recovered                                                         |
-| [`LINKS_READ_SUFFIXES`](#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](#annals.tools.show) reads for the annals links a document makes |
-| [`LINKS_MAX_FILES`](#annals.tools.LINKS_MAX_FILES)         | [`show()`](#annals.tools.show) reads at most this many of a document's text files for links ...    |
-| [`LINKS_MAX_FILE_BYTES`](#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                             |
-| [`COPY_TRIES`](#annals.tools.COPY_TRIES)              | how many times a document that changes here while it is copied is fetched again                                             |
-| [`EFFECTS`](#annals.tools.EFFECTS)                 | a surface serves the levels its caller allows.                                                                              |
-| [`DFLT_EFFECTS`](#annals.tools.DFLT_EFFECTS)            | what an agent or a tool is offered unless its host asks for more (MCP reads this)                                           |
+| [`LINK_CHECKED_SUFFIXES`](#annals.tools.LINK_CHECKED_SUFFIXES)   | the suffixes whose text the link check reads (prose an author writes by hand)                                                       |
+|--------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| [`MAX_LINK_PROBLEMS`](#annals.tools.MAX_LINK_PROBLEMS)       | how many unfollowable relative links one warning names                                                                              |
+| [`UPSERT_LOCK_TTL_S`](#annals.tools.UPSERT_LOCK_TTL_S)       | how long a crashed upsert's lock is honoured before it is recovered                                                                 |
+| [`ROOM_OPENS`](#annals.tools.ROOM_OPENS)              | why a key matters there, as [`annals.keys.KeysFound`](annals.keys.html.md#annals.keys.KeysFound) says it    |
+| [`Readers`](#annals.tools.Readers)                 | why (see [`ROOM_OPENS`](#annals.tools.ROOM_OPENS)) and which files, `None` for all of them; or `None` for nobody |
+| [`LINKS_READ_SUFFIXES`](#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](#annals.tools.show) reads for the annals links a document makes         |
+| [`LINKS_MAX_FILES`](#annals.tools.LINKS_MAX_FILES)         | [`show()`](#annals.tools.show) reads at most this many of a document's text files for links ...            |
+| [`LINKS_MAX_FILE_BYTES`](#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                                     |
+| [`COPY_TRIES`](#annals.tools.COPY_TRIES)              | how many times a document that changes here while it is copied is fetched again                                                     |
+| [`EFFECTS`](#annals.tools.EFFECTS)                 | a surface serves the levels its caller allows.                                                                                      |
+| [`DFLT_EFFECTS`](#annals.tools.DFLT_EFFECTS)            | what an agent or a tool is offered unless its host asks for more (MCP reads this)                                                   |
 
 ### Functions
 
@@ -101,6 +103,18 @@ the suffixes whose text the link check reads (prose an author writes by hand)
 
 how many unfollowable relative links one warning names
 
+### annals.tools.ROOM_OPENS *= 'a room shows what it holds to people outside'*
+
+why a key matters there, as [`annals.keys.KeysFound`](annals.keys.html.md#annals.keys.KeysFound) says it
+
+### annals.tools.Readers *= tuple[str, 'set[str] | None'] | None*
+
+why (see [`ROOM_OPENS`](#annals.tools.ROOM_OPENS)) and which files, `None` for
+all of them; or `None` for nobody
+
+* **Type:**
+  who else reads a page at once
+
 ### annals.tools.UPSERT_LOCK_TTL_S *= 120*
 
 how long a crashed upsert’s lock is honoured before it is recovered
@@ -168,7 +182,7 @@ without writing.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.copy(refs, `*`, to, source=None, target=None, base_url=None, allow_private=False)
+### annals.tools.copy(refs, `*`, to, source=None, target=None, base_url=None, allow_private=False, allow_keys=False)
 
 Copy documents or groups to a named target, keeping their ids; print the new link.
 
@@ -182,7 +196,10 @@ A copy to a room, whose readers are outside, is refused when it holds a document
 `private` or made from one (nothing is copied), unless `allow_private`: the tags
 you gave on your own page stay there, so the room could not tell. An earlier version
 that was private is left out of the copy, unless `allow_private`, and so is, always, one
-made from a document that is in the bin or deleted here. A copy to another
+made from a document that is in the bin or deleted here. It is refused too when a page
+looks like it holds a key or a token ([`annals.keys`](annals.keys.html.md#module-annals.keys)), unless `allow_keys`; an
+earlier version that does is always left out. So is a copy over a page that a live share
+link opens there. A copy to another
 annals carries `private` and `noindex`, whoever gave them, and a document made from
 a private one is tagged so there.
 
@@ -385,7 +402,7 @@ with the package.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### annals.tools.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None, drop_tags='')
+### annals.tools.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None, drop_tags='', allow_keys=False)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -418,7 +435,12 @@ A markdown or text document that mentions an issue or a Slack/email/chat message
 without linking to it gets a warning on stderr ([`annals.linkcheck`](annals.linkcheck.html.md#module-annals.linkcheck)); it is
 published either way. `no_link_check` turns that check off. A long
 markdown page with no picture, nothing folded and few links gets one too
-([`annals.glance`](annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`.
+([`annals.glance`](annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`. A page that looks
+like it holds a key or a token gets one that says where, and never what
+([`annals.keys`](annals.keys.html.md#module-annals.keys); needs the `scan` extra), and none in its title or its id. What
+opens it to others at once is refused unless `allow_keys`: a room, or a new version
+(`replace`, `upsert`) of a page that a live share link opens, or may open where an
+outbox goes.
 
 An html page gets its own Download PDF button, inside the page, so it survives “open
 full page”, raw links and shares, and `<stem>.pdf` printed beside it (headless
@@ -504,7 +526,7 @@ only on this machine.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.tools.share(ref, `*`, password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, allow_private=False, target=None, base_url=None, to=None)
+### annals.tools.share(ref, `*`, password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False, target=None, base_url=None, to=None)
 
 Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
@@ -527,7 +549,9 @@ stdin, on the command line only, so it stays out of the shell history). `files`:
 first) is the link to hand over; each reviewer sees only their own comments unless
 `discuss`, which lets them see and answer each other’s.
 A document tagged `private` (or a group holding one) is refused unless
-`allow_private`; with it, the link is made and a warning names what it reaches.
+`allow_private`; with it, the link is made and a warning names what it reaches. So is
+one that looks like it holds a key or a token, unless `allow_keys`: the refusal says
+where it is and never what ([`annals.keys`](annals.keys.html.md#module-annals.keys); needs the `scan` extra).
 
 The link is made by [`annals.share.make_share()`](annals.share.html.md#annals.share.make_share), as the page’s Share button makes
 it: the two give the same link for the same choices.

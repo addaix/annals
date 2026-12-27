@@ -150,7 +150,7 @@ Pending replacements (directory names), oldest first; of one document if given.
 * **Return type:**
   [`list`](#annals.DocStore.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default', drop_tags=())
+#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default', drop_tags=(), check=None)
 
 Publish files (or a directory, or `text`) as ONE document; return its meta.
 
@@ -173,6 +173,10 @@ replacement that names none keeps the document’s current one.
 An html page gets its own Download PDF button, and `<stem>.pdf` printed beside
 it by `pdf_renderer` unless it has one ([`annals.pagepdf`](annals.pagepdf.html.md#module-annals.pagepdf), which says how a
 page declares or opts out). `pdf=False` leaves the page as it is.
+
+`check` is given the folder of the files as they will be stored, and the record,
+which it may change, before any of it is: what it raises stops the publish, and
+nothing is written.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -407,6 +411,13 @@ Copy `src_dir` to `rel` under the root, replacing what was there.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### read_bytes(rel)
+
+The file at `rel` as it is; a symlink pointing out of the root is refused.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
@@ -585,6 +596,13 @@ Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### read_bytes(rel)
+
+The remote file at `rel` as it is, by way of base64.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_first(asked)
 
 For each `(markers, sub)` of `asked`: the first marker file that exists picks
@@ -711,7 +729,7 @@ several allowed, against the document’s `source`: `corpus=annals`). A row is
 * **Return type:**
   [`Target`](annals.target.html.md#annals.target.Target)
 
-### annals.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None, drop_tags='')
+### annals.publish(paths, `*`, title=None, tags='', group=None, add_to=None, session=None, session_url=None, all_files=False, target=None, base_url=None, to=None, replace=None, artifact=None, no_link_check=False, no_pdf=False, meta=None, upsert=None, drop_tags='', allow_keys=False)
 
 Publish one document and print its link; several paths become several documents.
 
@@ -744,7 +762,12 @@ A markdown or text document that mentions an issue or a Slack/email/chat message
 without linking to it gets a warning on stderr ([`annals.linkcheck`](annals.linkcheck.html.md#module-annals.linkcheck)); it is
 published either way. `no_link_check` turns that check off. A long
 markdown page with no picture, nothing folded and few links gets one too
-([`annals.glance`](annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`.
+([`annals.glance`](annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`. A page that looks
+like it holds a key or a token gets one that says where, and never what
+([`annals.keys`](annals.keys.html.md#module-annals.keys); needs the `scan` extra), and none in its title or its id. What
+opens it to others at once is refused unless `allow_keys`: a room, or a new version
+(`replace`, `upsert`) of a page that a live share link opens, or may open where an
+outbox goes.
 
 An html page gets its own Download PDF button, inside the page, so it survives “open
 full page”, raw links and shares, and `<stem>.pdf` printed beside it (headless
@@ -822,6 +845,7 @@ Move documents to the recycle bin (restorable).
 | [`glance`](annals.glance.html.md#module-annals.glance)                       | The glance check: a long markdown page with no picture, nothing folded and few links.                                                              |
 | [`highlights`](annals.highlights.html.md#module-annals.highlights)               | Each reader's highlights: passages of documents kept with a name, tags and a note.                                                                 |
 | [`jsonstore`](annals.jsonstore.html.md#module-annals.jsonstore)                 | A `MutableMapping` kept in one JSON file, safe with several server processes.                                                                      |
+| [`keys`](annals.keys.html.md#module-annals.keys)                           | Does a page hold a key or a token? Said when it is published, asked before others can open it.                                                     |
 | [`linkcheck`](annals.linkcheck.html.md#module-annals.linkcheck)                 | Find what a document mentions without linking to it: the owner reads on a phone and clicks through.                                                |
 | [`listening`](annals.listening.html.md#module-annals.listening)                 | What each reader has heard of each audio document: percent heard, listens, where they stopped.                                                     |
 | [`mcp`](annals.mcp.html.md#module-annals.mcp)                             | MCP surface: the same operations as the CLI, from [`annals.tools`](annals.tools.html.md#module-annals.tools), via `py2mcp`. |

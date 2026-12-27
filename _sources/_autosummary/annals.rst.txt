@@ -51,6 +51,7 @@
    highlights
    highlights_api
    jsonstore
+   keys
    linkcheck
    listening
    mcp

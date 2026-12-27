@@ -150,6 +150,13 @@ Copy `src_dir` to `rel` under the root, replacing what was there.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### read_bytes(rel)
+
+The file at `rel` as it is; a symlink pointing out of the root is refused.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_metas(rel, `*`, pattern='\*/meta.json')
 
 Every JSON file under `rel` matching `pattern`, parsed, skipping hidden and half-written ones and symlinks out of the root.
@@ -308,6 +315,13 @@ Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### read_bytes(rel)
+
+The remote file at `rel` as it is, by way of base64.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
 #### read_first(asked)
 
 For each `(markers, sub)` of `asked`: the first marker file that exists picks
@@ -459,6 +473,13 @@ Copy the folder `src_dir` to `rel`, replacing what was there.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### read_bytes(rel)
+
+The file at `rel` as it is, text or not.
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
 #### read_metas(rel, `*`, pattern='\*/meta.json')
 

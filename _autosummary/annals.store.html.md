@@ -57,6 +57,7 @@ replacement twice and nothing is ever deleted.
 | [`SIDECAR_SUFFIXES`](#annals.store.SIDECAR_SUFFIXES)   | timed text published beside an audio file, named `<stem><suffix>` in the same folder (the suffix in any case): a transcript (`.cues.json`, `.vtt` or `.srt`) and chapters (`.chapters.vtt`).                                                                                                                                                                           |
 | [`ID_DRAWS`](#annals.store.ID_DRAWS)           | how many ids one title has in one second (the 4 hex of [`mk_id()`](#annals.store.mk_id))                                                                                                                                                                                                                                                       |
 | [`JOINERS`](#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                                                                                                            |
+| [`UNTITLED`](#annals.store.UNTITLED)           | a link has it in it                                                                                                                                                                                                                                                                                                                                                    |
 | [`UNKNOWN_PARENT`](#annals.store.UNKNOWN_PARENT)     | nothing says it is open                                                                                                                                                                                                                                                                                                                                                |
 | [`CLOSED_BY`](#annals.store.CLOSED_BY)          | what an earlier version was closed by where it was copied from, in its record                                                                                                                                                                                                                                                                                          |
 | [`PROVENANCE_KEYS`](#annals.store.PROVENANCE_KEYS)    | `source` (the publisher's host, cwd, session and `--meta` keys), `artifact` (a claude.ai link only the owner can open) and `sessions` (the sessions that made it, with their claude.ai links: [`annals.sessions`](annals.sessions.html.md#module-annals.sessions)), and `carries` ([`carried_by()`](#annals.store.carried_by)). |
@@ -265,7 +266,7 @@ Pending replacements (directory names), oldest first; of one document if given.
 * **Return type:**
   [`list`](#annals.store.DocStore.list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default', drop_tags=())
+#### publish(\*sources, title=None, tags=(), source=None, text=None, filename='document.md', exclude=('.\*', '_\_pycache_\_', '\*.pyc', '\*.pyo'), replace=None, artifact=None, pdf=True, pdf_renderer='default', drop_tags=(), check=None)
 
 Publish files (or a directory, or `text`) as ONE document; return its meta.
 
@@ -288,6 +289,10 @@ replacement that names none keeps the document’s current one.
 An html page gets its own Download PDF button, and `<stem>.pdf` printed beside
 it by `pdf_renderer` unless it has one ([`annals.pagepdf`](annals.pagepdf.html.md#module-annals.pagepdf), which says how a
 page declares or opts out). `pdf=False` leaves the page as it is.
+
+`check` is given the folder of the files as they will be stored, and the record,
+which it may change, before any of it is: what it raises stops the publish, and
+nothing is written.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -669,6 +674,13 @@ nothing says it is open
 * **Type:**
   what a document whose sources nobody can read counts as made from
 
+### annals.store.UNTITLED *= 'Untitled'*
+
+a link has it in it
+
+* **Type:**
+  the title of a page that has none but one with what looks like a key
+
 ### annals.store.VERSIONS *= '.versions'*
 
 a published folder’s own content
@@ -741,8 +753,9 @@ Raise `ValueError` on an id that could not have come from [`mk_id()`](#annals.st
 
 ### annals.store.clean_title(title)
 
-A title as the page shows it ([`visible_text()`](#annals.store.visible_text)). `ValueError` when blank or
-longer than `MAX_GROUP_TITLE`.
+A title as the page shows it ([`visible_text()`](#annals.store.visible_text)). `ValueError` when blank, when
+longer than `MAX_GROUP_TITLE`, or when it looks like it holds a key: who reads the page
+or its link reads its title.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
