@@ -447,6 +447,63 @@
       }, Promise.resolve());
     }, function (e) { codes.forEach(function (code) { failed(code, String(e.message || e)); }); });
   }
+  /* The owner's page loads no picture, video or audio from another site (its content policy
+     refuses them, PAGE_CSP): one in a markdown document is shown as a link to it, or as its
+     words where it is in a link already. Done in a template, where nothing loads, and before
+     the html is made safe. A share's page has its own policy and is left as it is. */
+  function outside(url) {
+    try { var u = new URL(url, location.href); return /^https?:$/.test(u.protocol) && u.origin !== location.origin; } catch (e) { return false; }
+  }
+  /* the first address of another site in a srcset: addresses end at a space, since one may hold commas */
+  function firstOutside(srcset) {
+    var s = srcset || "", each = /[^\s,]\S*/g, m;
+    while ((m = each.exec(s))) {
+      var end = m[0].length;
+      while (m[0][end - 1] === ",") end--;   /* by hand: an expression for it is slow on many commas */
+      var url = m[0].slice(0, end);
+      if (outside(url)) return url;
+      if (end === m[0].length) {   /* no comma yet: a width or density comes first */
+        var comma = s.indexOf(",", each.lastIndex);
+        if (comma < 0) break;
+        each.lastIndex = comma;
+      }
+    }
+    return null;
+  }
+  function linkOutsideMedia(html) {
+    if (SHARE) return html;
+    var t = document.createElement("template"); t.innerHTML = html;
+    function link(el, kind, src) {
+      var said = (el.getAttribute("alt") || el.getAttribute("title") || "").trim() || decode(basename(src.split(/[?#]/)[0])) || src;
+      /* the words are drawn by the style sheet: in the text, they would break a highlight across them */
+      return el.closest("a[href]") ? h("span", { class: "outside-media", "data-said": said })
+        : h("a", { class: "outside-media", "data-said": kind + ": " + said, href: src, target: "_blank", rel: "noopener noreferrer", title: el.getAttribute("title") || src });
+    }
+    t.content.querySelectorAll("img").forEach(function (img) {
+      var box = img.closest("picture"), src = img.getAttribute("src"), set = img.getAttribute("srcset"), gone = null;
+      if (outside(src || "")) { gone = src; img.removeAttribute("src"); }
+      if (firstOutside(set)) { gone = gone || firstOutside(set); img.removeAttribute("srcset"); }
+      if (box) box.querySelectorAll("source[srcset]").forEach(function (s) {
+        var far = firstOutside(s.getAttribute("srcset"));
+        if (far) { gone = gone || far; s.remove(); }
+      });
+      /* one whose src is the document's own file is still shown */
+      if (!gone || img.getAttribute("src")) return;
+      (box || img).replaceWith(link(img, "Picture", gone));
+    });
+    t.content.querySelectorAll("video, audio").forEach(function (el) {
+      var gone = null;
+      if (outside(el.getAttribute("poster") || "")) el.removeAttribute("poster");
+      if (outside(el.getAttribute("src") || "")) { gone = el.getAttribute("src"); el.removeAttribute("src"); }
+      el.querySelectorAll("source").forEach(function (s) {
+        var src = s.getAttribute("src") || "";
+        if (outside(src)) { gone = gone || src; s.remove(); }
+      });
+      if (!gone || el.getAttribute("src") || el.querySelector("source[src]")) return;
+      el.replaceWith(link(el, el.localName === "video" ? "Video" : "Audio", gone));
+    });
+    return t.innerHTML;
+  }
   function safeHtml(html) { return window.DOMPurify.sanitize(html, { ADD_ATTR: ["target"], FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select"], FORBID_ATTR: ["style"] }); }
   function decode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
 
@@ -1760,7 +1817,7 @@
         container.innerHTML = "";
         if (mode === "source") { container.appendChild(h("pre", { class: "source" }, [text])); withCodeCopy(container); drawn(ctx); return; }
         withMarked().then(function (mk) {
-          var art = h("article", { class: "rendered", html: safeHtml(mk.parse(text, { gfm: true, breaks: false })) });
+          var art = h("article", { class: "rendered", html: safeHtml(linkOutsideMedia(mk.parse(text, { gfm: true, breaks: false }))) });
           rebase(art, ctx, rel); withCodeCopy(art); container.innerHTML = ""; container.appendChild(art);
           if (window.annalsTables) window.annalsTables.enhance(art);
           return drawDiagrams(art).then(function () { drawn(ctx); });

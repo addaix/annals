@@ -153,11 +153,19 @@ DFLT_BASE_PATH = f"/{APP_NAME}"
 #: what every answer of the owner's API and app carries unless it says otherwise: nothing a
 #: browser keeps on disk (another app may share the origin; crowsnest serve mounts this one)
 NO_STORE = {"Cache-Control": "no-store"}
+#: What the owner's page may load itself, whatever a document asks of it: pictures, media,
+#: fonts, styles and data from its own origin (or made in the page), and none from another
+#: site. It is written in the shell (:func:`page_html`), so it holds behind any host. A
+#: framed html document is not the page: it has its own policy (:data:`RAW_SANDBOX_CSP`).
+PAGE_CSP = (
+    "img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; "
+    "connect-src 'self'; style-src 'self' 'unsafe-inline'"
+)
 #: the page shell: never stored, and framed by nothing but its own origin (it frames its
 #: documents, so ``'self'``). Raw files keep their own sandbox policy, never this one.
 SHELL_HEADERS = {
     **NO_STORE,
-    "Content-Security-Policy": "frame-ancestors 'self'",
+    "Content-Security-Policy": f"{PAGE_CSP}; frame-ancestors 'self'",
     "X-Frame-Options": "SAMEORIGIN",
 }
 # A version of a document never changes once written, so its files can be cached by the
@@ -2037,8 +2045,10 @@ def page_html(
     A host that serves the API under another prefix (enlace: ``/api/annals``) writes this
     once as its frontend: ``annals page-shell --api /api/annals > frontend/index.html``.
     The shell only names the two paths and loads the assets from the API, so the page
-    itself upgrades with the package, never with the shell. Such a host serves it with
-    :data:`SHELL_HEADERS` (never stored, framed only by its own origin), as :func:`mk_app` does.
+    itself upgrades with the package, never with the shell. The shell holds the page's
+    content policy (:data:`PAGE_CSP`). What a page cannot say of itself is the host's to
+    send, as :func:`mk_app` does with :data:`SHELL_HEADERS`: never stored, framed only by
+    its own origin.
     """
     base = "/" + base.strip("/")
     api = "/" + (api or base + "/api").strip("/")
@@ -2047,6 +2057,7 @@ def page_html(
         shell.replace("{{BASE}}", base)
         .replace("{{API}}", api)
         .replace("{{TITLE}}", title)
+        .replace("{{CSP}}", PAGE_CSP)
     )
 
 
