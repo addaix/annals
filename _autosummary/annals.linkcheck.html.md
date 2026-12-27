@@ -2,7 +2,7 @@
 
 Find what a document mentions without linking to it: the owner reads on a phone and clicks through.
 
-A published report says “Karl asked on 10-29 in #tech-app-test” or “see owner/repo#12”.
+A published report says “Nila asked on 03-14 in #garden-club” or “see owner/repo#12”.
 Without a link the reader has to go and find the message or the issue, often on a phone.
 This module finds such mentions so `annals publish` can warn the author. It only warns
 and never blocks: the author decides.
@@ -13,21 +13,21 @@ Two kinds, both in markdown or plain text (code spans and fenced blocks are igno
 - `message`: a line that points at one message (a message, a thread, a DM, a reply, a
   post, someone who asked, said or wrote, or a `#channel`) tied to a date,
   and has no web address at all. A dated pointer to a conversation names one message, so it should be
-  its permalink. Headings and date ranges (“2026-10-04 → 2026-11-07”) are periods, not
+  its permalink. Headings and date ranges (“2026-03-02 → 2026-03-28”) are periods, not
   messages, and are skipped.
 
 ```pycon
 >>> doc = '''# Catch-up
-... - Karl asked on 2026-10-29 in #tech-app-test what was missing.
-... - Karl asked on [2026-10-29](https://x.slack.com/archives/C1/p1) in #tech-app-test.
-... - Tracked in inoocq/meta#7 and #12.
-... - Tracked in [inoocq/meta#7](https://github.com/inoocq/meta/issues/7).
+... - Nila asked on 2026-03-14 in #garden-club what was missing.
+... - Nila asked on [2026-03-14](https://x.slack.com/archives/C1/p1) in #garden-club.
+... - Tracked in acme/app#7 and #12.
+... - Tracked in [acme/app#7](https://github.com/acme/app/issues/7).
 ... - Run `git log #3` here.
-... ## Slack, 2026-10-04 → 2026-11-07
-... - 574 messages from 2026-10-04 to 2026-11-07, Slack read by hand until 10-04.
+... ## Slack, 2026-03-02 → 2026-03-28
+... - 120 messages from 2026-03-02 to 2026-03-28, Slack read by hand until 03-02.
 ... '''
 >>> [(m.line, m.kind, m.ref) for m in unlinked_mentions(doc)]
-[(2, 'message', 'Slack/chat message of 2026-10-29'), (4, 'issue', 'inoocq/meta#7'), (4, 'issue', '#12')]
+[(2, 'message', 'Slack/chat message of 2026-03-14'), (4, 'issue', 'acme/app#7'), (4, 'issue', '#12')]
 ```
 
 Ordinary prose is not flagged: a colour, a date that is not tied to the conversation word, a
@@ -35,7 +35,7 @@ table row.
 
 ```pycon
 >>> prose = '''A base surface of #121212 and #0b0b12.
-... The composition review of 2026-11-12 [19] found that the owner's reply reaches an agent.
+... The soil review of 2026-11-12 [19] found that the pump's reply reaches a valve.
 ... | library | archived, last push 2026-09-18 | can post to a URL |
 ... Released 2026-05-01; its documentation said nothing about this.
 ... '''

@@ -185,7 +185,7 @@ data-aria-dark="Switch to auto color mode">
           <section id="module-annals.linkcheck">
 <span id="annals-linkcheck"></span><h1>annals.linkcheck<a class="headerlink" href="#module-annals.linkcheck" title="Link to this heading">#</a></h1>
 <p>Find what a document mentions without linking to it: the owner reads on a phone and clicks through.</p>
-<p>A published report says “Karl asked on 10-29 in #tech-app-test” or “see owner/repo#12”.
+<p>A published report says “Nila asked on 03-14 in #garden-club” or “see owner/repo#12”.
 Without a link the reader has to go and find the message or the issue, often on a phone.
 This module finds such mentions so <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span></code> can warn the author. It only warns
 and never blocks: the author decides.</p>
@@ -195,26 +195,26 @@ and never blocks: the author decides.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">message</span></code>: a line that points at one message (a message, a thread, a DM, a reply, a
 post, someone who asked, said or wrote, or a <code class="docutils literal notranslate"><span class="pre">#channel</span></code>) tied to a date,
 and has no web address at all. A dated pointer to a conversation names one message, so it should be
-its permalink. Headings and date ranges (“2026-10-04 → 2026-11-07”) are periods, not
+its permalink. Headings and date ranges (“2026-03-02 → 2026-03-28”) are periods, not
 messages, and are skipped.</p></li>
 </ul>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">doc</span> <span class="o">=</span> <span class="s1">'''# Catch-up</span>
-</span><span data-line="2"><span class="gp">... </span><span class="s1">- Karl asked on 2026-10-29 in #tech-app-test what was missing.</span>
-</span><span data-line="3"><span class="gp">... </span><span class="s1">- Karl asked on [2026-10-29](https://x.slack.com/archives/C1/p1) in #tech-app-test.</span>
-</span><span data-line="4"><span class="gp">... </span><span class="s1">- Tracked in inoocq/meta#7 and #12.</span>
-</span><span data-line="5"><span class="gp">... </span><span class="s1">- Tracked in [inoocq/meta#7](https://github.com/inoocq/meta/issues/7).</span>
+</span><span data-line="2"><span class="gp">... </span><span class="s1">- Nila asked on 2026-03-14 in #garden-club what was missing.</span>
+</span><span data-line="3"><span class="gp">... </span><span class="s1">- Nila asked on [2026-03-14](https://x.slack.com/archives/C1/p1) in #garden-club.</span>
+</span><span data-line="4"><span class="gp">... </span><span class="s1">- Tracked in acme/app#7 and #12.</span>
+</span><span data-line="5"><span class="gp">... </span><span class="s1">- Tracked in [acme/app#7](https://github.com/acme/app/issues/7).</span>
 </span><span data-line="6"><span class="gp">... </span><span class="s1">- Run `git log #3` here.</span>
-</span><span data-line="7"><span class="gp">... </span><span class="s1">## Slack, 2026-10-04 → 2026-11-07</span>
-</span><span data-line="8"><span class="gp">... </span><span class="s1">- 574 messages from 2026-10-04 to 2026-11-07, Slack read by hand until 10-04.</span>
+</span><span data-line="7"><span class="gp">... </span><span class="s1">## Slack, 2026-03-02 → 2026-03-28</span>
+</span><span data-line="8"><span class="gp">... </span><span class="s1">- 120 messages from 2026-03-02 to 2026-03-28, Slack read by hand until 03-02.</span>
 </span><span data-line="9"><span class="gp">... </span><span class="s1">'''</span>
 </span><span data-line="10"><span class="gp">&gt;&gt;&gt; </span><span class="p">[(</span><span class="n">m</span><span class="o">.</span><span class="n">line</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">ref</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">unlinked_mentions</span><span class="p">(</span><span class="n">doc</span><span class="p">)]</span>
-</span><span data-line="11"><span class="go">[(2, 'message', 'Slack/chat message of 2026-10-29'), (4, 'issue', 'inoocq/meta#7'), (4, 'issue', '#12')]</span>
+</span><span data-line="11"><span class="go">[(2, 'message', 'Slack/chat message of 2026-03-14'), (4, 'issue', 'acme/app#7'), (4, 'issue', '#12')]</span>
 </span></pre></div>
 </div>
 <p>Ordinary prose is not flagged: a colour, a date that is not tied to the conversation word, a
 table row.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">prose</span> <span class="o">=</span> <span class="s1">'''A base surface of #121212 and #0b0b12.</span>
-</span><span data-line="2"><span class="gp">... </span><span class="s1">The composition review of 2026-11-12 [19] found that the owner's reply reaches an agent.</span>
+</span><span data-line="2"><span class="gp">... </span><span class="s1">The soil review of 2026-11-12 [19] found that the pump's reply reaches a valve.</span>
 </span><span data-line="3"><span class="gp">... </span><span class="s1">| library | archived, last push 2026-09-18 | can post to a URL |</span>
 </span><span data-line="4"><span class="gp">... </span><span class="s1">Released 2026-05-01; its documentation said nothing about this.</span>
 </span><span data-line="5"><span class="gp">... </span><span class="s1">'''</span>
@@ -548,7 +548,7 @@ publish step, which has the files), with no trailing slash (<code class="docutil
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=1604d0da"></script>
+      <script src="../_static/documentation_options.js?v=dd8d4017"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -1,4 +1,4 @@
-> built 2026-12-25 01:21 UTC from 11201d0 (main) · annals 0.0.163. Details: build_info.json
+> built 2026-12-27 06:04 UTC from b9b2580 (main) · annals 0.0.164. Details: build_info.json
 
 # index.html.md
 
@@ -73,7 +73,7 @@ A ````mermaid` block in a markdown document is drawn as a diagram on its page, a
 
 ### Links to what a document mentions
 
-The owner reads on a phone and clicks through, so a document that mentions an issue or a message should link to it. `annals publish` reads markdown and text documents before publishing and warns on stderr about bare issue references (`#12`, `owner/repo#12`) and dated mentions of a message (“Karl asked on 10-29 in #tech-app-test”) that have no link (`annals.linkcheck`). It is a warning, not a gate: the document is published either way. `--no-link-check` turns it off.
+The owner reads on a phone and clicks through, so a document that mentions an issue or a message should link to it. `annals publish` reads markdown and text documents before publishing and warns on stderr about bare issue references (`#12`, `owner/repo#12`) and dated mentions of a message (“Nila asked on 03-14 in #garden-club”) that have no link (`annals.linkcheck`). It is a warning, not a gate: the document is published either way. `--no-link-check` turns it off.
 
 ### Every html page carries its own PDF button
 
@@ -3587,7 +3587,7 @@ Whether a value read from the file is kept (an invalid one is logged and skipped
 
 Find what a document mentions without linking to it: the owner reads on a phone and clicks through.
 
-A published report says “Karl asked on 10-29 in #tech-app-test” or “see owner/repo#12”.
+A published report says “Nila asked on 03-14 in #garden-club” or “see owner/repo#12”.
 Without a link the reader has to go and find the message or the issue, often on a phone.
 This module finds such mentions so `annals publish` can warn the author. It only warns
 and never blocks: the author decides.
@@ -3598,21 +3598,21 @@ Two kinds, both in markdown or plain text (code spans and fenced blocks are igno
 - `message`: a line that points at one message (a message, a thread, a DM, a reply, a
   post, someone who asked, said or wrote, or a `#channel`) tied to a date,
   and has no web address at all. A dated pointer to a conversation names one message, so it should be
-  its permalink. Headings and date ranges (“2026-10-04 → 2026-11-07”) are periods, not
+  its permalink. Headings and date ranges (“2026-03-02 → 2026-03-28”) are periods, not
   messages, and are skipped.
 
 ```pycon
 >>> doc = '''# Catch-up
-... - Karl asked on 2026-10-29 in #tech-app-test what was missing.
-... - Karl asked on [2026-10-29](https://x.slack.com/archives/C1/p1) in #tech-app-test.
-... - Tracked in inoocq/meta#7 and #12.
-... - Tracked in [inoocq/meta#7](https://github.com/inoocq/meta/issues/7).
+... - Nila asked on 2026-03-14 in #garden-club what was missing.
+... - Nila asked on [2026-03-14](https://x.slack.com/archives/C1/p1) in #garden-club.
+... - Tracked in acme/app#7 and #12.
+... - Tracked in [acme/app#7](https://github.com/acme/app/issues/7).
 ... - Run `git log #3` here.
-... ## Slack, 2026-10-04 → 2026-11-07
-... - 574 messages from 2026-10-04 to 2026-11-07, Slack read by hand until 10-04.
+... ## Slack, 2026-03-02 → 2026-03-28
+... - 120 messages from 2026-03-02 to 2026-03-28, Slack read by hand until 03-02.
 ... '''
 >>> [(m.line, m.kind, m.ref) for m in unlinked_mentions(doc)]
-[(2, 'message', 'Slack/chat message of 2026-10-29'), (4, 'issue', 'inoocq/meta#7'), (4, 'issue', '#12')]
+[(2, 'message', 'Slack/chat message of 2026-03-14'), (4, 'issue', 'acme/app#7'), (4, 'issue', '#12')]
 ```
 
 Ordinary prose is not flagged: a colour, a date that is not tied to the conversation word, a
@@ -3620,7 +3620,7 @@ table row.
 
 ```pycon
 >>> prose = '''A base surface of #121212 and #0b0b12.
-... The composition review of 2026-11-12 [19] found that the owner's reply reaches an agent.
+... The soil review of 2026-11-12 [19] found that the pump's reply reaches a valve.
 ... | library | archived, last push 2026-09-18 | can post to a URL |
 ... Released 2026-05-01; its documentation said nothing about this.
 ... '''
@@ -10314,18 +10314,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-25 01:21 UTC** from commit 11201d0 on branch main, for **annals 0.0.163** (from pyproject.toml).
+This documentation was built on **2026-12-27 06:04 UTC** from commit b9b2580 on branch main, for **annals 0.0.164** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.163) is behind the latest release on PyPI (0.0.164): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 11201d0ea4aa0deb3570c1fa744858e11cd31c9d |
+| Commit              | b9b2580782637a5b835f99d13b897af947b6e82c |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10336,9 +10334,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 51699417684                                                                   |
+| Run          | 52065222284                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 11201d0ea4aa0deb3570c1fa744858e11cd31c9d (in the history of the built commit) |
+| Event commit | b9b2580782637a5b835f99d13b897af947b6e82c (in the history of the built commit) |
 
 ## Tools
 
@@ -10363,13 +10361,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.164, newer than the documented version (0.0.163).
+Latest release: 0.0.164, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 11201d0ea4aa0deb3570c1fa744858e11cd31c9d
+git checkout b9b2580782637a5b835f99d13b897af947b6e82c
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
