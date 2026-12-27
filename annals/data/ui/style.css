@@ -31,7 +31,17 @@ header.bar { position: sticky; top: 0; z-index: 2; background: var(--bg); paddin
   border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 header.bar h1 { font-size: 1.15rem; margin: 0; letter-spacing: .01em; }
 header.bar h1 a { color: inherit; }
-header.bar nav a { margin-left: 12px; font-size: .95rem; }
+header.bar > .row > nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+header.bar nav a { font-size: .95rem; overflow-wrap: anywhere; min-width: 0; }
+/* a phone: the links have a line of their own, and the gear is beside the name */
+@media (max-width: 640px) {
+  header.bar > .row > nav { flex-basis: 100%; row-gap: 0; }
+  header.bar > .row > nav a:not(.nav-gear) { padding: 4px 0; }
+  header.bar > .row > nav:empty { display: none; }
+  header.bar h1 { overflow-wrap: anywhere; min-width: 0; }
+  header.bar h1:has(+ nav > .nav-gear) { padding-right: 44px; }
+  header.bar nav a.nav-gear { position: absolute; top: 0; right: 0; outline-offset: -3px; }
+}
 /* the owner's other pages: a row when wide, one menu button when narrow */
 .otherpages { margin-top: 6px; font-size: .85rem; }
 .otherpages a { color: var(--muted); }
@@ -134,6 +144,7 @@ iframe.frame { width: 100%; height: calc(100vh - 190px); min-height: 420px; bord
   --zs-ink: var(--fg); --zs-dim: var(--muted); --zs-rule: var(--line); --zs-accent: var(--accent);
   --zs-paper: var(--bg); --zs-bar: var(--bg); --zs-shadow: rgba(0, 0, 0, .08);
   --zs-mark: color-mix(in srgb, var(--accent) 22%, transparent); }
+.media.speech { --zs-bar-top: var(--head-h, 72px); }
 .media.speech .zs-bar-top { z-index: 1; }
 .media.pdf iframe { height: calc(100vh - 210px); min-height: 480px; background: #fff; }
 .media.fill { aspect-ratio: 1 / 1; }
@@ -183,7 +194,8 @@ details.more-files summary { cursor: pointer; color: var(--accent); }
 header.bar nav a.nav-gear { display: inline-flex; vertical-align: middle; color: var(--muted); padding: 4px; }
 header.bar nav a.nav-gear[aria-current="page"] { color: var(--fg); }
 /* a 44 px target that does not make the line of links taller */
-@media (pointer: coarse), (max-width: 640px) { header.bar nav a.nav-gear { min-width: 44px; min-height: 44px; margin: -12px 0 -12px 4px; align-items: center; justify-content: center; padding: 0; } }
+@media (pointer: coarse), (max-width: 640px) { header.bar nav a.nav-gear { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 0; } }
+@media (pointer: coarse) and (min-width: 641px) { header.bar nav a.nav-gear { margin: -12px 0; } }
 /* settings */
 .settings { max-width: 640px; }
 .settings h2 { margin: 6px 0 2px; }
@@ -356,7 +368,7 @@ button.session-chip { font: inherit; color: inherit; background: transparent; cu
 .code-wrap { position: relative; }
 .code-wrap:not(.whole) > pre { padding-right: 56px; min-height: 50px; }
 @media (pointer: coarse) { .code-wrap:not(.whole) > pre { min-height: 58px; } }
-.code-wrap.whole > .code-copy { position: sticky; top: 72px; float: right; z-index: 1; margin: 6px 6px -56px 0; }
+.code-wrap.whole > .code-copy { position: sticky; top: var(--head-h, 72px); float: right; z-index: 1; margin: 6px 6px -56px 0; }
 .code-wrap:not(.whole) > .code-copy { position: absolute; top: 6px; right: 6px; background: var(--card); box-shadow: -8px 0 8px var(--code); }
 .link-list { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .link-list .link-title { font-size: .92rem; overflow-wrap: anywhere; }
