@@ -739,6 +739,47 @@ def _owner_withheld(store: DocStore, doc_id: str) -> list[str]:
     return sorted({t.casefold() for t in split_tags(tags)} & WITHHOLD_TAGS)
 
 
+def entry_closed_by(
+    owner_tags: Iterable[str], entry: Mapping[str, Any]
+) -> dict[str, Any]:
+    """A version's ``entry``, with ``owner_tags`` added to those the owner closed it with.
+
+    >>> entry_closed_by(["private"], {"n": 1, "owner_tags": ["noindex"]})
+    {'n': 1, 'owner_tags': ['noindex', 'private']}
+    >>> entry_closed_by([], {"n": 1})
+    {'n': 1}
+    """
+    tags = {*(entry.get("owner_tags") or ()), *owner_tags}
+    return {**entry, **({"owner_tags": sorted(tags)} if tags else {})}
+
+
+def archived_history(
+    prev: Mapping[str, Any],
+    history: Iterable[Mapping[str, Any]],
+    n: int,
+    owner_tags: Iterable[str],
+) -> list[dict[str, Any]]:
+    """The ``versions`` of a document once its current version ``n``, of the meta ``prev``, is
+    an earlier one after those of ``history``. The owner's tags that withhold the document
+    (``owner_tags``) are the document's: they closed every version it had, not the last alone.
+
+    >>> archived_history({"title": "T", "size": 3, "created": "c"}, [{"n": 1}], 2, ["private"])
+    ... # doctest: +NORMALIZE_WHITESPACE
+    [{'n': 1, 'owner_tags': ['private']},
+     {'n': 2, 'title': 'T', 'kind': '', 'size': 3, 'created': 'c', 'from_pending': None,
+      'owner_tags': ['private']}]
+    """
+    entry = {
+        "n": n,
+        "title": prev.get("title", ""),
+        "kind": prev.get("kind", ""),
+        "size": prev.get("size", 0),
+        "created": prev.get("updated") or prev.get("created", ""),
+        "from_pending": prev.get("from_pending"),
+    }
+    return [entry_closed_by(owner_tags, v) for v in (*history, entry)]
+
+
 #: the :func:`_marks_of` of a document nobody can judge
 _UNKNOWN_MARKS = {"": {"tags": UNKNOWN_PARENT["tags"], "carries": []}}
 
@@ -1504,21 +1545,7 @@ class DocStore:
             return True
         if self.target.exists(f"{live}/{VERSIONS}/{n}"):
             return False
-        entry = {
-            "n": n,
-            "title": prev.get("title", ""),
-            "kind": prev.get("kind", ""),
-            "size": prev.get("size", 0),
-            "created": prev.get("updated") or prev.get("created", ""),
-            "from_pending": prev.get("from_pending"),
-        }
-        if owner_tags := _owner_withheld(self, base):
-            # the tag is the document's: it closed every version it had, not the last alone
-            entry["owner_tags"] = owner_tags
-            history = [
-                {**v, "owner_tags": sorted({*(v.get("owner_tags") or ()), *owner_tags})}
-                for v in history
-            ]
+        history = archived_history(prev, history, n, _owner_withheld(self, base))
         tags, carries = _next_tags(new, prev), _next_carries(new, prev)
         redacted = _drops_private(new)
         for key in ("replaces", "pending_id", "drop_tags"):
@@ -1535,7 +1562,7 @@ class DocStore:
             # have opened the old one
             "applied": self._now(),
             "version": n + 1,
-            "versions": [*history, entry],
+            "versions": history,
             "from_pending": name,
         }
         if carries:
@@ -1852,10 +1879,8 @@ class DocStore:
             id=aside, tags=sorted({*split_tags(old.get("tags") or ()), *withheld})
         )
         if withheld:
-            old["versions"] = [
-                {**v, "owner_tags": sorted({*(v.get("owner_tags") or ()), *withheld})}
-                for v in old.get("versions") or []
-            ]
+            past = old.get("versions") or []
+            old["versions"] = [entry_closed_by(withheld, v) for v in past]
         # the note first: cut short here, the copy is already withheld, and the next call
         # moves it (until then the bin lists it under an id that is not its folder's)
         self.target.write_text(f"{binned}/{META}", json.dumps(old, indent=1))

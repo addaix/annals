@@ -1,0 +1,219 @@
+"""A copy from a room back to an annals keeps the versions of a page as that annals had them."""
+
+import io
+import json
+
+import pytest
+
+from annals.__main__ import run
+from annals.catalog import mk_catalog
+from annals.overview import combined_document
+from annals.share import private_among, withdrawn_among
+from annals.share import tags_through
+from annals.sources import PUBLISHED, mk_key
+from annals.store import DocStore
+
+
+@pytest.fixture
+def places(tmp_path, monkeypatch):
+    """The owner's annals (also a named target, ``home``), and a room."""
+    for name in ("ANNALS_TARGET", "ANNALS_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ANNALS_CONFIG", str(tmp_path / "cfg" / "config.toml"))
+    main, room = str(tmp_path / "main"), str(tmp_path / "room")
+    ok("configure", "--target", main, "--base-url", "https://a.test/annals")
+    ok("configure", "--to", "home", "--target", main, "--base-url", "https://a.test/annals")  # fmt: skip
+    ok("configure", "--to", "client", "--target", room, "--base-url", "https://a.test/client", "--room")  # fmt: skip
+    return DocStore(main), DocStore(room)
+
+
+def ok(*argv):
+    out, err = io.StringIO(), io.StringIO()
+    assert run(list(argv), out=out, err=err) == 0, err.getvalue()
+    return out.getvalue(), err.getvalue()
+
+
+def page(store, word, **more):
+    return store.publish(title=word, text=f"text-{word}", **more)["id"]
+
+
+def again(store, ref, text, **more):
+    store.publish(title="t", text=text, replace=ref, **more)
+
+
+def site(store, folder, words, data, **more):
+    (folder / "data").mkdir(parents=True, exist_ok=True)
+    (folder / "index.html").write_text(f"<p>{words}</p>")
+    (folder / "data" / "meta.json").write_text(data)
+    return store.publish(folder, title="site", **more)["id"]
+
+
+def tag(store, ref, *tags):
+    mk_catalog(store).set_tags(mk_key(PUBLISHED, ref), list(tags))
+
+
+def is_open(store, ref):
+    return not withdrawn_among(store, [ref]) and not private_among(
+        store, [ref], [tags_through(store.target)]
+    )
+
+
+def comes_home(ref):
+    ok("copy", ref, "--source", "client", "--to", "home")
+
+
+def lift(store, ref):
+    """The owner opens the page: their own tag off, and the publisher's with a new version."""
+    tag(store, ref)
+    again(store, ref, "clean, again", drop_tags=["private", "noindex"])
+    assert is_open(store, ref)
+
+
+# A page's own file that has a record's name ------------------------------------------------
+
+
+@pytest.mark.parametrize("data", ['{"rows": [1, 2]}', '{"source": "x", "rows": 1}', '{ "a" :1}'])  # fmt: skip
+def test_a_version_with_a_file_named_as_a_record_is_the_same_one_in_the_room(
+    places, tmp_path, data
+):
+    main, room = places
+    own = site(main, tmp_path / "site", "first", data)
+    ok("copy", own, "--to", "client")
+    tag(main, own, "private")
+    again(main, own, "second")
+    tag(main, own)
+    ok("copy", own, "--to", "client", "--allow-private")
+    comes_home(own)
+    assert not is_open(main, f"{own}@1")
+    [first] = main.meta(own)["versions"]
+    assert first["owner_tags"] == ["private"]
+    kept = main.target.root / "docs" / own / ".versions" / "1" / "data" / "meta.json"
+    assert kept.read_text() == data  # and its file is the one that was there
+
+
+def test_a_version_made_from_a_withdrawn_page_with_such_a_file_stays_closed(
+    places, tmp_path
+):
+    main, room = places
+    prices = page(main, "prices")
+    own = site(main, tmp_path / "s", "text-prices", '{"a":1}', source={"of": prices, "of_version": 1})  # fmt: skip
+    ok("copy", own, "--to", "client")
+    again(main, own, "clean", drop_tags=["private"])
+    ok("copy", own, "--to", "client")
+    main.trash(prices)
+    comes_home(own)
+    assert not is_open(main, f"{own}@1")
+
+
+# The version that is current at home, when the room has a later one -------------------------
+
+
+@pytest.fixture(params=["the owner's tag", "its publisher's tag", "what it is made from"])
+def closed_since(request, places):
+    """A page whose current version is closed at home since it was copied to the room, which
+    has a later version of its own."""
+    main, room = places
+    prices = page(main, "prices")
+    if request.param == "what it is made from":
+        own = combined_document(main, [main.meta(prices), main.meta(page(main, "x"))], title="t")["id"]  # fmt: skip
+    else:
+        own = page(main, "own")
+    again(main, own, main.read_text(own) + "\nmore")
+    ok("copy", own, "--to", "client")
+    again(room, own, "from the room", drop_tags=["private"])
+    if request.param == "what it is made from":
+        main.trash(prices)
+    elif request.param == "the owner's tag":
+        tag(main, own, "private")
+    else:
+        meta = main.target.root / "docs" / own / "meta.json"
+        meta.write_text(json.dumps({**json.loads(meta.read_text()), "tags": ["private"]}))  # fmt: skip
+    return own
+
+
+@pytest.mark.parametrize("times", [1, 2])
+def test_the_version_that_was_current_at_home_stays_closed_once_the_page_is_open(
+    places, closed_since, times
+):
+    main, _ = places
+    before = main.read_text(closed_since)
+    assert not is_open(main, closed_since)
+    for _ in range(times):
+        comes_home(closed_since)
+    assert main.read_text(closed_since) == "from the room"
+    lift(main, closed_since)
+    assert main.read_text(f"{closed_since}@2") == before
+    assert not is_open(main, f"{closed_since}@2")
+
+
+def test_what_the_room_published_since_was_never_closed(places):
+    main, room = places
+    own = page(main, "own")
+    ok("copy", own, "--to", "client")
+    for text in ("from the room", "from the room, again"):
+        again(room, own, text)
+    tag(main, own, "private")
+    comes_home(own)
+    tag(main, own)
+    assert not is_open(main, f"{own}@1")
+    assert is_open(main, f"{own}@2") and is_open(main, own)
+
+
+@pytest.mark.parametrize("text", ["{", "[]", '{"id": "x", "version": "one"}'])
+def test_with_a_damaged_record_the_version_of_the_same_text_is_closed(places, text):
+    main, room = places
+    own = page(main, "own")
+    ok("copy", own, "--to", "client")
+    again(room, own, "from the room")
+    (main.target.root / "docs" / own / "meta.json").write_text(text)
+    comes_home(own)
+    lift(main, own)
+    assert main.read_text(f"{own}@1") == "text-own" and not is_open(main, f"{own}@1")
+
+
+def test_the_owners_tag_stays_on_the_versions_a_text_from_the_room_comes_after(places):
+    main, room = places
+    own = page(main, "own")
+    again(main, own, "second")
+    ok("copy", own, "--to", "client")
+    main_only = main.publish(title="t", text="third", replace=own)
+    tag(main, own, "private")
+    again(room, own, "from the room")
+    comes_home(own)
+    assert main_only["id"] and main.read_text(own) == "from the room"
+    tag(main, own)
+    assert [is_open(main, f"{own}@{n}") for n in (1, 2)] == [False, False]
+
+
+def test_an_open_page_is_as_it_was_but_for_the_version_that_is_kept(places):
+    main, room = places
+    own = page(main, "own", source={"host": "h"})
+    ok("copy", own, "--to", "client")
+    again(room, own, "from the room")
+    comes_home(own)
+    [first] = main.meta(own)["versions"]
+    assert "owner_tags" not in first and first["title"] == "own"
+    assert main.meta(f"{own}@1")["source"]["host"] == "h"  # its own record, not the room's
+    assert is_open(main, f"{own}@1") and is_open(main, own)
+    comes_home(own)
+    assert main.meta(own)["versions"] == [first]
+
+
+def test_the_owners_tag_given_as_the_copy_travels_closes_the_version_it_replaces(
+    places, monkeypatch
+):
+    main, room = places
+    own = page(main, "own")
+    ok("copy", own, "--to", "client")
+    again(room, own, "from the room")
+    take_in, told = DocStore.take_in, []
+
+    def meanwhile(self, folder, doc_id, **kw):
+        if not told:
+            told.append(tag(main, own, "private"))
+        return take_in(self, folder, doc_id, **kw)
+
+    monkeypatch.setattr(DocStore, "take_in", meanwhile)
+    comes_home(own)
+    tag(main, own)
+    assert told and not is_open(main, f"{own}@1")
