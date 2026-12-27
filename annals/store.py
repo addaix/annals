@@ -749,8 +749,12 @@ def entry_closed_by(
     >>> entry_closed_by([], {"n": 1})
     {'n': 1}
     """
-    tags = {*(entry.get("owner_tags") or ()), *owner_tags}
-    return {**entry, **({"owner_tags": sorted(tags)} if tags else {})}
+    given, had = [*owner_tags], entry.get("owner_tags") or []
+    if not given:
+        return {**entry}
+    if not is_tag_list(had):  # nobody can say what closed it
+        had = WITHHOLD_TAGS
+    return {**entry, "owner_tags": sorted({*had, *given})}
 
 
 def archived_history(

@@ -1816,12 +1816,15 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
     closed it with. One that is another text there and in the room is the room's.
 
     The version that is current there is one of them when the room's is a later one: it is
-    kept as :meth:`DocStore.replace` keeps it, with its own record. As there, the owner's
+    kept as :meth:`DocStore.replace` keeps it, with its own record, and with what closed it
+    in the room too, as for one with a file that a room is not given. As there, the owner's
     tags on a page that gets another text close every version it had."""
     import shutil
 
     ours, now = copied / META, copied.parent / "there"
     meta = json.loads(ours.read_text(encoding="utf-8"))
+    if meta.get("version", 1) == 1:  # no version is before it
+        return
     try:
         dst.target.get_tree(dst.doc_rel(doc_id), now)
     except KeyError:
@@ -1833,7 +1836,7 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
     record: Any = None
     with suppress(OSError, ValueError):
         record = json.loads((now / META).read_text(encoding="utf-8"))
-    if not is_record(record) or not isinstance(record.get("version", 1), int):
+    if not is_record(record) or not _is_number(record.get("version", 1)):
         record = {}  # nobody can read it: its versions are kept all the same
     there = _by_number(record.get("versions"))
     closed = [] if _same_files(now, copied) else _owner_withheld(dst, doc_id)
@@ -1858,6 +1861,9 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
                     kept = there.get(n, {}).get("owner_tags") or ()
                     own[n] = entry_closed_by([*kept, *closed], own[n])
                 continue
+            if beside == now or any(p.parent != beside for p in beside.rglob(META)):
+                entry = there.get(n) or _unknown_version(n, beside)
+                there[n] = _closed_in_room(folder / META, beside / META, entry)
             shutil.rmtree(folder)
         folder.parent.mkdir(exist_ok=True)
         beside.rename(folder)
@@ -1867,9 +1873,31 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
         ours.write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
+def _closed_in_room(theirs: Path, kept: Path, entry: dict[str, Any]) -> dict[str, Any]:
+    """The ``entry`` of a version that is ``kept`` as it is here, closed by what closed it in
+    the room it came back from: the tags in its record there (``theirs``), and the documents
+    it was made from that are withdrawn there, which go into the record that is kept."""
+    try:
+        said = json.loads(theirs.read_text(encoding="utf-8"))
+        ours = json.loads(kept.read_text(encoding="utf-8"))
+        tags = said.get("tags") or []
+        if shut := {*(said.get(CLOSED_BY) or ())}:
+            ours[CLOSED_BY] = sorted(shut.union(ours.get(CLOSED_BY) or ()))
+            kept.write_text(json.dumps(ours, indent=1), encoding="utf-8")
+        tags = {t.casefold() for t in split_tags(tags)} & WITHHOLD_TAGS
+    except (OSError, ValueError, TypeError, AttributeError):  # nobody can read it
+        tags = WITHHOLD_TAGS
+    return entry_closed_by(tags, entry)
+
+
+def _is_number(version: Any) -> bool:
+    """Whether ``version`` is one that a version can have: 1, 2, ..."""
+    return type(version) is int and version >= 1
+
+
 def _numbered(folder: Path) -> list[Path]:
-    """What is in ``folder``, if it is there, and named by a number: the earlier versions."""
-    return [f for f in folder.glob("*") if f.name.isdecimal()]
+    """The folders in ``folder``, if it is there, named by a number: the earlier versions."""
+    return [f for f in folder.glob("*") if f.name.isdecimal() and f.is_dir()]
 
 
 def _by_number(versions: Any) -> dict[str, dict[str, Any]]:
@@ -1892,22 +1920,15 @@ def _unknown_version(n: str, folder: Path) -> dict[str, Any]:
 
 def _same_files(one: Path, other: Path) -> bool:
     """Whether two versions, each in its folder, hold the same files, whatever their records
-    say. A file of a page that has a record's name is compared as a room holds it
-    (:func:`_redact_copy`)."""
-
-    def held(path: Path) -> bytes:
-        data = path.read_bytes()
-        if path.name == META:
-            with suppress(AttributeError, ValueError):
-                return json.dumps(without_provenance(json.loads(data))).encode()
-        return data
+    say. A page's own files that have a record's name do not count: a room is not given them,
+    or not as they are (:func:`_redact_copy`)."""
 
     def files(folder: Path) -> dict[str, bytes]:
         found = {p.relative_to(folder): p for p in folder.rglob("*") if p.is_file()}
         return {
-            str(rel): held(p)
+            str(rel): p.read_bytes()
             for rel, p in found.items()
-            if rel != Path(META) and rel.parts[0] != VERSIONS
+            if rel.name != META and rel.parts[0] != VERSIONS
         }
 
     return files(one) == files(other)
