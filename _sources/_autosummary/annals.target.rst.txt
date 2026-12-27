@@ -9,10 +9,12 @@ annals.target
    .. autosummary::
    
       RECORD_SEP
-      META_GLOB
+      RECORD
       LOCK_NOTE
       SSH_SHARE_S
       LIST_END
+      MADE
+      TAKEN
    
    .. rubric:: Functions
 

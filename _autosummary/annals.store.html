@@ -183,6 +183,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.store.HidingStore.meta"><code class="docutils literal notranslate"><span class="pre">HidingStore.meta()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#annals.store.ID_DRAWS"><code class="docutils literal notranslate"><span class="pre">ID_DRAWS</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.INCOMING_PREFIX"><code class="docutils literal notranslate"><span class="pre">INCOMING_PREFIX</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.JOINERS"><code class="docutils literal notranslate"><span class="pre">JOINERS</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.LOCK_PREFIX"><code class="docutils literal notranslate"><span class="pre">LOCK_PREFIX</span></code></a></li>
@@ -227,6 +228,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.store.meta_reader"><code class="docutils literal notranslate"><span class="pre">meta_reader()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.mk_id"><code class="docutils literal notranslate"><span class="pre">mk_id()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.mk_pending_id"><code class="docutils literal notranslate"><span class="pre">mk_pending_id()</span></code></a></li>
+<li><a class="reference internal" href="#annals.store.next_id"><code class="docutils literal notranslate"><span class="pre">next_id()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.now_iso"><code class="docutils literal notranslate"><span class="pre">now_iso()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.parents_of"><code class="docutils literal notranslate"><span class="pre">parents_of()</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.room_meta"><code class="docutils literal notranslate"><span class="pre">room_meta()</span></code></a></li>
@@ -374,22 +376,25 @@ replacement twice and nothing is ever deleted.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.store.SIDECAR_SUFFIXES" title="annals.store.SIDECAR_SUFFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SIDECAR_SUFFIXES</span></code></a></p></td>
 <td><p>timed text published beside an audio file, named <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;&lt;suffix&gt;</span></code> in the same folder (the suffix in any case): a transcript (<code class="docutils literal notranslate"><span class="pre">.cues.json</span></code>, <code class="docutils literal notranslate"><span class="pre">.vtt</span></code> or <code class="docutils literal notranslate"><span class="pre">.srt</span></code>) and chapters (<code class="docutils literal notranslate"><span class="pre">.chapters.vtt</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.JOINERS" title="annals.store.JOINERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JOINERS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.ID_DRAWS" title="annals.store.ID_DRAWS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ID_DRAWS</span></code></a></p></td>
+<td><p>how many ids one title has in one second (the 4 hex of <a class="reference internal" href="#annals.store.mk_id" title="annals.store.mk_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">mk_id()</span></code></a>)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.JOINERS" title="annals.store.JOINERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JOINERS</span></code></a></p></td>
 <td><p>the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.UNKNOWN_PARENT" title="annals.store.UNKNOWN_PARENT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UNKNOWN_PARENT</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.UNKNOWN_PARENT" title="annals.store.UNKNOWN_PARENT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UNKNOWN_PARENT</span></code></a></p></td>
 <td><p>nothing says it is open</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.CLOSED_BY" title="annals.store.CLOSED_BY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLOSED_BY</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.CLOSED_BY" title="annals.store.CLOSED_BY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLOSED_BY</span></code></a></p></td>
 <td><p>what an earlier version was closed by where it was copied from, in its record</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.PROVENANCE_KEYS" title="annals.store.PROVENANCE_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROVENANCE_KEYS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.PROVENANCE_KEYS" title="annals.store.PROVENANCE_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROVENANCE_KEYS</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (the publisher's host, cwd, session and <code class="docutils literal notranslate"><span class="pre">--meta</span></code> keys), <code class="docutils literal notranslate"><span class="pre">artifact</span></code> (a claude.ai link only the owner can open) and <code class="docutils literal notranslate"><span class="pre">sessions</span></code> (the sessions that made it, with their claude.ai links: <a class="reference internal" href="annals.sessions.html#module-annals.sessions" title="annals.sessions"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.sessions</span></code></a>), and <code class="docutils literal notranslate"><span class="pre">carries</span></code> (<a class="reference internal" href="#annals.store.carried_by" title="annals.store.carried_by"><code class="xref py py-func docutils literal notranslate"><span class="pre">carried_by()</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.COPIED" title="annals.store.COPIED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COPIED</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.COPIED" title="annals.store.COPIED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COPIED</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{&quot;tags&quot;:</span> <span class="pre">[...]}</span></code>, those that closed it where it came from.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.ROOM_META_KEYS" title="annals.store.ROOM_META_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_META_KEYS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.ROOM_META_KEYS" title="annals.store.ROOM_META_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_META_KEYS</span></code></a></p></td>
 <td><p>everything a reader's page needs, and nothing else, so a field added later stays out until named here</p></td>
 </tr>
 </tbody>
@@ -453,43 +458,46 @@ replacement twice and nothing is ever deleted.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.store.mk_pending_id" title="annals.store.mk_pending_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mk_pending_id</span></code></a>(doc_id, *[, when])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&lt;id&gt;.r&lt;YYYYMMDDHHMMSSffffff&gt;-&lt;hex&gt;</span></code>: sorts in publication order.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.now_iso" title="annals.store.now_iso"><code class="xref py py-obj docutils literal notranslate"><span class="pre">now_iso</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.next_id" title="annals.store.next_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">next_id</span></code></a>(new_id)</p></td>
+<td><p>The id to try when another of the same second and title has <code class="docutils literal notranslate"><span class="pre">new_id</span></code>: the same one with the next hex, so that it always comes to one that is free.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.now_iso" title="annals.store.now_iso"><code class="xref py py-obj docutils literal notranslate"><span class="pre">now_iso</span></code></a>()</p></td>
 <td><p>UTC timestamp with second precision, the format every meta.json uses.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.parents_of" title="annals.store.parents_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parents_of</span></code></a>(meta)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.parents_of" title="annals.store.parents_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parents_of</span></code></a>(meta)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(id,</span> <span class="pre">version)</span></code> of each document a document's text was made from, as its meta gives them: the documents a combined one joins, the one an overview is of.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.room_meta" title="annals.store.room_meta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">room_meta</span></code></a>(meta, *[, keys])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.room_meta" title="annals.store.room_meta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">room_meta</span></code></a>(meta, *[, keys])</p></td>
 <td><p>Only the fields of <code class="docutils literal notranslate"><span class="pre">meta</span></code> a room shows (<a class="reference internal" href="#annals.store.ROOM_META_KEYS" title="annals.store.ROOM_META_KEYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">ROOM_META_KEYS</span></code></a>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.slugify" title="annals.store.slugify"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slugify</span></code></a>(text, *[, max_len])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.slugify" title="annals.store.slugify"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slugify</span></code></a>(text, *[, max_len])</p></td>
 <td><p>Lowercase ascii words joined by hyphens; empty input becomes <code class="docutils literal notranslate"><span class="pre">doc</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.source_dir" title="annals.store.source_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_dir</span></code></a>(meta)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.source_dir" title="annals.store.source_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_dir</span></code></a>(meta)</p></td>
 <td><p>The folder a document's files were in when published (<code class="docutils literal notranslate"><span class="pre">source.path</span></code>), or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.source_dirs" title="annals.store.source_dirs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_dirs</span></code></a>(meta)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.source_dirs" title="annals.store.source_dirs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_dirs</span></code></a>(meta)</p></td>
 <td><p>Every name of the folder a document was published from: <a class="reference internal" href="#annals.store.source_dir" title="annals.store.source_dir"><code class="xref py py-func docutils literal notranslate"><span class="pre">source_dir()</span></code></a>, then the same folder with its symlinks resolved (<code class="docutils literal notranslate"><span class="pre">source.real</span></code>) when that differs, so a link written either way finds it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.source_paths" title="annals.store.source_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_paths</span></code></a>(meta)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.source_paths" title="annals.store.source_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_paths</span></code></a>(meta)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(absolute</span> <span class="pre">path,</span> <span class="pre">file)</span></code> for each file of a document, under each name of where it was published from (<code class="docutils literal notranslate"><span class="pre">source.path</span></code>, then <code class="docutils literal notranslate"><span class="pre">source.real</span></code>; nothing when neither is recorded).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.sources_of" title="annals.store.sources_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sources_of</span></code></a>(store, meta, *[, read])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.sources_of" title="annals.store.sources_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sources_of</span></code></a>(store, meta, *[, read])</p></td>
 <td><p>The id of every document <code class="docutils literal notranslate"><span class="pre">meta</span></code>'s text was made from, all the way up, whether it is here, was deleted, or never came (<a class="reference internal" href="#annals.store.made_from" title="annals.store.made_from"><code class="xref py py-func docutils literal notranslate"><span class="pre">made_from()</span></code></a> gives the metas of those known here).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.split_version" title="annals.store.split_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_version</span></code></a>(doc_id)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.split_version" title="annals.store.split_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_version</span></code></a>(doc_id)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(&quot;&lt;id&gt;&quot;,</span> <span class="pre">n)</span></code> from <code class="docutils literal notranslate"><span class="pre">&lt;id&gt;&#64;&lt;n&gt;</span></code> (version <code class="docutils literal notranslate"><span class="pre">n</span></code>), <code class="docutils literal notranslate"><span class="pre">(&quot;&lt;id&gt;&quot;,</span> <span class="pre">None)</span></code> from an id.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.title_and_excerpt" title="annals.store.title_and_excerpt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">title_and_excerpt</span></code></a>(head, kind)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.title_and_excerpt" title="annals.store.title_and_excerpt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">title_and_excerpt</span></code></a>(head, kind)</p></td>
 <td><p>A title (markdown <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">h1</span></code> or html <code class="docutils literal notranslate"><span class="pre">&lt;title&gt;</span></code>) and a plain-text excerpt of <code class="docutils literal notranslate"><span class="pre">head</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.visible_text" title="annals.store.visible_text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">visible_text</span></code></a>(text)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.visible_text" title="annals.store.visible_text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">visible_text</span></code></a>(text)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">text</span></code> with control and invisible format characters dropped, whitespace collapsed.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.withdrawn_from" title="annals.store.withdrawn_from"><code class="xref py py-obj docutils literal notranslate"><span class="pre">withdrawn_from</span></code></a>(store, meta, *[, read])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.withdrawn_from" title="annals.store.withdrawn_from"><code class="xref py py-obj docutils literal notranslate"><span class="pre">withdrawn_from</span></code></a>(store, meta, *[, read])</p></td>
 <td><p>The documents that <code class="docutils literal notranslate"><span class="pre">meta</span></code>'s text was made from and that were withdrawn since, all the way up: while there is one, a share, a room and a copy leave <code class="docutils literal notranslate"><span class="pre">meta</span></code> out, as a read token does.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.without_provenance" title="annals.store.without_provenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">without_provenance</span></code></a>(meta, *[, keys])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.without_provenance" title="annals.store.without_provenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">without_provenance</span></code></a>(meta, *[, keys])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">meta</span></code> without the keys that say where it came from.</p></td>
 </tr>
 </tbody>
@@ -1092,6 +1100,12 @@ is refused as a missing one.</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="annals.store.ID_DRAWS">
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">ID_DRAWS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">65536</span></span><a class="headerlink" href="#annals.store.ID_DRAWS" title="Link to this definition">#</a></dt>
+<dd><p>how many ids one title has in one second (the 4 hex of <a class="reference internal" href="#annals.store.mk_id" title="annals.store.mk_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">mk_id()</span></code></a>)</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="annals.store.INCOMING_PREFIX">
 <span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">INCOMING_PREFIX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'.incoming-'</span></span><a class="headerlink" href="#annals.store.INCOMING_PREFIX" title="Link to this definition">#</a></dt>
 <dd><p>a replacement is written under this hidden name, then renamed into place whole</p>
@@ -1554,6 +1568,22 @@ hides a document must not hide it from the question of what was made from it.</p
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="annals.store.next_id">
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">next_id</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">new_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#next_id"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.next_id" title="Link to this definition">#</a></dt>
+<dd><p>The id to try when another of the same second and title has <code class="docutils literal notranslate"><span class="pre">new_id</span></code>: the same one
+with the next hex, so that it always comes to one that is free.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">next_id</span><span class="p">(</span><span class="s2">"20260102-030405-notes-00ff"</span><span class="p">),</span> <span class="n">next_id</span><span class="p">(</span><span class="s2">"20260102-030405-notes-ffff"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('20260102-030405-notes-0100', '20260102-030405-notes-0000')</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="annals.store.now_iso">
 <span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">now_iso</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/store.html#now_iso"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.store.now_iso" title="Link to this definition">#</a></dt>
 <dd><p>UTC timestamp with second precision, the format every meta.json uses.</p>
@@ -1816,7 +1846,7 @@ version where it was copied from (<code class="docutils literal notranslate"><sp
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=d6b38487"></script>
+      <script src="../_static/documentation_options.js?v=72cb009e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

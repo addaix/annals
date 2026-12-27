@@ -30,6 +30,7 @@ annals.store
       ARTIFACT_HOSTS
       THUMB_CACHE
       SIDECAR_SUFFIXES
+      ID_DRAWS
       JOINERS
       UNKNOWN_PARENT
       CLOSED_BY
@@ -59,6 +60,7 @@ annals.store
       meta_reader
       mk_id
       mk_pending_id
+      next_id
       now_iso
       parents_of
       room_meta

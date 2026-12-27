@@ -1,4 +1,4 @@
-> built 2026-12-27 09:48 UTC from 8267276 (main) · annals 0.0.172. Details: build_info.json
+> built 2026-12-27 10:23 UTC from 2db0fdb (main) · annals 0.0.173. Details: build_info.json
 
 # index.html.md
 
@@ -814,6 +814,16 @@ Rename `rel_src` to `rel_dst`; `FileExistsError` if the destination exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy `src_dir` to `rel` under the root; `FileExistsError` when that is taken.
+
+The folder is made, then the record’s file in it, as over ssh, for a writer that
+comes that way at the same time (see [`SshTarget.put_new_tree()`](_autosummary/annals.html.md#annals.SshTarget.put_new_tree)).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Copy `src_dir` to `rel` under the root, replacing what was there.
@@ -842,6 +852,14 @@ The text of the file at `rel`; a symlink pointing out of the root is refused.
 #### remove_tree(rel)
 
 Delete the folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_new_text(rel, text)
+
+Write the file `rel` under the root, whole or not at all; `FileExistsError`
+when it is there.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -973,6 +991,17 @@ Rename `rel_src` to `rel_dst` on the host; fails if the destination exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy `src_dir` to `rel` on the host with rsync; `FileExistsError` when that is taken.
+
+`mkdir` alone does not say whose the place is: one of two at once may be told that
+it made the folder though the other did (uutils’ `mkdir` up to 0.8). So the shell
+makes the record’s file in it, empty, which only one can; the copy then fills it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder ends up identical).
@@ -1017,6 +1046,14 @@ carrying its stderr.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### write_new_text(rel, text)
+
+Write the file `rel` on the host, whole or not at all; `FileExistsError` when
+it is there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### write_text(rel, text)
 
@@ -7900,6 +7937,7 @@ replacement twice and nothing is ever deleted.
 | [`ARTIFACT_HOSTS`](_autosummary/annals.store.html.md#annals.store.ARTIFACT_HOSTS)     | the interactive version of a page lives there, and the document's page links out to it                                                                                                                                                                                                                                                                                 |
 | [`THUMB_CACHE`](_autosummary/annals.store.html.md#annals.store.THUMB_CACHE)        | where the page's thumbnails are cached, under the data root (beside the documents, never inside one)                                                                                                                                                                                                                                                                   |
 | [`SIDECAR_SUFFIXES`](_autosummary/annals.store.html.md#annals.store.SIDECAR_SUFFIXES)   | timed text published beside an audio file, named `<stem><suffix>` in the same folder (the suffix in any case): a transcript (`.cues.json`, `.vtt` or `.srt`) and chapters (`.chapters.vtt`).                                                                                                                                                                           |
+| [`ID_DRAWS`](_autosummary/annals.store.html.md#annals.store.ID_DRAWS)           | how many ids one title has in one second (the 4 hex of [`mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id))                                                                                                                                                                                                                                                       |
 | [`JOINERS`](_autosummary/annals.store.html.md#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                                                                                                            |
 | [`UNKNOWN_PARENT`](_autosummary/annals.store.html.md#annals.store.UNKNOWN_PARENT)     | nothing says it is open                                                                                                                                                                                                                                                                                                                                                |
 | [`CLOSED_BY`](_autosummary/annals.store.html.md#annals.store.CLOSED_BY)          | what an earlier version was closed by where it was copied from, in its record                                                                                                                                                                                                                                                                                          |
@@ -7928,6 +7966,7 @@ replacement twice and nothing is ever deleted.
 | [`meta_reader`](_autosummary/annals.store.html.md#annals.store.meta_reader)(store)                               | A function giving the meta of a document or of a version of it (`<id>@<n>`), read once each; `None` for one that is not there.                                                                                                                   |
 | [`mk_id`](_autosummary/annals.store.html.md#annals.store.mk_id)(title, \*[, when])                         | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
 | [`mk_pending_id`](_autosummary/annals.store.html.md#annals.store.mk_pending_id)(doc_id, \*[, when])                | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
+| [`next_id`](_autosummary/annals.store.html.md#annals.store.next_id)(new_id)                                  | The id to try when another of the same second and title has `new_id`: the same one with the next hex, so that it always comes to one that is free.                                                                                               |
 | [`now_iso`](_autosummary/annals.store.html.md#annals.store.now_iso)()                                        | UTC timestamp with second precision, the format every meta.json uses.                                                                                                                                                                            |
 | [`parents_of`](_autosummary/annals.store.html.md#annals.store.parents_of)(meta)                                 | `(id, version)` of each document a document's text was made from, as its meta gives them: the documents a combined one joins, the one an overview is of.                                                                                         |
 | [`room_meta`](_autosummary/annals.store.html.md#annals.store.room_meta)(meta, \*[, keys])                      | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](_autosummary/annals.store.html.md#annals.store.ROOM_META_KEYS)).                                                                                                                                        |
@@ -8364,6 +8403,10 @@ The meta of `doc_id`; `KeyError` if it is hidden.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+### annals.store.ID_DRAWS *= 65536*
+
+how many ids one title has in one second (the 4 hex of [`mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id))
+
 ### annals.store.INCOMING_PREFIX *= '.incoming-'*
 
 a replacement is written under this hidden name, then renamed into place whole
@@ -8682,6 +8725,19 @@ hides a document must not hide it from the question of what was made from it.
 ### annals.store.mk_pending_id(doc_id, `*`, when=None)
 
 `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.store.next_id(new_id)
+
+The id to try when another of the same second and title has `new_id`: the same one
+with the next hex, so that it always comes to one that is free.
+
+```pycon
+>>> next_id("20260102-030405-notes-00ff"), next_id("20260102-030405-notes-ffff")
+('20260102-030405-notes-0100', '20260102-030405-notes-0000')
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -9050,10 +9106,12 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 
 | [`RECORD_SEP`](_autosummary/annals.target.html.md#annals.target.RECORD_SEP)   | Separator between concatenated meta.json files when reading many at once over ssh.                                                  |
 |---------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| [`META_GLOB`](_autosummary/annals.target.html.md#annals.target.META_GLOB)    | each document's meta.json                                                                                                           |
+| [`RECORD`](_autosummary/annals.target.html.md#annals.target.RECORD)       | each document's meta.json                                                                                                           |
 | [`LOCK_NOTE`](_autosummary/annals.target.html.md#annals.target.LOCK_NOTE)    | the note a lock directory is created with (see [`Target.make_lock()`](_autosummary/annals.target.html.md#annals.target.Target.make_lock))                 |
 | [`SSH_SHARE_S`](_autosummary/annals.target.html.md#annals.target.SSH_SHARE_S)  | the several calls of one command (and the next command soon after) reuse it instead of paying a handshake each (~3 s to a far host) |
 | [`LIST_END`](_autosummary/annals.target.html.md#annals.target.LIST_END)     | without it the answer is not whole                                                                                                  |
+| [`MADE`](_autosummary/annals.target.html.md#annals.target.MADE)         | how the host answers a writer who wants a place for something new                                                                   |
+| [`TAKEN`](_autosummary/annals.target.html.md#annals.target.TAKEN)        | how the host answers a writer who wants a place for something new                                                                   |
 
 ### Functions
 
@@ -9163,6 +9221,16 @@ Rename `rel_src` to `rel_dst`; `FileExistsError` if the destination exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy `src_dir` to `rel` under the root; `FileExistsError` when that is taken.
+
+The folder is made, then the record’s file in it, as over ssh, for a writer that
+comes that way at the same time (see [`SshTarget.put_new_tree()`](_autosummary/annals.target.html.md#annals.target.SshTarget.put_new_tree)).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Copy `src_dir` to `rel` under the root, replacing what was there.
@@ -9195,6 +9263,14 @@ Delete the folder at `rel` and everything in it.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### write_new_text(rel, text)
+
+Write the file `rel` under the root, whole or not at all; `FileExistsError`
+when it is there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### write_text(rel, text)
 
 Replace the file at `rel` with `text` via a uniquely named temporary file, so two writers never share one.
@@ -9202,7 +9278,11 @@ Replace the file at `rel` with `text` via a uniquely named temporary file, so tw
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.target.META_GLOB *= '\*/meta.json'*
+### annals.target.MADE *= ':made'*
+
+how the host answers a writer who wants a place for something new
+
+### annals.target.RECORD *= 'meta.json'*
 
 each document’s meta.json
 
@@ -9298,6 +9378,17 @@ Rename `rel_src` to `rel_dst` on the host; fails if the destination exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy `src_dir` to `rel` on the host with rsync; `FileExistsError` when that is taken.
+
+`mkdir` alone does not say whose the place is: one of two at once may be told that
+it made the folder though the other did (uutils’ `mkdir` up to 0.8). So the shell
+makes the record’s file in it, empty, which only one can; the copy then fills it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder ends up identical).
@@ -9343,12 +9434,24 @@ carrying its stderr.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+#### write_new_text(rel, text)
+
+Write the file `rel` on the host, whole or not at all; `FileExistsError` when
+it is there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### write_text(rel, text)
 
 Replace the remote file at `rel` with `text` through a temporary file and a rename.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.target.TAKEN *= ':taken'*
+
+how the host answers a writer who wants a place for something new
 
 ### *class* annals.target.Target(\*args, \*\*kwargs)
 
@@ -9429,6 +9532,15 @@ Rename; fails when the source is gone or the destination already exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy the folder `src_dir` to `rel`, where nothing is yet. `FileExistsError`
+when something is there, or at a path of `unless`, and only then: nothing changed.
+Of several writers at once, one gets the place.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Copy the folder `src_dir` to `rel`, replacing what was there.
@@ -9453,6 +9565,14 @@ The text of the file at `rel`.
 #### remove_tree(rel)
 
 Delete the folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_new_text(rel, text)
+
+Write the file `rel`, which is not there yet: `FileExistsError` when it is, as
+[`put_new_tree()`](_autosummary/annals.target.html.md#annals.target.Target.put_new_tree).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -10448,7 +10568,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 09:48 UTC** from commit 8267276 on branch main, for **annals 0.0.172** (from pyproject.toml).
+This documentation was built on **2026-12-27 10:23 UTC** from commit 2db0fdb on branch main, for **annals 0.0.173** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10457,7 +10577,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 82672767ab723973894462f5509f383de8fe1cb0 |
+| Commit              | 2db0fdb53abfb1005dfa8869c2d54510eb9398e3 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10468,9 +10588,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52089104890                                                                   |
+| Run          | 52092919597                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 82672767ab723973894462f5509f383de8fe1cb0 (in the history of the built commit) |
+| Event commit | 2db0fdb53abfb1005dfa8869c2d54510eb9398e3 (in the history of the built commit) |
 
 ## Tools
 
@@ -10495,13 +10615,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.172, the same as the documented version.
+Latest release: 0.0.173, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 82672767ab723973894462f5509f383de8fe1cb0
+git checkout 2db0fdb53abfb1005dfa8869c2d54510eb9398e3
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

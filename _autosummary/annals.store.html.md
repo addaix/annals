@@ -55,6 +55,7 @@ replacement twice and nothing is ever deleted.
 | [`ARTIFACT_HOSTS`](#annals.store.ARTIFACT_HOSTS)     | the interactive version of a page lives there, and the document's page links out to it                                                                                                                                                                                                                                                                                 |
 | [`THUMB_CACHE`](#annals.store.THUMB_CACHE)        | where the page's thumbnails are cached, under the data root (beside the documents, never inside one)                                                                                                                                                                                                                                                                   |
 | [`SIDECAR_SUFFIXES`](#annals.store.SIDECAR_SUFFIXES)   | timed text published beside an audio file, named `<stem><suffix>` in the same folder (the suffix in any case): a transcript (`.cues.json`, `.vtt` or `.srt`) and chapters (`.chapters.vtt`).                                                                                                                                                                           |
+| [`ID_DRAWS`](#annals.store.ID_DRAWS)           | how many ids one title has in one second (the 4 hex of [`mk_id()`](#annals.store.mk_id))                                                                                                                                                                                                                                                       |
 | [`JOINERS`](#annals.store.JOINERS)            | the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)                                                                                                                                                                                                                                                                            |
 | [`UNKNOWN_PARENT`](#annals.store.UNKNOWN_PARENT)     | nothing says it is open                                                                                                                                                                                                                                                                                                                                                |
 | [`CLOSED_BY`](#annals.store.CLOSED_BY)          | what an earlier version was closed by where it was copied from, in its record                                                                                                                                                                                                                                                                                          |
@@ -83,6 +84,7 @@ replacement twice and nothing is ever deleted.
 | [`meta_reader`](#annals.store.meta_reader)(store)                               | A function giving the meta of a document or of a version of it (`<id>@<n>`), read once each; `None` for one that is not there.                                                                                                                   |
 | [`mk_id`](#annals.store.mk_id)(title, \*[, when])                         | `YYYYMMDD-HHMMSS-<slug>-<4 hex>`: sortable by time, readable in a URL.                                                                                                                                                                           |
 | [`mk_pending_id`](#annals.store.mk_pending_id)(doc_id, \*[, when])                | `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.                                                                                                                                                                                |
+| [`next_id`](#annals.store.next_id)(new_id)                                  | The id to try when another of the same second and title has `new_id`: the same one with the next hex, so that it always comes to one that is free.                                                                                               |
 | [`now_iso`](#annals.store.now_iso)()                                        | UTC timestamp with second precision, the format every meta.json uses.                                                                                                                                                                            |
 | [`parents_of`](#annals.store.parents_of)(meta)                                 | `(id, version)` of each document a document's text was made from, as its meta gives them: the documents a combined one joins, the one an overview is of.                                                                                         |
 | [`room_meta`](#annals.store.room_meta)(meta, \*[, keys])                      | Only the fields of `meta` a room shows ([`ROOM_META_KEYS`](#annals.store.ROOM_META_KEYS)).                                                                                                                                        |
@@ -519,6 +521,10 @@ The meta of `doc_id`; `KeyError` if it is hidden.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
+### annals.store.ID_DRAWS *= 65536*
+
+how many ids one title has in one second (the 4 hex of [`mk_id()`](#annals.store.mk_id))
+
 ### annals.store.INCOMING_PREFIX *= '.incoming-'*
 
 a replacement is written under this hidden name, then renamed into place whole
@@ -837,6 +843,19 @@ hides a document must not hide it from the question of what was made from it.
 ### annals.store.mk_pending_id(doc_id, `*`, when=None)
 
 `<id>.r<YYYYMMDDHHMMSSffffff>-<hex>`: sorts in publication order.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### annals.store.next_id(new_id)
+
+The id to try when another of the same second and title has `new_id`: the same one
+with the next hex, so that it always comes to one that is free.
+
+```pycon
+>>> next_id("20260102-030405-notes-00ff"), next_id("20260102-030405-notes-ffff")
+('20260102-030405-notes-0100', '20260102-030405-notes-0000')
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

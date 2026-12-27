@@ -171,10 +171,12 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.LocalTarget.local_path"><code class="docutils literal notranslate"><span class="pre">LocalTarget.local_path()</span></code></a></li>
 <li><a class="reference internal" href="#annals.LocalTarget.make_lock"><code class="docutils literal notranslate"><span class="pre">LocalTarget.make_lock()</span></code></a></li>
 <li><a class="reference internal" href="#annals.LocalTarget.move"><code class="docutils literal notranslate"><span class="pre">LocalTarget.move()</span></code></a></li>
+<li><a class="reference internal" href="#annals.LocalTarget.put_new_tree"><code class="docutils literal notranslate"><span class="pre">LocalTarget.put_new_tree()</span></code></a></li>
 <li><a class="reference internal" href="#annals.LocalTarget.put_tree"><code class="docutils literal notranslate"><span class="pre">LocalTarget.put_tree()</span></code></a></li>
 <li><a class="reference internal" href="#annals.LocalTarget.read_metas"><code class="docutils literal notranslate"><span class="pre">LocalTarget.read_metas()</span></code></a></li>
 <li><a class="reference internal" href="#annals.LocalTarget.read_text"><code class="docutils literal notranslate"><span class="pre">LocalTarget.read_text()</span></code></a></li>
 <li><a class="reference internal" href="#annals.LocalTarget.remove_tree"><code class="docutils literal notranslate"><span class="pre">LocalTarget.remove_tree()</span></code></a></li>
+<li><a class="reference internal" href="#annals.LocalTarget.write_new_text"><code class="docutils literal notranslate"><span class="pre">LocalTarget.write_new_text()</span></code></a></li>
 <li><a class="reference internal" href="#annals.LocalTarget.write_text"><code class="docutils literal notranslate"><span class="pre">LocalTarget.write_text()</span></code></a></li>
 </ul>
 </li>
@@ -198,12 +200,14 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.SshTarget.local_path"><code class="docutils literal notranslate"><span class="pre">SshTarget.local_path()</span></code></a></li>
 <li><a class="reference internal" href="#annals.SshTarget.make_lock"><code class="docutils literal notranslate"><span class="pre">SshTarget.make_lock()</span></code></a></li>
 <li><a class="reference internal" href="#annals.SshTarget.move"><code class="docutils literal notranslate"><span class="pre">SshTarget.move()</span></code></a></li>
+<li><a class="reference internal" href="#annals.SshTarget.put_new_tree"><code class="docutils literal notranslate"><span class="pre">SshTarget.put_new_tree()</span></code></a></li>
 <li><a class="reference internal" href="#annals.SshTarget.put_tree"><code class="docutils literal notranslate"><span class="pre">SshTarget.put_tree()</span></code></a></li>
 <li><a class="reference internal" href="#annals.SshTarget.read_first"><code class="docutils literal notranslate"><span class="pre">SshTarget.read_first()</span></code></a></li>
 <li><a class="reference internal" href="#annals.SshTarget.read_metas"><code class="docutils literal notranslate"><span class="pre">SshTarget.read_metas()</span></code></a></li>
 <li><a class="reference internal" href="#annals.SshTarget.read_text"><code class="docutils literal notranslate"><span class="pre">SshTarget.read_text()</span></code></a></li>
 <li><a class="reference internal" href="#annals.SshTarget.remove_tree"><code class="docutils literal notranslate"><span class="pre">SshTarget.remove_tree()</span></code></a></li>
 <li><a class="reference internal" href="#annals.SshTarget.run"><code class="docutils literal notranslate"><span class="pre">SshTarget.run()</span></code></a></li>
+<li><a class="reference internal" href="#annals.SshTarget.write_new_text"><code class="docutils literal notranslate"><span class="pre">SshTarget.write_new_text()</span></code></a></li>
 <li><a class="reference internal" href="#annals.SshTarget.write_text"><code class="docutils literal notranslate"><span class="pre">SshTarget.write_text()</span></code></a></li>
 </ul>
 </li>
@@ -811,6 +815,19 @@ a caller may change what it gets.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="annals.LocalTarget.put_new_tree">
+<span class="sig-name descname"><span class="pre">put_new_tree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">src_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">unless</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#LocalTarget.put_new_tree"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.LocalTarget.put_new_tree" title="Link to this definition">#</a></dt>
+<dd><p>Copy <code class="docutils literal notranslate"><span class="pre">src_dir</span></code> to <code class="docutils literal notranslate"><span class="pre">rel</span></code> under the root; <code class="docutils literal notranslate"><span class="pre">FileExistsError</span></code> when that is taken.</p>
+<p>The folder is made, then the record’s file in it, as over ssh, for a writer that
+comes that way at the same time (see <a class="reference internal" href="#annals.SshTarget.put_new_tree" title="annals.SshTarget.put_new_tree"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SshTarget.put_new_tree()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="annals.LocalTarget.put_tree">
 <span class="sig-name descname"><span class="pre">put_tree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">src_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#LocalTarget.put_tree"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.LocalTarget.put_tree" title="Link to this definition">#</a></dt>
 <dd><p>Copy <code class="docutils literal notranslate"><span class="pre">src_dir</span></code> to <code class="docutils literal notranslate"><span class="pre">rel</span></code> under the root, replacing what was there.</p>
@@ -850,6 +867,18 @@ in it, and parses each kept text afresh (a fresh object, cheaper than a deep cop
 <dt class="sig sig-object py" id="annals.LocalTarget.remove_tree">
 <span class="sig-name descname"><span class="pre">remove_tree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#LocalTarget.remove_tree"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.LocalTarget.remove_tree" title="Link to this definition">#</a></dt>
 <dd><p>Delete the folder at <code class="docutils literal notranslate"><span class="pre">rel</span></code> and everything in it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.LocalTarget.write_new_text">
+<span class="sig-name descname"><span class="pre">write_new_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#LocalTarget.write_new_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.LocalTarget.write_new_text" title="Link to this definition">#</a></dt>
+<dd><p>Write the file <code class="docutils literal notranslate"><span class="pre">rel</span></code> under the root, whole or not at all; <code class="docutils literal notranslate"><span class="pre">FileExistsError</span></code>
+when it is there.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
@@ -1055,6 +1084,20 @@ of <code class="docutils literal notranslate"><span class="pre">parents</span></
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="annals.SshTarget.put_new_tree">
+<span class="sig-name descname"><span class="pre">put_new_tree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">src_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">unless</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.put_new_tree"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.SshTarget.put_new_tree" title="Link to this definition">#</a></dt>
+<dd><p>Copy <code class="docutils literal notranslate"><span class="pre">src_dir</span></code> to <code class="docutils literal notranslate"><span class="pre">rel</span></code> on the host with rsync; <code class="docutils literal notranslate"><span class="pre">FileExistsError</span></code> when that is taken.</p>
+<p><code class="docutils literal notranslate"><span class="pre">mkdir</span></code> alone does not say whose the place is: one of two at once may be told that
+it made the folder though the other did (uutils’ <code class="docutils literal notranslate"><span class="pre">mkdir</span></code> up to 0.8). So the shell
+makes the record’s file in it, empty, which only one can; the copy then fills it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="annals.SshTarget.put_tree">
 <span class="sig-name descname"><span class="pre">put_tree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">src_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.put_tree"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.SshTarget.put_tree" title="Link to this definition">#</a></dt>
 <dd><p>Mirror <code class="docutils literal notranslate"><span class="pre">src_dir</span></code> to <code class="docutils literal notranslate"><span class="pre">rel</span></code> on the host with rsync (<code class="docutils literal notranslate"><span class="pre">--delete</span></code>: the remote folder ends up identical).</p>
@@ -1119,6 +1162,18 @@ carrying its stderr.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.SshTarget.write_new_text">
+<span class="sig-name descname"><span class="pre">write_new_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.write_new_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.SshTarget.write_new_text" title="Link to this definition">#</a></dt>
+<dd><p>Write the file <code class="docutils literal notranslate"><span class="pre">rel</span></code> on the host, whole or not at all; <code class="docutils literal notranslate"><span class="pre">FileExistsError</span></code> when
+it is there.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1515,7 +1570,7 @@ is shared, no link is made.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=d6b38487"></script>
+      <script src="../_static/documentation_options.js?v=72cb009e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

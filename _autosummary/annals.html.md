@@ -390,6 +390,16 @@ Rename `rel_src` to `rel_dst`; `FileExistsError` if the destination exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy `src_dir` to `rel` under the root; `FileExistsError` when that is taken.
+
+The folder is made, then the record’s file in it, as over ssh, for a writer that
+comes that way at the same time (see [`SshTarget.put_new_tree()`](#annals.SshTarget.put_new_tree)).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Copy `src_dir` to `rel` under the root, replacing what was there.
@@ -418,6 +428,14 @@ The text of the file at `rel`; a symlink pointing out of the root is refused.
 #### remove_tree(rel)
 
 Delete the folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_new_text(rel, text)
+
+Write the file `rel` under the root, whole or not at all; `FileExistsError`
+when it is there.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -549,6 +567,17 @@ Rename `rel_src` to `rel_dst` on the host; fails if the destination exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy `src_dir` to `rel` on the host with rsync; `FileExistsError` when that is taken.
+
+`mkdir` alone does not say whose the place is: one of two at once may be told that
+it made the folder though the other did (uutils’ `mkdir` up to 0.8). So the shell
+makes the record’s file in it, empty, which only one can; the copy then fills it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder ends up identical).
@@ -593,6 +622,14 @@ carrying its stderr.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### write_new_text(rel, text)
+
+Write the file `rel` on the host, whole or not at all; `FileExistsError` when
+it is there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### write_text(rel, text)
 

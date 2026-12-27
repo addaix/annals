@@ -18,10 +18,12 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 
 | [`RECORD_SEP`](#annals.target.RECORD_SEP)   | Separator between concatenated meta.json files when reading many at once over ssh.                                                  |
 |---------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| [`META_GLOB`](#annals.target.META_GLOB)    | each document's meta.json                                                                                                           |
+| [`RECORD`](#annals.target.RECORD)       | each document's meta.json                                                                                                           |
 | [`LOCK_NOTE`](#annals.target.LOCK_NOTE)    | the note a lock directory is created with (see [`Target.make_lock()`](#annals.target.Target.make_lock))                 |
 | [`SSH_SHARE_S`](#annals.target.SSH_SHARE_S)  | the several calls of one command (and the next command soon after) reuse it instead of paying a handshake each (~3 s to a far host) |
 | [`LIST_END`](#annals.target.LIST_END)     | without it the answer is not whole                                                                                                  |
+| [`MADE`](#annals.target.MADE)         | how the host answers a writer who wants a place for something new                                                                   |
+| [`TAKEN`](#annals.target.TAKEN)        | how the host answers a writer who wants a place for something new                                                                   |
 
 ### Functions
 
@@ -131,6 +133,16 @@ Rename `rel_src` to `rel_dst`; `FileExistsError` if the destination exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy `src_dir` to `rel` under the root; `FileExistsError` when that is taken.
+
+The folder is made, then the record’s file in it, as over ssh, for a writer that
+comes that way at the same time (see [`SshTarget.put_new_tree()`](#annals.target.SshTarget.put_new_tree)).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Copy `src_dir` to `rel` under the root, replacing what was there.
@@ -163,6 +175,14 @@ Delete the folder at `rel` and everything in it.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### write_new_text(rel, text)
+
+Write the file `rel` under the root, whole or not at all; `FileExistsError`
+when it is there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### write_text(rel, text)
 
 Replace the file at `rel` with `text` via a uniquely named temporary file, so two writers never share one.
@@ -170,7 +190,11 @@ Replace the file at `rel` with `text` via a uniquely named temporary file, so tw
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.target.META_GLOB *= '\*/meta.json'*
+### annals.target.MADE *= ':made'*
+
+how the host answers a writer who wants a place for something new
+
+### annals.target.RECORD *= 'meta.json'*
 
 each document’s meta.json
 
@@ -266,6 +290,17 @@ Rename `rel_src` to `rel_dst` on the host; fails if the destination exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy `src_dir` to `rel` on the host with rsync; `FileExistsError` when that is taken.
+
+`mkdir` alone does not say whose the place is: one of two at once may be told that
+it made the folder though the other did (uutils’ `mkdir` up to 0.8). So the shell
+makes the record’s file in it, empty, which only one can; the copy then fills it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Mirror `src_dir` to `rel` on the host with rsync (`--delete`: the remote folder ends up identical).
@@ -311,12 +346,24 @@ carrying its stderr.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+#### write_new_text(rel, text)
+
+Write the file `rel` on the host, whole or not at all; `FileExistsError` when
+it is there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### write_text(rel, text)
 
 Replace the remote file at `rel` with `text` through a temporary file and a rename.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.target.TAKEN *= ':taken'*
+
+how the host answers a writer who wants a place for something new
 
 ### *class* annals.target.Target(\*args, \*\*kwargs)
 
@@ -397,6 +444,15 @@ Rename; fails when the source is gone or the destination already exists.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### put_new_tree(src_dir, rel, `*`, unless=())
+
+Copy the folder `src_dir` to `rel`, where nothing is yet. `FileExistsError`
+when something is there, or at a path of `unless`, and only then: nothing changed.
+Of several writers at once, one gets the place.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### put_tree(src_dir, rel)
 
 Copy the folder `src_dir` to `rel`, replacing what was there.
@@ -421,6 +477,14 @@ The text of the file at `rel`.
 #### remove_tree(rel)
 
 Delete the folder at `rel` and everything in it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### write_new_text(rel, text)
+
+Write the file `rel`, which is not there yet: `FileExistsError` when it is, as
+[`put_new_tree()`](#annals.target.Target.put_new_tree).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
