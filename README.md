@@ -69,7 +69,7 @@ A ` ```mermaid ` block in a markdown document is drawn as a diagram on its page,
 
 ### Links to what a document mentions
 
-The owner reads on a phone and clicks through, so a document that mentions an issue or a message should link to it. `annals publish` reads markdown and text documents before publishing and warns on stderr about bare issue references (`#12`, `owner/repo#12`) and dated mentions of a message ("Karl asked on 10-29 in #tech-app-test") that have no link (`annals.linkcheck`). It is a warning, not a gate: the document is published either way. `--no-link-check` turns it off.
+The owner reads on a phone and clicks through, so a document that mentions an issue or a message should link to it. `annals publish` reads markdown and text documents before publishing and warns on stderr about bare issue references (`#12`, `owner/repo#12`) and dated mentions of a message ("Nila asked on 03-14 in #garden-club") that have no link (`annals.linkcheck`). It is a warning, not a gate: the document is published either way. `--no-link-check` turns it off.
 
 ### Every html page carries its own PDF button
 

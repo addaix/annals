@@ -19,12 +19,12 @@ def _env(tmp_path, monkeypatch):
 def test_mentions_found_and_links_respected():
     doc = "\n".join(
         [
-            "# Catch-up, 2026-10-04 → 2026-11-07",
-            "- Jahrl asked on 10-29 in #tech-app-test what was missing.",
-            "- Jahrl [asked on 10-29](https://x.slack.com/archives/C1/p1793282410143959).",
+            "# Catch-up, 2026-03-02 → 2026-03-28",
+            "- Odran asked on 03-14 in #garden-club what was missing.",
+            "- Odran [asked on 03-14](https://x.slack.com/archives/C1/p1).",
             "- Open: o/r#3 and #4; done: [o/r#5](https://github.com/o/r/issues/5).",
             "```",
-            "Karl asked on 10-29, see #9",
+            "Nila asked on 03-14, see #9",
             "```",
         ]
     )
@@ -35,7 +35,7 @@ def test_mentions_found_and_links_respected():
 def test_publish_warns_on_stderr_and_still_prints_the_link(tmp_path, monkeypatch):
     _env(tmp_path, monkeypatch)
     src = tmp_path / "r.md"
-    src.write_text("# R\n\nKarl asked in a thread on 11-06; tracked in o/r#4.\n")
+    src.write_text("# R\n\nNila asked in a thread on 11-06; tracked in o/r#4.\n")
     out, err = io.StringIO(), io.StringIO()
     assert run(["publish", str(src)], out=out, err=err) == 0
     assert out.getvalue().startswith("https://example.com/annals/d/")
@@ -45,7 +45,7 @@ def test_publish_warns_on_stderr_and_still_prints_the_link(tmp_path, monkeypatch
 def test_publish_without_link_check_is_silent(tmp_path, monkeypatch):
     _env(tmp_path, monkeypatch)
     src = tmp_path / "r.md"
-    src.write_text("# R\n\nKarl asked in a thread on 11-06.\n")
+    src.write_text("# R\n\nNila asked in a thread on 03-21.\n")
     out, err = io.StringIO(), io.StringIO()
     assert run(["publish", str(src), "--no-link-check"], out=out, err=err) == 0
     assert "without a link" not in err.getvalue()
@@ -63,24 +63,24 @@ def test_a_colour_is_not_an_issue_but_a_real_reference_still_is():
 
 def test_the_shapes_of_one_message_are_still_found():
     for line in [
-        "Karl said on 2026-10-29 that it broke.",
-        "See Karl's message of 10-29.",
-        "The thread from 2026-10-29 has it.",
-        "On 10-29 Karl wrote that it broke.",
+        "Nila said on 2026-03-14 that it broke.",
+        "See Nila's message of 10-14.",
+        "The thread from 2026-03-14 has it.",
+        "On 03-14 Nila wrote that it broke.",
     ]:
         assert [m.kind for m in unlinked_mentions(line)] == ["message"], line
 
 
 def test_more_real_shapes_are_found():
     for line in [
-        "the Slack message 2026-10-29 says so",
-        "Karl's 10-29 message",
-        "Karl replied 10-29: fine.",
-        "- 10-29: Karl wrote that it broke",
-        "2026-10-29 Karl wrote that it broke",
-        "| Karl | said on 10-29 |",
-        "O'Brien's message of 10-29 and Jean-Luc's reply from 10-30",
-        "Karl's post of 10-29",
+        "the Slack message 2026-03-14 says so",
+        "Nila's 03-14 message",
+        "Nila replied 03-14: fine.",
+        "- 03-14: Nila wrote that it broke",
+        "2026-03-14 Nila wrote that it broke",
+        "| Nila | said on 03-14 |",
+        "O'Brien's message of 03-14 and Jean-Luc's reply from 03-15",
+        "Nila's post of 03-14",
     ]:
         assert [m.kind for m in unlinked_mentions(line)] == ["message"], line
 
@@ -90,8 +90,8 @@ def test_prose_with_a_date_and_a_conversation_word_far_apart_is_not_flagged():
         "Released on 2026-05-01; its documentation said nothing about this.",
         "archived on 2026-09-18, as the README said",
         "The deadline of 2026-12-01 was set; nobody replied.",
-        "Updated 10-29: the reply rate is 4.",
-        "at 10-29% load the message queue grows",
+        "Updated 03-14: the reply rate is 4.",
+        "at 03-14% load the message queue grows",
         "| archived, last push 2026-09-18 | can post to a URL |",
     ]:
         assert unlinked_mentions(line) == [], line
