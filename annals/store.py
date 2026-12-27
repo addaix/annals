@@ -976,7 +976,7 @@ def is_sidecar_of(path: str, media: str) -> bool:
     return any(path.lower() == (stem + suffix).lower() for suffix in SIDECAR_SUFFIXES)
 
 
-def _folder_summary(files: list[str]) -> str:
+def folder_summary(files: list[str]) -> str:
     """``12 images, 3 audio, 1 md`` for a folder document's excerpt."""
     counts: dict[str, int] = {}
     for f in files:
@@ -990,32 +990,81 @@ def _folder_summary(files: list[str]) -> str:
     )
 
 
+def _may_be_record(path: Path) -> bool:
+    """Whether the ``meta.json`` at ``path`` may be the record annals keeps of a document,
+    which says where it was made and is no page's content: one that says so, and one that
+    cannot be read."""
+    try:
+        meta = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return True
+    if not isinstance(meta, dict):
+        return False
+    source, keys = meta.get("source"), meta.keys()
+    return (
+        {"main", "kind"} <= keys
+        or ("id" in keys and bool(_ONLY_IN_RECORDS & keys))
+        or (isinstance(source, dict) and bool(_MADE_WHERE & source.keys()))
+    )
+
+
+#: fields that, beside an ``id``, make a ``meta.json`` a document's record, even a damaged one
+_ONLY_IN_RECORDS = frozenset({"files", "sessions", "carries", "away", "closed_by"})
+#: what a record's ``source`` says of where a document was made
+_MADE_WHERE = frozenset({"host", "cwd", "session", "session_url", "path", "real"})
+
+
 def _stage(
     sources: list[Path], tmp: Path, *, exclude: Iterable[str] = DFLT_EXCLUDE
 ) -> tuple[Path, str, list[str]]:
     """Copy the sources into ``tmp`` and return (main file, kind, relative file list).
 
     Inside a directory, names matching ``exclude`` (glob patterns) are skipped; a file
-    named explicitly is always published.
+    named explicitly is always published. A ``meta.json`` at the top is left out, since the
+    document's own record is kept there. One in a sub-folder is a file like any other, though
+    never the main one, unless it may be a document's record (:func:`_may_be_record`): that
+    is left out wherever it is. Nothing is deleted: a file left out is never copied.
     """
-    ignore = shutil.ignore_patterns(*exclude) if exclude else None
+    excluded = shutil.ignore_patterns(*exclude)
+    taken = False  # whether a file was left out for having the place of the record
+
+    def ignore(folder: str, names: list[str]) -> set[str]:
+        nonlocal taken
+        out, at = excluded(folder, names), Path(folder)
+        if META in names and META not in out and len(sources) == 1 and at == sources[0]:
+            taken = True
+            out = {*out, META}
+        named = [n for n in names if n.lower() == META and (at / n).is_file()]
+        return {*out, *(n for n in named if _may_be_record(at / n))}
+
     if len(sources) == 1 and sources[0].is_dir():
         shutil.copytree(sources[0], tmp, dirs_exist_ok=True, ignore=ignore)
     else:
         for src in sources:
             if src.is_dir():
                 shutil.copytree(src, tmp / src.name, dirs_exist_ok=True, ignore=ignore)
+            elif src.name == META:
+                taken = True
             else:
                 shutil.copy2(src, tmp / src.name)
-    files = sorted(p for p in tmp.rglob("*") if p.is_file() and p.name != META)
-    if not files:
+    if (tmp / META).is_file():  # a disk that ignores case: META.JSON is that file too
+        (tmp / META).unlink()
+        taken = True
+    files = sorted(p for p in tmp.rglob("*") if p.is_file())
+    pages = [p for p in files if p.name != META]
+    if taken and not pages:
+        raise ValueError(
+            f"nothing to publish: annals keeps its own record of a document in {META}, so a "
+            f"file of that name cannot be at the top of one. Publish it under another name"
+        )
+    if not pages:
         raise ValueError("nothing to publish: no files found")
     reserved = [p for p in tmp.iterdir() if p.name in RESERVED]
     if reserved:
         raise ValueError(
             f"a document may not contain {reserved[0].name!r}: annals keeps versions there"
         )
-    main, kind = _pick_main(files)
+    main, kind = _pick_main(pages)
     return main, kind, [str(p.relative_to(tmp)) for p in files]
 
 
@@ -1101,6 +1150,8 @@ class DocStore:
                 missing = [str(p) for p in paths if not p.exists()]
                 if missing:
                     raise FileNotFoundError(", ".join(missing))
+                if self.is_room:  # it lists no file of the record's name
+                    exclude = (*exclude, META)
                 main, kind, files = _stage(paths, tmp, exclude=exclude)
             page_pdf = None
             if pdf and kind == "html":
@@ -1138,7 +1189,7 @@ class DocStore:
                 "created": now_iso(),
                 "size": sum(sizes.values()),
                 "sizes": sizes,
-                "excerpt": _folder_summary(files)
+                "excerpt": folder_summary(files)
                 if kind == FOLDER
                 else _excerpt(main, kind),
             }
@@ -2302,6 +2353,11 @@ def room_meta(
     """
     keys = frozenset(keys)
     out = {k: v for k, v in meta.items() if k in keys}
+    # a page may have come by a way that did not know it was to a room
+    if is_tag_list(files := out.get("files")):
+        out["files"] = [f for f in files if Path(f).name != META]
+    if isinstance(sizes := out.get("sizes"), dict):
+        out["sizes"] = {f: n for f, n in sizes.items() if Path(f).name != META}
     if isinstance(out.get("versions"), list):
         out["versions"] = [
             {k: v[k] for k in _ROOM_VERSION_KEYS if k in v}

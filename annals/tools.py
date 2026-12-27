@@ -39,6 +39,7 @@ from annals.store import (
     DOCS,
     CLOSED_BY,
     COPIED,
+    DFLT_EXCLUDE,
     META,
     ROOM,
     TRASH,
@@ -46,11 +47,13 @@ from annals.store import (
     VERSION_SEP,
     UNKNOWN_PARENT,
     VERSIONS,
+    FOLDER,
     DocStore,
     check_artifact_url,
     check_id,
     carried_by,
     clean_title,
+    folder_summary,
     is_sidecar_of,
     kind_of,
     made_of,
@@ -590,7 +593,10 @@ def publish(
                     drop_tags=dropped if replace_id else (),
                     artifact=artifact,
                     pdf=not no_pdf,
-                    **({"exclude": ()} if all_files else {}),
+                    exclude=(
+                        *(() if all_files else DFLT_EXCLUDE),
+                        *((META,) if settings.room else ()),  # an outbox of one too
+                    ),
                 )
                 glance_warnings.append(_glance_warning_for_file(Path(p), meta))
             docs.append(
@@ -1588,20 +1594,57 @@ def _metas_of_copy(
 def _redact_copy(folder: Path, marks: dict[Path, list[str]]) -> None:
     """Every meta of the copy in ``folder``, its versions' too, without provenance but for
     the ``marks`` (by the path of the meta) of what it was made from, before anything leaves
-    here."""
-    for mp in folder.rglob(META):
-        m = json.loads(mp.read_text(encoding="utf-8"))
-        own = mp.parent == folder or mp.parent.parent == folder / VERSIONS
-        if own and isinstance(m.get("versions"), list):
+    here. A page's own data file of that name is written so too, and a room lists none."""
+    records = [folder / META, *(folder / VERSIONS).glob(f"*/{META}")]
+    for mp in {*folder.rglob(META)}.difference(records):
+        _redact_named_meta(mp)
+    left = {
+        mp: _of_what_is_left(json.loads(mp.read_text(encoding="utf-8")))
+        for mp in records
+    }
+    for mp, m in left.items():
+        if isinstance(m.get("versions"), list):
             m["versions"] = [  # nothing of one that is not in the copy
-                {k: v[k] for k in v if k != "owner_tags"}
+                {
+                    **{k: v[k] for k in v if k != "owner_tags"},
+                    **{k: past[k] for k in v if k == "size" and k in past},
+                }
                 for v in m["versions"]
                 if isinstance(v, dict)
-                and (folder / VERSIONS / str(v.get("n"))).is_dir()
+                and (at := folder / VERSIONS / str(v.get("n"))).is_dir()
+                and isinstance(past := left.get(at / META, {}), dict)
             ]
         if made := marks.get(mp):
             m["made_of"] = made
         mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
+
+
+def _redact_named_meta(path: Path) -> None:
+    """A page's own data file named ``meta.json``, without the keys a record says where it
+    was made with: nobody knows here that it is no record. One that is no json object stops
+    the copy."""
+    said = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    if not isinstance(said, dict):
+        raise ValueError(
+            f"refusing to copy {path.parent.name}/{path.name} to a room: it is not a json object"
+        )
+    path.write_text(json.dumps(without_provenance(said)), encoding="utf-8")
+
+
+def _of_what_is_left(meta: dict[str, Any]) -> dict[str, Any]:
+    """The record ``meta`` of a page without its files named ``meta.json``: their names,
+    their sizes, and what they add to the page's size and to a folder's summary."""
+    files, sizes = meta.get("files"), meta.get("sizes")
+    if not isinstance(files, list) or not any(Path(str(f)).name == META for f in files):
+        return meta
+    files = [f for f in files if Path(str(f)).name != META]
+    out = {**meta, "files": files}
+    if isinstance(sizes, dict):
+        out["sizes"] = {f: n for f, n in sizes.items() if f in files}
+        out["size"] = sum(out["sizes"].values())
+    if meta.get("kind") == FOLDER:
+        out["excerpt"] = folder_summary(files)
+    return out
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1849,8 +1892,6 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
 
     ours, now = copied / META, copied.parent / "there"
     meta = json.loads(ours.read_text(encoding="utf-8"))
-    if meta.get("version", 1) == 1:  # no version is before it
-        return
     try:
         dst.target.get_tree(dst.doc_rel(doc_id), now)
     except KeyError:
@@ -1895,17 +1936,43 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
             if beside == now or any(p.parent != beside for p in beside.rglob(META)):
                 entry = there.get(n) or _unknown_version(n, beside)
                 there[n] = _closed_in_room(folder / META, beside / META, entry)
-            for at in (folder, *(p for p in folder.rglob("*") if p.is_dir())):
-                at.chmod(
-                    at.stat().st_mode | 0o700
-                )  # a copy keeps a read-only folder so
+            _let_change(folder)
             shutil.rmtree(folder)
         folder.parent.mkdir(exist_ok=True)
         beside.rename(folder)
         own[n] = there.get(n) or _unknown_version(n, folder)
     if own:
         meta["versions"] = [own[n] for n in sorted(own, key=int)]
-        ours.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    if record.get("version", 1) == meta.get("version", 1):
+        _give_back(now, record, copied, meta)
+    ours.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+
+
+def _give_back(
+    here: Path, record: dict[str, Any], copied: Path, meta: dict[str, Any]
+) -> None:
+    """Put into the page ``copied`` from a room, and into its ``meta``, the files a room does
+    not list (:func:`_redact_named_meta`), as the same page has them ``here``."""
+    files = record.get("files")
+    held = [p for p in here.rglob(META) if p.parent != here and p.is_file()]
+    held = [p for p in held if is_tag_list(files) and str(p.relative_to(here)) in files]
+    if not held or not _same_files(here, copied):
+        return
+    _let_change(copied)
+    for path in held:
+        to = copied / path.relative_to(here)
+        to.parent.mkdir(parents=True, exist_ok=True)
+        to.write_bytes(path.read_bytes())
+    meta.update({k: record[k] for k in ("files", "sizes", "size") if k in record})
+    if meta.get("kind") == FOLDER:
+        meta["excerpt"] = folder_summary(meta["files"])
+
+
+def _let_change(folder: Path) -> None:
+    """Make a folder of a copy, and those in it, ones that can be changed: a copy keeps the
+    modes of what it was made from."""
+    for at in (folder, *(p for p in folder.rglob("*") if p.is_dir())):
+        at.chmod(at.stat().st_mode | 0o700)
 
 
 def _closed_in_room(theirs: Path, kept: Path, entry: dict[str, Any]) -> dict[str, Any]:
