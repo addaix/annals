@@ -522,7 +522,7 @@ def mk_share_api(
         body = _filtered(rec, request, doc_id, rel, files, text).encode("utf-8")
         body = with_base(
             serve_html(body, media_relay=False),
-            scope.raw_url(doc_id, dir_of(rel) + "/" if dir_of(rel) else ""),
+            scope.raw_url(doc_id, dir_of(rel)),
         )
         csp = f"{RAW_SANDBOX_CSP}; frame-ancestors 'none'"
         if fb := _fb(rec):

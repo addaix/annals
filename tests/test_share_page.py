@@ -3,6 +3,7 @@ answers as one Markdown file and one PDF, under the share's own token, expiry an
 
 import re
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -327,3 +328,17 @@ def test_render_slots_limit_per_link_and_in_all():
     assert slots.acquire("b") and not slots.acquire("c")
     slots.release("a")
     assert slots.acquire("c")
+
+
+@pytest.mark.parametrize("folder", ["site", "a b/deep"])
+def test_an_html_page_in_a_subfolder_is_shared_with_its_files(client, shares, store, tmp_path, folder):
+    src = tmp_path / "out"
+    (src / folder / "img").mkdir(parents=True)
+    (src / folder / "index.html").write_text(HTML_PAGE)
+    (src / folder / "img" / "a.png").write_bytes(b"\x89PNG")
+    d = store.publish(src, title="Site")
+    link = f"/{shares.create(d['id'])['token']}"
+    page = client.get(f"{link}/")
+    base = re.search(r'<base href="([^"]+)">', page.text).group(1)
+    assert base == f"{link}/raw/{d['id']}/{quote(folder)}/"
+    assert client.get(base + "img/a.png").content == b"\x89PNG"
