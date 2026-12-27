@@ -76,7 +76,7 @@
   function api(path, opts) {
     return fetch(API + path, Object.assign({ credentials: "same-origin" }, opts || {})).then(function (r) {
       if (r.status === 401) { if (SHARE) location.reload(); else toLogin(); throw new Error("login"); }
-      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { var e = new Error(b.detail || r.statusText); e.status = r.status; throw e; });
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { var e = new Error(b.detail || r.statusText); e.status = r.status; e.allow = b.allow; throw e; });
       return r.json();
     });
   }
@@ -3244,7 +3244,8 @@
       var n = usable().length;
       make.lastChild.textContent = mode === "one" ? "Make the link" : "Make " + n + (n === 1 ? " link" : " links");
     }
-    /* "Share it anyway" answers one refusal of a document tagged private: it resends exactly
+    /* "Share it anyway" answers one refusal (a document tagged private, or one that looks like
+       it holds a key: the server names which, in `allow`): it resends exactly
        the request refused, and a change to the choices takes it away (the form no longer
        shows what it would share) */
     function dropAnyway() { var b = result.querySelector(".share-anyway"); if (b) b.remove(); }
@@ -3273,13 +3274,17 @@
       var share = null;
       api("/shares", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
         .then(function (s) { share = s; return forNotebook ? api("/shares/" + encodeURIComponent(s.token) + "/sources") : null; })
-        .then(function (out) { result.innerHTML = ""; if (forNotebook) drawEach(share, out); else drawOne(share, sentPw); redraw(); })
+        .then(function (out) {
+          result.innerHTML = ""; if (forNotebook) drawEach(share, out); else drawOne(share, sentPw); redraw();
+          if (share.unchecked) result.appendChild(h("p", { class: "muted share-unchecked" }, [share.unchecked.charAt(0).toUpperCase() + share.unchecked.slice(1) + "."]));
+        })
         .catch(function (e) {
           if (share) api("/shares/" + encodeURIComponent(share.token), { method: "DELETE" }).catch(function () {});   /* never leave a link nobody was shown */
           result.innerHTML = "";
           result.appendChild(h("p", { class: "err", role: "alert" }, ["Could not make " + (forNotebook ? "the links" : "the link") + ": " + (e.message || e)]));
-          if (e.status === 409 && !body.allow_private) {   /* tagged private: sharing it takes a deliberate tap */
-            result.appendChild(h("button", { type: "button", class: "btn share-anyway", onclick: function () { send(Object.assign({}, body, { allow_private: true }), sentPw, forNotebook); } }, ["Share it anyway"]));
+          if (e.status === 409 && e.allow && !body[e.allow]) {   /* sharing it takes a deliberate tap */
+            var anyway = {}; anyway[e.allow] = true;
+            result.appendChild(h("button", { type: "button", class: "btn share-anyway", onclick: function () { send(Object.assign({}, body, anyway), sentPw, forNotebook); } }, ["Share it anyway"]));
           }
         })
         .then(function () { pending(make, false); });

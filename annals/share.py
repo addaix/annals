@@ -62,6 +62,7 @@ from caplinks import (  # noqa: F401  (ScryptHasher, is_expired, parse_expires: 
     parse_expires,
 )
 
+from annals.keys import KeysFound, Scanner, files_in_docs, look, safe_name, words_of
 from annals.pagepdf import button_href, strip_button
 from annals.store import (
     SWAP_STEP_S,
@@ -1097,6 +1098,7 @@ def make_share(
     feedback: bool = False,
     discuss: bool = False,
     allow_private: bool = False,
+    allow_keys: bool = False,
 ) -> dict[str, Any]:
     """Make a share link: the one function behind the page's Share button and ``annals share``.
 
@@ -1108,7 +1110,9 @@ def make_share(
     ``feedback``, the link to hand over); with ``discuss`` they also see and answer each
     other's comments. A share reaching a document tagged :data:`PRIVATE_TAG` is refused
     (:class:`PrivateShareError`) unless ``allow_private``; ``private`` in the result lists
-    the ids of those it reached anyway. The other arguments are :meth:`Shares.create`'s.
+    the ids of those it reached anyway. One that opens what looks like a key or a token is
+    refused too (:class:`annals.keys.KeysFound`) unless ``allow_keys``; ``keys`` then says
+    where, and ``unchecked`` what was not looked at. The other arguments are :meth:`Shares.create`'s.
     """
     if discuss and not feedback:
         raise ValueError("discuss is a kind of feedback share: pass feedback too")
@@ -1138,6 +1142,7 @@ def make_share(
         files_of=files_of,
         feedback={"discuss": bool(discuss)} if feedback else None,
         allow_private=allow_private,
+        allow_keys=allow_keys,
     )
     return {
         **rec,
@@ -1193,7 +1198,7 @@ PRIVATE_TAG = "private"
 
 def said_private(titles: list[str]) -> str:
     """Which documents were refused, and why, for every surface that hands documents out."""
-    named = ", ".join(repr(t) for t in titles[:3]) + (
+    named = ", ".join(repr(safe_name(str(t))) for t in titles[:3]) + (
         f" and {len(titles) - 3} more" if len(titles) > 3 else ""
     )
     return (
@@ -1275,7 +1280,7 @@ def refuse_withdrawn(store: DocStore, meta: dict[str, Any], *, read=None) -> Non
 def said_withdrawn(meta: Mapping[str, Any], gone: Iterable[str]) -> str:
     """Why a document made from ``gone`` is not handed out, and the way on."""
     return (
-        f"refused: {meta.get('title') or meta['id']!r} was made from {', '.join(gone)}, "
+        f"refused: {safe_name(str(meta.get('title') or meta['id']))!r} was made from {', '.join(gone)}, "
         "which is in the bin, or not here any more, or cannot be read. Restore that one, or make this one "
         "again from the others; if this is a copy, copy it here again."
     )
@@ -1475,6 +1480,10 @@ class _Answers:
             return cell[2]
 
 
+def _title(meta: dict[str, Any] | None) -> str:
+    return str((meta or {}).get("title") or "")
+
+
 class Shares:
     """Create, read, list and revoke shares of a :class:`DocStore`'s documents.
 
@@ -1495,11 +1504,13 @@ class Shares:
         clock: Callable[[], datetime] = now_utc,
         tags: Mapping[str, list[str]] | None = None,
         ttl_s: float = DFLT_TAGS_TTL_S,
+        scan: Scanner | None = None,
     ):
-        """Keep shares of ``store``'s documents; ``hasher`` checks share passwords, ``clock`` gives the current time (replaced in tests) and ``ttl_s`` is how long a link may still open a document that was just made private."""
+        """Keep shares of ``store``'s documents; ``hasher`` checks share passwords, ``clock`` gives the current time (replaced in tests) and ``ttl_s`` is how long a link may still open a document that was just made private. ``scan`` finds what looks like a key in a text (:func:`annals.keys.default_scanner`)."""
         self.store = store
         self.clock = clock
         self._tags = tags
+        self._scan = scan
         # half each: an answer may rest on tags read that long before it
         self._tag_file = tags_reader(store.target, ttl_s=ttl_s / 2)
         self._answers = _Answers(ttl_s=ttl_s / 2)
@@ -1600,7 +1611,8 @@ class Shares:
                     unknown.append(x)
             if unknown:
                 raise ValueError(
-                    f"not files of {doc_id}: {unknown[:5]}; its files: {all_files[:20]}"
+                    f"not files of {doc_id}: {unknown[:5]}; "
+                    f"its files: {[safe_name(f) for f in all_files[:20]]}"
                 )
         if meta["main"] in exclude:
             raise ValueError(f"{meta['main']} is the page itself; it is always shared")
@@ -1674,6 +1686,7 @@ class Shares:
         files_of: Callable[[dict[str, Any]], list[str]] | None = None,
         feedback: dict[str, Any] | None = None,
         allow_private: bool = False,
+        allow_keys: bool = False,
     ) -> dict[str, Any]:
         """Share a document or a group (``ref`` is its id); return the record (no hash).
 
@@ -1690,7 +1703,9 @@ class Shares:
         (:mod:`annals.feedback`). A share reaching any document tagged :data:`PRIVATE_TAG`
         is refused (:class:`PrivateShareError`, before anything is written) unless
         ``allow_private``; the record returned then lists their ids in ``private`` (it is
-        not stored).
+        not stored). So is one that opens what looks like a key or a token
+        (:mod:`annals.keys`), unless ``allow_keys``; the record returned says where in
+        ``keys`` and, in ``unchecked``, what was not looked at (neither is stored).
         """
         check_id(ref)
         include = None if include is None else [x for x in include if x]
@@ -1713,8 +1728,13 @@ class Shares:
         if kind == "doc":
             for i in docs:
                 refuse_withdrawn(self.store, self.store.meta(i), read=read)
+        title = title or default_title or ref
+        words = [words_of(title), *(words_of(_title(read(i)), doc=i) for i in docs)]
+        seen = look([*words, *files_in_docs(self.store, docs)], scan=self._scan)
+        if seen.keys and not allow_keys:
+            raise KeysFound(seen, opened_by="a share link opens it to others")
         fields = {
-            "title": title or default_title or ref,
+            "title": title,
             "root": {"kind": kind, "id": ref},
             "docs": docs,
             # said by who shares, so a document made private later closes (:meth:`status`)
@@ -1727,7 +1747,12 @@ class Shares:
             password=password,
             expires=expires,
         )
-        return {**rec, "private": [m["id"] for m in private]}
+        return {
+            **rec,
+            "private": [m["id"] for m in private],
+            "keys": [str(k) for k in seen.keys],
+            "unchecked": seen.unread,
+        }
 
     def included(
         self, record: dict[str, Any]

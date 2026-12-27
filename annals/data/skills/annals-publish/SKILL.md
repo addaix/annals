@@ -215,6 +215,7 @@ Each row has `url`, the document opened on the passage: give the owner that link
 
 - Do not paste the document into the chat as well as publishing it: the link is the deliverable.
 - Do not publish secrets, credentials, or private data the owner has not seen; the page is private to them, but it is still a copy.
+- A warning that a page "looks like it holds a key or a token" names the file, the line and the kind: take it out, publish again with `--replace`, and tell the owner, since the value may have to be changed where it is used. A share, a room or a new version that a live link opens is refused over it. Pass `--allow-keys` only when you have read that line and it is no secret, or when the owner says so.
 - Do not create one group per document; a group is for a set the user should read together.
 - A new version keeps the last one's `private` and `noindex` tags whatever `--tags` says; only when the owner asks to open the page, lift one with `--drop-tags private` beside `--replace`.
 - Do not republish a living page as a new document each time; `--replace` it, so the owner's link stays current.

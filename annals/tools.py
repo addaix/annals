@@ -19,6 +19,7 @@ import time
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import replace as _with
+from functools import partial
 from pathlib import Path
 
 from annals.catalog import owner_tags, with_owner_tags
@@ -32,6 +33,23 @@ from annals.config import (
     write_config,
 )
 from annals.docfilter import DocFilter, parse_meta
+from annals.keys import (
+    NAME,
+    OPENING,
+    PUBLISHING,
+    TITLE,
+    File,
+    KeysFound,
+    Look,
+    files_in,
+    files_in_docs,
+    holds_key,
+    is_past,
+    listed,
+    look,
+    safe_name,
+    words_of,
+)
 from annals.store import (
     _marks_in,
     _owner_withheld,
@@ -44,6 +62,7 @@ from annals.store import (
     META,
     ROOM,
     TRASH,
+    UNTITLED,
     SIDECAR_MEDIA_KINDS,
     VERSION_SEP,
     UNKNOWN_PARENT,
@@ -60,6 +79,7 @@ from annals.store import (
     made_of,
     mark_of,
     meta_reader,
+    mk_id,
     is_record,
     parents_of,
     sources_of,
@@ -355,9 +375,9 @@ def _relative_link_warnings(
         )
         if problems:
             out.append(
-                f"{Path(p).name}: {len(problems)} relative link"
+                f"{safe_name(Path(p).name)}: {len(problems)} relative link"
                 f"{'' if len(problems) == 1 else 's'} the page cannot follow: "
-                + "; ".join(problems[:MAX_LINK_PROBLEMS])
+                + "; ".join(map(safe_name, problems[:MAX_LINK_PROBLEMS]))
                 + ("; and more" if len(problems) > MAX_LINK_PROBLEMS else "")
             )
     return out
@@ -395,7 +415,7 @@ def _link_warning_for_file(path: Path) -> str | None:
     if path.suffix.lower() not in LINK_CHECKED_SUFFIXES or not path.is_file():
         return None
     try:
-        return _link_warning(path.name, path.read_text(encoding="utf-8"))
+        return _link_warning(safe_name(path.name), path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return None
 
@@ -414,7 +434,7 @@ def _glance_warning_for_file(path: Path, meta: dict[str, Any]) -> str | None:
         return None
     page = path / meta["main"] if path.is_dir() else path
     try:
-        return _glance_warning(page.name, page.read_text(encoding="utf-8"))
+        return _glance_warning(safe_name(page.name), page.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return None
 
@@ -441,6 +461,77 @@ MAX_LINK_PROBLEMS = 5
 UPSERT_LOCK_TTL_S = 120
 
 
+#: why a key matters there, as :class:`annals.keys.KeysFound` says it
+ROOM_OPENS = "a room shows what it holds to people outside"
+LINK_OPENS = "a share link that is live opens it to others"
+OUTBOX_OPENS = (
+    "a share link may open it to others where this goes, which is not seen here"
+)
+
+
+def _key_warnings(
+    published: list[tuple[str, dict[str, Any]]],
+    looks: list[list[tuple[Look, str]]],
+    renamed: list[bool],
+) -> list[str]:
+    """What to say of what looked like a key in what was just published. A doubtful one, and
+    a file that is no text, count only where others can read it. ``renamed``: whether its
+    title, or a tag, was left out."""
+    said = []
+    for (path, _), found, left_out in zip(published, looks, renamed):
+        name = "stdin" if path == "-" else safe_name(Path(path).name)
+        for seen, opened_by in found:
+            if keys := [k for k in seen.keys if opened_by or k.likely]:
+                said.append(
+                    f"{name}: looks like it holds a key or a token: {listed(keys)}"
+                    + (f"; {opened_by}" if opened_by else "")
+                )
+            if unread := _unread(seen, opened_by):
+                said.append(f"{name}: {unread}")
+        if left_out and any(seen.keys for seen, _ in found):
+            said.append(f"{name}: its title and its tags go without it")
+    return said
+
+
+def _unread(seen: Look, opened_by: str) -> str | None:
+    """What to say of what was not looked at: all of it only where others read it for sure."""
+    return seen.unread if opened_by in (ROOM_OPENS, LINK_OPENS) else seen.cut_short
+
+
+#: who else reads a page at once: why (see :data:`ROOM_OPENS`) and which files, ``None`` for
+#: all of them; or ``None`` for nobody
+Readers = tuple[str, "set[str] | None"] | None
+
+
+def _readers_there(settings: Settings) -> Callable[[str], Readers]:
+    """Who else reads a document as soon as it is put there under an id."""
+    links: dict[str, set[str]] | None = None
+    shared: set[str] | None = None  # by any link, read in one go: a host may be far
+
+    def readers(doc_id: str) -> Readers:
+        nonlocal links, shared
+        if settings.room:
+            return ROOM_OPENS, None
+        if settings.outbox:
+            return OUTBOX_OPENS, None
+        if shared is None:
+            from annals.share import SHARES
+
+            records = _store(settings).target.read_metas(SHARES, pattern="*.json")
+            scopes = [r.get("docs") for r in records if isinstance(r, dict)]
+            shared = {i for docs in scopes if isinstance(docs, dict) for i in docs}
+        if doc_id not in shared:
+            return None
+        if links is None:
+            links = {}
+            for link in _shares(settings).list():
+                for i, files in link["docs"].items():
+                    links.setdefault(i, set()).update(files or ())
+        return (LINK_OPENS, links[doc_id]) if doc_id in links else None
+
+    return readers
+
+
 def publish(
     paths: list[str],
     *,
@@ -461,6 +552,7 @@ def publish(
     meta: list[str] | None = None,
     upsert: str | None = None,
     drop_tags: str = "",
+    allow_keys: bool = False,
 ) -> dict[str, Any]:
     """Publish one document and print its link; several paths become several documents.
 
@@ -493,7 +585,12 @@ def publish(
     without linking to it gets a warning on stderr (:mod:`annals.linkcheck`); it is
     published either way. ``no_link_check`` turns that check off. A long
     markdown page with no picture, nothing folded and few links gets one too
-    (:mod:`annals.glance`), unless it holds ``<!-- glance: off: why -->``.
+    (:mod:`annals.glance`), unless it holds ``<!-- glance: off: why -->``. A page that looks
+    like it holds a key or a token gets one that says where, and never what
+    (:mod:`annals.keys`; needs the ``scan`` extra), and none in its title or its id. What
+    opens it to others at once is refused unless ``allow_keys``: a room, or a new version
+    (``replace``, ``upsert``) of a page that a live share link opens, or may open where an
+    outbox goes.
 
     An html page gets its own Download PDF button, inside the page, so it survives "open
     full page", raw links and shares, and ``<stem>.pdf`` printed beside it (headless
@@ -578,6 +675,43 @@ def publish(
             )
         store = _writable(settings)
     docs = []
+    looks: list[list[tuple[Look, str]]] = []  # of each document, and who else reads it
+    renamed: list[bool] = []  # whether its title, or a tag, was left out
+
+    def look_for_keys(path: str, folder: Path, meta: dict[str, Any]) -> None:
+        name = "" if path == "-" else Path(path).name
+        in_name = look([File(name, 0, bytes)]).keys
+        words = look([words_of(meta["title"], meta["tags"])]) + Look(in_name)
+        tags, untitled = (
+            meta["tags"],
+            meta["title"] == UNTITLED and any(k.likely for k in in_name),
+        )
+        if holds_key(meta["title"]):
+            untitled = True
+            meta["title"] = UNTITLED
+            if not replace_id:
+                meta["id"] = mk_id(UNTITLED)
+        meta["tags"] = [t for t in meta["tags"] if not holds_key(t)]
+        renamed.append(untitled or tags != meta["tags"])
+        files = list(files_in(folder))
+        opens_at_once = settings.room or (replace_id and settings.outbox)
+        seen = words + look(files, within=OPENING if opens_at_once else PUBLISHING)
+        reads = None
+        if settings.room or (replace_id and (seen.keys or seen.unread)):
+            reads = _readers_there(settings)(replace_id or meta["id"])
+        if reads is None:
+            looks.append([(seen, "")])
+            return
+        opened_by, opens = reads
+        if opens is None:
+            shown, rest = seen, Look()
+        else:
+            shown = words + look(f for f in files if f.name in opens)
+            rest = look(f for f in files if f.name not in opens)
+        if shown.keys and not allow_keys:
+            raise KeysFound(shown, opened_by=opened_by)
+        looks.append([(shown, opened_by), (rest, "")])
+
     link_warnings = []
     glance_warnings = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
@@ -613,6 +747,7 @@ def publish(
                     drop_tags=dropped if replace_id else (),
                     artifact=artifact,
                     pdf=not no_pdf,
+                    check=partial(look_for_keys, p),
                 )
                 glance_warnings.append(_glance_warning("stdin", text))
             else:
@@ -628,6 +763,7 @@ def publish(
                     drop_tags=dropped if replace_id else (),
                     artifact=artifact,
                     pdf=not no_pdf,
+                    check=partial(look_for_keys, p),
                     exclude=(
                         *(() if all_files else DFLT_EXCLUDE),
                         *((META,) if settings.room else ()),  # an outbox of one too
@@ -643,6 +779,16 @@ def publish(
             )
             published.append((p, meta))
 
+    def publish_units_or_say() -> None:
+        try:
+            publish_units()
+        except KeysFound as e:
+            if docs:
+                e.args = (
+                    f"{e} Published before it: {', '.join(d['url'] for d in docs)}.",
+                )
+            raise
+
     if (
         upsert is not None
     ):  # the lookup and the publish are one step: no twin from a race
@@ -651,9 +797,9 @@ def publish(
             if found:  # a pending replacement stands for the document it replaces
                 replace_id = found[0].get("replaces") or found[0]["id"]
                 created = False
-            publish_units()
+            publish_units_or_say()
     else:
-        publish_units()
+        publish_units_or_say()
     result: dict[str, Any] = docs[0] if len(docs) == 1 else {"docs": docs}
     if upsert is not None:
         result["created"] = created
@@ -666,7 +812,8 @@ def publish(
                 store=None if settings.outbox else store,
             )
         )
-    warnings = [w for w in link_warnings + glance_warnings if w]
+    key_warnings = _key_warnings(published, looks, renamed)
+    warnings = [w for w in key_warnings + link_warnings + glance_warnings if w]
     if not settings.configured:
         warnings.insert(
             0,
@@ -1539,6 +1686,8 @@ def _copy_doc(
     *,
     room: bool = False,
     allow_private: bool = False,
+    allow_keys: bool = False,
+    readers: Callable[[str], Readers] = lambda doc_id: None,
     stays_out: Callable[[str], bool] = lambda doc_id: False,
     there: Container[str] = (),
 ) -> dict[str, Any] | None:
@@ -1557,6 +1706,7 @@ def _copy_doc(
             return None
         meta = _whole_document(src, doc_id)
         before, changed = _closing_now(src, dst, doc_id, untold=allow_private), []
+        keys_said: list[str] = []
 
         def not_now(i: str) -> bool:
             if stays_out(i):
@@ -1583,6 +1733,9 @@ def _copy_doc(
                 room
             ):  # what it was made from is told by marks: withdrawing one withdraws it
                 _leave_withdrawn_versions(src, doc_id, folder)
+            if reads := readers(doc_id):
+                keys_said = _keys_in_copy(doc_id, folder, reads, allow_keys=allow_keys)
+            if room:
                 read = meta_reader(src)
                 metas = _metas_of_copy(folder, doc_id, read)
                 _redact_copy(folder, {p: made_of(src, m, read=read) for p, m in metas})
@@ -1590,7 +1743,8 @@ def _copy_doc(
             if src.is_room and not room:
                 _keep_versions_there(dst, doc_id, folder)
             if dst.take_in(folder, doc_id, unless=not_now):
-                return {**meta, "kept_closed": sorted(before.there - before.here)}
+                kept_closed = sorted(before.there - before.here)
+                return {**meta, "kept_closed": kept_closed, "keys": keys_said}
         if not changed:
             return None
     raise RuntimeError(f"{doc_id} keeps changing here while it is copied; try again")
@@ -1913,6 +2067,68 @@ def _leave_withdrawn_versions(src: DocStore, doc_id: str, copied: Path) -> None:
             shutil.rmtree(folder)
 
 
+def _keys_in_copy(
+    doc_id: str, copied: Path, reads: Readers, *, allow_keys: bool
+) -> list[str]:
+    """Look for keys in the copy of ``doc_id`` in ``copied``, which others read as soon as it
+    is there: what to say of it. :class:`KeysFound` when the page holds one, unless
+    ``allow_keys``. An earlier version that does is taken out all the same: nobody was asked
+    about that one."""
+    import shutil
+
+    opened_by, opens = reads
+    files = [f._replace(doc=doc_id) for f in files_in(copied)]
+    now = [f for f in files if not is_past(f.name)]
+    seen = look(
+        [
+            _words_in(copied, doc_id),
+            *(f for f in now if opens is None or f.name in opens),
+        ]
+    )
+    if seen.keys and not allow_keys:
+        raise KeysFound(seen, opened_by=opened_by)
+    said = []
+    if seen.keys:
+        said.append(f"as --allow-keys asked, {opened_by}: {listed(seen.keys)}")
+    past = copied / VERSIONS
+    for version in sorted(p for p in past.glob("*") if p.is_dir()):
+        if opened_by != ROOM_OPENS:  # a link opens the page as it is now
+            break
+        prefix = f"{VERSIONS}/{version.name}/"
+        old = look(
+            [
+                _words_in(version, doc_id),
+                *(f for f in files if f.name.startswith(prefix)),
+            ]
+        )
+        if old.keys:
+            shutil.rmtree(version)
+            said.append(
+                "left out, since it looks like it holds a key or a token: version "
+                f"{version.name} of {doc_id}"
+            )
+        else:
+            seen += Look((), old.too_much, old.no_text, old.scanned)
+    if unread := _unread(seen, opened_by):
+        said.append(f"{unread}; {opened_by}")
+    return said
+
+
+def _words_in(folder: Path, doc_id: str) -> File:
+    """The title and the tags of the document, or the version of one, in ``folder``."""
+    try:
+        meta = json.loads((folder / META).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        meta = None
+    return _words_of(meta if isinstance(meta, dict) else {}, doc_id)
+
+
+def _words_of(meta: dict[str, Any], doc_id: str) -> File:
+    tags = meta.get("tags")
+    tags = split_tags(tags) if is_tag_list(tags) else ()
+    return words_of(str(meta.get("title") or ""), tags, doc=doc_id)
+
+
 def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
     """Put into the copy of ``doc_id`` in ``copied``, which comes from a room, the versions
     before its own as they are there: those the room was not given, and those it has too,
@@ -2108,6 +2324,7 @@ def copy(
     target: str | None = None,
     base_url: str | None = None,
     allow_private: bool = False,
+    allow_keys: bool = False,
 ) -> dict[str, Any]:
     """Copy documents or groups to a named target, keeping their ids; print the new link.
 
@@ -2121,7 +2338,10 @@ def copy(
     ``private`` or made from one (nothing is copied), unless ``allow_private``: the tags
     you gave on your own page stay there, so the room could not tell. An earlier version
     that was private is left out of the copy, unless ``allow_private``, and so is, always, one
-    made from a document that is in the bin or deleted here. A copy to another
+    made from a document that is in the bin or deleted here. It is refused too when a page
+    looks like it holds a key or a token (:mod:`annals.keys`), unless ``allow_keys``; an
+    earlier version that does is always left out. So is a copy over a page that a live share
+    link opens there. A copy to another
     annals carries ``private`` and ``noindex``, whoever gave them, and a document made from
     a private one is tagged so there.
 
@@ -2143,6 +2363,7 @@ def copy(
     copied: list[dict[str, Any]] = []
     done: set[str] = set()  # each goes once, also when named and in a group
     closed_there: dict[str, list[str]] = {}
+    keys_said: list[str] = []
     group_out: dict[str, Any] | None = None
 
     def resolved(ref: str) -> tuple[str, dict[str, Any] | None]:
@@ -2193,10 +2414,21 @@ def copy(
 
     # tags nobody can read stop the copy: it could not say what they close
     owners = None if room and allow_private else [tags_through(src.target)]
+    ids = [i for ident, g in wanted for i in (g["docs"] if g else [ident])]
+    ids = [i for i in ids if i not in why.keys() | withdrawn]
     if room and owners is not None:
-        ids = [i for ident, g in wanted for i in (g["docs"] if g else [ident])]
-        ids = [i for i in ids if i not in why.keys() | withdrawn]
         _refuse_private(src, ids, owners)
+    readers = _readers_there(dst_settings)
+    titles = [words_of(g["title"], doc=i) for i, g in wanted if g and room]
+    if not allow_keys:  # looked at before anything is copied, and again as it goes
+        to_look_at = _to_look_at(src, ids, readers)
+        if titles:
+            to_look_at.setdefault(ROOM_OPENS, []).extend(titles)
+        for opened_by, looked_at in to_look_at.items():
+            if (seen := look(looked_at)).keys:
+                raise KeysFound(seen, opened_by=opened_by)
+    elif told := look(titles).keys:
+        keys_said.append(f"as --allow-keys asked, {ROOM_OPENS}: {listed(told)}")
     if room and not dst_settings.outbox:
         dst.mark_room()
 
@@ -2210,6 +2442,8 @@ def copy(
             doc_id,
             room=room,
             allow_private=room and allow_private,
+            allow_keys=allow_keys,
+            readers=readers,
             stays_out=stays_out,
             there=there,
         )
@@ -2219,6 +2453,7 @@ def copy(
             else:
                 withdrawn.add(doc_id)
             return
+        keys_said.extend(m["keys"])
         if m["kept_closed"]:
             closed_there[doc_id] = m["kept_closed"]
         url = _doc_url(dst_settings, doc_id)
@@ -2249,6 +2484,8 @@ def copy(
                 "group_url": _group_url(dst_settings, g["id"]),
             }
     except Exception as e:
+        if isinstance(e, KeysFound) and copied:
+            e.args = (f"{e} Copied before it: {', '.join(d['url'] for d in copied)}.",)
         opened = {d["id"] for d in copied}
         with suppress(OSError, RuntimeError):  # what is open now, however far it went
             opened |= {i for i in back if dst.target.exists(f"{DOCS}/{i}/{META}")}
@@ -2265,6 +2502,8 @@ def copy(
         room=room,
         to=_to_flag(to),
     )
+    if keys_said:
+        said["warning"] = _joined([*filter(None, [said.get("warning")]), *keys_said])
     if dst_settings.outbox:
         unseen = (
             "this target is an outbox, so what was withdrawn or closed where it is read cannot be "
@@ -2274,6 +2513,23 @@ def copy(
     if group_out:
         return {**group_out, "url": group_out["group_url"], "docs": copied, **said}
     return {**(copied[0] if len(copied) == 1 else {"docs": copied}), **said}
+
+
+def _to_look_at(
+    src: DocStore,
+    doc_ids: list[str],
+    readers: Callable[[str], Readers],
+) -> dict[str, list[File]]:
+    """What of ``doc_ids`` others read as soon as it is there, by why they do."""
+    out: dict[str, list[File]] = {}
+    for i in dict.fromkeys(doc_ids):
+        if reads := readers(i):
+            opened_by, opens = reads
+            meta = src.meta(i)
+            files = [f for f in meta.get("files") or () if opens is None or f in opens]
+            looked_at = out.setdefault(opened_by, [])
+            looked_at += [_words_of(meta, i), *files_in_docs(src, {i: files})]
+    return out
 
 
 def _joined(warnings: list[str]) -> str:
@@ -2487,6 +2743,7 @@ def share(
     feedback: bool = False,
     discuss: bool = False,
     allow_private: bool = False,
+    allow_keys: bool = False,
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
@@ -2512,7 +2769,9 @@ def share(
     first) is the link to hand over; each reviewer sees only their own comments unless
     ``discuss``, which lets them see and answer each other's.
     A document tagged ``private`` (or a group holding one) is refused unless
-    ``allow_private``; with it, the link is made and a warning names what it reaches.
+    ``allow_private``; with it, the link is made and a warning names what it reaches. So is
+    one that looks like it holds a key or a token, unless ``allow_keys``: the refusal says
+    where it is and never what (:mod:`annals.keys`; needs the ``scan`` extra).
 
     The link is made by :func:`annals.share.make_share`, as the page's Share button makes
     it: the two give the same link for the same choices.
@@ -2535,6 +2794,7 @@ def share(
         feedback=feedback,
         discuss=discuss,
         allow_private=allow_private,
+        allow_keys=allow_keys,
     )
     out = _share_out(settings, rec)
     notes = [f"expires {out['expires']}" if out["expires"] else "never expires"]
@@ -2567,6 +2827,13 @@ def share(
             f"this link reaches {n} document{'s' if n != 1 else ''} tagged 'private' "
             f"({', '.join(rec['private'])}), shared as --allow-private asked"
         )
+    if rec.get("keys"):
+        warnings.append(
+            "this link opens what looks like a key or a token, as --allow-keys asked: "
+            + listed(rec["keys"])
+        )
+    if rec.get("unchecked"):
+        warnings.append(rec["unchecked"])
     local = urlsplit(settings.base_url).hostname in ("127.0.0.1", "localhost", "::1")
     if settings.share_base_url == f"{settings.base_url}/shared" and not local:
         warnings.append(
