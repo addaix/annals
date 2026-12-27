@@ -8,7 +8,7 @@ import pytest
 from annals.__main__ import run
 from annals.glance import glance_warning
 from annals.store import DocStore
-from annals.tools import publish
+from annals.tools import dash_reads, publish
 
 PARAGRAPH = "The garden club met again and talked about the beds by the gate. " * 6
 LONG = "# Minutes\n\n" + (PARAGRAPH + "\n\n") * 12
@@ -117,15 +117,15 @@ def test_no_text_makes_a_publish_wait(text):
     assert time.perf_counter() - start < 3
 
 
-def test_a_folder_is_measured_by_its_main_page_and_stdin_by_its_text(tmp_path, monkeypatch):  # fmt: skip
+def test_a_folder_is_measured_by_its_main_page_and_stdin_by_its_text(tmp_path):  # fmt: skip
     folder = tmp_path / "doc"
     folder.mkdir()
     (folder / "index.md").write_text(LONG)
     (folder / "bed.png").write_bytes(b"x")
     to = {"target": str(tmp_path / "data"), "base_url": "https://example.com/annals"}
     assert "index.md: hard to take in" in publish([str(folder)], **to)["warning"]
-    monkeypatch.setattr("sys.stdin", io.StringIO(LONG))
-    assert "stdin: hard to take in" in publish(["-"], title="M", **to)["warning"]
+    with dash_reads(io.StringIO(LONG)):
+        assert "stdin: hard to take in" in publish(["-"], title="M", **to)["warning"]
 
 
 def test_every_other_warning_is_kept(sent):

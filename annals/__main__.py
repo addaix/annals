@@ -8,7 +8,7 @@ import sys
 
 import cw
 
-from annals.tools import _dispatch_funcs
+from annals.tools import _dispatch_funcs, dash_reads
 
 #: the shape ``publish`` (or ``share``) returns for one link; only that shape prints bare
 PUBLISH_KEYS = frozenset(
@@ -98,16 +98,17 @@ def run(argv=None, *, out=None, err=None) -> int:
     as_json = JSON_FLAG in argv
     argv = [a for a in argv if a != JSON_FLAG]
     try:
-        return cw.dispatch(
-            _dispatch_funcs,
-            argv,
-            prog="annals",
-            convention=cw.MODERN,
-            decode=_decode,
-            egress=lambda result, **kw: _egress(result, as_json=as_json, **kw),
-            out=out,
-            err=err,
-        )
+        with dash_reads(sys.stdin):
+            return cw.dispatch(
+                _dispatch_funcs,
+                argv,
+                prog="annals",
+                convention=cw.MODERN,
+                decode=_decode,
+                egress=lambda result, **kw: _egress(result, as_json=as_json, **kw),
+                out=out,
+                err=err,
+            )
     except EXPECTED_ERRORS as e:
         print(f"annals: {type(e).__name__}: {e}", file=err or sys.stderr)
         return 1

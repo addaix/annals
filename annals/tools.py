@@ -9,7 +9,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 from __future__ import annotations
 
 from collections.abc import Callable, Container, Iterable, Iterator
-from typing import Any
+from typing import Any, TextIO
 import dataclasses
 import json
 import os
@@ -17,6 +17,7 @@ import hashlib
 import socket
 import time
 from contextlib import contextmanager, suppress
+from contextvars import ContextVar
 from dataclasses import replace as _with
 from pathlib import Path
 
@@ -73,6 +74,39 @@ from annals.target import SshTarget, check_rel, parse_target
 _dispatch_funcs: list[
     Any
 ] = []  # filled at the bottom; the SSOT list every surface reads
+
+
+#: what ``-`` reads, from the surface that offers it (:func:`dash_reads`)
+_DASH: ContextVar[TextIO | None] = ContextVar("annals_dash", default=None)
+
+
+@contextmanager
+def dash_reads(stream: TextIO) -> Iterator[None]:
+    """Within it, a ``-`` given to an operation (a page's text, a password) reads ``stream``.
+
+    The surface says so, as the command line does of its standard input. An operation takes
+    nothing for granted: another surface may be speaking on that stream (the MCP server).
+
+    >>> import io
+    >>> with dash_reads(io.StringIO("# Log")):
+    ...     _standard_input().read()
+    '# Log'
+    """
+    token = _DASH.set(stream)
+    try:
+        yield
+    finally:
+        _DASH.reset(token)
+
+
+def _standard_input() -> TextIO:
+    if (stream := _DASH.get()) is None:
+        raise ValueError(
+            "'-' reads the standard input of the command line, and there is none here: "
+            "give the path of a file, or the password itself "
+            "(from Python, annals.tools.dash_reads says what '-' reads)"
+        )
+    return stream
 
 
 def _store(settings: Settings) -> DocStore:
@@ -436,7 +470,8 @@ def publish(
 
     ``paths``: files of any kind (markdown, html, images, video, audio, pdf, text), a
     directory (one document: an ``index.html`` or single page with its assets, else a
-    gallery of everything in it), or ``-`` for stdin (markdown). ``tags`` is comma separated. ``group``
+    gallery of everything in it), or ``-`` for stdin (markdown; on the command
+    line only). ``tags`` is comma separated. ``group``
     names a group to create from the published documents; the reply then carries
     ``group_url`` too. ``add_to`` appends them to an existing group instead (its id, as
     printed in a group link), so a second batch lands under the link the owner already has. ``session`` records who published (the source shown on the page), and ``session_url``
@@ -547,6 +582,8 @@ def publish(
     glance_warnings = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
     units = _with_sidecars(_as_list(paths))
+    if ["-"] in units:
+        _standard_input()  # refused before anything is published
     replace_id = None
     created = True
     if upsert is not None:
@@ -564,9 +601,7 @@ def publish(
     def publish_units() -> None:
         for p, *sidecars in units:
             if p == "-":
-                import sys
-
-                text = sys.stdin.read()
+                text = _standard_input().read()
                 if not no_link_check:
                     link_warnings.append(_link_warning("stdin", text))
                 meta = store.publish(
@@ -2471,7 +2506,7 @@ def share(
     (for a group: every document; ``include`` then picks documents). ``exclude`` drops
     files. ``expires`` (7 days unless told): ``12h``, ``30d``, ``2w``, a date (``2026-11-01``,
     through that day, UTC), an ISO time, or ``never``. ``password`` gates the link (stored hashed; ``-`` reads it from
-    stdin, so it stays out of the shell history). ``files``: ``all`` (the default) or
+    stdin, on the command line only, so it stays out of the shell history). ``files``: ``all`` (the default) or
     ``sources``, only each document's pages and what they show (for a notebook).
     ``feedback``: the readers can also highlight and comment, and ``feedback`` (printed
     first) is the link to hand over; each reviewer sees only their own comments unless
@@ -2484,9 +2519,7 @@ def share(
     """
     settings = load_settings(target=target, base_url=base_url, to=to)
     if password == "-":
-        import sys
-
-        password = sys.stdin.readline().rstrip("\n")
+        password = _standard_input().readline().rstrip("\n")
     from annals.share import make_share
 
     rec = make_share(
