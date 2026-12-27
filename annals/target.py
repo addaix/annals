@@ -20,19 +20,23 @@ import glob
 import json
 import os
 import re
+import secrets
 import shlex
 import shutil
 import stat
 import subprocess
 import tempfile
 import threading
+from collections.abc import Callable, Iterable
+from contextlib import suppress
 from pathlib import Path, PurePosixPath
 from typing import Any, Protocol
 
 #: Separator between concatenated meta.json files when reading many at once over ssh.
 RECORD_SEP = "\x1e"
 #: what :meth:`Target.read_metas` reads by default: each document's meta.json
-META_GLOB = "*/meta.json"
+RECORD = "meta.json"  # what a document's folder says of it
+META_GLOB = f"*/{RECORD}"
 _GLOB_RE = re.compile(r"^[A-Za-z0-9_.*-]+(/[A-Za-z0-9_.*-]+)*$")
 _SOCKET_MAX = 100  # a unix socket path's limit: 104 bytes on macOS, 108 on Linux
 
@@ -101,6 +105,10 @@ def _q(path: str) -> str:
 LIST_END = ":end"
 
 
+#: how the host answers a writer who wants a place for something new
+MADE, TAKEN = ":made", ":taken"
+
+
 def _patterns_above(pattern: str) -> list[str]:
     """The folders on the way to ``pattern``.
 
@@ -119,6 +127,19 @@ class Target(Protocol):
 
     def put_tree(self, src_dir: Path, rel: str) -> None:
         """Copy the folder ``src_dir`` to ``rel``, replacing what was there."""
+
+    def put_new_tree(
+        self, src_dir: Path, rel: str, *, unless: Iterable[str] = ()
+    ) -> None:
+        """Copy the folder ``src_dir`` to ``rel``, where nothing is yet. ``FileExistsError``
+        when something is there, or at a path of ``unless``, and only then: nothing changed.
+        Of several writers at once, one gets the place."""
+        ...
+
+    def write_new_text(self, rel: str, text: str) -> None:
+        """Write the file ``rel``, which is not there yet: ``FileExistsError`` when it is, as
+        :meth:`put_new_tree`."""
+        ...
 
     def get_tree(self, rel: str, dst_dir: Path) -> None:
         """Copy the folder at ``rel`` into ``dst_dir``."""
@@ -176,6 +197,35 @@ def check_rel(rel: str) -> str:
     return str(p)
 
 
+def _unclaim(claim: Path) -> None:
+    """Remove the empty record that took a place; one with a text is another's by now."""
+    with suppress(OSError):
+        if not claim.stat().st_size:
+            claim.unlink()
+
+
+def _link_in(tmp: str, path: Path) -> None:
+    """Give the file ``tmp`` the name ``path``, which nothing has yet, or fail: one step."""
+    try:
+        os.link(tmp, path)
+    except FileExistsError:
+        raise
+    except OSError:
+        if not os.path.exists(
+            tmp
+        ):  # it was taken away: there is nothing to give a name
+            raise
+        # a disk without links: the name is taken first, then given the file
+        path.touch(exist_ok=False)
+        try:
+            os.replace(tmp, path)
+        except OSError:
+            path.unlink(missing_ok=True)  # an empty file is not the text
+            raise
+    else:
+        Path(tmp).unlink(missing_ok=True)  # an outbox may be emptied at any time
+
+
 class LocalTarget:
     """A directory on this machine.
 
@@ -213,6 +263,55 @@ class LocalTarget:
         if dst.exists():
             shutil.rmtree(dst)
         shutil.copytree(src_dir, dst)
+
+    def put_new_tree(
+        self, src_dir: Path, rel: str, *, unless: Iterable[str] = ()
+    ) -> None:
+        """Copy ``src_dir`` to ``rel`` under the root; ``FileExistsError`` when that is taken.
+
+        The folder is made, then the record's file in it, as over ssh, for a writer that
+        comes that way at the same time (see :meth:`SshTarget.put_new_tree`)."""
+        dst, unless = self._new_place(rel), list(unless)
+        claim = dst / RECORD
+
+        def held() -> bool:
+            return any(map(self.exists, unless))
+
+        if held():
+            raise FileExistsError(rel)
+        dst.mkdir()  # takes the place, or fails: one step
+        try:
+            if held():  # what was on its way back came before us
+                raise FileExistsError(rel)
+            claim.touch(exist_ok=False)
+            # and again: or it came into our folder
+            if held() or [p.name for p in dst.iterdir()] != [RECORD]:
+                _unclaim(claim)
+                raise FileExistsError(rel)
+        except (FileExistsError, FileNotFoundError):  # or it was moved aside
+            with suppress(OSError):  # not empty: it is not ours
+                dst.rmdir()
+            raise FileExistsError(rel) from None
+        try:
+            shutil.copytree(src_dir, dst, dirs_exist_ok=True)
+        except BaseException:
+            _unclaim(claim)
+            raise
+
+    def write_new_text(self, rel: str, text: str) -> None:
+        """Write the file ``rel`` under the root, whole or not at all; ``FileExistsError``
+        when it is there."""
+        self._put_whole(self._new_place(rel), text, _link_in)
+
+    def _new_place(self, rel: str) -> Path:
+        """Where ``rel`` goes, its parent made. A parent that cannot be a folder is not
+        ``rel`` being taken, so it is another error."""
+        path = self._abs(rel)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        except FileExistsError as e:
+            raise NotADirectoryError(str(path.parent)) from e
+        return path
 
     def get_tree(self, rel: str, dst_dir: Path) -> None:
         """Copy the folder at ``rel`` into ``dst_dir``; a symlinked document is refused."""
@@ -270,6 +369,10 @@ class LocalTarget:
         """Replace the file at ``rel`` with ``text`` via a uniquely named temporary file, so two writers never share one."""
         path = self._abs(rel)
         path.parent.mkdir(parents=True, exist_ok=True)
+        self._put_whole(path, text, os.replace)
+
+    def _put_whole(self, path: Path, text: str, put: Callable[[str, Path], None]):
+        """``text`` in a file beside ``path``, then ``put`` in its place in one step."""
         # a temp name of its own, so two writers of one file never share (and lose) it
         fd, tmp = tempfile.mkstemp(
             dir=path.parent, prefix=path.name + ".", suffix=".tmp"
@@ -277,7 +380,7 @@ class LocalTarget:
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(text)
-            os.replace(tmp, path)
+            put(tmp, path)
         except BaseException:
             Path(tmp).unlink(missing_ok=True)
             raise
@@ -434,8 +537,76 @@ class SshTarget:
 
     def put_tree(self, src_dir: Path, rel: str) -> None:
         """Mirror ``src_dir`` to ``rel`` on the host with rsync (``--delete``: the remote folder ends up identical)."""
-        dst = self._abs(rel)
-        self._ssh(f"mkdir -p {_q(dst)}")
+        self._ssh(f"mkdir -p {_q(self._abs(rel))}")
+        self._mirror(src_dir, rel)
+
+    def put_new_tree(
+        self, src_dir: Path, rel: str, *, unless: Iterable[str] = ()
+    ) -> None:
+        """Copy ``src_dir`` to ``rel`` on the host with rsync; ``FileExistsError`` when that is taken.
+
+        ``mkdir`` alone does not say whose the place is: one of two at once may be told that
+        it made the folder though the other did (uutils' ``mkdir`` up to 0.8). So the shell
+        makes the record's file in it, empty, which only one can; the copy then fills it."""
+        dst, others = _q(self._abs(rel)), " ".join(_q(self._abs(p)) for p in unless)
+        self._make(
+            rel,
+            f'held() {{ for p in {others}; do if [ -e "$p" ] || [ -L "$p" ]; then '
+            "return 0; fi; done; return 1; }",
+            "if held || there; then taken; fi",
+            f"mkdir {dst} 2>/dev/null || {{ if there; then taken; fi; mkdir {dst} || exit 1; }}",
+            f"claim={dst}/{RECORD}",
+            f"if held; then rmdir {dst} 2>/dev/null; taken; fi",
+            '(set -C; : > "$claim") 2>/dev/null || { if [ -e "$claim" ]; then taken; fi; '
+            '(set -C; : > "$claim") || exit 1; }',
+            # and again: what was on its way back came before us, or into our empty folder
+            f'if held || [ "$(QUOTING_STYLE=literal ls -A {dst})" != {RECORD} ]; then '
+            '[ -s "$claim" ] || rm -f "$claim"; '  # one with a text is another's by now
+            f"rmdir {dst} 2>/dev/null; taken; fi",
+        )
+        try:
+            self._mirror(src_dir, rel)
+        except BaseException:
+            claim = f"{dst}/{RECORD}"
+            with suppress(OSError, RuntimeError):  # the host may be gone
+                self._ssh(f"test -s {claim} || rm -f {claim}")
+            raise
+
+    def write_new_text(self, rel: str, text: str) -> None:
+        """Write the file ``rel`` on the host, whole or not at all; ``FileExistsError`` when
+        it is there."""
+        dst = _q(self._abs(rel))
+        tmp = _q(f"{self._abs(rel)}.{secrets.token_hex(4)}.tmp")
+        self._make(
+            rel,
+            f"trap 'rm -f \"$tmp\"' EXIT; tmp={tmp}",
+            'cat > "$tmp" || exit 1',
+            f'ln "$tmp" {dst} 2>/dev/null || {{ if there; then taken; fi; ln "$tmp" {dst} || exit 1; }}',
+            stdin=text,
+        )
+
+    def _make(self, rel: str, *steps: str, stdin: str | None = None) -> None:
+        """Run ``steps``, which make ``rel``, on the host, in one call. ``FileExistsError``
+        when one of them says ``taken``; ``there`` tells them whether anything is at ``rel``."""
+        dst, parent = (_q(self._abs(p)) for p in (rel, str(PurePosixPath(rel).parent)))
+        script = "; ".join(
+            (
+                f"there() {{ [ -e {dst} ] || [ -L {dst} ]; }}",
+                f"taken() {{ echo {TAKEN}; exit; }}",
+                f"mkdir -p {parent} || exit 1",
+                *steps,
+                f"echo {MADE}",
+            )
+        )
+        # by sh, in one line: a login shell may read another language (csh ends a quoted
+        # text at its line), and say something of its own first
+        said = self._ssh(f"sh -c {shlex.quote(script)}", stdin=stdin).split()[-1:]
+        if said == [TAKEN]:
+            raise FileExistsError(rel)
+        if said != [MADE]:
+            raise RuntimeError(f"no whole answer from {self.host} for {rel}")
+
+    def _mirror(self, src_dir: Path, rel: str) -> None:
         cmd = [
             "rsync",
             "-a",
@@ -443,7 +614,7 @@ class SshTarget:
             "-e",
             shlex.join(["ssh", *ssh_opts()]),
             f"{src_dir}/",
-            f"{self.host}:{dst}/",
+            f"{self.host}:{self._abs(rel)}/",
         ]
         proc = _run(cmd)
         if proc.returncode != 0:

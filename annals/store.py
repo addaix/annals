@@ -42,7 +42,7 @@ import tempfile
 import threading
 import time
 import unicodedata
-from contextlib import contextmanager, nullcontext, suppress
+from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from collections.abc import Mapping
@@ -54,7 +54,7 @@ from annals.pagepdf import PdfRenderer, attach_pdf
 from annals.sessions import merged_sessions, sessions_of
 from annals.tags import WITHHOLD_TAGS, is_tag_list, split_tags
 from annals.titles import is_generic, title_beside
-from annals.target import LOCK_NOTE, LocalTarget, SshTarget, Target
+from annals.target import LOCK_NOTE, RECORD, LocalTarget, SshTarget, Target
 
 DOCS = "docs"
 TRASH = "trash"
@@ -64,7 +64,7 @@ GROUPS = "groups"
 PURGED = "purged"
 #: marks a data root that an outside audience reads (:meth:`DocStore.mark_room`)
 ROOM = "room.json"
-META = "meta.json"
+META = RECORD
 #: how many metas one ssh call reads ahead
 READ_BATCH = 200
 MAX_SLUG_LEN = 48
@@ -158,10 +158,37 @@ def slugify(text: str, *, max_len: int = MAX_SLUG_LEN) -> str:
     return slug.strip("-") or "doc"
 
 
+#: how many ids one title has in one second (the 4 hex of :func:`mk_id`)
+ID_DRAWS = 16**4
+
+
 def mk_id(title: str, *, when: datetime | None = None) -> str:
     """``YYYYMMDD-HHMMSS-<slug>-<4 hex>``: sortable by time, readable in a URL."""
     when = when or datetime.now(timezone.utc)
     return f"{when.strftime('%Y%m%d-%H%M%S')}-{slugify(title)}-{secrets.token_hex(2)}"
+
+
+def next_id(new_id: str) -> str:
+    """The id to try when another of the same second and title has ``new_id``: the same one
+    with the next hex, so that it always comes to one that is free.
+
+    >>> next_id("20260102-030405-notes-00ff"), next_id("20260102-030405-notes-ffff")
+    ('20260102-030405-notes-0100', '20260102-030405-notes-0000')
+    """
+    stem, _, drawn = new_id.rpartition("-")
+    return f"{stem}-{(int(drawn, 16) + 1) % ID_DRAWS:04x}"
+
+
+def _put_new(record: dict[str, Any], put: Callable[[dict[str, Any]], None]) -> None:
+    """``put`` the new ``record`` under its id or, while that is taken (``FileExistsError``),
+    the next one, which it then says. (Two of one id that leave an outbox one after the
+    other cannot be told apart there.)"""
+    for _ in range(ID_DRAWS):
+        with suppress(FileExistsError):
+            put(record)
+            return
+        record["id"] = next_id(record["id"])
+    raise RuntimeError(f"no free id for {record['title']!r}; try again")
 
 
 #: format characters that shape the text around them and cannot reorder it: the zero-width
@@ -1177,9 +1204,8 @@ class DocStore:
                 or default_title.replace("_", " ")
             )
             sizes = {f: (tmp / f).stat().st_size for f in files}
-            doc_id = replace or mk_id(title)
             meta = {
-                "id": doc_id,
+                "id": replace or mk_id(title),
                 "title": title,
                 "kind": kind,
                 "main": str(main.relative_to(tmp)),
@@ -1206,13 +1232,11 @@ class DocStore:
                 meta.update(replaces=replace, pending_id=mk_pending_id(replace))
                 if drop_tags:
                     meta["drop_tags"] = drop_tags
-            (tmp / META).write_text(json.dumps(meta, indent=1), encoding="utf-8")
             if replace is None:
-                self.target.put_tree(tmp, f"{DOCS}/{doc_id}")
+                _put_new(meta, lambda m: self._put_new_doc(tmp, m))
             else:  # appears whole, meta last, so no reader takes a half-written one
                 incoming = f"{DOCS}/{INCOMING_PREFIX}{meta['pending_id']}"
-                meta_text = (tmp / META).read_text(encoding="utf-8")
-                (tmp / META).unlink()
+                meta_text = json.dumps(meta, indent=1)
                 self.target.put_tree(tmp, incoming)
                 self.target.write_text(f"{incoming}/{META}", meta_text)
                 self.target.move(incoming, f"{DOCS}/{meta['pending_id']}")
@@ -1224,6 +1248,16 @@ class DocStore:
             if current.get("updated") == meta["created"]:
                 return current
         return {**meta, "pending": True}
+
+    def _put_new_doc(self, folder: Path, meta: dict[str, Any]) -> None:
+        """Put the new document in ``folder`` here, with its ``meta``, in a place that no
+        document has: not here, not in the bin, not out of its place between two renames."""
+        doc_id = meta["id"]
+        (folder / META).write_text(json.dumps(meta, indent=1), encoding="utf-8")
+        moving = [f"{root}/{LOCK_PREFIX}{doc_id}" for root in (DOCS, TRASH)]
+        self.target.put_new_tree(
+            folder, f"{DOCS}/{doc_id}", unless=[*moving, f"{TRASH}/{doc_id}"]
+        )
 
     # -- versions: replacements and their application ---------------------------------
 
@@ -1805,7 +1839,9 @@ class DocStore:
         for attempt in range(2):
             rel = self.doc_rel(doc_id)
             try:
-                meta = json.loads(self.target.read_text(f"{rel}/{META}"))
+                if not (text := self.target.read_text(f"{rel}/{META}")):
+                    raise FileNotFoundError(doc_id)  # only its place is taken yet
+                meta = json.loads(text)
             except (OSError, RuntimeError):
                 if (
                     attempt
@@ -2062,11 +2098,21 @@ class DocStore:
         """
         title = clean_title(title)
         ids = self._group_docs_checked(doc_ids, live_only=live_only)
-        explicit = bool(gid)
-        gid = check_id(gid) if gid else mk_id(title)
-        group = {"id": gid, "title": title, "docs": ids, "created": now_iso()}
-        with self._group_locked(gid) if explicit else nullcontext():
-            self.target.write_text(f"{GROUPS}/{gid}.json", json.dumps(group, indent=1))
+        group = {
+            "id": check_id(gid) if gid else mk_id(title),
+            "title": title,
+            "docs": ids,
+            "created": now_iso(),
+        }
+
+        def put(group: dict[str, Any], *, write=self.target.write_new_text) -> None:
+            write(f"{GROUPS}/{group['id']}.json", json.dumps(group, indent=1))
+
+        if gid:
+            with self._group_locked(gid):
+                put(group, write=self.target.write_text)
+        else:
+            _put_new(group, put)
         return group
 
     def add_to_group(self, gid: str, doc_ids: Iterable[str]) -> dict[str, Any]:

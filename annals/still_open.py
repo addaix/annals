@@ -37,7 +37,7 @@ from annals.store import (
     split_version,
     withdrawn_from,
 )
-from annals.target import SshTarget
+from annals.target import SshTarget, Target
 
 IN_BIN_HERE = "it is in the bin here"
 UNREADABLE_HERE = "its record cannot be read here"
@@ -186,7 +186,8 @@ def _served(there: _Side) -> list[_Page]:
         if name in live:
             meta = there.metas.get(name)
             if meta is None and name not in versions:
-                if not target.exists(f"{folder}/{META}"):
+                record = f"{folder}/{META}"
+                if not target.exists(record) or _only_taken(target, record):
                     continue  # a folder, no page
             pages.append(_Page(name, folder, meta))
         elif name.startswith(LOCK_PREFIX):
@@ -210,6 +211,13 @@ def _served(there: _Side) -> list[_Page]:
             meta = {**meta, "id": ref, "version_of": page.doc_id, "version": n}
         page.past[n] = meta
     return pages
+
+
+def _only_taken(target: Target, record: str) -> bool:
+    """Whether ``record`` is empty: its page is on its way, only its place is taken."""
+    with suppress(OSError, RuntimeError, ValueError):
+        return not target.read_text(record)
+    return False
 
 
 def _versions(store: DocStore) -> dict[str, list[int]]:
