@@ -767,7 +767,9 @@ def ref_decider(
     """
     from html import unescape
 
-    hosts = {h.lower() for h in private_hosts if h}
+    # a Host header has the port in it, and the host of a link is read without one
+    given = [h.lower() for h in private_hosts]
+    hosts = {*given, *(_url_host(f"//{h.strip()}") for h in given)} - {""}
 
     def decide(url: str) -> str | None:
         url = unescape(url).strip()
@@ -799,6 +801,9 @@ def ref_decider(
     return decide
 
 
+_PORTS_AND_DOTS_REVERSED = re.compile(r"(?:\d*:|\.)*")
+
+
 def _url_host(url: str) -> str:
     """The host a browser would connect to for ``url``: backslashes, a scheme without
     slashes, userinfo, a port, a trailing dot and percent-escapes all read as a browser does."""
@@ -810,7 +815,10 @@ def _url_host(url: str) -> str:
         rest = rest if rest.startswith("//") else "//" + rest.split(":", 1)[1]
     netloc = re.split(r"[/?#]", rest.lstrip("/"), maxsplit=1)[0]
     host = unquote(netloc.rsplit("@", 1)[-1]).lower()
-    return re.sub(r":\d*$", "", host).rstrip(".")
+    # ports and dots, however many a sentence left at the end; read backwards, so that a long
+    # run of them is read once
+    ends = _PORTS_AND_DOTS_REVERSED.match(host[::-1]).end()
+    return host[: len(host) - ends]
 
 
 def references(text: str, kind: str, *, from_dir: str = "") -> dict[str, Any]:
