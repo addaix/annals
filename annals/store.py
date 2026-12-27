@@ -996,7 +996,9 @@ def _stage(
     """Copy the sources into ``tmp`` and return (main file, kind, relative file list).
 
     Inside a directory, names matching ``exclude`` (glob patterns) are skipped; a file
-    named explicitly is always published.
+    named explicitly is always published. A ``meta.json`` at the top is left out, since the
+    document's own record is kept there; one in a sub-folder is a file like any other, but
+    does not count when the main file is chosen.
     """
     ignore = shutil.ignore_patterns(*exclude) if exclude else None
     if len(sources) == 1 and sources[0].is_dir():
@@ -1007,7 +1009,12 @@ def _stage(
                 shutil.copytree(src, tmp / src.name, dirs_exist_ok=True, ignore=ignore)
             else:
                 shutil.copy2(src, tmp / src.name)
-    files = sorted(p for p in tmp.rglob("*") if p.is_file() and p.name != META)
+    files = sorted(p for p in tmp.rglob("*") if p.is_file() and p != tmp / META)
+    if not files and (tmp / META).is_file():
+        raise ValueError(
+            f"nothing to publish: annals keeps its own record of a document in {META}, so a "
+            f"file of that name cannot be at the top of one. Publish it under another name"
+        )
     if not files:
         raise ValueError("nothing to publish: no files found")
     reserved = [p for p in tmp.iterdir() if p.name in RESERVED]
@@ -1015,7 +1022,7 @@ def _stage(
         raise ValueError(
             f"a document may not contain {reserved[0].name!r}: annals keeps versions there"
         )
-    main, kind = _pick_main(files)
+    main, kind = _pick_main([p for p in files if p.name != META] or files)
     return main, kind, [str(p.relative_to(tmp)) for p in files]
 
 
