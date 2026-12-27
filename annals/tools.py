@@ -358,6 +358,25 @@ def _link_warning_for_file(path: Path) -> str | None:
         return None
 
 
+def _glance_warning(label: str, text: str) -> str | None:
+    """The glance warning for one markdown text, prefixed with its ``label``."""
+    from annals.glance import glance_warning
+
+    w = glance_warning(text)
+    return f"{label}: {w}" if w else None
+
+
+def _glance_warning_for_file(path: Path, meta: dict[str, Any]) -> str | None:
+    """The glance warning for a published markdown page (a folder's: its main file)."""
+    if meta.get("kind") != "md" or not meta.get("main"):
+        return None
+    page = path / meta["main"] if path.is_dir() else path
+    try:
+        return _glance_warning(page.name, page.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
 @contextmanager
 def _upsert_lock(store: DocStore, key: str, value: str, *, wait: float = 60):
     """Serialise upserts of one ``key=value`` on a store (a lock beside the documents)."""
@@ -429,7 +448,9 @@ def publish(
     version" button. Publish the Artifact first, then the same page here with its link.
     A markdown or text document that mentions an issue or a Slack/email/chat message
     without linking to it gets a warning on stderr (:mod:`annals.linkcheck`); it is
-    published either way. ``no_link_check`` turns that check off.
+    published either way. ``no_link_check`` turns that check off. A long
+    markdown page with no picture, nothing folded and few links gets one too
+    (:mod:`annals.glance`), unless it holds ``<!-- glance: off: why -->``.
 
     An html page gets its own Download PDF button, inside the page, so it survives "open
     full page", raw links and shares, and ``<stem>.pdf`` printed beside it (headless
@@ -515,6 +536,7 @@ def publish(
         store = _writable(settings)
     docs = []
     link_warnings = []
+    glance_warnings = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
     units = _with_sidecars(_as_list(paths))
     replace_id = None
@@ -549,6 +571,7 @@ def publish(
                     artifact=artifact,
                     pdf=not no_pdf,
                 )
+                glance_warnings.append(_glance_warning("stdin", text))
             else:
                 if not no_link_check:
                     link_warnings.append(_link_warning_for_file(Path(p)))
@@ -564,6 +587,7 @@ def publish(
                     pdf=not no_pdf,
                     **({"exclude": ()} if all_files else {}),
                 )
+                glance_warnings.append(_glance_warning_for_file(Path(p), meta))
             docs.append(
                 {
                     "id": meta["id"],
@@ -596,7 +620,7 @@ def publish(
                 store=None if settings.outbox else store,
             )
         )
-    warnings = [w for w in link_warnings if w]
+    warnings = [w for w in link_warnings + glance_warnings if w]
     if not settings.configured:
         warnings.insert(
             0,

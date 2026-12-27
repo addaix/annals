@@ -59,6 +59,8 @@ The owner reads on a phone and clicks through. So every time a document mentions
 
 `annals publish` checks markdown and text documents and warns on stderr (`N mentions without a link: line 12 …`) about bare issue references and dated mentions of a message with no link. It publishes anyway. When you see the warning, add the links and republish with `--replace <link>`. `--no-link-check` turns the check off, for a document where those references are not meant to be links. On a page for someone else, link only what that reader can open (next section).
 
+It also warns when a long markdown page is `hard to take in at a glance`: no picture, table or diagram, nothing folded and hardly a link. Open with the verdict or a picture, move the detail into `<details>`, link what you mention, and republish with `--replace <link>`. A page that is not meant for that (a transcript, a draft of a message) holds `<!-- glance: off: a transcript -->`. On a page you will share, put the detail under a later heading or on a linked page instead, and leave the comment out: a share shows `<details>` and comments as they are written.
+
 A report that leaves the owner something to do names the `manual-task` issue(s) you filed for it, as links, so the page and the tracked task point at each other.
 
 ## A page someone else will read
