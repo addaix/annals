@@ -132,7 +132,10 @@ def title_beside(path: Path | str) -> str | None:
     folder = (
         Path(path).expanduser().absolute().parent
     )  # a symlink's own folder, not its target's
-    for title in (_manifest_title(folder), folder_title(folder.name)):
+    from annals.keys import holds_key
+
+    named = "" if holds_key(folder.name) else folder_title(folder.name)
+    for title in (_manifest_title(folder), named):
         if title and not is_generic(title):
             return title
     return None

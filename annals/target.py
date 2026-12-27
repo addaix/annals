@@ -15,6 +15,7 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 
 from __future__ import annotations
 
+import base64
 import fnmatch
 import glob
 import json
@@ -165,6 +166,9 @@ class Target(Protocol):
 
     def read_text(self, rel: str) -> str:
         """The text of the file at ``rel``."""
+
+    def read_bytes(self, rel: str) -> bytes:
+        """The file at ``rel`` as it is, text or not."""
 
     def write_text(self, rel: str, text: str) -> None:
         """Replace the file at ``rel`` with ``text`` in one step, so a reader never sees half of it."""
@@ -364,6 +368,13 @@ class LocalTarget:
         if path is None:  # a symlink pointing out of the root
             raise ValueError(f"refusing to read outside the root: {rel}")
         return path.read_text(encoding="utf-8")
+
+    def read_bytes(self, rel: str) -> bytes:
+        """The file at ``rel`` as it is; a symlink pointing out of the root is refused."""
+        path = self.local_path(rel)
+        if path is None:
+            raise ValueError(f"refusing to read outside the root: {rel}")
+        return path.read_bytes()
 
     def write_text(self, rel: str, text: str) -> None:
         """Replace the file at ``rel`` with ``text`` via a uniquely named temporary file, so two writers never share one."""
@@ -713,6 +724,10 @@ class SshTarget:
     def read_text(self, rel: str) -> str:
         """The text of the remote file at ``rel``."""
         return self._ssh(f"cat {_q(self._abs(rel))}")
+
+    def read_bytes(self, rel: str) -> bytes:
+        """The remote file at ``rel`` as it is, by way of base64."""
+        return base64.b64decode(self._ssh(f"base64 < {_q(self._abs(rel))}"))
 
     def write_text(self, rel: str, text: str) -> None:
         """Replace the remote file at ``rel`` with ``text`` through a temporary file and a rename."""

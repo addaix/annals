@@ -54,7 +54,11 @@ mcp = [
 meaning = [
     "ir",
 ]
+scan = [
+    "openloops>=0.1.325",
+]
 dev = [
+    "openloops>=0.1.325",
     "fastapi>=0.100",
     "pillow>=10",
     "httpx",

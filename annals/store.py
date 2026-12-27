@@ -220,9 +220,16 @@ def visible_text(text: str) -> str:
     return " ".join(w for w in words if w)
 
 
+#: the title of a page that has none but one with what looks like a key: a link has it in it
+UNTITLED = "Untitled"
+
+
 def clean_title(title: str) -> str:
-    """A title as the page shows it (:func:`visible_text`). ``ValueError`` when blank or
-    longer than ``MAX_GROUP_TITLE``."""
+    """A title as the page shows it (:func:`visible_text`). ``ValueError`` when blank, when
+    longer than ``MAX_GROUP_TITLE``, or when it looks like it holds a key: who reads the page
+    or its link reads its title."""
+    from annals.keys import holds_key
+
     if not isinstance(title, str):
         raise ValueError("the title must be text")
     kept = visible_text(title)
@@ -230,6 +237,8 @@ def clean_title(title: str) -> str:
         raise ValueError("the title is blank")
     if len(kept) > MAX_GROUP_TITLE:
         raise ValueError(f"the title is longer than {MAX_GROUP_TITLE} characters")
+    if holds_key(kept):
+        raise ValueError("the title looks like it holds a key or a token: give another")
     return kept
 
 
@@ -1125,6 +1134,7 @@ class DocStore:
         pdf: bool = True,
         pdf_renderer: PdfRenderer | None | str = DFLT_RENDERER,
         drop_tags: Iterable[str] = (),
+        check: Callable[[Path, dict[str, Any]], None] | None = None,
     ) -> dict[str, Any]:
         """Publish files (or a directory, or ``text``) as ONE document; return its meta.
 
@@ -1147,7 +1157,13 @@ class DocStore:
         An html page gets its own Download PDF button, and ``<stem>.pdf`` printed beside
         it by ``pdf_renderer`` unless it has one (:mod:`annals.pagepdf`, which says how a
         page declares or opts out). ``pdf=False`` leaves the page as it is.
+
+        ``check`` is given the folder of the files as they will be stored, and the record,
+        which it may change, before any of it is: what it raises stops the publish, and
+        nothing is written.
         """
+        from annals.keys import holds_key
+
         if artifact is not None:
             artifact = check_artifact_url(artifact)
         drop_tags = split_tags(drop_tags)
@@ -1185,9 +1201,8 @@ class DocStore:
                 files, page_pdf = attach_pdf(
                     tmp, str(main.relative_to(tmp)), files, pdf_renderer=pdf_renderer
                 )
-            default_title = (
-                paths[0].name if kind == FOLDER and text is None else main.stem
-            )
+            named = paths[0].name if kind == FOLDER and text is None else main.name
+            default_title = named if kind == FOLDER and text is None else main.stem
             if not title and text is None and kind != FOLDER and is_generic(main.stem):
                 # overview.mp3, output.html: what is beside the file names it, not its name
                 origin = next((p for p in paths if p.name == main.name), None)
@@ -1201,7 +1216,8 @@ class DocStore:
             title = (
                 title
                 or _title_from_content(main, kind)
-                or default_title.replace("_", " ")
+                # the name as it is: spelled as a title, a key in it is not known any more
+                or (UNTITLED if holds_key(named) else default_title.replace("_", " "))
             )
             sizes = {f: (tmp / f).stat().st_size for f in files}
             meta = {
@@ -1232,6 +1248,8 @@ class DocStore:
                 meta.update(replaces=replace, pending_id=mk_pending_id(replace))
                 if drop_tags:
                     meta["drop_tags"] = drop_tags
+            if check is not None:
+                check(tmp, meta)
             if replace is None:
                 _put_new(meta, lambda m: self._put_new_doc(tmp, m))
             else:  # appears whole, meta last, so no reader takes a half-written one
