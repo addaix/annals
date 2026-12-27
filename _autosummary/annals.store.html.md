@@ -73,6 +73,7 @@ replacement twice and nothing is ever deleted.
 | [`check_id`](#annals.store.check_id)(doc_id)                                 | Raise `ValueError` on an id that could not have come from [`mk_id()`](#annals.store.mk_id).                                                                                                                              |
 | [`clean_title`](#annals.store.clean_title)(title)                               | A title as the page shows it ([`visible_text()`](#annals.store.visible_text)).                                                                                                                                                  |
 | [`entry_closed_by`](#annals.store.entry_closed_by)(owner_tags, entry)               | A version's `entry`, with `owner_tags` added to those the owner closed it with.                                                                                                                                                                  |
+| [`folder_summary`](#annals.store.folder_summary)(files)                            | `12 images, 3 audio, 1 md` for a folder document's excerpt.                                                                                                                                                                                      |
 | [`is_record`](#annals.store.is_record)(meta)                                  | Whether `meta` is a record at all: one without its id, or whose tags are not tags, says nothing to go by.                                                                                                                                        |
 | [`is_sidecar_of`](#annals.store.is_sidecar_of)(path, media)                       | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
 | [`kind_of`](#annals.store.kind_of)(filename)                                | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
@@ -753,6 +754,13 @@ A version’s `entry`, with `owner_tags` added to those the owner closed it with
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.store.folder_summary(files)
+
+`12 images, 3 audio, 1 md` for a folder document’s excerpt.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.store.is_record(meta)
 

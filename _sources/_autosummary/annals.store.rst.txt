@@ -49,6 +49,7 @@ annals.store
       check_id
       clean_title
       entry_closed_by
+      folder_summary
       is_record
       is_sidecar_of
       kind_of

@@ -1,4 +1,4 @@
-> built 2026-12-27 07:34 UTC from 42f41fe (main) · annals 0.0.168. Details: build_info.json
+> built 2026-12-27 07:52 UTC from 000ad8f (main) · annals 0.0.169. Details: build_info.json
 
 # index.html.md
 
@@ -7917,6 +7917,7 @@ replacement twice and nothing is ever deleted.
 | [`check_id`](_autosummary/annals.store.html.md#annals.store.check_id)(doc_id)                                 | Raise `ValueError` on an id that could not have come from [`mk_id()`](_autosummary/annals.store.html.md#annals.store.mk_id).                                                                                                                              |
 | [`clean_title`](_autosummary/annals.store.html.md#annals.store.clean_title)(title)                               | A title as the page shows it ([`visible_text()`](_autosummary/annals.store.html.md#annals.store.visible_text)).                                                                                                                                                  |
 | [`entry_closed_by`](_autosummary/annals.store.html.md#annals.store.entry_closed_by)(owner_tags, entry)               | A version's `entry`, with `owner_tags` added to those the owner closed it with.                                                                                                                                                                  |
+| [`folder_summary`](_autosummary/annals.store.html.md#annals.store.folder_summary)(files)                            | `12 images, 3 audio, 1 md` for a folder document's excerpt.                                                                                                                                                                                      |
 | [`is_record`](_autosummary/annals.store.html.md#annals.store.is_record)(meta)                                  | Whether `meta` is a record at all: one without its id, or whose tags are not tags, says nothing to go by.                                                                                                                                        |
 | [`is_sidecar_of`](_autosummary/annals.store.html.md#annals.store.is_sidecar_of)(path, media)                       | True when `path` is timed text for `media`: `talk.vtt` or `talk.cues.json` for `talk.mp3`, in the same folder (paths compare whole), the suffix in any case.                                                                                     |
 | [`kind_of`](_autosummary/annals.store.html.md#annals.store.kind_of)(filename)                                | The rendering kind of a file (a name or a path to one, not to a folder), from its extension.                                                                                                                                                     |
@@ -8597,6 +8598,13 @@ A version’s `entry`, with `owner_tags` added to those the owner closed it with
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.store.folder_summary(files)
+
+`12 images, 3 audio, 1 md` for a folder document’s excerpt.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### annals.store.is_record(meta)
 
@@ -10420,7 +10428,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 07:34 UTC** from commit 42f41fe on branch main, for **annals 0.0.168** (from pyproject.toml).
+This documentation was built on **2026-12-27 07:52 UTC** from commit 000ad8f on branch main, for **annals 0.0.169** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10429,7 +10437,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 42f41fea529f62b0af64260d6fe6dcf1b81115f1 |
+| Commit              | 000ad8f86014e6f1beb0435d1edcce2cd790c929 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10440,9 +10448,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52074719195                                                                   |
+| Run          | 52075991918                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 42f41fea529f62b0af64260d6fe6dcf1b81115f1 (in the history of the built commit) |
+| Event commit | 000ad8f86014e6f1beb0435d1edcce2cd790c929 (in the history of the built commit) |
 
 ## Tools
 
@@ -10467,13 +10475,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.168, the same as the documented version.
+Latest release: 0.0.169, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 42f41fea529f62b0af64260d6fe6dcf1b81115f1
+git checkout 000ad8f86014e6f1beb0435d1edcce2cd790c929
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
