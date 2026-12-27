@@ -1,4 +1,4 @@
-> built 2026-12-27 07:09 UTC from 56a193f (main) · annals 0.0.166. Details: build_info.json
+> built 2026-12-27 07:23 UTC from 8028a35 (main) · annals 0.0.167. Details: build_info.json
 
 # index.html.md
 
@@ -74,6 +74,10 @@ A ````mermaid` block in a markdown document is drawn as a diagram on its page, a
 ### Links to what a document mentions
 
 The owner reads on a phone and clicks through, so a document that mentions an issue or a message should link to it. `annals publish` reads markdown and text documents before publishing and warns on stderr about bare issue references (`#12`, `owner/repo#12`) and dated mentions of a message (“Nila asked on 03-14 in #garden-club”) that have no link (`annals.linkcheck`). It is a warning, not a gate: the document is published either way. `--no-link-check` turns it off.
+
+### Pages that can be taken in at a glance
+
+`annals publish` also warns, in one line on stderr, when a long markdown page (600 words on show) has no picture, table or diagram, nothing folded in `<details>`, and hardly a link (`annals.glance`). It takes all three: a page that helps its reader in any of these ways is left alone. The document is published either way. A page that is not meant for that says so anywhere in it: `<!-- glance: off: a transcript -->`.
 
 ### Every html page carries its own PDF button
 
@@ -1124,7 +1128,9 @@ interactive version of the page: the document’s page shows an “Open the inte
 version” button. Publish the Artifact first, then the same page here with its link.
 A markdown or text document that mentions an issue or a Slack/email/chat message
 without linking to it gets a warning on stderr ([`annals.linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)); it is
-published either way. `no_link_check` turns that check off.
+published either way. `no_link_check` turns that check off. A long
+markdown page with no picture, nothing folded and few links gets one too
+([`annals.glance`](_autosummary/annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`.
 
 An html page gets its own Download PDF button, inside the page, so it survives “open
 full page”, raw links and shares, and `<stem>.pdf` printed beside it (headless
@@ -1199,6 +1205,7 @@ Move documents to the recycle bin (restorable).
 | [`feedback`](_autosummary/annals.feedback.html.md#module-annals.feedback)                   | Feedback shares: a share link whose readers can highlight and comment, through annoquest.                                                          |
 | [`feedback_comments`](_autosummary/annals.feedback_comments.html.md#module-annals.feedback_comments) | The owner's side of feedback shares: what readers commented, counted and printed.                                                                  |
 | [`feedback_notice`](_autosummary/annals.feedback_notice.html.md#module-annals.feedback_notice)     | A notice to the owner when readers comment through a feedback link.                                                                                |
+| [`glance`](_autosummary/annals.glance.html.md#module-annals.glance)                       | The glance check: a long markdown page with no picture, nothing folded and few links.                                                              |
 | [`highlights`](_autosummary/annals.highlights.html.md#module-annals.highlights)               | Each reader's highlights: passages of documents kept with a name, tags and a note.                                                                 |
 | [`jsonstore`](_autosummary/annals.jsonstore.html.md#module-annals.jsonstore)                 | A `MutableMapping` kept in one JSON file, safe with several server processes.                                                                      |
 | [`linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)                 | Find what a document mentions without linking to it: the owner reads on a phone and clicks through.                                                |
@@ -3144,6 +3151,56 @@ What was told, for the data root `root`.
 
 * **Return type:**
   [`SeenComments`](_autosummary/annals.feedback_notice.html.md#annals.feedback_notice.SeenComments)
+
+
+# _autosummary/annals.glance.html.md
+
+# annals.glance
+
+The glance check: a long markdown page with no picture, nothing folded and few links.
+
+A page is often read on a phone, between two other things. [`glance_warning()`](_autosummary/annals.glance.html.md#annals.glance.glance_warning) counts what
+helps such a reader in the text of a markdown document, and says so in one line when a long
+one has none of it: no picture (an image, a table, a diagram, a video), no `<details>`, and
+hardly a link. All three together, so a page that helps its reader in any way is left alone:
+a warning nobody needed costs more than one that is missing.
+
+It is a warning, never a gate; it repeats counts only, no word of the document. A page that is
+not meant to be taken in at a glance (a transcript, a draft of a message) says so in a comment
+anywhere, with its reason: `<!-- glance: off: a transcript -->`.
+
+### Module Attributes
+
+| [`LONG_PAGE_WORDS`](_autosummary/annals.glance.html.md#annals.glance.LONG_PAGE_WORDS)         | words on show from which a page is long               |
+|--------------------------------------------------------------------------|-------------------------------------------------------|
+| [`FEW_LINKS_PER_100_WORDS`](_autosummary/annals.glance.html.md#annals.glance.FEW_LINKS_PER_100_WORDS) | fewer links than this for every hundred words are few |
+
+### Functions
+
+| [`glance_warning`](_autosummary/annals.glance.html.md#annals.glance.glance_warning)(text, \*[, long_page, few_links])   | What makes a markdown text hard to take in at a glance, in one line, or `None`.   |
+|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+
+### annals.glance.FEW_LINKS_PER_100_WORDS *= 0.7*
+
+fewer links than this for every hundred words are few
+
+### annals.glance.LONG_PAGE_WORDS *= 600*
+
+words on show from which a page is long
+
+### annals.glance.glance_warning(text, `*`, long_page=600, few_links=0.7)
+
+What makes a markdown text hard to take in at a glance, in one line, or `None`.
+
+```pycon
+>>> glance_warning("word " * 700)
+'hard to take in at a glance: 700 words with no picture, table or diagram, nothing folded and 0 links'
+>>> glance_warning("word " * 700 + "![The map](map.png)") is None
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
 # _autosummary/annals.highlights.html.md
@@ -10082,7 +10139,9 @@ interactive version of the page: the document’s page shows an “Open the inte
 version” button. Publish the Artifact first, then the same page here with its link.
 A markdown or text document that mentions an issue or a Slack/email/chat message
 without linking to it gets a warning on stderr ([`annals.linkcheck`](_autosummary/annals.linkcheck.html.md#module-annals.linkcheck)); it is
-published either way. `no_link_check` turns that check off.
+published either way. `no_link_check` turns that check off. A long
+markdown page with no picture, nothing folded and few links gets one too
+([`annals.glance`](_autosummary/annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`.
 
 An html page gets its own Download PDF button, inside the page, so it survives “open
 full page”, raw links and shares, and `<stem>.pdf` printed beside it (headless
@@ -10361,7 +10420,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 07:09 UTC** from commit 56a193f on branch main, for **annals 0.0.166** (from pyproject.toml).
+This documentation was built on **2026-12-27 07:23 UTC** from commit 8028a35 on branch main, for **annals 0.0.167** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10370,7 +10429,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 56a193f95cbf2a6f058090242b4eac48890cd29f |
+| Commit              | 8028a35040d67fc11bc7db4626e6a1b5ec109f7d |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10381,9 +10440,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52071862044                                                                   |
+| Run          | 52073279786                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 56a193f95cbf2a6f058090242b4eac48890cd29f (in the history of the built commit) |
+| Event commit | 8028a35040d67fc11bc7db4626e6a1b5ec109f7d (in the history of the built commit) |
 
 ## Tools
 
@@ -10408,13 +10467,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.166, the same as the documented version.
+Latest release: 0.0.167, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 56a193f95cbf2a6f058090242b4eac48890cd29f
+git checkout 8028a35040d67fc11bc7db4626e6a1b5ec109f7d
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

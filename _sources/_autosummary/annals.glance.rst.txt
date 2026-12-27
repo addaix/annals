@@ -1,0 +1,19 @@
+annals.glance
+=============
+
+.. automodule:: annals.glance
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      LONG_PAGE_WORDS
+      FEW_LINKS_PER_100_WORDS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      glance_warning
+   

@@ -18,6 +18,7 @@
 - [annals.feedback](_autosummary/annals.feedback.html.md): Feedback shares: a share link whose readers can highlight and comment, through annoquest.
 - [annals.feedback_comments](_autosummary/annals.feedback_comments.html.md): The owner’s side of feedback shares: what readers commented, counted and printed.
 - [annals.feedback_notice](_autosummary/annals.feedback_notice.html.md): A notice to the owner when readers comment through a feedback link.
+- [annals.glance](_autosummary/annals.glance.html.md): The glance check: a long markdown page with no picture, nothing folded and few links.
 - [annals.highlights](_autosummary/annals.highlights.html.md): Each reader’s highlights: passages of documents kept with a name, tags and a note.
 - [annals.jsonstore](_autosummary/annals.jsonstore.html.md): A MutableMapping kept in one JSON file, safe with several server processes.
 - [annals.linkcheck](_autosummary/annals.linkcheck.html.md): Find what a document mentions without linking to it: the owner reads on a phone and clicks through.
@@ -52,7 +53,7 @@
 - [annals.tokens](_autosummary/annals.tokens.html.md): Read tokens: a credential for an agent that cannot reach the store (a cloud session).
 - [annals.tools](_autosummary/annals.tools.html.md): The operations, as plain functions: JSON-able arguments in, JSON-able dicts out.
 - [For AI agents](ai-agents.html.md): annals ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-27 07:09 UTC from commit 56a193f on branch main, for annals ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-27 07:23 UTC from commit 8028a35 on branch main, for annals ...
 
 ## Optional
 

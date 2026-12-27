@@ -397,7 +397,9 @@ interactive version of the page: the document’s page shows an “Open the inte
 version” button. Publish the Artifact first, then the same page here with its link.
 A markdown or text document that mentions an issue or a Slack/email/chat message
 without linking to it gets a warning on stderr ([`annals.linkcheck`](annals.linkcheck.html.md#module-annals.linkcheck)); it is
-published either way. `no_link_check` turns that check off.
+published either way. `no_link_check` turns that check off. A long
+markdown page with no picture, nothing folded and few links gets one too
+([`annals.glance`](annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`.
 
 An html page gets its own Download PDF button, inside the page, so it survives “open
 full page”, raw links and shares, and `<stem>.pdf` printed beside it (headless

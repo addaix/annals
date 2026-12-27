@@ -77,6 +77,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="annals.feedback.html">annals.feedback</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.feedback_comments.html">annals.feedback_comments</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.feedback_notice.html">annals.feedback_notice</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.glance.html">annals.glance</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.highlights.html">annals.highlights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.jsonstore.html">annals.jsonstore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.linkcheck.html">annals.linkcheck</a></li>
@@ -773,7 +774,9 @@ interactive version of the page: the document’s page shows an “Open the inte
 version” button. Publish the Artifact first, then the same page here with its link.
 A markdown or text document that mentions an issue or a Slack/email/chat message
 without linking to it gets a warning on stderr (<a class="reference internal" href="annals.linkcheck.html#module-annals.linkcheck" title="annals.linkcheck"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.linkcheck</span></code></a>); it is
-published either way. <code class="docutils literal notranslate"><span class="pre">no_link_check</span></code> turns that check off.</p>
+published either way. <code class="docutils literal notranslate"><span class="pre">no_link_check</span></code> turns that check off. A long
+markdown page with no picture, nothing folded and few links gets one too
+(<a class="reference internal" href="annals.glance.html#module-annals.glance" title="annals.glance"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.glance</span></code></a>), unless it holds <code class="docutils literal notranslate"><span class="pre">&lt;!--</span> <span class="pre">glance:</span> <span class="pre">off:</span> <span class="pre">why</span> <span class="pre">--&gt;</span></code>.</p>
 <p>An html page gets its own Download PDF button, inside the page, so it survives “open
 full page”, raw links and shares, and <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.pdf</span></code> printed beside it (headless
 Chromium, the <code class="docutils literal notranslate"><span class="pre">pdf</span></code> extra; without it the button opens the print dialog). A page that
@@ -1108,7 +1111,7 @@ is 14 days unless told, 90 at most: <code class="docutils literal notranslate"><
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=4e0d4e64"></script>
+      <script src="../_static/documentation_options.js?v=ea75ca7d"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

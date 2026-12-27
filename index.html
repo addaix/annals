@@ -77,6 +77,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.feedback.html">annals.feedback</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.feedback_comments.html">annals.feedback_comments</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.feedback_notice.html">annals.feedback_notice</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.glance.html">annals.glance</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.highlights.html">annals.highlights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.jsonstore.html">annals.jsonstore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/annals.linkcheck.html">annals.linkcheck</a></li>
@@ -132,6 +133,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#a-web-app-as-a-page-bundle-html">A web app as a page (<code class="docutils literal notranslate"><span class="pre">bundle-html</span></code>)</a></li>
 <li><a class="reference internal" href="#diagrams-written-as-mermaid">Diagrams written as Mermaid</a></li>
 <li><a class="reference internal" href="#links-to-what-a-document-mentions">Links to what a document mentions</a></li>
+<li><a class="reference internal" href="#pages-that-can-be-taken-in-at-a-glance">Pages that can be taken in at a glance</a></li>
 <li><a class="reference internal" href="#every-html-page-carries-its-own-pdf-button">Every html page carries its own PDF button</a></li>
 <li><a class="reference internal" href="#living-pages-replace-upsert">Living pages (<code class="docutils literal notranslate"><span class="pre">--replace</span></code>, <code class="docutils literal notranslate"><span class="pre">--upsert</span></code>)</a></li>
 </ul>
@@ -263,6 +265,10 @@ data-aria-dark="Switch to auto color mode">
 <section id="links-to-what-a-document-mentions">
 <h3>Links to what a document mentions<a class="headerlink" href="#links-to-what-a-document-mentions" title="Link to this heading">#</a></h3>
 <p>The owner reads on a phone and clicks through, so a document that mentions an issue or a message should link to it. <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span></code> reads markdown and text documents before publishing and warns on stderr about bare issue references (<code class="docutils literal notranslate"><span class="pre">#12</span></code>, <code class="docutils literal notranslate"><span class="pre">owner/repo#12</span></code>) and dated mentions of a message (“Nila asked on 03-14 in #garden-club”) that have no link (<code class="docutils literal notranslate"><span class="pre">annals.linkcheck</span></code>). It is a warning, not a gate: the document is published either way. <code class="docutils literal notranslate"><span class="pre">--no-link-check</span></code> turns it off.</p>
+</section>
+<section id="pages-that-can-be-taken-in-at-a-glance">
+<h3>Pages that can be taken in at a glance<a class="headerlink" href="#pages-that-can-be-taken-in-at-a-glance" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span></code> also warns, in one line on stderr, when a long markdown page (600 words on show) has no picture, table or diagram, nothing folded in <code class="docutils literal notranslate"><span class="pre">&lt;details&gt;</span></code>, and hardly a link (<code class="docutils literal notranslate"><span class="pre">annals.glance</span></code>). It takes all three: a page that helps its reader in any of these ways is left alone. The document is published either way. A page that is not meant for that says so anywhere in it: <code class="docutils literal notranslate"><span class="pre">&lt;!--</span> <span class="pre">glance:</span> <span class="pre">off:</span> <span class="pre">a</span> <span class="pre">transcript</span> <span class="pre">--&gt;</span></code>.</p>
 </section>
 <section id="every-html-page-carries-its-own-pdf-button">
 <h3>Every html page carries its own PDF button<a class="headerlink" href="#every-html-page-carries-its-own-pdf-button" title="Link to this heading">#</a></h3>
@@ -600,7 +606,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 07:09 UTC from <a href="https://github.com/addaix/annals/commit/56a193f95cbf2a6f058090242b4eac48890cd29f">56a193f</a> (main) · annals 0.0.166 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 07:23 UTC from <a href="https://github.com/addaix/annals/commit/8028a35040d67fc11bc7db4626e6a1b5ec109f7d">8028a35</a> (main) · annals 0.0.167 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -635,7 +641,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=4e0d4e64"></script>
+      <script src="_static/documentation_options.js?v=ea75ca7d"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

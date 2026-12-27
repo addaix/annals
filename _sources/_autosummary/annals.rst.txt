@@ -47,6 +47,7 @@
    feedback
    feedback_comments
    feedback_notice
+   glance
    highlights
    highlights_api
    jsonstore

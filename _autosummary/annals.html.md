@@ -704,7 +704,9 @@ interactive version of the page: the document’s page shows an “Open the inte
 version” button. Publish the Artifact first, then the same page here with its link.
 A markdown or text document that mentions an issue or a Slack/email/chat message
 without linking to it gets a warning on stderr ([`annals.linkcheck`](annals.linkcheck.html.md#module-annals.linkcheck)); it is
-published either way. `no_link_check` turns that check off.
+published either way. `no_link_check` turns that check off. A long
+markdown page with no picture, nothing folded and few links gets one too
+([`annals.glance`](annals.glance.html.md#module-annals.glance)), unless it holds `<!-- glance: off: why -->`.
 
 An html page gets its own Download PDF button, inside the page, so it survives “open
 full page”, raw links and shares, and `<stem>.pdf` printed beside it (headless
@@ -779,6 +781,7 @@ Move documents to the recycle bin (restorable).
 | [`feedback`](annals.feedback.html.md#module-annals.feedback)                   | Feedback shares: a share link whose readers can highlight and comment, through annoquest.                                                          |
 | [`feedback_comments`](annals.feedback_comments.html.md#module-annals.feedback_comments) | The owner's side of feedback shares: what readers commented, counted and printed.                                                                  |
 | [`feedback_notice`](annals.feedback_notice.html.md#module-annals.feedback_notice)     | A notice to the owner when readers comment through a feedback link.                                                                                |
+| [`glance`](annals.glance.html.md#module-annals.glance)                       | The glance check: a long markdown page with no picture, nothing folded and few links.                                                              |
 | [`highlights`](annals.highlights.html.md#module-annals.highlights)               | Each reader's highlights: passages of documents kept with a name, tags and a note.                                                                 |
 | [`jsonstore`](annals.jsonstore.html.md#module-annals.jsonstore)                 | A `MutableMapping` kept in one JSON file, safe with several server processes.                                                                      |
 | [`linkcheck`](annals.linkcheck.html.md#module-annals.linkcheck)                 | Find what a document mentions without linking to it: the owner reads on a phone and clicks through.                                                |
