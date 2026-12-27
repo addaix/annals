@@ -334,6 +334,21 @@ def test_a_page_with_a_read_only_folder_comes_back(places, tmp_path):
 # Damaged data ------------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("version", ["3", None, [3]])
+@pytest.mark.parametrize("texts", [1, 2])
+def test_a_version_number_the_room_damaged_does_not_stop_the_return(places, version, texts):
+    main, room = places
+    own = page(main, "one")
+    if texts == 2:
+        again(main, own, "two")
+    ok("copy", own, "--to", "client")
+    again(room, own, "from the room")
+    path = room.target.root / "docs" / own / "meta.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "version": version}))
+    comes_home(own)
+    assert main.read_text(own) == "from the room"
+
+
 @pytest.mark.parametrize("version", [True, 0, -1, 1.5])
 def test_a_record_with_no_number_for_its_version_is_a_damaged_one(places, version):
     main, room = places

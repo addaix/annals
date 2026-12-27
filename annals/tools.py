@@ -1853,8 +1853,13 @@ def _keep_versions_there(dst: DocStore, doc_id: str, copied: Path) -> None:
             if f.name not in folders and _same_files(f, now):
                 own[f.name] = _unknown_version(f.name, f)
     there = {n: entry_closed_by(closed, entry) for n, entry in there.items()}
+    last = meta.get("version", 1)
+    if not _is_number(
+        last
+    ):  # nobody can read which one the room's is: all stay before it
+        last = float("inf")
     for n, beside in folders.items():
-        if int(n) >= meta.get("version", 1):
+        if int(n) >= last:
             continue
         folder = copied / VERSIONS / n
         if folder.exists():
