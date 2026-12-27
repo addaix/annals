@@ -78,10 +78,7 @@ def test_a_record_of_another_document_is_never_one_of_the_files(store, tmp_path)
     (linked / "one").symlink_to(docs / one)
     for sources in ([docs], [docs.parent], [docs / one, docs / two], [linked]):
         for more in ({}, {"exclude": ()}):
-            try:
-                doc = store.publish(*sources, title="All", **more)
-            except ValueError:  # refused: it holds versions at the top
-                continue
+            doc = store.publish(*sources, title="All", **more)
             assert not [f for f in doc["files"] if f.endswith("meta.json")]
             at = tmp_path / "data" / "docs" / doc["id"]
             assert [p for p in at.rglob("meta.json")] == [at / "meta.json"]
@@ -115,27 +112,73 @@ def test_the_record_is_the_documents_own_whatever_the_case_of_the_file(store, tm
     assert "h-1" not in answers(store, doc)
 
 
-def test_a_room_lists_no_file_of_that_name(store, tmp_path, monkeypatch):
+@pytest.fixture
+def places(store, tmp_path, monkeypatch):
+    """``places(*argv)`` runs a command, with a room named ``club`` beside the annals."""
     for name in ("ANNALS_TARGET", "ANNALS_BASE_URL"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("ANNALS_CONFIG", str(tmp_path / "cfg" / "config.toml"))
-    here, there = str(tmp_path / "data"), str(tmp_path / "room")
-    data = '{"rows": 3, "source": "a survey"}'
-    doc = store.publish(folder(tmp_path, a_md="# A", data__meta_json=data), title="A")["id"]
-    store.publish(folder(tmp_path, a_md="# A2"), title="A", replace=doc)
-    for argv in (
-        ["configure", "--target", here, "--base-url", "https://a.example/annals"],
-        ["configure", "--to", "club", "--target", there, "--base-url", "https://a.example/club", "--room"],  # fmt: skip
-        ["copy", doc, "--to", "club"],
-    ):
-        assert run(argv, out=io.StringIO(), err=io.StringIO()) == 0
-    room = DocStore(there)
+
+    def ran(*argv):
+        out, err = io.StringIO(), io.StringIO()
+        return run([str(a) for a in argv], out=out, err=err), err.getvalue()
+
+    ran("configure", "--target", tmp_path / "data", "--base-url", "https://a.example/annals")  # fmt: skip
+    ran("configure", "--to", "club", "--target", tmp_path / "room", "--base-url", "https://a.example/club", "--room")  # fmt: skip
+    return ran
+
+
+DATA = '{"rows": 3, "source": "a survey"}'
+
+
+def test_a_room_is_given_no_file_of_that_name(store, places, tmp_path):
+    src = folder(tmp_path, a_csv="1", b_csv="2", data__meta_json=DATA)
+    doc = store.publish(src, title="A")["id"]
+    store.publish(src, title="A", replace=doc)
+    assert places("copy", doc, "--to", "club")[0] == 0
+    room = DocStore(tmp_path / "room")
     for ref in (doc, f"{doc}@1"):
-        assert store.meta(ref)["files"] == ["a.md", "data/meta.json"]
+        assert "data/meta.json" in store.meta(ref)["files"]
         got = room.meta(ref)
-        assert got["files"] == ["a.md"] and list(got["sizes"]) == ["a.md"]
+        assert got["files"] == ["a.csv", "b.csv"] == list(got["sizes"])
+        assert (got["size"], got["excerpt"]) == (2, "2 text")
         app = TestClient(mk_app(store=room, authorizer=no_auth))
         assert app.get(f"/annals/api/raw/{ref}/data/meta.json").status_code == 404
+    assert [v["size"] for v in room.meta(doc)["versions"]] == [2]
+    assert not list((tmp_path / "room").rglob("data/meta.json"))
+
+
+@pytest.mark.parametrize("more", [[], ["--all-files"]])
+def test_nor_when_it_is_published_there(places, tmp_path, more):
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA)
+    assert places("publish", src, "--to", "club", *more)[0] == 0
+    room = DocStore(tmp_path / "room")
+    (doc,) = room.list()
+    room.publish(src, title="A", replace=doc["id"])
+    for ref in (doc["id"], f"{doc['id']}@1"):
+        assert room.meta(ref)["files"] == ["a.md"]
+    assert not list((tmp_path / "room").rglob("data/meta.json"))
+
+
+def test_a_page_with_a_list_in_that_file_is_not_copied_to_a_room(store, places, tmp_path):  # fmt: skip
+    doc = store.publish(folder(tmp_path, a_md="# A", data__meta_json="[1]"), title="A")["id"]  # fmt: skip
+    code, said = places("copy", doc, "--to", "club")
+    assert code != 0 and "data/meta.json to a room: it is not a json object" in said
+    assert DocStore(tmp_path / "room").list() == []
+
+
+def test_what_is_published_is_left_as_it_was(store, tmp_path):
+    record = '{"title": "T", "kind": "md", "main": "a.md"}'
+    src = folder(tmp_path, a_md="# A", meta_json=record, data__meta_json=record)
+    (tmp_path / "linked").symlink_to(src)
+    (src / "data").chmod(0o555)
+    try:
+        for at in (src, tmp_path / "linked"):
+            assert store.publish(at, title="A")["files"] == ["a.md"]
+    finally:
+        (src / "data").chmod(0o755)
+    left = sorted(str(p.relative_to(src)) for p in src.rglob("*") if p.is_file())
+    assert left == ["a.md", "data/meta.json", "meta.json"]
 
 
 def test_a_folder_that_holds_nothing_else_is_no_document(store, tmp_path):

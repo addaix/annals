@@ -976,7 +976,7 @@ def is_sidecar_of(path: str, media: str) -> bool:
     return any(path.lower() == (stem + suffix).lower() for suffix in SIDECAR_SUFFIXES)
 
 
-def _folder_summary(files: list[str]) -> str:
+def folder_summary(files: list[str]) -> str:
     """``12 images, 3 audio, 1 md`` for a folder document's excerpt."""
     counts: dict[str, int] = {}
     for f in files:
@@ -1023,26 +1023,33 @@ def _stage(
     named explicitly is always published. A ``meta.json`` at the top is left out, since the
     document's own record is kept there. One in a sub-folder is a file like any other, though
     never the main one, unless it may be a document's record (:func:`_may_be_record`): that
-    is left out wherever it is.
+    is left out wherever it is. Nothing is deleted: a file left out is never copied.
     """
-    ignore = shutil.ignore_patterns(*exclude) if exclude else None
+    excluded = shutil.ignore_patterns(*exclude)
+    taken = False  # whether a file was left out for having the place of the record
+
+    def ignore(folder: str, names: list[str]) -> set[str]:
+        nonlocal taken
+        out, at = excluded(folder, names), Path(folder)
+        if META in names and META not in out and len(sources) == 1 and at == sources[0]:
+            taken = True
+            out = {*out, META}
+        named = [n for n in names if n.lower() == META and (at / n).is_file()]
+        return {*out, *(n for n in named if _may_be_record(at / n))}
+
     if len(sources) == 1 and sources[0].is_dir():
         shutil.copytree(sources[0], tmp, dirs_exist_ok=True, ignore=ignore)
     else:
         for src in sources:
             if src.is_dir():
                 shutil.copytree(src, tmp / src.name, dirs_exist_ok=True, ignore=ignore)
+            elif src.name == META:
+                taken = True
             else:
                 shutil.copy2(src, tmp / src.name)
-    own, taken = tmp / META, False
-    for p in [p for p in tmp.iterdir() if p.name.lower() == META and p.is_file()]:
-        # on a disk that ignores case, META.JSON is that file too
-        if own.exists() and p.samefile(own):
-            p.unlink()
-            taken = True
-    for p in [p for p in tmp.rglob("*") if p.name.lower() == META and p.parent != tmp]:
-        if p.is_file() and _may_be_record(p):
-            p.unlink()
+    if (tmp / META).is_file():  # a disk that ignores case: META.JSON is that file too
+        (tmp / META).unlink()
+        taken = True
     files = sorted(p for p in tmp.rglob("*") if p.is_file())
     pages = [p for p in files if p.name != META]
     if taken and not pages:
@@ -1143,6 +1150,8 @@ class DocStore:
                 missing = [str(p) for p in paths if not p.exists()]
                 if missing:
                     raise FileNotFoundError(", ".join(missing))
+                if self.is_room:  # it lists no file of the record's name
+                    exclude = (*exclude, META)
                 main, kind, files = _stage(paths, tmp, exclude=exclude)
             page_pdf = None
             if pdf and kind == "html":
@@ -1180,7 +1189,7 @@ class DocStore:
                 "created": now_iso(),
                 "size": sum(sizes.values()),
                 "sizes": sizes,
-                "excerpt": _folder_summary(files)
+                "excerpt": folder_summary(files)
                 if kind == FOLDER
                 else _excerpt(main, kind),
             }

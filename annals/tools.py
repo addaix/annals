@@ -46,11 +46,13 @@ from annals.store import (
     VERSION_SEP,
     UNKNOWN_PARENT,
     VERSIONS,
+    FOLDER,
     DocStore,
     check_artifact_url,
     check_id,
     carried_by,
     clean_title,
+    folder_summary,
     is_sidecar_of,
     kind_of,
     made_of,
@@ -1564,24 +1566,56 @@ def _metas_of_copy(
 def _redact_copy(folder: Path, marks: dict[Path, list[str]]) -> None:
     """Every meta of the copy in ``folder``, its versions' too, without provenance but for
     the ``marks`` (by the path of the meta) of what it was made from, before anything leaves
-    here. A page's own file of that name is written the same way, and a room lists none."""
-    for mp in folder.rglob(META):
-        m = json.loads(mp.read_text(encoding="utf-8"))
-        own = mp.parent == folder or mp.parent.parent == folder / VERSIONS
-        if own and isinstance(m.get("versions"), list):
+    here. A page's own data file of that name stays here (:func:`_leave_named_meta`)."""
+    records = [folder / META, *(folder / VERSIONS).glob(f"*/{META}")]
+    for mp in {*folder.rglob(META)}.difference(records):
+        _leave_named_meta(mp)
+    left = {
+        mp: _of_what_is_left(json.loads(mp.read_text(encoding="utf-8")))
+        for mp in records
+    }
+    for mp, m in left.items():
+        if isinstance(m.get("versions"), list):
             m["versions"] = [  # nothing of one that is not in the copy
-                {k: v[k] for k in v if k != "owner_tags"}
+                {
+                    **{k: v[k] for k in v if k != "owner_tags"},
+                    **{k: past[k] for k in v if k == "size" and k in past},
+                }
                 for v in m["versions"]
                 if isinstance(v, dict)
-                and (folder / VERSIONS / str(v.get("n"))).is_dir()
+                and (at := folder / VERSIONS / str(v.get("n"))).is_dir()
+                and isinstance(past := left.get(at / META, {}), dict)
             ]
-        if own and isinstance(m.get("files"), list):
-            m["files"] = [f for f in m["files"] if Path(str(f)).name != META]
-        if own and isinstance(m.get("sizes"), dict):
-            m["sizes"] = {f: n for f, n in m["sizes"].items() if Path(f).name != META}
         if made := marks.get(mp):
             m["made_of"] = made
         mp.write_text(json.dumps(without_provenance(m)), encoding="utf-8")
+
+
+def _leave_named_meta(path: Path) -> None:
+    """Take a page's own data file named ``meta.json`` out of what goes to a room. One that
+    is no json object stops the copy."""
+    said = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    if not isinstance(said, dict):
+        raise ValueError(
+            f"refusing to copy {path.parent.name}/{path.name} to a room: it is not a json object"
+        )
+    path.unlink()
+
+
+def _of_what_is_left(meta: dict[str, Any]) -> dict[str, Any]:
+    """The record ``meta`` of a page without its files named ``meta.json``: their names,
+    their sizes, and what they add to the page's size and to a folder's summary."""
+    files, sizes = meta.get("files"), meta.get("sizes")
+    if not isinstance(files, list) or not any(Path(str(f)).name == META for f in files):
+        return meta
+    files = [f for f in files if Path(str(f)).name != META]
+    out = {**meta, "files": files}
+    if isinstance(sizes, dict):
+        out["sizes"] = {f: n for f, n in sizes.items() if f in files}
+        out["size"] = sum(out["sizes"].values())
+    if meta.get("kind") == FOLDER:
+        out["excerpt"] = folder_summary(files)
+    return out
 
 
 @dataclasses.dataclass(frozen=True)
