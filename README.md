@@ -46,7 +46,7 @@ What each kind looks like on the page:
 
 | Published | Shown as |
 |---|---|
-| a `.md` file | rendered markdown, with a toggle to the source and a copy button; its relative images and links resolve to its own files |
+| a `.md` file | rendered markdown, with a toggle to the source and a copy button; its relative images and links resolve to its own files, and a picture on another site is shown as a link to it (the page itself loads nothing from other sites) |
 | an `.html` file, or a folder with `index.html` | the page itself, in a sandboxed frame |
 | an image, video, audio file or PDF | inline: image, player (byte-range streaming, so video seeks), PDF viewer |
 | a folder with one page in it | that page, with the other files below it |

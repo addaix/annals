@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from annals.api import CURRENT_CACHE, mk_api, mk_app, mk_token_api, page_html
+from annals.api import CURRENT_CACHE, PAGE_CSP, mk_api, mk_app, mk_token_api, page_html
 from annals.auth import BasicAuth, CookieWhoami, no_auth
 from annals.share_api import SHARED_FILE_CACHE
 from annals.store import DocStore
@@ -658,7 +658,8 @@ def test_the_shell_and_api_answers_are_never_stored_and_the_shell_framed_by_itse
     Raw files keep their own cache and sandbox, and page assets stay revalidated."""
     shell = client.get("/annals/d/x")
     assert shell.headers["cache-control"] == "no-store"
-    assert shell.headers["content-security-policy"] == "frame-ancestors 'self'"
+    assert shell.headers["content-security-policy"] == PAGE_CSP
+    assert PAGE_CSP.endswith("; frame-ancestors 'self'")
     assert shell.headers["x-frame-options"] == "SAMEORIGIN"
     docs = client.get("/annals/api/docs")
     assert docs.headers["cache-control"] == "no-store"

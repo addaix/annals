@@ -447,6 +447,27 @@
       }, Promise.resolve());
     }, function (e) { codes.forEach(function (code) { failed(code, String(e.message || e)); }); });
   }
+  /* The page loads no picture from another site (its content policy says so too, PAGE_CSP):
+     one in a markdown document is shown as a link to it, or as its words where it is in a
+     link already. Done in a template, where nothing loads, and before the html is made safe. */
+  function outside(url) {
+    try { var u = new URL(url, location.href); return /^https?:$/.test(u.protocol) && u.origin !== location.origin; } catch (e) { return false; }
+  }
+  function linkOutsidePictures(html) {
+    var t = document.createElement("template"); t.innerHTML = html;
+    t.content.querySelectorAll("[srcset]").forEach(function (el) {
+      if (el.getAttribute("srcset").split(/[\s,]+/).some(outside)) el.removeAttribute("srcset");
+    });
+    t.content.querySelectorAll("video[poster]").forEach(function (el) { if (outside(el.getAttribute("poster"))) el.removeAttribute("poster"); });
+    t.content.querySelectorAll("img[src]").forEach(function (el) {
+      var src = el.getAttribute("src"), alt = (el.getAttribute("alt") || "").trim();
+      if (!outside(src)) return;
+      var said = alt || decode(basename(src.split(/[?#]/)[0])) || src;
+      (el.closest("picture") || el).replaceWith(el.closest("a") ? document.createTextNode(said)
+        : h("a", { class: "outside-picture", href: src, target: "_blank", rel: "noopener noreferrer", title: src }, ["Picture: " + said]));
+    });
+    return t.innerHTML;
+  }
   function safeHtml(html) { return window.DOMPurify.sanitize(html, { ADD_ATTR: ["target"], FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select"], FORBID_ATTR: ["style"] }); }
   function decode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
 
@@ -1760,7 +1781,7 @@
         container.innerHTML = "";
         if (mode === "source") { container.appendChild(h("pre", { class: "source" }, [text])); withCodeCopy(container); drawn(ctx); return; }
         withMarked().then(function (mk) {
-          var art = h("article", { class: "rendered", html: safeHtml(mk.parse(text, { gfm: true, breaks: false })) });
+          var art = h("article", { class: "rendered", html: safeHtml(linkOutsidePictures(mk.parse(text, { gfm: true, breaks: false }))) });
           rebase(art, ctx, rel); withCodeCopy(art); container.innerHTML = ""; container.appendChild(art);
           if (window.annalsTables) window.annalsTables.enhance(art);
           return drawDiagrams(art).then(function () { drawn(ctx); });

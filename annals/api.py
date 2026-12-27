@@ -155,9 +155,16 @@ DFLT_BASE_PATH = f"/{APP_NAME}"
 NO_STORE = {"Cache-Control": "no-store"}
 #: the page shell: never stored, and framed by nothing but its own origin (it frames its
 #: documents, so ``'self'``). Raw files keep their own sandbox policy, never this one.
+#: What the owner's page may load itself, whatever a document asks of it: pictures, fonts,
+#: styles and data from its own origin (or made in the page), and none from another site. A
+#: framed html document is not the page: it has its own policy (:data:`RAW_SANDBOX_CSP`).
+PAGE_CSP = (
+    "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; frame-ancestors 'self'"
+)
 SHELL_HEADERS = {
     **NO_STORE,
-    "Content-Security-Policy": "frame-ancestors 'self'",
+    "Content-Security-Policy": PAGE_CSP,
     "X-Frame-Options": "SAMEORIGIN",
 }
 # A version of a document never changes once written, so its files can be cached by the
@@ -2038,7 +2045,7 @@ def page_html(
     once as its frontend: ``annals page-shell --api /api/annals > frontend/index.html``.
     The shell only names the two paths and loads the assets from the API, so the page
     itself upgrades with the package, never with the shell. Such a host serves it with
-    :data:`SHELL_HEADERS` (never stored, framed only by its own origin), as :func:`mk_app` does.
+    :data:`SHELL_HEADERS` (never stored, framed only by its own origin, :data:`PAGE_CSP`), as :func:`mk_app` does.
     """
     base = "/" + base.strip("/")
     api = "/" + (api or base + "/api").strip("/")
