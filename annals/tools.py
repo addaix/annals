@@ -469,6 +469,21 @@ OUTBOX_OPENS = (
 )
 
 
+def _named_meta_warning(files: list[str], *, room: bool, of: str = "") -> str | None:
+    """What to say of a page's own files named ``meta.json`` that are not shown."""
+    if not files:
+        return None
+    why = (
+        f"a room shows no file named {META}"
+        if room
+        else "it reads like the record annals keeps of a document, or is no valid json"
+    )
+    return (
+        f"left out{of and f' of {of}'}: {listed(files)}, since {why}. "
+        "A page that reads it finds it only under another name"
+    )
+
+
 def _key_warnings(
     published: list[tuple[str, dict[str, Any]]],
     looks: list[list[tuple[Look, str]]],
@@ -714,6 +729,7 @@ def publish(
 
     link_warnings = []
     glance_warnings = []
+    left_warnings: list[str | None] = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
     units = _with_sidecars(_as_list(paths))
     if ["-"] in units:
@@ -778,6 +794,13 @@ def publish(
                 }
             )
             published.append((p, meta))
+            left_warnings.append(
+                _named_meta_warning(
+                    meta.get("left_out", []),
+                    room=settings.room,
+                    of=meta["id"] if len(units) > 1 else "",
+                )
+            )
 
     def publish_units_or_say() -> None:
         try:
@@ -813,7 +836,8 @@ def publish(
             )
         )
     key_warnings = _key_warnings(published, looks, renamed)
-    warnings = [w for w in key_warnings + link_warnings + glance_warnings if w]
+    said = key_warnings + left_warnings + link_warnings + glance_warnings
+    warnings = [w for w in said if w]
     if not settings.configured:
         warnings.insert(
             0,
@@ -2364,6 +2388,7 @@ def copy(
     done: set[str] = set()  # each goes once, also when named and in a group
     closed_there: dict[str, list[str]] = {}
     keys_said: list[str] = []
+    files_said: list[str] = []  # of its own that a room does not show
     group_out: dict[str, Any] | None = None
 
     def resolved(ref: str) -> tuple[str, dict[str, Any] | None]:
@@ -2454,6 +2479,10 @@ def copy(
                 withdrawn.add(doc_id)
             return
         keys_said.extend(m["keys"])
+        if room:
+            own = [f for f in m.get("files") or () if Path(str(f)).name == META]
+            if left := _named_meta_warning(own, room=True, of=doc_id):
+                files_said.append(left)
         if m["kept_closed"]:
             closed_there[doc_id] = m["kept_closed"]
         url = _doc_url(dst_settings, doc_id)
@@ -2502,8 +2531,8 @@ def copy(
         room=room,
         to=_to_flag(to),
     )
-    if keys_said:
-        said["warning"] = _joined([*filter(None, [said.get("warning")]), *keys_said])
+    if more := keys_said + files_said:
+        said["warning"] = _joined([*filter(None, [said.get("warning")]), *more])
     if dst_settings.outbox:
         unseen = (
             "this target is an outbox, so what was withdrawn or closed where it is read cannot be "
