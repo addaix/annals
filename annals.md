@@ -1,4 +1,4 @@
-> built 2026-12-28 05:17 UTC from c830c4c (main) · annals 0.0.181. Details: build_info.json
+> built 2026-12-28 05:32 UTC from aeb48db (main) · annals 0.0.182. Details: build_info.json
 
 # index.html.md
 
@@ -584,7 +584,11 @@ Publish files (or a directory, or `text`) as ONE document; return its meta.
 One markdown or html file is the common case. A directory is published whole, with
 `index.html` (or the first renderable file) as the page shown. `text` publishes a
 string as `filename` instead of reading sources. `exclude` lists glob patterns
-skipped inside a directory (hidden files and caches by default; `()` keeps all).
+skipped inside a directory (hidden files and caches by default; `()` or `None`
+keeps all). A page’s own file named `meta.json` in a sub-folder that is left out,
+since it reads like the record of a document, since a room lists none or since
+`exclude` has that very name, is named in `left_out` in what is returned (never in
+the record).
 
 `replace` (a document id) publishes a new version of that document instead of a
 new document: same id, same link, the current files kept as a version. It is
@@ -8510,7 +8514,11 @@ Publish files (or a directory, or `text`) as ONE document; return its meta.
 One markdown or html file is the common case. A directory is published whole, with
 `index.html` (or the first renderable file) as the page shown. `text` publishes a
 string as `filename` instead of reading sources. `exclude` lists glob patterns
-skipped inside a directory (hidden files and caches by default; `()` keeps all).
+skipped inside a directory (hidden files and caches by default; `()` or `None`
+keeps all). A page’s own file named `meta.json` in a sub-folder that is left out,
+since it reads like the record of a document, since a room lists none or since
+`exclude` has that very name, is named in `left_out` in what is returned (never in
+the record).
 
 `replace` (a document id) publishes a new version of that document instead of a
 new document: same id, same link, the current files kept as a version. It is
@@ -11024,18 +11032,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-28 05:17 UTC** from commit c830c4c on branch main, for **annals 0.0.181** (from pyproject.toml).
+This documentation was built on **2026-12-28 05:32 UTC** from commit aeb48db on branch main, for **annals 0.0.182** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.181) is behind the latest release on PyPI (0.0.182): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c830c4c539d3b5e096c921902494d551ad754962 |
+| Commit              | aeb48db692fc0325714917d39a1dbd186d5b187c |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -11046,9 +11052,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52228880408                                                                   |
+| Run          | 52230622204                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | c830c4c539d3b5e096c921902494d551ad754962 (in the history of the built commit) |
+| Event commit | aeb48db692fc0325714917d39a1dbd186d5b187c (in the history of the built commit) |
 
 ## Tools
 
@@ -11073,13 +11079,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.182, newer than the documented version (0.0.181).
+Latest release: 0.0.182, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout c830c4c539d3b5e096c921902494d551ad754962
+git checkout aeb48db692fc0325714917d39a1dbd186d5b187c
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

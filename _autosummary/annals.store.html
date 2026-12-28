@@ -764,7 +764,11 @@ skips applying pending replacements (for a hot path such as a raw file).</p>
 <p>One markdown or html file is the common case. A directory is published whole, with
 <code class="docutils literal notranslate"><span class="pre">index.html</span></code> (or the first renderable file) as the page shown. <code class="docutils literal notranslate"><span class="pre">text</span></code> publishes a
 string as <code class="docutils literal notranslate"><span class="pre">filename</span></code> instead of reading sources. <code class="docutils literal notranslate"><span class="pre">exclude</span></code> lists glob patterns
-skipped inside a directory (hidden files and caches by default; <code class="docutils literal notranslate"><span class="pre">()</span></code> keeps all).</p>
+skipped inside a directory (hidden files and caches by default; <code class="docutils literal notranslate"><span class="pre">()</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code>
+keeps all). A page’s own file named <code class="docutils literal notranslate"><span class="pre">meta.json</span></code> in a sub-folder that is left out,
+since it reads like the record of a document, since a room lists none or since
+<code class="docutils literal notranslate"><span class="pre">exclude</span></code> has that very name, is named in <code class="docutils literal notranslate"><span class="pre">left_out</span></code> in what is returned (never in
+the record).</p>
 <p><code class="docutils literal notranslate"><span class="pre">replace</span></code> (a document id) publishes a new version of that document instead of a
 new document: same id, same link, the current files kept as a version. It is
 written as a pending replacement and applied at once when this store settles
@@ -1883,7 +1887,7 @@ version where it was copied from (<code class="docutils literal notranslate"><sp
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=94c9b7d2"></script>
+      <script src="../_static/documentation_options.js?v=a3313db8"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

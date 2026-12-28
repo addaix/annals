@@ -157,7 +157,11 @@ Publish files (or a directory, or `text`) as ONE document; return its meta.
 One markdown or html file is the common case. A directory is published whole, with
 `index.html` (or the first renderable file) as the page shown. `text` publishes a
 string as `filename` instead of reading sources. `exclude` lists glob patterns
-skipped inside a directory (hidden files and caches by default; `()` keeps all).
+skipped inside a directory (hidden files and caches by default; `()` or `None`
+keeps all). A page’s own file named `meta.json` in a sub-folder that is left out,
+since it reads like the record of a document, since a room lists none or since
+`exclude` has that very name, is named in `left_out` in what is returned (never in
+the record).
 
 `replace` (a document id) publishes a new version of that document instead of a
 new document: same id, same link, the current files kept as a version. It is

@@ -5,19 +5,17 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-28 05:17 UTC** from commit <a href="https://github.com/addaix/annals/commit/c830c4c539d3b5e096c921902494d551ad754962"><code>c830c4c</code></a> on branch <code>main</code>, for **annals 0.0.181** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-28 05:32 UTC** from commit <a href="https://github.com/addaix/annals/commit/aeb48db692fc0325714917d39a1dbd186d5b187c"><code>aeb48db</code></a> on branch <code>main</code>, for **annals 0.0.182** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.181) is behind the latest release on PyPI (0.0.182): `pip install annals` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/annals/commit/c830c4c539d3b5e096c921902494d551ad754962"><code>c830c4c539d3b5e096c921902494d551ad754962</code></a> |
+| Commit | <a href="https://github.com/addaix/annals/commit/aeb48db692fc0325714917d39a1dbd186d5b187c"><code>aeb48db692fc0325714917d39a1dbd186d5b187c</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>addaix/annals</code> |
-| Run | <a href="https://github.com/addaix/annals/actions/runs/52228880408">52228880408</a> |
+| Run | <a href="https://github.com/addaix/annals/actions/runs/52230622204">52230622204</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>c830c4c539d3b5e096c921902494d551ad754962</code> (in the history of the built commit) |
+| Event commit | <code>aeb48db692fc0325714917d39a1dbd186d5b187c</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +53,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/annals/0.0.182/">0.0.182</a>, newer than the documented version (0.0.181).
+Latest release: <a href="https://pypi.org/project/annals/0.0.182/">0.0.182</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout c830c4c539d3b5e096c921902494d551ad754962
+git checkout aeb48db692fc0325714917d39a1dbd186d5b187c
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
