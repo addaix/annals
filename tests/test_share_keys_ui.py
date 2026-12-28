@@ -63,3 +63,15 @@ def test_a_private_page_with_a_key_is_asked_about_twice(phone, site):
     _asked(phone, "tagged 'private'").click()
     _asked(phone, "github_token").click()
     _made(phone)
+
+
+def test_the_question_names_nothing_that_a_program_sends(phone, site):
+    """The button is the way on, so the sheet leaves out the API's ``allow_…: true`` (#294)."""
+    _make(phone, site, "both")
+    said = phone.locator(".share-result .err")
+    for about in ("tagged 'private'", "line 3 (github_token)"):
+        anyway = _asked(phone, about)
+        text = said.inner_text()
+        assert "allow_" not in text and "true" not in text, text
+        anyway.click()
+    _made(phone)
