@@ -11,10 +11,14 @@ from annals.store import DocStore
 PAGE = """<!doctype html><html><head><title>Long</title><link rel="stylesheet" href="a.css"></head>
 <body><nav><a href="#end">to the end</a> <a href="#own" id="own">own way</a>
 <a href="b.html">b</a> <a href="#end" id="ticks"><input type="checkbox">tick</a>
-<span id="made"></span></nav><div style="height:4000px"></div><h2 id="end">End</h2><p id="said"></p>
+<span id="made"></span> <a href="#end"><span id="icon"></span></a> <a href="#end" id="next">next</a></nav><div style="height:4000px"></div><h2 id="end">End</h2><p id="said"></p>
 <script>
 window.loaded = Math.random();
 document.getElementById("made").innerHTML = "<a href=" + "\\u0023end>made by a script</a>";
+document.getElementById("icon").attachShadow({mode: "open"}).innerHTML = "<b>icon</b>";
+document.getElementById("next").addEventListener("click", function () {
+  setTimeout(function () { document.getElementById("next").setAttribute("href", "#said"); });
+});
 document.getElementById("own").addEventListener("click", function (e) {
   e.preventDefault();
   document.querySelector(this.getAttribute("href")).textContent = "scrolled its own way";
@@ -59,10 +63,14 @@ def test_a_link_to_a_place_stays_in_the_page(shared, engine, serve, request):
         assert page.url == address and page.evaluate("window.loaded") == first
         page.click("#ticks input")  # a box in a link: the browser ticks it and stays
         assert page.is_checked("#ticks input") and page.url == address
-        page.click("text=made by a script")
-        page.wait_for_function("window.scrollY > 2000")
+        for link in ("text=made by a script", "text=icon", "#next"):
+            page.evaluate("window.scrollTo(0, 0)")
+            page.click(link)
+            page.wait_for_function("window.scrollY > 2000")
         assert page.evaluate("window.loaded") == first
         page.wait_for_function("document.querySelector('nav a').getAttribute('href') === '#end'")
+        # and an address that the page gives its link during the tap stays
+        page.wait_for_function("document.getElementById('next').getAttribute('href') === '#said'")
         page.click("nav a[href='b.html']")
         page.wait_for_selector("text=the other page")
         page.close()

@@ -175,16 +175,17 @@ def with_base(page: bytes, href: str) -> bytes:
     return page[:at] + tag + page[at:]
 
 
-#: For the length of a tap on ``<a href="#end">``, the link has the address it would have with
-#: no ``<base>``: the page's own. The browser does the rest, or not, as for any link, and the
-#: link is then as it was written again, since a page's own script may read it.
+#: For a tap on ``<a href="#end">``, the link is lent the address it would have with no
+#: ``<base>``: the page's own. The browser does the rest, or not, as for any link. Then the
+#: link has its own address back, unless the page gave it another meanwhile.
 _PLACES_JS = b"""<script>addEventListener("click", function (e) {
   if (e.defaultPrevented) return;
-  var at = e.composedPath()[0], a = at.closest && at.closest("a[href], area[href]");
-  var to = a ? a.getAttribute("href") : "";
-  if (to.trim().charAt(0) !== "#") return;
-  a.setAttribute("href", location.href.split("#")[0] + to.trim());
-  setTimeout(function () { a.setAttribute("href", to); });
+  var a = e.composedPath().find(function (n) { return n.matches && n.matches("a[href], area[href]"); });
+  var own = a ? a.getAttribute("href") : "";
+  if (own.trim().charAt(0) !== "#") return;
+  var lent = location.href.split("#")[0] + own.trim();
+  a.setAttribute("href", lent);
+  setTimeout(function () { if (a.getAttribute("href") === lent) a.setAttribute("href", own); });
 });</script>"""
 
 
@@ -192,11 +193,10 @@ def with_places(page: bytes) -> bytes:
     """``page``, served with a ``<base>``, whose links to a place in it stay in it.
 
     The browser reads ``#end`` against the ``<base>`` like any relative address, so the link
-    names the folder of the page's files. The script is at the very end, where it is never
-    inside the page's own script or comment, and is on every page: a page's script may make
-    such a link. Without it (no script runs, the tap never comes to the window, an svg's
-    ``xlink:href``, a new tab from the menu) the share server sends that folder's address on
-    to the page.
+    names the folder of the page's files. The script comes after everything the page closes,
+    and is on every page: a page's script may make such a link. Without it (no script runs,
+    the tap is not seen to be on a link, a new tab from the menu) the share server sends that
+    folder's address on to the page.
     """
     return page + b"\n" + _PLACES_JS + b"\n"
 
