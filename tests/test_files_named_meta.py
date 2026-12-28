@@ -444,7 +444,10 @@ def test_a_name_that_is_told_holds_no_key_and_stays_in_its_line(places, tmp_path
 def test_a_name_that_is_no_utf_8_stops_nothing(store, places, tmp_path):
     src = folder(tmp_path, a_md="# A")
     odd = Path(os.fsdecode(os.fsencode(src) + b"/caf\xe9"))
-    odd.mkdir()
+    try:
+        odd.mkdir()
+    except OSError:
+        pytest.skip("this disk takes names in UTF-8 only")
     (odd / "meta.json").write_text("{not json")
     code, said = places("publish", src)
     assert code == 0 and "left out: caf?/meta.json" in said
