@@ -28,6 +28,7 @@ import stat
 import subprocess
 import tempfile
 import threading
+import time
 from collections.abc import Callable, Iterable
 from contextlib import suppress
 from pathlib import Path, PurePosixPath
@@ -56,6 +57,8 @@ def check_glob(pattern: str) -> str:
 
 #: the note a lock directory is created with (see :meth:`Target.make_lock`)
 LOCK_NOTE = "lock.json"
+#: how often a lock that is released as we ask for it is asked for again, in one call
+LOCK_TRIES = 5
 SSH_OPTS = ("-o", "BatchMode=yes", "-o", "ConnectTimeout=15")
 #: how long the shared ssh connection outlives its last use: the several calls of one command
 #: (and the next command soon after) reuse it instead of paying a handshake each (~3 s to a far host)
@@ -154,11 +157,16 @@ class Target(Protocol):
 
     def make_lock(self, rel: str, note: str) -> None:
         """Create directory ``rel`` holding ``lock.json`` (``note``) as one step; fail if
-        it exists. An atomic test-and-set: a lock that is never seen without its note."""
+        it exists. An atomic test-and-set: only one gets it, whoever asks at once."""
         ...
 
     def file_sizes(self, rel: str, files: list[str]) -> dict[str, int]:
         """The byte size of each of ``files`` under ``rel`` that is a regular file."""
+        ...
+
+    def is_older(self, rel: str, *, minutes: int) -> bool:
+        """Whether the file ``rel`` was last written more than ``minutes`` ago, by the clock
+        of where it is; ``False`` when it is not there."""
         ...
 
     def exists(self, rel: str) -> bool:
@@ -357,6 +365,13 @@ class LocalTarget:
             if path.is_file() and not path.is_symlink():
                 out[f] = path.stat().st_size
         return out
+
+    def is_older(self, rel: str, *, minutes: int) -> bool:
+        """Whether the file ``rel`` was last written more than ``minutes`` ago."""
+        try:
+            return time.time() - self._abs(rel).stat().st_mtime > minutes * 60
+        except FileNotFoundError:
+            return False
 
     def exists(self, rel: str) -> bool:
         """Whether anything exists at ``rel``, a link to nothing too."""
@@ -668,17 +683,22 @@ class SshTarget:
 
         The shell makes the note's file, which only one can, and that is whose the lock is:
         ``mkdir`` alone may tell two at once that they made the folder (see
-        :meth:`put_new_tree`)."""
+        :meth:`put_new_tree`). For a moment the folder is there without its note."""
         dst = _q(self._abs(rel))
         self._make(
             rel,
-            "if there; then taken; fi",
-            f"mkdir {dst} 2>/dev/null || {{ if there; then taken; fi; mkdir {dst} || exit 1; }}",
-            f"note={dst}/{LOCK_NOTE}",
-            # the note is another's, or the lock was theirs and is released by now
-            '(set -C; : > "$note") 2>/dev/null || { if [ -e "$note" ] || ! there; then taken; fi; '
-            '(set -C; : > "$note") || exit 1; }',
-            f'cat > "$note" || {{ rm -f "$note"; rmdir {dst}; exit 1; }}',
+            f"note={dst}/{LOCK_NOTE}; tries={LOCK_TRIES}; got=",
+            # it is there: held. Not there after we failed: released meanwhile, so once more
+            'while [ -z "$got" ] && [ "$tries" -gt 0 ]; do tries=$((tries - 1)); '
+            f"if there; then taken; fi; why=$(LC_ALL=C mkdir {dst} 2>&1) || continue; "
+            'why=$( (set -C; : > "$note") 2>&1) && got=1 && continue; '
+            'if [ -e "$note" ]; then taken; fi; '
+            f"if there; then rmdir {dst} 2>/dev/null; else why=; fi; done",
+            # released each time, or taken by yet another: held too, as far as we can tell
+            'if [ -z "$got" ]; then case "$why" in ""|*"File exists"*) taken;; esac; '
+            'echo "$why" >&2; exit 1; fi',
+            '{ cat > "$note" && [ -s "$note" ]; } || '
+            f'{{ rm -f "$note"; rmdir {dst}; echo "no whole note" >&2; exit 1; }}',
             stdin=note,
         )
 
@@ -694,6 +714,13 @@ class SshTarget:
         )  # one line per file, in order: no file name is parsed back
         sizes = [int(x) for x in out.split()]
         return {f: n for f, n in zip(files, sizes) if n >= 0}
+
+    def is_older(self, rel: str, *, minutes: int) -> bool:
+        """Whether the file ``rel`` was last written more than ``minutes`` ago, by the host's
+        own clock."""
+        path = _q(self._abs(rel))
+        said = self._ssh(f"[ ! -e {path} ] || find {path} -prune -mmin +{minutes}")
+        return bool(said.strip())
 
     def exists(self, rel: str) -> bool:
         """Whether anything exists at ``rel`` on the host, a link to nothing too."""

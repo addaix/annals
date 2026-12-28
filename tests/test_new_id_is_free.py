@@ -662,3 +662,59 @@ def test_a_copy_never_takes_the_place_of_a_page_on_its_way(target, tmp_path):
     (place / "meta.json").write_text('{"id": "d1", "title": "here"}')
     assert store.take_in(folder, "d1") is True  # there by now: replaced, as ever
     assert (place / "meta.json").read_text() == '{"id": "d1"}'
+
+
+def test_a_page_that_was_cut_short_long_ago_is_replaced(target, tmp_path):
+    store, folder = DocStore(target), tmp_path / "copy"
+    folder.mkdir()
+    (folder / "meta.json").write_text('{"id": "d1"}')
+    record = tmp_path / "an nals/docs/d1/meta.json"
+    record.parent.mkdir(parents=True)
+    record.touch()
+    long_ago = time.time() - (store_mod.ON_ITS_WAY_MIN + 5) * 60
+    os.utime(record, (long_ago, long_ago))
+    assert store.take_in(folder, "d1") is True
+    assert record.read_text() == '{"id": "d1"}'
+
+
+def test_a_copy_to_an_outbox_that_stops_half_way_can_be_made_again(tmp_path, monkeypatch):
+    store, folder = DocStore(tmp_path / "out", settle=False), tmp_path / "copy"
+    folder.mkdir()
+    (folder / "meta.json").write_text('{"id": "d1"}')
+    put = LocalTarget.put_tree
+
+    def stops(self, src, rel):
+        put(self, src, rel)
+        (self.root / rel / "meta.json").write_text("")
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as m, pytest.raises(OSError, match="No space"):
+        m.setattr(LocalTarget, "put_tree", stops)
+        store.take_in(folder, "d1")
+    assert not (tmp_path / "out/docs/d1").exists()
+    assert store.take_in(folder, "d1") is True
+
+
+def test_a_lock_that_another_takes_between_our_two_tries_is_held(tmp_path, monkeypatch):
+    """The first ``mkdir`` finds it held, it is released, and another has it by the next."""
+    root = tmp_path / "an nals"
+    again = f'''if [ "$1" != -p ]; then
+      if [ -e "{tmp_path}/once" ]; then /bin/mkdir "$1"; echo theirs > "$1/lock.json"; fi
+      touch "{tmp_path}/once"; echo "mkdir: cannot create directory: File exists" >&2; exit 1; fi'''
+    _fake(tmp_path, monkeypatch, "mkdir", again)
+    with pytest.raises(FileExistsError):
+        _far(root, monkeypatch).make_lock("docs/.lock-d1", "x")
+    assert _notes(root) == ["theirs\n"]
+
+
+def test_a_lock_whose_note_does_not_arrive_is_not_left_behind(tmp_path, monkeypatch):
+    far = _far(tmp_path / "an nals", monkeypatch)
+    with pytest.raises(RuntimeError, match="no whole note"):
+        far.make_lock("docs/.lock-d1", "")
+    assert list((tmp_path / "an nals/docs").iterdir()) == []
+
+
+def test_a_lock_that_cannot_be_made_is_an_error(tmp_path, monkeypatch):
+    _fake(tmp_path, monkeypatch, "mkdir", 'if [ "$1" != -p ]; then echo "no space" >&2; exit 1; fi')  # fmt: skip
+    with pytest.raises(RuntimeError, match="no space"):
+        _far(tmp_path / "an nals", monkeypatch).make_lock("docs/.lock-d1", "x")

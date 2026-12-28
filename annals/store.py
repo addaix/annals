@@ -93,6 +93,9 @@ COPYING_PREFIX, COPYING_STALE_S = ".copying-", 24 * 3600
 LOCK_INFO = LOCK_NOTE
 #: a lock older than this was left by a crash: its work is finished or undone
 LOCK_STALE_S = 600
+#: how long the empty record of a new document holds its place: as long as a large one may
+#: take to arrive
+ON_ITS_WAY_MIN = 6 * 60
 #: how long a group write waits for another writer of the same group, and how often it looks
 GROUP_LOCK_WAIT_S = 10
 #: a group lock is held for milliseconds, so one older than this is a dead holder's (the
@@ -1309,7 +1312,12 @@ class DocStore:
                 return False
             if self._is_there(live):  # none of its files left behind
                 self.target.remove_tree(live)
-            self.target.put_tree(folder, live)
+            try:
+                self.target.put_tree(folder, live)
+            except BaseException:  # half a page is none: the next copy starts afresh
+                with suppress(OSError, RuntimeError):
+                    self.target.remove_tree(live)
+                raise
             return True
         self._sweep_copies(doc_id, older_than_s=COPYING_STALE_S)
         # one level down, as in a lock: nothing lists what is not a folder's own meta
@@ -1337,10 +1345,16 @@ class DocStore:
 
     def _is_there(self, live: str) -> bool:
         """Whether a document is at ``live``. An empty record is the place of a new one that
-        is still on its way (:meth:`Target.put_new_tree`): ``RuntimeError``, to try again."""
+        is still on its way (:meth:`Target.put_new_tree`): ``RuntimeError``, to try again.
+        One that stays empty was cut short, and is replaced as any other."""
         size = self.target.file_sizes(live, [META]).get(META)
-        if size == 0:
-            raise RuntimeError(f"{live} is being published right now; try again")
+        if size == 0 and not self.target.is_older(
+            f"{live}/{META}", minutes=ON_ITS_WAY_MIN
+        ):
+            raise RuntimeError(
+                f"{live} is being published right now; try again. (If that was cut short, "
+                f"it is replaced once it is {ON_ITS_WAY_MIN // 60} hours old.)"
+            )
         return size is not None or self.target.exists(live)
 
     def _settle_copy(self, lock: str, live: str) -> None:
