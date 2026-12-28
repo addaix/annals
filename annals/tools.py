@@ -48,6 +48,7 @@ from annals.keys import (
     listed,
     look,
     refuse_title,
+    ROOM_OPENS,
     safe_name,
     words_of,
 )
@@ -462,8 +463,7 @@ MAX_LINK_PROBLEMS = 5
 UPSERT_LOCK_TTL_S = 120
 
 
-#: why a key matters there, as :class:`annals.keys.KeysFound` says it
-ROOM_OPENS = "a room shows what it holds to people outside"
+#: why a key matters there, as :class:`annals.keys.KeysFound` says it (and ``ROOM_OPENS``)
 LINK_OPENS = "a share link that is live opens it to others"
 OUTBOX_OPENS = (
     "a share link may open it to others where this goes, which is not seen here"
@@ -507,8 +507,8 @@ def _key_before(room: DocStore, doc_id: str) -> str | None:
         return None
     return (
         f"the version before looks like it holds a key or a token: {listed(seen.keys)}; the "
-        f"room's readers can still open it, as {ref}. To take the page away with all its "
-        f"versions: annals trash {doc_id}, with the same --to"
+        f"room's readers can still open it, as {ref}. Replace the key; to take the page "
+        f"away with all its versions: annals trash {doc_id}, with the same --to"
     )
 
 
@@ -1203,11 +1203,12 @@ def rename(
     """Rename a document or a group (its link or id), as the page's Rename does.
 
     The document keeps the owner's title when a new version is published over it
-    (``publish --replace``). Returns ``{id, title}``. Where others read it at once (in a
-    room, or by a live share link) a title that may hold a key is refused.
+    (``publish --replace``). Returns ``{id, title}``. In a room, or under a live share link,
+    a title that may hold a key is refused.
     """
-    settings = load_settings(target=target, to=to)
+    settings = _load_there(target=target, to=to)
     store = _store(settings)
+    unread = None
     kind, name = _parse_ref(ref)
     if kind != "group" and not _is_document(store, name) and _is_group(store, name):
         kind = "group"  # a bare group id
@@ -1217,16 +1218,20 @@ def rename(
         except (KeyError, ValueError):
             raise ValueError(f"no such group: {name}") from None
         if settings.room:
-            refuse_title(title, opened_by=ROOM_OPENS)
+            unread = refuse_title(title, opened_by=ROOM_OPENS)
         g = store.rename_group(name, title)
-        return {"id": g["id"], "title": g["title"]}
+        return _warned({"id": g["id"], "title": g["title"]}, unread)
     _document_meta(
         store, ref
     )  # a missing id is a plain error, before anything is written
     if reads := _readers_there(settings)(name):
-        refuse_title(title, opened_by=reads[0])
+        unread = refuse_title(title, opened_by=reads[0])
     m = store.rename(name, title)
-    return {"id": m["id"], "title": m["title"]}
+    return _warned({"id": m["id"], "title": m["title"]}, unread)
+
+
+def _warned(result: dict[str, Any], warning: str | None) -> dict[str, Any]:
+    return {**result, "warning": warning} if warning else result
 
 
 def _is_document(store: DocStore, name: str) -> bool:
@@ -1349,21 +1354,23 @@ def group(
     is ignored. The documents must exist and not be in the bin; the title is cleaned (see
     :func:`annals.store.clean_title`).
     """
-    settings = load_settings(target=target, base_url=base_url, to=to)
+    settings = _load_there(target=target, base_url=base_url, to=to)
     store = _store(settings)
+    unread = None
     if settings.room and not add_to:
-        refuse_title(title, opened_by=ROOM_OPENS)
+        unread = refuse_title(title, opened_by=ROOM_OPENS)
     g = (
         store.add_to_group(add_to, _as_list(doc_ids))
         if add_to
         else store.make_group(title, _as_list(doc_ids))
     )
-    return {
+    made = {
         "id": g["id"],
         "title": g["title"],
         "docs": g["docs"],
         "url": _group_url(settings, g["id"]),
     }
+    return _warned(made, unread)
 
 
 def groups(

@@ -502,12 +502,32 @@ def test_a_doubtful_title_is_asked_about_where_others_read_it(cli, config):
         ("rename", group, DOUBTFUL_TITLE, "--to", "client"),
         ("rename", there, DOUBTFUL_TITLE, "--to", "client"),
         ("rename", own, DOUBTFUL_TITLE),
+        ("rename", own, DOUBTFUL_TITLE.replace("-", "\u200b-")),  # as it will be shown
+        # a room is one by whatever name it is reached
+        ("group", DOUBTFUL_TITLE, there, "--target", config / "room"),
+        ("rename", group, DOUBTFUL_TITLE, "--target", config / "room"),
+        ("rename", there, DOUBTFUL_TITLE, "--target", config / "room"),
     ):
         code, _, err = cli(*asked)
         assert code == 1 and "give another" in err, asked
     api = TestClient(mk_api(store=DocStore(config / "own"), listening=False))
     assert api.patch(f"/docs/{own}", json={"title": DOUBTFUL_TITLE}).status_code == 422
     assert api.patch(f"/docs/{own}", json={"title": "Ours"}).status_code == 200
+    room = TestClient(mk_api(store=DocStore(config / "room"), listening=False))
+    doubtful = {"title": DOUBTFUL_TITLE, "docs": [there]}
+    assert room.post("/groups", json=doubtful).status_code == 422
+    assert room.post("/groups", json={**doubtful, "title": "Good"}).status_code == 200
+    for path in (f"/docs/{there}", f"/groups/{group}"):
+        assert room.patch(path, json={"title": DOUBTFUL_TITLE}).status_code == 422, path
+        assert room.patch(path, json={"title": "Good"}).status_code == 200, path
+
+
+def test_a_title_that_nothing_looked_at_is_said(cli, config, monkeypatch):
+    there = _id(cli("publish", _page(config, CLEAN), "--to", "client")[1])
+    monkeypatch.setattr("annals.keys.default_scanner", lambda: None)
+    for asked in (("group", "Fine", there), ("rename", there, "Fine")):
+        code, _, err = cli(*asked, "--to", "client")
+        assert code == 0 and "the title was not checked" in err, asked
 
 
 def test_a_room_says_which_version_still_holds_one(cli, config):

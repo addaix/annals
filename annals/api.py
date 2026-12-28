@@ -63,7 +63,7 @@ from annals import highlights as hl_log, listening as listen_log, overview
 from annals import bulk, originals, prefs as prefs_log
 from annals import opened as opened_log
 from annals.highlights_api import mk_router as mk_highlights_router
-from annals.keys import KeysFound, refuse_title
+from annals.keys import ROOM_OPENS, KeysFound, refuse_title
 from annals.linkcheck import path_links
 from annals.auth import Authorizer, TrustedHeader, authorizer_from_env, no_auth
 from annals.media import add_media_relay, media_version
@@ -1125,6 +1125,8 @@ def _mk_api(
         title = _new_title(patch)
         _meta_or_404(store, doc_id)
         try:
+            if store.is_room:
+                refuse_title(title, opened_by=ROOM_OPENS)
             if any(doc_id in link["docs"] for link in shares.list()):
                 refuse_title(title, opened_by="a share link that is live shows it")
             return store.rename(doc_id, title)
@@ -1144,6 +1146,8 @@ def _mk_api(
         except (KeyError, ValueError):
             raise HTTPException(404, "no such group")
         try:
+            if store.is_room:
+                refuse_title(title, opened_by=ROOM_OPENS)
             return store.rename_group(gid, title)
         except KeyError:
             raise HTTPException(404, "no such group")
@@ -1179,6 +1183,8 @@ def _mk_api(
     def make_group(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Make a group by hand: ``{"title": str, "docs": [<document ids>]}``; returns it."""
         try:
+            if store.is_room:
+                refuse_title(body.get("title"), opened_by=ROOM_OPENS)
             return store.make_group(body.get("title"), _doc_ids(body))
         except ValueError as e:
             raise HTTPException(422, str(e)[:200])

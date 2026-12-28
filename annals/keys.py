@@ -292,14 +292,23 @@ def holds_key(title: str) -> bool:
     return any(key.likely for key in look([words_of(title)]).keys)
 
 
-def refuse_title(title: str, *, opened_by: str) -> None:
+#: why a key in a room matters, as :class:`KeysFound` says it
+ROOM_OPENS = "a room shows what it holds to people outside"
+
+
+def refuse_title(title: str, *, opened_by: str) -> str | None:
     """``ValueError`` for a ``title`` that others are about to read (``opened_by`` says why)
-    and that may hold a key, also a doubtful one: another title is easily given."""
-    if keys := look([words_of(title)]).keys:
-        kinds = listed(dict.fromkeys(key.kind for key in keys))
+    and that may hold a key, also a doubtful one: another title is easily given. It is looked
+    at as it will be shown. Returns what to say when it could not be looked at."""
+    from annals.store import visible_text
+
+    seen = look([words_of(visible_text(str(title or "")))])
+    if seen.keys:
+        kinds = listed(dict.fromkeys(key.kind for key in seen.keys))
         raise ValueError(
             f"the title may hold a key or a token ({kinds}), and {opened_by}: give another"
         )
+    return f"the title was {seen.unread}" if seen.unread else None
 
 
 def safe_name(name: str) -> str:
