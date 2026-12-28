@@ -317,8 +317,7 @@ def phone(chromium):
     ctx.close()
 
 
-#: What the list shows, for a wait that times out to say (#225: two CI runs on Python 3.11
-#: timed out after a search was cleared, unexplained)
+#: What the list shows, for a wait that times out to say (#225)
 _LIST_STATE = """() => ({
   search: document.querySelector('input[type=search]')?.value,
   sort: document.querySelector('select[aria-label=Sort]')?.value,
@@ -377,6 +376,25 @@ def test_a_search_lists_the_best_match_first_and_clearing_it_restores_newest(pho
         flying,
     )
     assert phone.locator("select[aria-label=Sort]").input_value() == "newest"
+
+
+def test_a_search_typed_as_the_page_opens_is_not_kept_as_the_full_list(phone, site):
+    """#225: the first listing waits for a script; what is typed meanwhile is not its search."""
+    held, asked = [], []
+    phone.route("**/zodal-store-http.min.js*", lambda route: held.append(route))
+    phone.on("request", lambda r: "/items" in r.url and asked.append(r.url))
+    phone.clock.install()  # the search typed is asked for when the test says so
+    phone.goto(site["base"] + "/", wait_until="commit")
+    search = phone.locator("input[type=search]")
+    search.fill("bus times")
+    while not held:
+        phone.wait_for_timeout(20)
+    held.pop().continue_()
+    phone.locator(".list .card").first.wait_for()
+    assert [url for url in asked if "q=" in url] == []
+    search.fill("")
+    phone.clock.run_for(1000)
+    assert phone.locator(".list .card").count() == 12
 
 
 def test_a_search_typed_past_is_cancelled_not_left_to_finish(phone, site):
