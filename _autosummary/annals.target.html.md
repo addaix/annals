@@ -20,6 +20,7 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 |---------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
 | [`RECORD`](#annals.target.RECORD)       | each document's meta.json                                                                                                           |
 | [`LOCK_NOTE`](#annals.target.LOCK_NOTE)    | the note a lock directory is created with (see [`Target.make_lock()`](#annals.target.Target.make_lock))                 |
+| [`LOCK_TRIES`](#annals.target.LOCK_TRIES)   | how often a lock that is released as we ask for it is asked for again, in one call                                                  |
 | [`SSH_SHARE_S`](#annals.target.SSH_SHARE_S)  | the several calls of one command (and the next command soon after) reuse it instead of paying a handshake each (~3 s to a far host) |
 | [`LIST_END`](#annals.target.LIST_END)     | without it the answer is not whole                                                                                                  |
 | [`MADE`](#annals.target.MADE)         | how the host answers a writer who wants a place for something new                                                                   |
@@ -50,6 +51,10 @@ without it the answer is not whole
 ### annals.target.LOCK_NOTE *= 'lock.json'*
 
 the note a lock directory is created with (see [`Target.make_lock()`](#annals.target.Target.make_lock))
+
+### annals.target.LOCK_TRIES *= 5*
+
+how often a lock that is released as we ask for it is asked for again, in one call
 
 ### *class* annals.target.LocalTarget(root)
 
@@ -97,6 +102,13 @@ Copy the folder at `rel` into `dst_dir`; a symlinked document is refused.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### list_dirs(rel)
 
@@ -262,6 +274,14 @@ Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago, by the host’s
+own clock.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 #### list_dirs(rel)
 
 The names of the folders directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
@@ -286,6 +306,10 @@ The names of the files directly under `rel` on the host, sorted; empty if `rel` 
 #### make_lock(rel, note)
 
 Create the remote folder `rel` holding the lock note; `FileExistsError` if it is already held.
+
+The shell makes the note’s file, which only one can, and that is whose the lock is:
+`mkdir` alone may tell two at once that they made the folder (see
+[`put_new_tree()`](#annals.target.SshTarget.put_new_tree)). For a moment the folder is there without its note.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -422,6 +446,14 @@ Copy the folder at `rel` into `dst_dir`.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago, by the clock
+of where it is; `False` when it is not there.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 #### list_dirs(rel)
 
 The names of the folders directly under `rel`, sorted; empty if `rel` is not a folder.
@@ -446,7 +478,7 @@ The file on this machine’s disk, when the documents are local (to stream it).
 #### make_lock(rel, note)
 
 Create directory `rel` holding `lock.json` (`note`) as one step; fail if
-it exists. An atomic test-and-set: a lock that is never seen without its note.
+it exists. An atomic test-and-set: only one gets it, whoever asks at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)

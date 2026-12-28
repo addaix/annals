@@ -11,6 +11,7 @@ annals.target
       RECORD_SEP
       RECORD
       LOCK_NOTE
+      LOCK_TRIES
       SSH_SHARE_S
       LIST_END
       MADE

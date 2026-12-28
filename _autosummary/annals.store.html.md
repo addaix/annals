@@ -45,6 +45,7 @@ replacement twice and nothing is ever deleted.
 | [`COPYING_PREFIX`](#annals.store.COPYING_PREFIX)     | `docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives ([`DocStore.take_in()`](#annals.store.DocStore.take_in)); one older than this was left by a crash                                                                                                                                                                                     |
 | [`COPYING_STALE_S`](#annals.store.COPYING_STALE_S)    | `docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives ([`DocStore.take_in()`](#annals.store.DocStore.take_in)); one older than this was left by a crash                                                                                                                                                                                     |
 | [`LOCK_STALE_S`](#annals.store.LOCK_STALE_S)       | its work is finished or undone                                                                                                                                                                                                                                                                                                                                         |
+| [`ON_ITS_WAY_MIN`](#annals.store.ON_ITS_WAY_MIN)     | as long as a large one may take to arrive                                                                                                                                                                                                                                                                                                                              |
 | [`GROUP_LOCK_WAIT_S`](#annals.store.GROUP_LOCK_WAIT_S)  | how long a group write waits for another writer of the same group, and how often it looks                                                                                                                                                                                                                                                                              |
 | [`GROUP_LOCK_STALE_S`](#annals.store.GROUP_LOCK_STALE_S) | a group lock is held for milliseconds, so one older than this is a dead holder's (the lock's note carries it, so recovery on another machine knows)                                                                                                                                                                                                                    |
 | [`MAX_GROUP_TITLE`](#annals.store.MAX_GROUP_TITLE)    | the longest title a group may have (a longer one is refused, not cut)                                                                                                                                                                                                                                                                                                  |
@@ -392,8 +393,9 @@ Put the document in `folder` here as `doc_id`, in place of the one that is.
 
 It arrives beside it, however long that takes, and goes live by renames under the
 document’s lock. `unless(doc_id)` is asked there, just before: true, and nothing
-changes (`False` is returned). An outbox is pulled as it is, so nothing waits
-beside a document there.
+changes (`False` is returned). A new document that is taking this very id at the
+same moment keeps it: `RuntimeError`. An outbox is pulled as it is, so nothing
+waits beside a document there.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -558,6 +560,14 @@ its work is finished or undone
 ### annals.store.MAX_GROUP_TITLE *= 200*
 
 the longest title a group may have (a longer one is refused, not cut)
+
+### annals.store.ON_ITS_WAY_MIN *= 360*
+
+as long as a large one may
+take to arrive
+
+* **Type:**
+  how long the empty record of a new document holds its place
 
 ### annals.store.PENDING_SEP *= '.r'*
 

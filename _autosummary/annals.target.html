@@ -131,12 +131,14 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#annals.target.LIST_END"><code class="docutils literal notranslate"><span class="pre">LIST_END</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.LOCK_NOTE"><code class="docutils literal notranslate"><span class="pre">LOCK_NOTE</span></code></a></li>
+<li><a class="reference internal" href="#annals.target.LOCK_TRIES"><code class="docutils literal notranslate"><span class="pre">LOCK_TRIES</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.LocalTarget"><code class="docutils literal notranslate"><span class="pre">LocalTarget</span></code></a><ul>
 <li><a class="reference internal" href="#annals.target.LocalTarget.describe"><code class="docutils literal notranslate"><span class="pre">LocalTarget.describe()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.LocalTarget.exists"><code class="docutils literal notranslate"><span class="pre">LocalTarget.exists()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.LocalTarget.file_sizes"><code class="docutils literal notranslate"><span class="pre">LocalTarget.file_sizes()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.LocalTarget.folders_in"><code class="docutils literal notranslate"><span class="pre">LocalTarget.folders_in()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.LocalTarget.get_tree"><code class="docutils literal notranslate"><span class="pre">LocalTarget.get_tree()</span></code></a></li>
+<li><a class="reference internal" href="#annals.target.LocalTarget.is_older"><code class="docutils literal notranslate"><span class="pre">LocalTarget.is_older()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.LocalTarget.list_dirs"><code class="docutils literal notranslate"><span class="pre">LocalTarget.list_dirs()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.LocalTarget.list_files"><code class="docutils literal notranslate"><span class="pre">LocalTarget.list_files()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.LocalTarget.local_path"><code class="docutils literal notranslate"><span class="pre">LocalTarget.local_path()</span></code></a></li>
@@ -162,6 +164,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.target.SshTarget.file_sizes"><code class="docutils literal notranslate"><span class="pre">SshTarget.file_sizes()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.SshTarget.folders_in"><code class="docutils literal notranslate"><span class="pre">SshTarget.folders_in()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.SshTarget.get_tree"><code class="docutils literal notranslate"><span class="pre">SshTarget.get_tree()</span></code></a></li>
+<li><a class="reference internal" href="#annals.target.SshTarget.is_older"><code class="docutils literal notranslate"><span class="pre">SshTarget.is_older()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.SshTarget.list_dirs"><code class="docutils literal notranslate"><span class="pre">SshTarget.list_dirs()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.SshTarget.list_files"><code class="docutils literal notranslate"><span class="pre">SshTarget.list_files()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.SshTarget.local_path"><code class="docutils literal notranslate"><span class="pre">SshTarget.local_path()</span></code></a></li>
@@ -186,6 +189,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.target.Target.file_sizes"><code class="docutils literal notranslate"><span class="pre">Target.file_sizes()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.Target.folders_in"><code class="docutils literal notranslate"><span class="pre">Target.folders_in()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.Target.get_tree"><code class="docutils literal notranslate"><span class="pre">Target.get_tree()</span></code></a></li>
+<li><a class="reference internal" href="#annals.target.Target.is_older"><code class="docutils literal notranslate"><span class="pre">Target.is_older()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.Target.list_dirs"><code class="docutils literal notranslate"><span class="pre">Target.list_dirs()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.Target.list_files"><code class="docutils literal notranslate"><span class="pre">Target.list_files()</span></code></a></li>
 <li><a class="reference internal" href="#annals.target.Target.local_path"><code class="docutils literal notranslate"><span class="pre">Target.local_path()</span></code></a></li>
@@ -270,16 +274,19 @@ endpoint) is the declared replacement for the ssh one and is not built yet.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.target.LOCK_NOTE" title="annals.target.LOCK_NOTE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOCK_NOTE</span></code></a></p></td>
 <td><p>the note a lock directory is created with (see <a class="reference internal" href="#annals.target.Target.make_lock" title="annals.target.Target.make_lock"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Target.make_lock()</span></code></a>)</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.target.SSH_SHARE_S" title="annals.target.SSH_SHARE_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SSH_SHARE_S</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.target.LOCK_TRIES" title="annals.target.LOCK_TRIES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOCK_TRIES</span></code></a></p></td>
+<td><p>how often a lock that is released as we ask for it is asked for again, in one call</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.target.SSH_SHARE_S" title="annals.target.SSH_SHARE_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SSH_SHARE_S</span></code></a></p></td>
 <td><p>the several calls of one command (and the next command soon after) reuse it instead of paying a handshake each (~3 s to a far host)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.target.LIST_END" title="annals.target.LIST_END"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LIST_END</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.target.LIST_END" title="annals.target.LIST_END"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LIST_END</span></code></a></p></td>
 <td><p>without it the answer is not whole</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.target.MADE" title="annals.target.MADE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MADE</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.target.MADE" title="annals.target.MADE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MADE</span></code></a></p></td>
 <td><p>how the host answers a writer who wants a place for something new</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.target.TAKEN" title="annals.target.TAKEN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TAKEN</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.target.TAKEN" title="annals.target.TAKEN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TAKEN</span></code></a></p></td>
 <td><p>how the host answers a writer who wants a place for something new</p></td>
 </tr>
 </tbody>
@@ -335,6 +342,12 @@ endpoint) is the declared replacement for the ssh one and is not built yet.</p>
 <dt class="sig sig-object py" id="annals.target.LOCK_NOTE">
 <span class="sig-prename descclassname"><span class="pre">annals.target.</span></span><span class="sig-name descname"><span class="pre">LOCK_NOTE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'lock.json'</span></span><a class="headerlink" href="#annals.target.LOCK_NOTE" title="Link to this definition">#</a></dt>
 <dd><p>the note a lock directory is created with (see <a class="reference internal" href="#annals.target.Target.make_lock" title="annals.target.Target.make_lock"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Target.make_lock()</span></code></a>)</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.target.LOCK_TRIES">
+<span class="sig-prename descclassname"><span class="pre">annals.target.</span></span><span class="sig-name descname"><span class="pre">LOCK_TRIES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></span><a class="headerlink" href="#annals.target.LOCK_TRIES" title="Link to this definition">#</a></dt>
+<dd><p>how often a lock that is released as we ask for it is asked for again, in one call</p>
 </dd></dl>
 
 <dl class="py class">
@@ -400,6 +413,17 @@ a caller may change what it gets.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.target.LocalTarget.is_older">
+<span class="sig-name descname"><span class="pre">is_older</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">minutes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#LocalTarget.is_older"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.LocalTarget.is_older" title="Link to this definition">#</a></dt>
+<dd><p>Whether the file <code class="docutils literal notranslate"><span class="pre">rel</span></code> was last written more than <code class="docutils literal notranslate"><span class="pre">minutes</span></code> ago.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -654,6 +678,18 @@ of <code class="docutils literal notranslate"><span class="pre">parents</span></
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="annals.target.SshTarget.is_older">
+<span class="sig-name descname"><span class="pre">is_older</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">minutes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.is_older"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.SshTarget.is_older" title="Link to this definition">#</a></dt>
+<dd><p>Whether the file <code class="docutils literal notranslate"><span class="pre">rel</span></code> was last written more than <code class="docutils literal notranslate"><span class="pre">minutes</span></code> ago, by the host’s
+own clock.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="annals.target.SshTarget.list_dirs">
 <span class="sig-name descname"><span class="pre">list_dirs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.list_dirs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.SshTarget.list_dirs" title="Link to this definition">#</a></dt>
 <dd><p>The names of the folders directly under <code class="docutils literal notranslate"><span class="pre">rel</span></code> on the host (hidden ones too), sorted; empty if <code class="docutils literal notranslate"><span class="pre">rel</span></code> is not a folder.</p>
@@ -690,6 +726,9 @@ of <code class="docutils literal notranslate"><span class="pre">parents</span></
 <dt class="sig sig-object py" id="annals.target.SshTarget.make_lock">
 <span class="sig-name descname"><span class="pre">make_lock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">note</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#SshTarget.make_lock"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.SshTarget.make_lock" title="Link to this definition">#</a></dt>
 <dd><p>Create the remote folder <code class="docutils literal notranslate"><span class="pre">rel</span></code> holding the lock note; <code class="docutils literal notranslate"><span class="pre">FileExistsError</span></code> if it is already held.</p>
+<p>The shell makes the note’s file, which only one can, and that is whose the lock is:
+<code class="docutils literal notranslate"><span class="pre">mkdir</span></code> alone may tell two at once that they made the folder (see
+<a class="reference internal" href="#annals.target.SshTarget.put_new_tree" title="annals.target.SshTarget.put_new_tree"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put_new_tree()</span></code></a>). For a moment the folder is there without its note.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
@@ -896,6 +935,18 @@ dot), by their path from <code class="docutils literal notranslate"><span class=
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="annals.target.Target.is_older">
+<span class="sig-name descname"><span class="pre">is_older</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">minutes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#Target.is_older"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.Target.is_older" title="Link to this definition">#</a></dt>
+<dd><p>Whether the file <code class="docutils literal notranslate"><span class="pre">rel</span></code> was last written more than <code class="docutils literal notranslate"><span class="pre">minutes</span></code> ago, by the clock
+of where it is; <code class="docutils literal notranslate"><span class="pre">False</span></code> when it is not there.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="annals.target.Target.list_dirs">
 <span class="sig-name descname"><span class="pre">list_dirs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#Target.list_dirs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.Target.list_dirs" title="Link to this definition">#</a></dt>
 <dd><p>The names of the folders directly under <code class="docutils literal notranslate"><span class="pre">rel</span></code>, sorted; empty if <code class="docutils literal notranslate"><span class="pre">rel</span></code> is not a folder.</p>
@@ -932,7 +983,7 @@ dot), by their path from <code class="docutils literal notranslate"><span class=
 <dt class="sig sig-object py" id="annals.target.Target.make_lock">
 <span class="sig-name descname"><span class="pre">make_lock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">note</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/target.html#Target.make_lock"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.target.Target.make_lock" title="Link to this definition">#</a></dt>
 <dd><p>Create directory <code class="docutils literal notranslate"><span class="pre">rel</span></code> holding <code class="docutils literal notranslate"><span class="pre">lock.json</span></code> (<code class="docutils literal notranslate"><span class="pre">note</span></code>) as one step; fail if
-it exists. An atomic test-and-set: a lock that is never seen without its note.</p>
+it exists. An atomic test-and-set: only one gets it, whoever asks at once.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
@@ -1132,7 +1183,7 @@ directory every call opens its own connection, as plain <code class="docutils li
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=66a0b9fb"></script>
+      <script src="../_static/documentation_options.js?v=c2d83de2"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -20,6 +20,7 @@ annals.store
       COPYING_PREFIX
       COPYING_STALE_S
       LOCK_STALE_S
+      ON_ITS_WAY_MIN
       GROUP_LOCK_WAIT_S
       GROUP_LOCK_STALE_S
       MAX_GROUP_TITLE

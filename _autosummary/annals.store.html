@@ -190,6 +190,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.store.LOCK_PREFIX"><code class="docutils literal notranslate"><span class="pre">LOCK_PREFIX</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.LOCK_STALE_S"><code class="docutils literal notranslate"><span class="pre">LOCK_STALE_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.MAX_GROUP_TITLE"><code class="docutils literal notranslate"><span class="pre">MAX_GROUP_TITLE</span></code></a></li>
+<li><a class="reference internal" href="#annals.store.ON_ITS_WAY_MIN"><code class="docutils literal notranslate"><span class="pre">ON_ITS_WAY_MIN</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.PENDING_SEP"><code class="docutils literal notranslate"><span class="pre">PENDING_SEP</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.PROVENANCE_KEYS"><code class="docutils literal notranslate"><span class="pre">PROVENANCE_KEYS</span></code></a></li>
 <li><a class="reference internal" href="#annals.store.PURGED"><code class="docutils literal notranslate"><span class="pre">PURGED</span></code></a></li>
@@ -348,58 +349,61 @@ replacement twice and nothing is ever deleted.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.store.LOCK_STALE_S" title="annals.store.LOCK_STALE_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOCK_STALE_S</span></code></a></p></td>
 <td><p>its work is finished or undone</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.GROUP_LOCK_WAIT_S" title="annals.store.GROUP_LOCK_WAIT_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GROUP_LOCK_WAIT_S</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.ON_ITS_WAY_MIN" title="annals.store.ON_ITS_WAY_MIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ON_ITS_WAY_MIN</span></code></a></p></td>
+<td><p>as long as a large one may take to arrive</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.GROUP_LOCK_WAIT_S" title="annals.store.GROUP_LOCK_WAIT_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GROUP_LOCK_WAIT_S</span></code></a></p></td>
 <td><p>how long a group write waits for another writer of the same group, and how often it looks</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.GROUP_LOCK_STALE_S" title="annals.store.GROUP_LOCK_STALE_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GROUP_LOCK_STALE_S</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.GROUP_LOCK_STALE_S" title="annals.store.GROUP_LOCK_STALE_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GROUP_LOCK_STALE_S</span></code></a></p></td>
 <td><p>a group lock is held for milliseconds, so one older than this is a dead holder's (the lock's note carries it, so recovery on another machine knows)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.MAX_GROUP_TITLE" title="annals.store.MAX_GROUP_TITLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_GROUP_TITLE</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.MAX_GROUP_TITLE" title="annals.store.MAX_GROUP_TITLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_GROUP_TITLE</span></code></a></p></td>
 <td><p>the longest title a group may have (a longer one is refused, not cut)</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.SWAP_WAIT_S" title="annals.store.SWAP_WAIT_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SWAP_WAIT_S</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.SWAP_WAIT_S" title="annals.store.SWAP_WAIT_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SWAP_WAIT_S</span></code></a></p></td>
 <td><p>a reader that misses a document being swapped waits for it this long, in steps</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.SWAP_STEP_S" title="annals.store.SWAP_STEP_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SWAP_STEP_S</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.SWAP_STEP_S" title="annals.store.SWAP_STEP_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SWAP_STEP_S</span></code></a></p></td>
 <td><p>a reader that misses a document being swapped waits for it this long, in steps</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.INCOMING_PREFIX" title="annals.store.INCOMING_PREFIX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">INCOMING_PREFIX</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.INCOMING_PREFIX" title="annals.store.INCOMING_PREFIX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">INCOMING_PREFIX</span></code></a></p></td>
 <td><p>a replacement is written under this hidden name, then renamed into place whole</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.RESERVED" title="annals.store.RESERVED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RESERVED</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.RESERVED" title="annals.store.RESERVED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RESERVED</span></code></a></p></td>
 <td><p>the store's bookkeeping lives there</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.ARTIFACT_HOSTS" title="annals.store.ARTIFACT_HOSTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ARTIFACT_HOSTS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.ARTIFACT_HOSTS" title="annals.store.ARTIFACT_HOSTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ARTIFACT_HOSTS</span></code></a></p></td>
 <td><p>the interactive version of a page lives there, and the document's page links out to it</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.THUMB_CACHE" title="annals.store.THUMB_CACHE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">THUMB_CACHE</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.THUMB_CACHE" title="annals.store.THUMB_CACHE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">THUMB_CACHE</span></code></a></p></td>
 <td><p>where the page's thumbnails are cached, under the data root (beside the documents, never inside one)</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.SIDECAR_SUFFIXES" title="annals.store.SIDECAR_SUFFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SIDECAR_SUFFIXES</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.SIDECAR_SUFFIXES" title="annals.store.SIDECAR_SUFFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SIDECAR_SUFFIXES</span></code></a></p></td>
 <td><p>timed text published beside an audio file, named <code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;&lt;suffix&gt;</span></code> in the same folder (the suffix in any case): a transcript (<code class="docutils literal notranslate"><span class="pre">.cues.json</span></code>, <code class="docutils literal notranslate"><span class="pre">.vtt</span></code> or <code class="docutils literal notranslate"><span class="pre">.srt</span></code>) and chapters (<code class="docutils literal notranslate"><span class="pre">.chapters.vtt</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.ID_DRAWS" title="annals.store.ID_DRAWS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ID_DRAWS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.ID_DRAWS" title="annals.store.ID_DRAWS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ID_DRAWS</span></code></a></p></td>
 <td><p>how many ids one title has in one second (the 4 hex of <a class="reference internal" href="#annals.store.mk_id" title="annals.store.mk_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">mk_id()</span></code></a>)</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.JOINERS" title="annals.store.JOINERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JOINERS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.JOINERS" title="annals.store.JOINERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JOINERS</span></code></a></p></td>
 <td><p>the zero-width non-joiner and joiner (Persian and Indic words, emoji sequences such as 👩‍💻)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.UNTITLED" title="annals.store.UNTITLED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UNTITLED</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.UNTITLED" title="annals.store.UNTITLED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UNTITLED</span></code></a></p></td>
 <td><p>a link has it in it</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.UNKNOWN_PARENT" title="annals.store.UNKNOWN_PARENT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UNKNOWN_PARENT</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.UNKNOWN_PARENT" title="annals.store.UNKNOWN_PARENT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UNKNOWN_PARENT</span></code></a></p></td>
 <td><p>nothing says it is open</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.CLOSED_BY" title="annals.store.CLOSED_BY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLOSED_BY</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.CLOSED_BY" title="annals.store.CLOSED_BY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLOSED_BY</span></code></a></p></td>
 <td><p>what an earlier version was closed by where it was copied from, in its record</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.PROVENANCE_KEYS" title="annals.store.PROVENANCE_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROVENANCE_KEYS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.PROVENANCE_KEYS" title="annals.store.PROVENANCE_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROVENANCE_KEYS</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (the publisher's host, cwd, session and <code class="docutils literal notranslate"><span class="pre">--meta</span></code> keys), <code class="docutils literal notranslate"><span class="pre">artifact</span></code> (a claude.ai link only the owner can open) and <code class="docutils literal notranslate"><span class="pre">sessions</span></code> (the sessions that made it, with their claude.ai links: <a class="reference internal" href="annals.sessions.html#module-annals.sessions" title="annals.sessions"><code class="xref py py-mod docutils literal notranslate"><span class="pre">annals.sessions</span></code></a>), and <code class="docutils literal notranslate"><span class="pre">carries</span></code> (<a class="reference internal" href="#annals.store.carried_by" title="annals.store.carried_by"><code class="xref py py-func docutils literal notranslate"><span class="pre">carried_by()</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.COPIED" title="annals.store.COPIED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COPIED</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.COPIED" title="annals.store.COPIED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COPIED</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{&quot;tags&quot;:</span> <span class="pre">[...]}</span></code>, those that closed it where it came from.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.store.ROOM_META_KEYS" title="annals.store.ROOM_META_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_META_KEYS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.store.ROOM_META_KEYS" title="annals.store.ROOM_META_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_META_KEYS</span></code></a></p></td>
 <td><p>everything a reader's page needs, and nothing else, so a field added later stays out until named here</p></td>
 </tr>
 </tbody>
@@ -910,8 +914,9 @@ share is ambiguous and left out, as is anything of <code class="docutils literal
 <dd><p>Put the document in <code class="docutils literal notranslate"><span class="pre">folder</span></code> here as <code class="docutils literal notranslate"><span class="pre">doc_id</span></code>, in place of the one that is.</p>
 <p>It arrives beside it, however long that takes, and goes live by renames under the
 document’s lock. <code class="docutils literal notranslate"><span class="pre">unless(doc_id)</span></code> is asked there, just before: true, and nothing
-changes (<code class="docutils literal notranslate"><span class="pre">False</span></code> is returned). An outbox is pulled as it is, so nothing waits
-beside a document there.</p>
+changes (<code class="docutils literal notranslate"><span class="pre">False</span></code> is returned). A new document that is taking this very id at the
+same moment keeps it: <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. An outbox is pulled as it is, so nothing
+waits beside a document there.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
@@ -1154,6 +1159,18 @@ being archived) between renames, and <code class="docutils literal notranslate">
 <dt class="sig sig-object py" id="annals.store.MAX_GROUP_TITLE">
 <span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">MAX_GROUP_TITLE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">200</span></span><a class="headerlink" href="#annals.store.MAX_GROUP_TITLE" title="Link to this definition">#</a></dt>
 <dd><p>the longest title a group may have (a longer one is refused, not cut)</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.store.ON_ITS_WAY_MIN">
+<span class="sig-prename descclassname"><span class="pre">annals.store.</span></span><span class="sig-name descname"><span class="pre">ON_ITS_WAY_MIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">360</span></span><a class="headerlink" href="#annals.store.ON_ITS_WAY_MIN" title="Link to this definition">#</a></dt>
+<dd><p>as long as a large one may
+take to arrive</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>how long the empty record of a new document holds its place</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py data">
@@ -1866,7 +1883,7 @@ version where it was copied from (<code class="docutils literal notranslate"><sp
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=66a0b9fb"></script>
+      <script src="../_static/documentation_options.js?v=c2d83de2"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

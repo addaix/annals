@@ -1,4 +1,4 @@
-> built 2026-12-28 04:30 UTC from 57d2e15 (main) · annals 0.0.178. Details: build_info.json
+> built 2026-12-28 04:48 UTC from 17a5c77 (main) · annals 0.0.179. Details: build_info.json
 
 # index.html.md
 
@@ -703,8 +703,9 @@ Put the document in `folder` here as `doc_id`, in place of the one that is.
 
 It arrives beside it, however long that takes, and goes live by renames under the
 document’s lock. `unless(doc_id)` is asked there, just before: true, and nothing
-changes (`False` is returned). An outbox is pulled as it is, so nothing waits
-beside a document there.
+changes (`False` is returned). A new document that is taking this very id at the
+same moment keeps it: `RuntimeError`. An outbox is pulled as it is, so nothing
+waits beside a document there.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -785,6 +786,13 @@ Copy the folder at `rel` into `dst_dir`; a symlinked document is refused.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### list_dirs(rel)
 
@@ -970,6 +978,14 @@ Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago, by the host’s
+own clock.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 #### list_dirs(rel)
 
 The names of the folders directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
@@ -994,6 +1010,10 @@ The names of the files directly under `rel` on the host, sorted; empty if `rel` 
 #### make_lock(rel, note)
 
 Create the remote folder `rel` holding the lock note; `FileExistsError` if it is already held.
+
+The shell makes the note’s file, which only one can, and that is whose the lock is:
+`mkdir` alone may tell two at once that they made the folder (see
+[`put_new_tree()`](_autosummary/annals.html.md#annals.SshTarget.put_new_tree)). For a moment the folder is there without its note.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -8246,6 +8266,7 @@ replacement twice and nothing is ever deleted.
 | [`COPYING_PREFIX`](_autosummary/annals.store.html.md#annals.store.COPYING_PREFIX)     | `docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives ([`DocStore.take_in()`](_autosummary/annals.store.html.md#annals.store.DocStore.take_in)); one older than this was left by a crash                                                                                                                                                                                     |
 | [`COPYING_STALE_S`](_autosummary/annals.store.html.md#annals.store.COPYING_STALE_S)    | `docs/.copying-<when>-<random>-<id>/` holds a copy while it arrives ([`DocStore.take_in()`](_autosummary/annals.store.html.md#annals.store.DocStore.take_in)); one older than this was left by a crash                                                                                                                                                                                     |
 | [`LOCK_STALE_S`](_autosummary/annals.store.html.md#annals.store.LOCK_STALE_S)       | its work is finished or undone                                                                                                                                                                                                                                                                                                                                         |
+| [`ON_ITS_WAY_MIN`](_autosummary/annals.store.html.md#annals.store.ON_ITS_WAY_MIN)     | as long as a large one may take to arrive                                                                                                                                                                                                                                                                                                                              |
 | [`GROUP_LOCK_WAIT_S`](_autosummary/annals.store.html.md#annals.store.GROUP_LOCK_WAIT_S)  | how long a group write waits for another writer of the same group, and how often it looks                                                                                                                                                                                                                                                                              |
 | [`GROUP_LOCK_STALE_S`](_autosummary/annals.store.html.md#annals.store.GROUP_LOCK_STALE_S) | a group lock is held for milliseconds, so one older than this is a dead holder's (the lock's note carries it, so recovery on another machine knows)                                                                                                                                                                                                                    |
 | [`MAX_GROUP_TITLE`](_autosummary/annals.store.html.md#annals.store.MAX_GROUP_TITLE)    | the longest title a group may have (a longer one is refused, not cut)                                                                                                                                                                                                                                                                                                  |
@@ -8593,8 +8614,9 @@ Put the document in `folder` here as `doc_id`, in place of the one that is.
 
 It arrives beside it, however long that takes, and goes live by renames under the
 document’s lock. `unless(doc_id)` is asked there, just before: true, and nothing
-changes (`False` is returned). An outbox is pulled as it is, so nothing waits
-beside a document there.
+changes (`False` is returned). A new document that is taking this very id at the
+same moment keeps it: `RuntimeError`. An outbox is pulled as it is, so nothing
+waits beside a document there.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -8759,6 +8781,14 @@ its work is finished or undone
 ### annals.store.MAX_GROUP_TITLE *= 200*
 
 the longest title a group may have (a longer one is refused, not cut)
+
+### annals.store.ON_ITS_WAY_MIN *= 360*
+
+as long as a large one may
+take to arrive
+
+* **Type:**
+  how long the empty record of a new document holds its place
 
 ### annals.store.PENDING_SEP *= '.r'*
 
@@ -9440,6 +9470,7 @@ endpoint) is the declared replacement for the ssh one and is not built yet.
 |---------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
 | [`RECORD`](_autosummary/annals.target.html.md#annals.target.RECORD)       | each document's meta.json                                                                                                           |
 | [`LOCK_NOTE`](_autosummary/annals.target.html.md#annals.target.LOCK_NOTE)    | the note a lock directory is created with (see [`Target.make_lock()`](_autosummary/annals.target.html.md#annals.target.Target.make_lock))                 |
+| [`LOCK_TRIES`](_autosummary/annals.target.html.md#annals.target.LOCK_TRIES)   | how often a lock that is released as we ask for it is asked for again, in one call                                                  |
 | [`SSH_SHARE_S`](_autosummary/annals.target.html.md#annals.target.SSH_SHARE_S)  | the several calls of one command (and the next command soon after) reuse it instead of paying a handshake each (~3 s to a far host) |
 | [`LIST_END`](_autosummary/annals.target.html.md#annals.target.LIST_END)     | without it the answer is not whole                                                                                                  |
 | [`MADE`](_autosummary/annals.target.html.md#annals.target.MADE)         | how the host answers a writer who wants a place for something new                                                                   |
@@ -9470,6 +9501,10 @@ without it the answer is not whole
 ### annals.target.LOCK_NOTE *= 'lock.json'*
 
 the note a lock directory is created with (see [`Target.make_lock()`](_autosummary/annals.target.html.md#annals.target.Target.make_lock))
+
+### annals.target.LOCK_TRIES *= 5*
+
+how often a lock that is released as we ask for it is asked for again, in one call
 
 ### *class* annals.target.LocalTarget(root)
 
@@ -9517,6 +9552,13 @@ Copy the folder at `rel` into `dst_dir`; a symlinked document is refused.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### list_dirs(rel)
 
@@ -9682,6 +9724,14 @@ Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago, by the host’s
+own clock.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 #### list_dirs(rel)
 
 The names of the folders directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
@@ -9706,6 +9756,10 @@ The names of the files directly under `rel` on the host, sorted; empty if `rel` 
 #### make_lock(rel, note)
 
 Create the remote folder `rel` holding the lock note; `FileExistsError` if it is already held.
+
+The shell makes the note’s file, which only one can, and that is whose the lock is:
+`mkdir` alone may tell two at once that they made the folder (see
+[`put_new_tree()`](_autosummary/annals.target.html.md#annals.target.SshTarget.put_new_tree)). For a moment the folder is there without its note.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -9842,6 +9896,14 @@ Copy the folder at `rel` into `dst_dir`.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago, by the clock
+of where it is; `False` when it is not there.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 #### list_dirs(rel)
 
 The names of the folders directly under `rel`, sorted; empty if `rel` is not a folder.
@@ -9866,7 +9928,7 @@ The file on this machine’s disk, when the documents are local (to stream it).
 #### make_lock(rel, note)
 
 Create directory `rel` holding `lock.json` (`note`) as one step; fail if
-it exists. An atomic test-and-set: a lock that is never seen without its note.
+it exists. An atomic test-and-set: only one gets it, whoever asks at once.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
@@ -10945,18 +11007,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-28 04:30 UTC** from commit 57d2e15 on branch main, for **annals 0.0.178** (from pyproject.toml).
+This documentation was built on **2026-12-28 04:48 UTC** from commit 17a5c77 on branch main, for **annals 0.0.179** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.178) is behind the latest release on PyPI (0.0.179): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 57d2e150c471133f5d3723589835d9232d9b8324 |
+| Commit              | 17a5c77c3a2956974a2a94a0e4f3d1fde5a47522 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10967,9 +11027,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52222998398                                                                   |
+| Run          | 52225078842                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 57d2e150c471133f5d3723589835d9232d9b8324 (in the history of the built commit) |
+| Event commit | 17a5c77c3a2956974a2a94a0e4f3d1fde5a47522 (in the history of the built commit) |
 
 ## Tools
 
@@ -10994,13 +11054,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.179, newer than the documented version (0.0.178).
+Latest release: 0.0.179, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 57d2e150c471133f5d3723589835d9232d9b8324
+git checkout 17a5c77c3a2956974a2a94a0e4f3d1fde5a47522
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -276,8 +276,9 @@ Put the document in `folder` here as `doc_id`, in place of the one that is.
 
 It arrives beside it, however long that takes, and goes live by renames under the
 document’s lock. `unless(doc_id)` is asked there, just before: true, and nothing
-changes (`False` is returned). An outbox is pulled as it is, so nothing waits
-beside a document there.
+changes (`False` is returned). A new document that is taking this very id at the
+same moment keeps it: `RuntimeError`. An outbox is pulled as it is, so nothing
+waits beside a document there.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -358,6 +359,13 @@ Copy the folder at `rel` into `dst_dir`; a symlinked document is refused.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### list_dirs(rel)
 
@@ -543,6 +551,14 @@ Copy the remote folder at `rel` into `dst_dir` with rsync, leaving symlinks out.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### is_older(rel, `*`, minutes)
+
+Whether the file `rel` was last written more than `minutes` ago, by the host’s
+own clock.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 #### list_dirs(rel)
 
 The names of the folders directly under `rel` on the host (hidden ones too), sorted; empty if `rel` is not a folder.
@@ -567,6 +583,10 @@ The names of the files directly under `rel` on the host, sorted; empty if `rel` 
 #### make_lock(rel, note)
 
 Create the remote folder `rel` holding the lock note; `FileExistsError` if it is already held.
+
+The shell makes the note’s file, which only one can, and that is whose the lock is:
+`mkdir` alone may tell two at once that they made the folder (see
+[`put_new_tree()`](#annals.SshTarget.put_new_tree)). For a moment the folder is there without its note.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
