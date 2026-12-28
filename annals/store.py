@@ -44,6 +44,7 @@ import time
 import unicodedata
 from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 from collections.abc import Mapping
 from typing import Any, Callable, Iterable
@@ -1032,10 +1033,10 @@ def folder_summary(files: list[str]) -> str:
 def _may_be_record(path: Path) -> bool:
     """Whether the ``meta.json`` at ``path`` may be the record annals keeps of a document,
     which says where it was made and is no page's content: one that says so, and one that
-    cannot be read."""
+    is no valid json. One that cannot be read is an ``OSError``, as any other file is."""
     try:
         meta = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, RecursionError):
+    except (ValueError, RecursionError):
         return True
     if not isinstance(meta, dict):
         return False
@@ -1055,33 +1056,49 @@ _MADE_WHERE = frozenset({"host", "cwd", "session", "session_url", "path", "real"
 
 def _stage(
     sources: list[Path], tmp: Path, *, exclude: Iterable[str] = DFLT_EXCLUDE
-) -> tuple[Path, str, list[str]]:
-    """Copy the sources into ``tmp`` and return (main file, kind, relative file list).
+) -> tuple[Path, str, list[str], list[str]]:
+    """Copy the sources into ``tmp`` and return (main file, kind, relative file list, files
+    left out for their name).
 
     Inside a directory, names matching ``exclude`` (glob patterns) are skipped; a file
     named explicitly is always published. A ``meta.json`` at the top is left out, since the
     document's own record is kept there. One in a sub-folder is a file like any other, though
     never the main one, unless it may be a document's record (:func:`_may_be_record`): that
-    is left out wherever it is. Nothing is deleted: a file left out is never copied.
+    is left out wherever it is, and named in the last list, as a file is that only
+    ``exclude``'s own ``meta.json`` leaves out; the one at the top is not named. Nothing is
+    deleted: a file left out is never copied.
     """
+    exclude = tuple(exclude)
     excluded = shutil.ignore_patterns(*exclude)
+    but_for_its_name = shutil.ignore_patterns(*(p for p in exclude if p != META))
+    left: list[str] = []
     taken = False  # whether a file was left out for having the place of the record
 
-    def ignore(folder: str, names: list[str]) -> set[str]:
+    def ignore(source: Path, folder: str, names: list[str]) -> set[str]:
         nonlocal taken
-        out, at = excluded(folder, names), Path(folder)
-        if META in names and META not in out and len(sources) == 1 and at == sources[0]:
+        out, at = set(excluded(folder, names)), Path(folder)
+        top = len(sources) == 1 and at == source
+        if top and META in names and META not in out:
             taken = True
-            out = {*out, META}
+            out.add(META)
         named = [n for n in names if n.lower() == META and (at / n).is_file()]
-        return {*out, *(n for n in named if _may_be_record(at / n))}
+        records = {n for n in named if n not in out and _may_be_record(at / n)}
+        if META in named and not top and META in exclude:
+            records |= {META} - but_for_its_name(folder, names)
+        inside = at.relative_to(source if len(sources) == 1 else source.parent)
+        left.extend(str(inside / n) for n in records)
+        return out | records
 
     if len(sources) == 1 and sources[0].is_dir():
-        shutil.copytree(sources[0], tmp, dirs_exist_ok=True, ignore=ignore)
+        shutil.copytree(
+            sources[0], tmp, dirs_exist_ok=True, ignore=partial(ignore, sources[0])
+        )
     else:
         for src in sources:
             if src.is_dir():
-                shutil.copytree(src, tmp / src.name, dirs_exist_ok=True, ignore=ignore)
+                shutil.copytree(
+                    src, tmp / src.name, dirs_exist_ok=True, ignore=partial(ignore, src)
+                )
             elif src.name == META:
                 taken = True
             else:
@@ -1104,7 +1121,8 @@ def _stage(
             f"a document may not contain {reserved[0].name!r}: annals keeps versions there"
         )
     main, kind = _pick_main(pages)
-    return main, kind, [str(p.relative_to(tmp)) for p in files]
+    kept = [str(p.relative_to(tmp)) for p in files]
+    return main, kind, kept, sorted(set(left) - set(kept))
 
 
 class DocStore:
@@ -1131,7 +1149,7 @@ class DocStore:
         source: dict[str, Any] | None = None,
         text: str | None = None,
         filename: str = "document.md",
-        exclude: Iterable[str] = DFLT_EXCLUDE,
+        exclude: Iterable[str] | None = DFLT_EXCLUDE,
         replace: str | None = None,
         artifact: str | None = None,
         pdf: bool = True,
@@ -1144,7 +1162,11 @@ class DocStore:
         One markdown or html file is the common case. A directory is published whole, with
         ``index.html`` (or the first renderable file) as the page shown. ``text`` publishes a
         string as ``filename`` instead of reading sources. ``exclude`` lists glob patterns
-        skipped inside a directory (hidden files and caches by default; ``()`` keeps all).
+        skipped inside a directory (hidden files and caches by default; ``()`` or ``None``
+        keeps all). A page's own file named ``meta.json`` in a sub-folder that is left out,
+        since it reads like the record of a document, since a room lists none or since
+        ``exclude`` has that very name, is named in ``left_out`` in what is returned (never in
+        the record).
 
         ``replace`` (a document id) publishes a new version of that document instead of a
         new document: same id, same link, the current files kept as a version. It is
@@ -1167,6 +1189,7 @@ class DocStore:
         """
         from annals.keys import holds_key
 
+        exclude, left_out = tuple(exclude or ()), []
         if artifact is not None:
             artifact = check_artifact_url(artifact)
         drop_tags = split_tags(drop_tags)
@@ -1198,7 +1221,7 @@ class DocStore:
                     raise FileNotFoundError(", ".join(missing))
                 if self.is_room:  # it lists no file of the record's name
                     exclude = (*exclude, META)
-                main, kind, files = _stage(paths, tmp, exclude=exclude)
+                main, kind, files, left_out = _stage(paths, tmp, exclude=exclude)
             page_pdf = None
             if pdf and kind == "html":
                 files, page_pdf = attach_pdf(
@@ -1261,14 +1284,15 @@ class DocStore:
                 self.target.put_tree(tmp, incoming)
                 self.target.write_text(f"{incoming}/{META}", meta_text)
                 self.target.move(incoming, f"{DOCS}/{meta['pending_id']}")
+        said = {"left_out": left_out} if left_out else {}  # told, and not in the record
         if replace is None:
-            return meta
+            return {**meta, **said}
         if self.auto_settle:
             self.settle(replace)
             current = self.meta(replace)
             if current.get("updated") == meta["created"]:
-                return current
-        return {**meta, "pending": True}
+                return {**current, **said}
+        return {**meta, "pending": True, **said}
 
     def _put_new_doc(self, folder: Path, meta: dict[str, Any]) -> None:
         """Put the new document in ``folder`` here, with its ``meta``, in a place that no

@@ -2,6 +2,9 @@
 
 import io
 import json
+import os
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -191,7 +194,9 @@ def test_the_page_here_keeps_it_when_the_page_comes_back(store, places, tmp_path
         for _ in range(versions - 1):
             store.publish(src, title="A", replace=doc)
         before = store.meta(doc)
-        assert places("copy", doc, "--to", "club") == (0, "")
+        code, said = places("copy", doc, "--to", "club")
+        assert code == 0 and said.count("warning") == 1
+        assert f"left out of {doc}: data/meta.json, since a room" in said
         for _ in range(1 if read_only else 2):
             assert places("copy", doc, "--source", "club", "--to", "home") == (0, "")
         for ref in (doc, f"{doc}@1")[:versions]:
@@ -218,6 +223,7 @@ def test_a_page_with_a_list_in_that_file_is_not_copied_to_a_room(store, places, 
     doc = store.publish(folder(tmp_path, a_md="# A", data__meta_json="[1]"), title="A")["id"]  # fmt: skip
     code, said = places("copy", doc, "--to", "club")
     assert code != 0 and "data/meta.json to a room: it is not a json object" in said
+    assert "a new page with it under another name" in said
     assert DocStore(tmp_path / "room").list() == []
 
 
@@ -353,3 +359,200 @@ def test_nor_does_its_link_when_the_page_is_published_again(old, tmp_path):
     src = folder(tmp_path, beds_md="# Beds", data__beds_csv="a,1", data__meta_json=DATA)
     old.publish(src, title="Beds", replace=OLD)
     assert statuses(old, "data/meta.json") == [200, 404, 404]
+
+
+def test_nor_when_it_is_renamed_tagged_or_highlighted(old, places):
+    assert places("rename", OLD, "Beds, again") == (0, "")
+    assert places("tag", OLD, "garden") == (0, "")
+    assert places("highlight-add", OLD, "Beds", "--reader", "me@example.org")[0] == 0
+    assert old.meta(OLD)["title"] == "Beds, again"
+    assert statuses(old, "data/meta.json") == [404, 404, 404]
+    for ref in (OLD, f"{OLD}@1"):
+        assert old.meta(ref)["files"] == ["beds.md", "data/beds.csv"]
+
+
+# What is said of one that is left out --------------------------------------------------------
+
+
+@pytest.mark.parametrize("text", ['{"id": "a", "files": []}', "{not json"])
+def test_publishing_names_one_that_it_leaves_out(store, places, tmp_path, text):
+    src = folder(tmp_path, a_md="# A", data__meta_json=text, more__data__meta_json=DATA)
+    code, said = places("publish", src)
+    assert code == 0 and "left out: data/meta.json, since it reads like the record" in said
+    (doc,) = store.list()
+    assert doc["files"] == ["a.md", "more/data/meta.json"]
+    record = tmp_path / "data" / "docs" / doc["id"] / "meta.json"
+    assert "left_out" not in json.loads(record.read_text())
+    code, said = places("publish", src, "--replace", doc["id"])
+    assert code == 0 and "left out: data/meta.json" in said
+
+
+def test_publishing_says_nothing_when_all_of_it_is_there(places, tmp_path):
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA, meta_json="{}")
+    (src / ".git").mkdir()
+    (src / ".git" / "meta.json").write_text("{not json")
+    assert places("publish", src) == (0, "")
+
+
+def test_a_room_says_which_it_does_not_show(store, places, tmp_path):
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA)
+    why = "data/meta.json, since a room shows no file named meta.json"
+    code, said = places("publish", src, "--to", "club")
+    assert code == 0 and f"left out: {why}" in said
+    doc = store.publish(src, title="A")["id"]
+    plain = store.publish(text="# B", title="B")["id"]
+    code, said = places("copy", doc, plain, "--to", "club")
+    assert code == 0 and f"left out of {doc}: {why}" in said and plain not in said
+
+
+@pytest.mark.parametrize("through", ["publish", "outbox", "pattern"])
+@pytest.mark.parametrize("what", ["folder", "link", "dangling"])
+def test_a_room_takes_nothing_of_that_name_whatever_it_is(places, tmp_path, what, through):  # fmt: skip
+    src = folder(tmp_path, a_md="# A", data__b_csv="1")
+    elsewhere = tmp_path / "elsewhere"
+    named = elsewhere if what == "link" else src / "data" / "meta.json"
+    if what != "dangling":
+        (named / "deep").mkdir(parents=True)
+        (named / "deep" / "x.csv").write_text("2")
+        (named / "more.md").write_text("# More")
+    if what != "folder":
+        (src / "data" / "meta.json").symlink_to(elsewhere)
+    if through == "pattern":
+        doc = DocStore(tmp_path / "other").publish(src, title="A", exclude=("meta.json",))
+        assert doc["files"] == ["a.md", "data/b.csv"]
+        return
+    if through == "outbox":
+        places("configure", "--to", "club", "--outbox")
+    assert places("publish", src, "--to", "club")[0] == 0
+    (kept,) = (tmp_path / "room" / "docs").iterdir()
+    files = {str(p.relative_to(kept)) for p in kept.rglob("*") if p.is_file()}
+    assert files == {"a.md", "data/b.csv", "meta.json"}
+
+
+def test_a_name_that_is_told_holds_no_key_and_stays_in_its_line(places, tmp_path):
+    src = folder(tmp_path, a_md="# A")
+    key = "ghp_" + "a1B2c3D4e5F6" * 3
+    for name in (key, "one\nannals: warning: two\x1b[31m"):
+        (src / name).mkdir()
+        (src / name / "meta.json").write_text("{not json")
+    code, said = places("publish", src)
+    assert code == 0 and "left out: " in said and key not in said
+    assert "\nannals: warning: two" not in said and "\x1b" not in said
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="other disks take no such name")
+def test_a_name_that_is_no_utf_8_stops_nothing(store, places, tmp_path):
+    src = folder(tmp_path, a_md="# A")
+    odd = Path(os.fsdecode(os.fsencode(src) + b"/caf\xe9"))
+    try:
+        odd.mkdir()
+    except OSError:
+        pytest.skip("this disk takes names in UTF-8 only")
+    (odd / "meta.json").write_text("{not json")
+    code, said = places("publish", src)
+    assert code == 0 and "left out: caf?/meta.json" in said
+    (odd / "meta.json").write_text(DATA)
+    for argv in (("publish", src), ("copy", store.publish(src, title="B")["id"])):
+        code, said = places(*argv, "--to", "club")
+        assert code == 0 and "caf?/meta.json, since a room" in said, argv
+    (odd / "meta.json").write_text("[1]")
+    code, said = places("copy", store.publish(src, title="C")["id"], "--to", "club")
+    assert code == 1 and "refusing to copy caf?/meta.json" in said
+
+
+def test_a_refusal_holds_no_key_and_stays_in_its_line(store, places, tmp_path):
+    key = "ghp_" + "a1B2c3D4e5F6" * 3
+    for name in (key, "one\ntwo\x1b[31m"):
+        src = tmp_path / "pages" / str(len(name))
+        (src / name).mkdir(parents=True)
+        (src / "a.md").write_text("# A")
+        (src / name / "meta.json").write_text("[1]")
+        doc = store.publish(src, title="A")["id"]
+        code, said = places("copy", doc, "--to", "club", "--allow-keys")
+        assert code == 1 and "refusing to copy" in said
+        assert key not in said and "\ntwo" not in said and "\x1b" not in said
+
+
+def test_what_a_pattern_or_its_place_leaves_out_is_neither_read_nor_named(store, places, tmp_path, monkeypatch):  # fmt: skip
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA, meta_json="{}")
+    code, said = places("publish", src, "--to", "club")
+    assert code == 0 and said.count("meta.json,") == 1 and "data/meta.json," in said
+    read = type(src).read_text
+
+    def refused(path, *args, **kw):
+        if path.parent.parent == src or path.parent == src and path.name == "meta.json":
+            raise PermissionError(13, "Permission denied", str(path))
+        return read(path, *args, **kw)
+
+    monkeypatch.setattr(type(src), "read_text", refused)
+    for exclude in (["*.json"], ["*.json", "meta.json"]):
+        doc = store.publish(src, title="A", exclude=exclude)
+        assert doc["files"] == ["a.md"] and "left_out" not in doc
+    assert store.publish(src, title="A", exclude=["meta.json"])["left_out"] == ["data/meta.json"]  # fmt: skip
+
+
+def test_a_name_is_told_once_and_only_when_no_file_has_that_place(store, tmp_path):
+    for name, text in (("p", "{not json"), ("q", DATA)):
+        (tmp_path / name / "x" / "data").mkdir(parents=True)
+        (tmp_path / name / "x" / "a.md").write_text("# A")
+        (tmp_path / name / "x" / "data" / "meta.json").write_text(text)
+    left, there = tmp_path / "p" / "x", tmp_path / "q" / "x"
+    assert store.publish(left, left, title="A")["left_out"] == ["x/data/meta.json"]
+    both = store.publish(left, there, title="B")
+    assert "x/data/meta.json" in both["files"] and "left_out" not in both
+
+
+def test_each_is_told_by_its_own_reason(places, tmp_path):
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA)
+    (src / "META").mkdir()
+    (src / "META" / "Meta.json").write_text("{not json")
+    code, said = places("publish", src, "--to", "club")
+    assert code == 0 and "data/meta.json, since a room shows no file" in said
+    assert "META/Meta.json, since it reads like the record" in said
+
+
+def test_only_what_is_left_out_is_told_and_of_which_page(store, places, tmp_path):
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA)
+    (tmp_path / "b.md").write_text("# B")
+    code, said = places("publish", src, tmp_path / "b.md", "--to", "club")
+    (doc,) = [m for m in DocStore(tmp_path / "room").list() if m["title"] != "B"]
+    assert code == 0 and f"left out of {doc['id']}: data/meta.json" in said
+    own = store.publish(src, title="A")["id"]
+    places("configure", "--to", "far", "--target", tmp_path / "far", "--base-url", "https://a.example/far")  # fmt: skip
+    code, said = places("copy", own, "--to", "far")
+    assert code == 0 and "left out" not in said  # no room: it is there
+    waiting = DocStore(store.target.root, settle=False)
+    src.joinpath("data", "meta.json").write_text("{not json")
+    assert waiting.publish(src, replace=own)["left_out"] == ["data/meta.json"]
+
+
+def test_one_in_each_of_two_folders_is_named_by_its_place(store, tmp_path):
+    for name in ("one", "two"):
+        (tmp_path / name / "data").mkdir(parents=True)
+        (tmp_path / name / "a.md").write_text("# A")
+        (tmp_path / name / "data" / "meta.json").write_text("{not json")
+    doc = store.publish(tmp_path / "one", tmp_path / "two", title="Both")
+    assert doc["left_out"] == ["one/data/meta.json", "two/data/meta.json"]
+    assert "left_out" not in store.meta(doc["id"])
+
+
+def test_one_that_cannot_be_read_stops_the_publish_as_any_file_does(store, tmp_path, monkeypatch):  # fmt: skip
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA)
+    read = type(src).read_text
+
+    def refused(path, *args, **kw):
+        if path == src / "data" / "meta.json":
+            raise PermissionError(13, "Permission denied", str(path))
+        return read(path, *args, **kw)
+
+    monkeypatch.setattr(type(src), "read_text", refused)
+    with pytest.raises(OSError, match="Permission denied"):
+        store.publish(src, title="A")
+    assert store.list() == []
+
+
+def test_no_pattern_to_leave_out_is_said_with_none_too(store, tmp_path):
+    src = folder(tmp_path, a_md="# A")
+    (src / ".notes").write_text("n")
+    for nothing in (None, ()):
+        assert store.publish(src, title="A", exclude=nothing)["files"] == [".notes", "a.md"]

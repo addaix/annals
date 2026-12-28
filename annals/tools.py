@@ -76,6 +76,7 @@ from annals.store import (
     check_id,
     carried_by,
     clean_title,
+    visible_text,
     folder_summary,
     is_sidecar_of,
     kind_of,
@@ -471,6 +472,34 @@ OUTBOX_OPENS = (
 )
 
 
+def _told(path: str) -> str:
+    """``path`` as a message can say it: on one line, no key in it, whatever its bytes are."""
+    return safe_name(visible_text(path.encode("utf-8", "replace").decode("utf-8")))
+
+
+def _named_meta_warning(files: list[str], *, room: bool, of: str = "") -> str | None:
+    """What to say of a page's own files named ``meta.json`` that are not shown."""
+    if not files:
+        return None
+    for_the_room = [f for f in files if room and Path(f).name == META]
+    records = [f for f in files if f not in for_the_room]
+    said = [
+        f"{listed(map(_told, named))}, since {why}"
+        for named, why in (
+            (for_the_room, f"a room shows no file named {META}"),
+            (
+                records,
+                "it reads like the record annals keeps of a document, or is no valid json",
+            ),
+        )
+        if named
+    ]
+    return (
+        f"left out{of and f' of {of}'}: {'; '.join(said)}. "
+        "A page that reads it finds it only under another name"
+    )
+
+
 def _key_warnings(
     published: list[tuple[str, dict[str, Any]]],
     looks: list[list[tuple[Look, str]]],
@@ -769,6 +798,7 @@ def publish(
 
     link_warnings = []
     glance_warnings = []
+    left_warnings: list[str | None] = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
     units = _with_sidecars(_as_list(paths))
     if ["-"] in units:
@@ -834,6 +864,13 @@ def publish(
                 }
             )
             published.append((p, meta))
+            left_warnings.append(
+                _named_meta_warning(
+                    meta.get("left_out", []),
+                    room=settings.room,
+                    of=meta["id"] if len(units) > 1 else "",
+                )
+            )
 
     def publish_units_or_say() -> None:
         if settings.room and not allow_keys and len(units) > 1:
@@ -876,7 +913,8 @@ def publish(
             )
         )
     key_warnings = [*_key_warnings(published, looks, renamed), before]
-    warnings = [w for w in key_warnings + link_warnings + glance_warnings if w]
+    said = key_warnings + left_warnings + link_warnings + glance_warnings
+    warnings = [w for w in said if w]
     if not settings.configured:
         warnings.insert(
             0,
@@ -1893,8 +1931,11 @@ def _redact_named_meta(path: Path) -> None:
     the copy."""
     said = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
     if not isinstance(said, dict):
+        named = _told(f"{path.parent.name}/{path.name}")
         raise ValueError(
-            f"refusing to copy {path.parent.name}/{path.name} to a room: it is not a json object"
+            f"refusing to copy {named} to a room: it is not a json object. Publish a new page "
+            "with it under another name, and copy that one (a new version of this page would "
+            "not do: the one before it still holds it)"
         )
     path.write_text(json.dumps(without_provenance(said)), encoding="utf-8")
 
@@ -2443,6 +2484,7 @@ def copy(
     done: set[str] = set()  # each goes once, also when named and in a group
     closed_there: dict[str, list[str]] = {}
     keys_said: list[str] = []
+    files_said: list[str] = []  # of its own that a room does not show
     group_out: dict[str, Any] | None = None
 
     def resolved(ref: str) -> tuple[str, dict[str, Any] | None]:
@@ -2533,6 +2575,10 @@ def copy(
                 withdrawn.add(doc_id)
             return
         keys_said.extend(m["keys"])
+        if room:
+            own = [f for f in m.get("files") or () if Path(str(f)).name == META]
+            if left := _named_meta_warning(own, room=True, of=doc_id):
+                files_said.append(left)
         if m["kept_closed"]:
             closed_there[doc_id] = m["kept_closed"]
         url = _doc_url(dst_settings, doc_id)
@@ -2581,8 +2627,8 @@ def copy(
         room=room,
         to=_to_flag(to),
     )
-    if keys_said:
-        said["warning"] = _joined([*filter(None, [said.get("warning")]), *keys_said])
+    if more := keys_said + files_said:
+        said["warning"] = _joined([*filter(None, [said.get("warning")]), *more])
     if dst_settings.outbox:
         unseen = (
             "this target is an outbox, so what was withdrawn or closed where it is read cannot be "
