@@ -76,7 +76,7 @@
   function api(path, opts) {
     return fetch(API + path, Object.assign({ credentials: "same-origin" }, opts || {})).then(function (r) {
       if (r.status === 401) { if (SHARE) location.reload(); else toLogin(); throw new Error("login"); }
-      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { var e = new Error(b.detail || r.statusText); e.status = r.status; e.allow = b.allow; throw e; });
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { var e = new Error(b.detail || r.statusText); e.status = r.status; e.allow = b.allow; e.reason = b.reason; throw e; });
       return r.json();
     });
   }
@@ -3281,7 +3281,7 @@
         .catch(function (e) {
           if (share) api("/shares/" + encodeURIComponent(share.token), { method: "DELETE" }).catch(function () {});   /* never leave a link nobody was shown */
           result.innerHTML = "";
-          result.appendChild(h("p", { class: "err", role: "alert" }, ["Could not make " + (forNotebook ? "the links" : "the link") + ": " + (e.message || e)]));
+          result.appendChild(h("p", { class: "err", role: "alert" }, ["Could not make " + (forNotebook ? "the links" : "the link") + ": " + (e.reason || e.message || e)]));   /* the button below is the way on: no word of what a program sends */
           if (e.status === 409 && e.allow && !body[e.allow]) {   /* sharing it takes a deliberate tap */
             var anyway = {}; anyway[e.allow] = true;
             result.appendChild(h("button", { type: "button", class: "btn share-anyway", onclick: function () { send(Object.assign({}, body, anyway), sentPw, forNotebook); } }, ["Share it anyway"]));
