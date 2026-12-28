@@ -587,3 +587,78 @@ def test_the_next_id_comes_round_to_every_one():
         seen.add(i)
         i = store_mod.next_id(i)
     assert len(seen) == store_mod.ID_DRAWS and i in seen
+
+
+# -- a lock is for one (#291) --
+
+
+def _notes(root):
+    return [p.read_text() for p in root.glob("docs/.lock-d1/lock.json")]
+
+
+def test_a_lock_over_ssh_is_for_one_where_mkdir_says_yes_to_two(tmp_path, monkeypatch):
+    _loose_mkdir(tmp_path, monkeypatch)
+    root = tmp_path / "an nals"
+    n, took, held = 6, [], []
+    far, ready = _far(root, monkeypatch), threading.Barrier(n)
+
+    def take(i):
+        ready.wait()
+        try:
+            far.make_lock("docs/.lock-d1", f"note {i}")
+            took.append(f"note {i}")
+        except FileExistsError:
+            held.append(i)
+
+    threads = [threading.Thread(target=take, args=(i,)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(took) == 1 and len(held) == n - 1
+    assert _notes(root) == took  # and it says whose it is
+
+
+def test_a_lock_taken_here_as_one_is_made_over_ssh_is_kept(tmp_path, monkeypatch):
+    """A lock taken here goes over a folder that is empty: the far one has no note yet."""
+    root = tmp_path / "an nals"
+    aside = tmp_path / "aside"
+    aside.mkdir()
+    (aside / "lock.json").write_text("here")
+    here = f'/bin/mkdir "$1" && rmdir "$1" && exec /bin/mv "{aside}" "$1"'
+    _fake(tmp_path, monkeypatch, "mkdir", f'if [ "$1" != -p ]; then {here}; fi')
+    with pytest.raises(FileExistsError):
+        _far(root, monkeypatch).make_lock("docs/.lock-d1", "far")
+    assert _notes(root) == ["here"]
+
+
+def test_a_lock_released_as_we_take_it_is_only_held(tmp_path, monkeypatch):
+    """Told that it made the folder, which the holder has put away since."""
+    _fake(tmp_path, monkeypatch, "mkdir", 'if [ "$1" != -p ]; then exit 0; fi')
+    with pytest.raises(FileExistsError):
+        _far(tmp_path / "an nals", monkeypatch).make_lock("docs/.lock-d1", "x")
+
+
+def test_a_lock_whose_note_cannot_be_written_is_not_left_behind(tmp_path, monkeypatch):
+    _fake(tmp_path, monkeypatch, "cat", "echo no space >&2; exit 1")
+    far = _far(tmp_path / "an nals", monkeypatch)
+    with pytest.raises(RuntimeError, match="no space"):
+        far.make_lock("docs/.lock-d1", "x")
+    assert list((tmp_path / "an nals/docs").iterdir()) == []
+
+
+def test_a_copy_never_takes_the_place_of_a_page_on_its_way(target, tmp_path):
+    """The place is taken, with an empty record, and the page's files come next."""
+    store, folder = DocStore(target), tmp_path / "copy"
+    folder.mkdir()
+    (folder / "meta.json").write_text('{"id": "d1"}')
+    place = tmp_path / "an nals/docs/d1"
+    place.mkdir(parents=True)
+    (place / "meta.json").touch()
+    with pytest.raises(RuntimeError, match="try again"):
+        store.take_in(folder, "d1")
+    assert [p.name for p in place.parent.iterdir()] == ["d1"]  # no lock, nothing beside
+    assert (place / "meta.json").read_text() == ""
+    (place / "meta.json").write_text('{"id": "d1", "title": "here"}')
+    assert store.take_in(folder, "d1") is True  # there by now: replaced, as ever
+    assert (place / "meta.json").read_text() == '{"id": "d1"}'

@@ -1300,13 +1300,14 @@ class DocStore:
 
         It arrives beside it, however long that takes, and goes live by renames under the
         document's lock. ``unless(doc_id)`` is asked there, just before: true, and nothing
-        changes (``False`` is returned). An outbox is pulled as it is, so nothing waits
-        beside a document there."""
+        changes (``False`` is returned). A new document that is taking this very id at the
+        same moment keeps it: ``RuntimeError``. An outbox is pulled as it is, so nothing
+        waits beside a document there."""
         live = f"{DOCS}/{check_id(doc_id)}"
         if not self.auto_settle:
             if unless(doc_id):
                 return False
-            if self.target.exists(live):  # none of its files left behind
+            if self._is_there(live):  # none of its files left behind
                 self.target.remove_tree(live)
             self.target.put_tree(folder, live)
             return True
@@ -1319,9 +1320,10 @@ class DocStore:
             with self._locked(DOCS, doc_id) as lock:
                 if unless(doc_id):
                     return False
+                there = self._is_there(live)
                 self._lock_note(lock, {"copied": True})
                 try:
-                    if self.target.exists(live):
+                    if there:
                         self.target.move(live, f"{lock}/old")
                     self.target.move(f"{beside}/next", live)
                 finally:  # what fails here too is left in the lock, for its recovery
@@ -1332,6 +1334,14 @@ class DocStore:
             with suppress(OSError, RuntimeError):
                 if self.target.exists(beside):
                     self.target.remove_tree(beside)
+
+    def _is_there(self, live: str) -> bool:
+        """Whether a document is at ``live``. An empty record is the place of a new one that
+        is still on its way (:meth:`Target.put_new_tree`): ``RuntimeError``, to try again."""
+        size = self.target.file_sizes(live, [META]).get(META)
+        if size == 0:
+            raise RuntimeError(f"{live} is being published right now; try again")
+        return size is not None or self.target.exists(live)
 
     def _settle_copy(self, lock: str, live: str) -> None:
         """After the renames of :meth:`take_in`, wherever they stopped: one document is

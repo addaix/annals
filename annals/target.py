@@ -664,18 +664,23 @@ class SshTarget:
         self._ssh(f"rm -rf {_q(self._abs(rel))}")
 
     def make_lock(self, rel: str, note: str) -> None:
-        """Create the remote folder ``rel`` holding the lock note; ``FileExistsError`` if it is already held."""
-        path = self._abs(rel)
-        parent = _q(str(PurePosixPath(path).parent))
-        try:
-            self._ssh(  # one remote shell: the note follows the mkdir within a millisecond
-                f"mkdir -p {parent} && mkdir {_q(path)} && cat > {_q(path + '/' + LOCK_NOTE)}",
-                stdin=note,
-            )
-        except RuntimeError as e:
-            if "File exists" in str(e):  # held: the one failure that means "not yours"
-                raise FileExistsError(rel) from e
-            raise
+        """Create the remote folder ``rel`` holding the lock note; ``FileExistsError`` if it is already held.
+
+        The shell makes the note's file, which only one can, and that is whose the lock is:
+        ``mkdir`` alone may tell two at once that they made the folder (see
+        :meth:`put_new_tree`)."""
+        dst = _q(self._abs(rel))
+        self._make(
+            rel,
+            "if there; then taken; fi",
+            f"mkdir {dst} 2>/dev/null || {{ if there; then taken; fi; mkdir {dst} || exit 1; }}",
+            f"note={dst}/{LOCK_NOTE}",
+            # the note is another's, or the lock was theirs and is released by now
+            '(set -C; : > "$note") 2>/dev/null || { if [ -e "$note" ] || ! there; then taken; fi; '
+            '(set -C; : > "$note") || exit 1; }',
+            f'cat > "$note" || {{ rm -f "$note"; rmdir {dst}; exit 1; }}',
+            stdin=note,
+        )
 
     def file_sizes(self, rel: str, files: list[str]) -> dict[str, int]:
         """The byte size of each of ``files`` under ``rel`` that is a regular file, in one remote call."""
