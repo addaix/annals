@@ -2869,6 +2869,7 @@ def share(
     discuss: bool = False,
     allow_private: bool = False,
     allow_keys: bool = False,
+    expect_title: str | None = None,
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
@@ -2897,6 +2898,8 @@ def share(
     ``allow_private``; with it, the link is made and a warning names what it reaches. So is
     one that looks like it holds a key or a token, unless ``allow_keys``: the refusal says
     where it is and never what (:mod:`annals.keys`; needs the ``scan`` extra).
+    ``expect_title``: words of the title the person who agreed was told; the share is
+    refused when ``ref`` is something else (for an agent, which holds an id and not a page).
 
     The link is made by :func:`annals.share.make_share`, as the page's Share button makes
     it: the two give the same link for the same choices.
@@ -2920,6 +2923,7 @@ def share(
         discuss=discuss,
         allow_private=allow_private,
         allow_keys=allow_keys,
+        expect_title=expect_title,
     )
     out = _share_out(settings, rec)
     notes = [f"expires {out['expires']}" if out["expires"] else "never expires"]

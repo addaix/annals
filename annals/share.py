@@ -40,6 +40,7 @@ import json
 import copy
 import logging
 import re
+import unicodedata
 import threading
 import time
 from dataclasses import dataclass, field
@@ -1215,6 +1216,7 @@ def make_share(
     discuss: bool = False,
     allow_private: bool = False,
     allow_keys: bool = False,
+    expect_title: str | None = None,
 ) -> dict[str, Any]:
     """Make a share link: the one function behind the page's Share button and ``annals share``.
 
@@ -1228,7 +1230,9 @@ def make_share(
     (:class:`PrivateShareError`) unless ``allow_private``; ``private`` in the result lists
     the ids of those it reached anyway. One that opens what looks like a key or a token is
     refused too (:class:`annals.keys.KeysFound`) unless ``allow_keys``; ``keys`` then says
-    where, and ``unchecked`` what was not looked at. The other arguments are :meth:`Shares.create`'s.
+    where, and ``unchecked`` what was not looked at. ``expect_title`` holds words of the
+    title the person who agreed was told: a reference to anything else is refused
+    (:class:`OtherTitleError`). The other arguments are :meth:`Shares.create`'s.
     """
     if discuss and not feedback:
         raise ValueError("discuss is a kind of feedback share: pass feedback too")
@@ -1248,6 +1252,8 @@ def make_share(
         from annals.notebook import source_scope  # annals.notebook imports this module
 
         files_of = source_scope(shares.store.read_text)
+    if expect_title is not None:
+        _refuse_other_title(shares.store, ref, expect_title)
     rec = shares.create(
         ref,
         include=None if include is None else list(include),
@@ -1265,6 +1271,32 @@ def make_share(
         "url": share_url(base, rec["token"]),
         "links": share_links(base, rec["token"], feedback=feedback),
     }
+
+
+class OtherTitleError(ValueError):
+    """The document (or group) to share does not have the title that was expected."""
+
+
+def _title_words(text: str) -> list[str]:
+    folded = unicodedata.normalize("NFKD", text)
+    plain = "".join(c for c in folded if not unicodedata.combining(c)).casefold()
+    return re.findall(r"[^\W_]+", plain)
+
+
+def _refuse_other_title(store, ref: str, expected: str) -> None:
+    """Refuse unless ``expected`` is words of ``ref``'s title, in a row (case, accents and punctuation aside)."""
+    check_id(ref)
+    try:
+        title = store.meta(ref).get("title")
+    except KeyError:
+        title = store.group(ref).get("title")
+    want, have = _title_words(expected), _title_words(title or "")
+    n = len(want)
+    if not n or not any(have[i : i + n] == want for i in range(len(have) - n + 1)):
+        raise OtherTitleError(
+            f"refused: {ref} is titled {title or '(none)'!r}, not {expected!r}. "
+            "Nothing was shared."
+        )
 
 
 class _TargetTexts(MutableMapping):
