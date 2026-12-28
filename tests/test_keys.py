@@ -338,14 +338,14 @@ def test_a_new_version_that_a_live_link_opens_is_asked_about(cli, config):
     page = _page(config, DOUBTFUL)
     assert cli("publish", page, "--replace", doc)[2] == ""  # no link: silent, as ever
     cli("publish", _page(config, CLEAN), "--replace", doc)
-    token = _id(cli("share", doc)[1].splitlines()[0].rstrip("/"))
+    link = cli("share", doc)[1].splitlines()[0]
     _page(config, DOUBTFUL)
     code, _, err = cli("publish", page, "--replace", doc)
     assert code == 1 and "line 3 (url_inline_password)" in err and "is live" in err
     assert DocStore(config / "own").read_text(doc) == CLEAN
     code, _, err = cli("publish", page, "--replace", doc, "--allow-keys")
     assert code == 0 and "is live" in err
-    cli("unshare", token)
+    assert cli("unshare", link)[0] == 0
     assert cli("publish", page, "--replace", doc)[2] == ""
 
 
