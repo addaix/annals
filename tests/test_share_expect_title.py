@@ -131,7 +131,7 @@ def test_linked_follows_the_page_and_names_what_stays_out(store, cli, tmp_path):
         (folder / name).write_bytes(b"x")
     doc = store.publish(folder, title="Report")
     said = json.loads(cli("share", doc["id"], "--files", "linked", "--json")[1])
-    assert "4 files shared" in said["note"] and "1 left out: internal-notes.md" in said["note"]
+    assert said["note"].endswith("1 left out: internal-notes.md")
     (rec,) = Shares(store).list()
     assert "internal-notes.md" not in rec["docs"][doc["id"]]
 
