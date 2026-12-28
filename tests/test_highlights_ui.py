@@ -447,9 +447,9 @@ def test_highlight_works_after_the_pages_highlights_failed_to_load(phone, site):
     assert phone.evaluate(SELECT, ["85 percent", 1])
     phone.wait_for_selector(".mn-pill:not([hidden])")
     pill, said = (phone.locator(s).bounding_box() for s in (".mn-pill", ".mn-status"))
-    assert pill["y"] + pill["height"] <= said["y"] or said["y"] + said["height"] <= pill["y"]
     with phone.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/highlights")) as made:
         phone.locator(".mn-pill").tap()
     phone.wait_for_selector(".mn-card:not([hidden])")
     assert list(_stored(site)) == [made.value.json()["id"]]
     assert phone.evaluate(PAINTED)["mn-yellow"] == ["85 percent"]
+    assert pill["y"] + pill["height"] <= said["y"] or said["y"] + said["height"] <= pill["y"]
