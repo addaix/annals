@@ -203,7 +203,7 @@ link a recipient opens (<code class="docutils literal notranslate"><span class="
 <code class="docutils literal notranslate"><span class="pre">&lt;base_url&gt;/shared</span></code>, which is where <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">serve</span></code> mounts it; a platform that runs the
 share server as its own public app sets it (<code class="docutils literal notranslate"><span class="pre">ANNALS_SHARE_BASE_URL</span></code> or the config file).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">api_url</span></code>: where an agent holding a read token reads the API, the one place the token is
-sent (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token</span> <span class="pre">new</span></code> prints it as <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code>). Never guessed: <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">serve</span></code> puts
+sent (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token-new</span></code> prints it as <code class="docutils literal notranslate"><span class="pre">ANNALS_API</span></code>). Never guessed: <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">serve</span></code> puts
 the API at <code class="docutils literal notranslate"><span class="pre">&lt;base_url&gt;/api</span></code>, a platform may serve a tokens-only API as an app of its own
 (<code class="docutils literal notranslate"><span class="pre">annals.api.mk_token_api</span></code>); set it with <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">configure</span> <span class="pre">--api-url</span></code>.</p></li>
 </ul>
@@ -575,7 +575,7 @@ way the other tables are kept.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=b9429053"></script>
+      <script src="../_static/documentation_options.js?v=1d3a144a"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

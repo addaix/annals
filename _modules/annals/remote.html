@@ -162,7 +162,7 @@ data-aria-dark="Switch to auto color mode">
 <span></span><span data-line="1"><span class="sd">"""Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="sd">A cloud session, a phone-only session or a chat has no ssh to the server and no annals config.</span>
-</span><span data-line="4"><span class="sd">Given a read token for one group (``annals token new &lt;group&gt; --name &lt;who&gt;``, made where the</span>
+</span><span data-line="4"><span class="sd">Given a read token for one group (``annals token-new &lt;group&gt; --name &lt;who&gt;``, made where the</span>
 </span><span data-line="5"><span class="sd">store is, which also prints the API address the token is for), it can still read that group</span>
 </span><span data-line="6"><span class="sd">by link::</span>
 </span><span data-line="7">
@@ -206,7 +206,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="45">
 </span><span data-line="46"><span class="c1">#: the read token, from the environment only</span>
 </span><span data-line="47"><span class="n">ENV_TOKEN</span> <span class="o">=</span> <span class="s2">"ANNALS_TOKEN"</span>
-</span><span data-line="48"><span class="c1">#: the API's address, the one place the token is sent (``annals token new`` prints it)</span>
+</span><span data-line="48"><span class="c1">#: the API's address, the one place the token is sent (``annals token-new`` prints it)</span>
 </span><span data-line="49"><span class="n">ENV_API</span> <span class="o">=</span> <span class="s2">"ANNALS_API"</span>
 </span><span data-line="50"><span class="c1">#: what annals answers (with a 401) to a token it does not know (``annals.api.TOKEN_REFUSED``)</span>
 </span><span data-line="51"><span class="n">TOKEN_REFUSED</span> <span class="o">=</span> <span class="s2">"invalid or expired token"</span>
@@ -469,12 +469,12 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="276">    <span class="k">if</span> <span class="ow">not</span> <span class="n">api</span> <span class="ow">and</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ANNALS_TOKEN_ORIGIN"</span><span class="p">):</span>
 </span><span data-line="277">        <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span>
 </span><span data-line="278">            <span class="sa">f</span><span class="s2">"ANNALS_TOKEN_ORIGIN is no longer read: set </span><span class="si">{</span><span class="n">ENV_API</span><span class="si">}</span><span class="s2"> to the API address "</span>
-</span><span data-line="279">            <span class="s2">"`annals token new` prints (the token is sent only under it)"</span>
+</span><span data-line="279">            <span class="s2">"`annals token-new` prints (the token is sent only under it)"</span>
 </span><span data-line="280">        <span class="p">)</span>
 </span><span data-line="281">    <span class="k">if</span> <span class="ow">not</span> <span class="n">api</span><span class="p">:</span>
 </span><span data-line="282">        <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span>
 </span><span data-line="283">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ENV_TOKEN</span><span class="si">}</span><span class="s2"> is set but not where it is for: set </span><span class="si">{</span><span class="n">ENV_API</span><span class="si">}</span><span class="s2"> to the address "</span>
-</span><span data-line="284">            <span class="s2">"`annals token new` printed, the only place the token is sent"</span>
+</span><span data-line="284">            <span class="s2">"`annals token-new` printed, the only place the token is sent"</span>
 </span><span data-line="285">        <span class="p">)</span>
 </span><span data-line="286">    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_link</span><span class="p">(</span><span class="n">api</span><span class="p">):</span>
 </span><span data-line="287">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ENV_API</span><span class="si">}</span><span class="s2"> is not a web address: </span><span class="si">{</span><span class="n">api</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -567,7 +567,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=b9429053"></script>
+      <script src="../../_static/documentation_options.js?v=1d3a144a"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

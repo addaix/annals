@@ -194,7 +194,7 @@ data-aria-dark="Switch to auto color mode">
 <span id="annals-remote"></span><h1>annals.remote<a class="headerlink" href="#module-annals.remote" title="Link to this heading">#</a></h1>
 <p>Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.</p>
 <p>A cloud session, a phone-only session or a chat has no ssh to the server and no annals config.
-Given a read token for one group (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token</span> <span class="pre">new</span> <span class="pre">&lt;group&gt;</span> <span class="pre">--name</span> <span class="pre">&lt;who&gt;</span></code>, made where the
+Given a read token for one group (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token-new</span> <span class="pre">&lt;group&gt;</span> <span class="pre">--name</span> <span class="pre">&lt;who&gt;</span></code>, made where the
 store is, which also prints the API address the token is for), it can still read that group
 by link:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">export</span> <span class="n">ANNALS_TOKEN</span><span class="o">=</span><span class="n">annt_</span><span class="o">...</span>                          <span class="c1"># never on the command line</span>
@@ -228,7 +228,7 @@ answering first (it does not let read tokens through to annals) is said as that.
 <td><p>the read token, from the environment only</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.remote.ENV_API" title="annals.remote.ENV_API"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ENV_API</span></code></a></p></td>
-<td><p>the API's address, the one place the token is sent (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token</span> <span class="pre">new</span></code> prints it)</p></td>
+<td><p>the API's address, the one place the token is sent (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token-new</span></code> prints it)</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.remote.TOKEN_REFUSED" title="annals.remote.TOKEN_REFUSED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TOKEN_REFUSED</span></code></a></p></td>
 <td><p>what annals answers (with a 401) to a token it does not know (<code class="docutils literal notranslate"><span class="pre">annals.api.TOKEN_REFUSED</span></code>)</p></td>
@@ -298,7 +298,7 @@ answering first (it does not let read tokens through to annals) is said as that.
 <dl class="py data">
 <dt class="sig sig-object py" id="annals.remote.ENV_API">
 <span class="sig-prename descclassname"><span class="pre">annals.remote.</span></span><span class="sig-name descname"><span class="pre">ENV_API</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ANNALS_API'</span></span><a class="headerlink" href="#annals.remote.ENV_API" title="Link to this definition">#</a></dt>
-<dd><p>the API’s address, the one place the token is sent (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token</span> <span class="pre">new</span></code> prints it)</p>
+<dd><p>the API’s address, the one place the token is sent (<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token-new</span></code> prints it)</p>
 </dd></dl>
 
 <dl class="py data">
@@ -531,7 +531,7 @@ answering first (it does not let read tokens through to annals) is said as that.
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=b9429053"></script>
+      <script src="../_static/documentation_options.js?v=1d3a144a"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -11,7 +11,7 @@ later. The server accepts it as `Authorization: Bearer <token>` on the API
 named in `annals.api.TOKEN_ROUTES`.
 
 The records are `tokens/<id>.json` under the data root (through the store’s target, so
-`annals token new` works over ssh like `annals publish`):
+`annals token-new` works over ssh like `annals publish`):
 
 ```default
 {"id": "...", "name": "cloud-agent", "group": "<gid>", "created": "<iso>",

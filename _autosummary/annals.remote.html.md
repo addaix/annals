@@ -3,7 +3,7 @@
 Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.
 
 A cloud session, a phone-only session or a chat has no ssh to the server and no annals config.
-Given a read token for one group (`annals token new <group> --name <who>`, made where the
+Given a read token for one group (`annals token-new <group> --name <who>`, made where the
 store is, which also prints the API address the token is for), it can still read that group
 by link:
 
@@ -39,7 +39,7 @@ answering first (it does not let read tokens through to annals) is said as that.
 
 | [`ENV_TOKEN`](#annals.remote.ENV_TOKEN)      | the read token, from the environment only                                                              |
 |-----------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| [`ENV_API`](#annals.remote.ENV_API)        | the API's address, the one place the token is sent (`annals token new` prints it)                      |
+| [`ENV_API`](#annals.remote.ENV_API)        | the API's address, the one place the token is sent (`annals token-new` prints it)                      |
 | [`TOKEN_REFUSED`](#annals.remote.TOKEN_REFUSED)  | what annals answers (with a 401) to a token it does not know (`annals.api.TOKEN_REFUSED`)              |
 | [`DFLT_TIMEOUT_S`](#annals.remote.DFLT_TIMEOUT_S) | seconds a request may take; an aggregate of a large group is made on the server                        |
 | [`MAX_BYTES`](#annals.remote.MAX_BYTES)      | the most bytes one answer may bring (a group's PDF is the largest thing read)                          |
@@ -69,7 +69,7 @@ seconds a request may take; an aggregate of a large group is made on the server
 
 ### annals.remote.ENV_API *= 'ANNALS_API'*
 
-the API’s address, the one place the token is sent (`annals token new` prints it)
+the API’s address, the one place the token is sent (`annals token-new` prints it)
 
 ### annals.remote.ENV_TOKEN *= 'ANNALS_TOKEN'*
 

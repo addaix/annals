@@ -187,7 +187,7 @@ later. The server accepts it as <code class="docutils literal notranslate"><span
 (<a class="reference internal" href="annals.store.html#annals.store.GroupScopedStore" title="annals.store.GroupScopedStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">annals.store.GroupScopedStore</span></code></a>), so a route added later is out of reach until it is
 named in <code class="xref py py-data docutils literal notranslate"><span class="pre">annals.api.TOKEN_ROUTES</span></code>.</p>
 <p>The records are <code class="docutils literal notranslate"><span class="pre">tokens/&lt;id&gt;.json</span></code> under the data root (through the store’s target, so
-<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token</span> <span class="pre">new</span></code> works over ssh like <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span></code>):</p>
+<code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">token-new</span></code> works over ssh like <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">publish</span></code>):</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="s2">"..."</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"cloud-agent"</span><span class="p">,</span> <span class="s2">"group"</span><span class="p">:</span> <span class="s2">"&lt;gid&gt;"</span><span class="p">,</span> <span class="s2">"created"</span><span class="p">:</span> <span class="s2">"&lt;iso&gt;"</span><span class="p">,</span>
 </span><span data-line="2"> <span class="s2">"expires"</span><span class="p">:</span> <span class="s2">"&lt;iso&gt;"</span><span class="p">,</span> <span class="s2">"hash"</span><span class="p">:</span> <span class="s2">"&lt;sha256 of the secret&gt;"</span><span class="p">,</span> <span class="s2">"revoked"</span><span class="p">:</span> <span class="s2">"&lt;iso&gt;"</span> <span class="o">|</span> <span class="n">null</span><span class="p">}</span>
 </span></pre></div>
@@ -358,7 +358,7 @@ nothing to stretch); it is compared in constant time.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=b9429053"></script>
+      <script src="../_static/documentation_options.js?v=1d3a144a"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -1,4 +1,4 @@
-> built 2026-12-27 10:43 UTC from c757ef0 (main) · annals 0.0.174. Details: build_info.json
+> built 2026-12-28 02:03 UTC from 35ecc34 (main) · annals 0.0.175. Details: build_info.json
 
 # index.html.md
 
@@ -250,7 +250,7 @@ Reading works wherever the documents can be read. Changes are made on the machin
 A cloud session with no ssh and no connector can read one group over HTTPS with a token:
 
 ```default
-annals token new <group-id-or-link> --name cloud-agent          # 14 days; --expires 30d, at most 90d
+annals token-new <group-id-or-link> --name cloud-agent          # 14 days; --expires 30d, at most 90d
 annals tokens                                                   # live tokens (--all: revoked and expired too)
 annals token-revoke <id>                                        # stops working at once
 ```
@@ -258,15 +258,15 @@ annals token-revoke <id>                                        # stops working 
 The agent reads the group by its link, with the token in its environment (never on the command line):
 
 ```default
-export ANNALS_TOKEN=annt_... ANNALS_API=https://host/api/annals   # as `annals token new` printed them
+export ANNALS_TOKEN=annt_... ANNALS_API=https://host/api/annals   # as `annals token-new` printed them
 annals show https://host/annals/g/<group-id>            # the group and its documents' links
 annals aggregate https://host/annals/g/<group-id> > group.md
 annals show https://host/annals/d/<doc-id> --file report.pdf --output report.pdf
 ```
 
-The token is sent under `ANNALS_API` and nowhere else: a link only names the group or document to read, so a link to another host or another app on the same host, even one a document contains, never draws the token away. It goes over https only, and a redirect is never followed. This happens only for a link on `ANNALS_API`’s host that the machine has no annals configured for; the server makes the aggregate (`--order`, `--no-toc` and `--keep-wraps` are not offered). `annals token new` prints the API address from the config’s `api_url`, set with `annals configure --api-url URL` and never guessed (`<base_url>/api` under `annals serve`). An app that mounts `mk_api` behind its own login honours tokens with `mk_api(read_tokens=True)`, and its login must let `Authorization: Bearer annt_...` requests through to annals, which checks them. Or, where a host’s login cannot be opened that way, serve `annals.api.mk_token_api()` as its own public app: it answers read tokens and nothing else (no token, a 401), and `api_url` points there.
+The token is sent under `ANNALS_API` and nowhere else: a link only names the group or document to read, so a link to another host or another app on the same host, even one a document contains, never draws the token away. It goes over https only, and a redirect is never followed. This happens only for a link on `ANNALS_API`’s host that the machine has no annals configured for; the server makes the aggregate (`--order`, `--no-toc` and `--keep-wraps` are not offered). `annals token-new` prints the API address from the config’s `api_url`, set with `annals configure --api-url URL` and never guessed (`<base_url>/api` under `annals serve`). An app that mounts `mk_api` behind its own login honours tokens with `mk_api(read_tokens=True)`, and its login must let `Authorization: Bearer annt_...` requests through to annals, which checks them. Or, where a host’s login cannot be opened that way, serve `annals.api.mk_token_api()` as its own public app: it answers read tokens and nothing else (no token, a 401), and `api_url` points there.
 
-The token is printed once and only its hash is kept. It is sent as `Authorization: Bearer <token>` and reads (`GET`) the API of that group and nothing else: no other group, no publishing, no bin, no shares, no pages. A document tagged `private` or `noindex` is never reachable, and a combined document or overview is reachable only when every document it was made from is, all the way up. Nothing is said of a document’s earlier versions, whose titles may be what was redacted. A document dropped from the group, retagged or binned leaves the token’s reach within about two seconds. An agent is never offered `token new` or `token-revoke` (they are `credential` operations, not served by the MCP surface unless asked).
+The token is printed once and only its hash is kept. It is sent as `Authorization: Bearer <token>` and reads (`GET`) the API of that group and nothing else: no other group, no publishing, no bin, no shares, no pages. A document tagged `private` or `noindex` is never reachable, and a combined document or overview is reachable only when every document it was made from is, all the way up. Nothing is said of a document’s earlier versions, whose titles may be what was redacted. A document dropped from the group, retagged or binned leaves the token’s reach within about two seconds. An agent is never offered `token-new` or `token-revoke` (they are `credential` operations, not served by the MCP surface unless asked).
 
 ## Sharing one page
 
@@ -1099,7 +1099,7 @@ the share server is not at `<base-url>/shared` (a platform running it as its own
 public app). `--room` marks a target an outside audience reads (a client’s room): what
 is published or copied to it carries no provenance; kept by later changes, like
 `--outbox`. `--api-url` is where an agent holding a read token reads the API
-(`annals token new` prints it as `ANNALS_API`): `<base-url>/api` under `annals
+(`annals token-new` prints it as `ANNALS_API`): `<base-url>/api` under `annals
 serve`, or a platform’s tokens-only app. With no arguments, shows the resolved settings
 without writing.
 
@@ -2370,7 +2370,7 @@ Two values matter to a publisher:
   `<base_url>/shared`, which is where `annals serve` mounts it; a platform that runs the
   share server as its own public app sets it (`ANNALS_SHARE_BASE_URL` or the config file).
 * `api_url`: where an agent holding a read token reads the API, the one place the token is
-  sent (`annals token new` prints it as `ANNALS_API`). Never guessed: `annals serve` puts
+  sent (`annals token-new` prints it as `ANNALS_API`). Never guessed: `annals serve` puts
   the API at `<base_url>/api`, a platform may serve a tokens-only API as an app of its own
   (`annals.api.mk_token_api`); set it with `annals configure --api-url`.
 
@@ -6036,7 +6036,7 @@ The web addresses in `text`, in order of appearance, each once as written.
 Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.
 
 A cloud session, a phone-only session or a chat has no ssh to the server and no annals config.
-Given a read token for one group (`annals token new <group> --name <who>`, made where the
+Given a read token for one group (`annals token-new <group> --name <who>`, made where the
 store is, which also prints the API address the token is for), it can still read that group
 by link:
 
@@ -6072,7 +6072,7 @@ answering first (it does not let read tokens through to annals) is said as that.
 
 | [`ENV_TOKEN`](_autosummary/annals.remote.html.md#annals.remote.ENV_TOKEN)      | the read token, from the environment only                                                              |
 |-----------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| [`ENV_API`](_autosummary/annals.remote.html.md#annals.remote.ENV_API)        | the API's address, the one place the token is sent (`annals token new` prints it)                      |
+| [`ENV_API`](_autosummary/annals.remote.html.md#annals.remote.ENV_API)        | the API's address, the one place the token is sent (`annals token-new` prints it)                      |
 | [`TOKEN_REFUSED`](_autosummary/annals.remote.html.md#annals.remote.TOKEN_REFUSED)  | what annals answers (with a 401) to a token it does not know (`annals.api.TOKEN_REFUSED`)              |
 | [`DFLT_TIMEOUT_S`](_autosummary/annals.remote.html.md#annals.remote.DFLT_TIMEOUT_S) | seconds a request may take; an aggregate of a large group is made on the server                        |
 | [`MAX_BYTES`](_autosummary/annals.remote.html.md#annals.remote.MAX_BYTES)      | the most bytes one answer may bring (a group's PDF is the largest thing read)                          |
@@ -6102,7 +6102,7 @@ seconds a request may take; an aggregate of a large group is made on the server
 
 ### annals.remote.ENV_API *= 'ANNALS_API'*
 
-the API’s address, the one place the token is sent (`annals token new` prints it)
+the API’s address, the one place the token is sent (`annals token-new` prints it)
 
 ### annals.remote.ENV_TOKEN *= 'ANNALS_TOKEN'*
 
@@ -10113,7 +10113,7 @@ later. The server accepts it as `Authorization: Bearer <token>` on the API
 named in `annals.api.TOKEN_ROUTES`.
 
 The records are `tokens/<id>.json` under the data root (through the store’s target, so
-`annals token new` works over ssh like `annals publish`):
+`annals token-new` works over ssh like `annals publish`):
 
 ```default
 {"id": "...", "name": "cloud-agent", "group": "<gid>", "created": "<iso>",
@@ -10385,7 +10385,7 @@ the share server is not at `<base-url>/shared` (a platform running it as its own
 public app). `--room` marks a target an outside audience reads (a client’s room): what
 is published or copied to it carries no provenance; kept by later changes, like
 `--outbox`. `--api-url` is where an agent holding a read token reads the API
-(`annals token new` prints it as `ANNALS_API`): `<base-url>/api` under `annals
+(`annals token-new` prints it as `ANNALS_API`): `<base-url>/api` under `annals
 serve`, or a platform’s tokens-only app. With no arguments, shows the resolved settings
 without writing.
 
@@ -10931,7 +10931,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 10:43 UTC** from commit c757ef0 on branch main, for **annals 0.0.174** (from pyproject.toml).
+This documentation was built on **2026-12-28 02:03 UTC** from commit 35ecc34 on branch main, for **annals 0.0.175** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10940,7 +10940,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c757ef0ad5544a85c4456df6658ae126836d82cc |
+| Commit              | 35ecc34389349ec2b021d8de44f3587f608a735d |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10951,15 +10951,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52095115721                                                                   |
+| Run          | 52204936175                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | c757ef0ad5544a85c4456df6658ae126836d82cc (in the history of the built commit) |
+| Event commit | 35ecc34389349ec2b021d8de44f3587f608a735d (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.33  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -10978,14 +10978,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.174, the same as the documented version.
+Latest release: 0.0.175, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout c757ef0ad5544a85c4456df6658ae126836d82cc
-pip install "epythet==0.2.32"
+git checkout 35ecc34389349ec2b021d8de44f3587f608a735d
+pip install "epythet==0.2.33"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
