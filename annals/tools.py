@@ -73,6 +73,7 @@ from annals.store import (
     check_id,
     carried_by,
     clean_title,
+    visible_text,
     folder_summary,
     is_sidecar_of,
     kind_of,
@@ -473,13 +474,21 @@ def _named_meta_warning(files: list[str], *, room: bool, of: str = "") -> str | 
     """What to say of a page's own files named ``meta.json`` that are not shown."""
     if not files:
         return None
-    why = (
-        f"a room shows no file named {META}"
-        if room
-        else "it reads like the record annals keeps of a document, or is no valid json"
-    )
+    for_the_room = [f for f in files if room and Path(f).name == META]
+    records = [f for f in files if f not in for_the_room]
+    said = [
+        f"{listed(safe_name(visible_text(f)) for f in named)}, since {why}"
+        for named, why in (
+            (for_the_room, f"a room shows no file named {META}"),
+            (
+                records,
+                "it reads like the record annals keeps of a document, or is no valid json",
+            ),
+        )
+        if named
+    ]
     return (
-        f"left out{of and f' of {of}'}: {listed(files)}, since {why}. "
+        f"left out{of and f' of {of}'}: {'; '.join(said)}. "
         "A page that reads it finds it only under another name"
     )
 
@@ -1838,9 +1847,11 @@ def _redact_named_meta(path: Path) -> None:
     the copy."""
     said = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
     if not isinstance(said, dict):
+        named = safe_name(visible_text(f"{path.parent.name}/{path.name}"))
         raise ValueError(
-            f"refusing to copy {path.parent.name}/{path.name} to a room: it is not a json object. "
-            "Publish the page again with that file under another name, and copy it then"
+            f"refusing to copy {named} to a room: it is not a json object. Publish a new page "
+            "with that file under another name, and copy that one (a new version of this page "
+            "would not do: the one before it still holds the file)"
         )
     path.write_text(json.dumps(without_provenance(said)), encoding="utf-8")
 

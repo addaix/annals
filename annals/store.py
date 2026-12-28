@@ -44,6 +44,7 @@ import time
 import unicodedata
 from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 from collections.abc import Mapping
 from typing import Any, Callable, Iterable
@@ -1060,34 +1061,41 @@ def _stage(
     named explicitly is always published. A ``meta.json`` at the top is left out, since the
     document's own record is kept there. One in a sub-folder is a file like any other, though
     never the main one, unless it may be a document's record (:func:`_may_be_record`): that
-    is left out wherever it is, and named in the last list, as one is that only ``exclude``'s
-    own ``meta.json`` leaves out. Nothing is deleted: a file left out is never copied.
+    is left out wherever it is, and named in the last list, as a file is that only
+    ``exclude``'s own ``meta.json`` leaves out; the one at the top is not named. Nothing is
+    deleted: a file left out is never copied.
     """
     exclude = tuple(exclude)
-    excluded = shutil.ignore_patterns(*(p for p in exclude if p != META))
+    excluded = shutil.ignore_patterns(*exclude)
+    but_for_its_name = shutil.ignore_patterns(*(p for p in exclude if p != META))
     left: list[str] = []
     taken = False  # whether a file was left out for having the place of the record
 
-    def ignore(folder: str, names: list[str]) -> set[str]:
+    def ignore(source: Path, folder: str, names: list[str]) -> set[str]:
         nonlocal taken
-        out, at = excluded(folder, names), Path(folder)
-        if META in names and META not in out and len(sources) == 1 and at == sources[0]:
+        out, at = set(excluded(folder, names)), Path(folder)
+        top = len(sources) == 1 and at == source
+        if top and META in names and META not in out:
             taken = True
-            out = {*out, META}
-        for n in names:
-            if n in out or n.lower() != META or not (at / n).is_file():
-                continue
-            if (n == META and META in exclude) or _may_be_record(at / n):
-                left.append(str(_under(sources, at / n)))
-                out = {*out, n}
-        return out
+            out.add(META)
+        named = [n for n in names if n.lower() == META and (at / n).is_file()]
+        records = {n for n in named if n not in out and _may_be_record(at / n)}
+        if META in named and not top and META in exclude:
+            records |= {META} - but_for_its_name(folder, names)
+        inside = at.relative_to(source if len(sources) == 1 else source.parent)
+        left.extend(str(inside / n) for n in records)
+        return out | records
 
     if len(sources) == 1 and sources[0].is_dir():
-        shutil.copytree(sources[0], tmp, dirs_exist_ok=True, ignore=ignore)
+        shutil.copytree(
+            sources[0], tmp, dirs_exist_ok=True, ignore=partial(ignore, sources[0])
+        )
     else:
         for src in sources:
             if src.is_dir():
-                shutil.copytree(src, tmp / src.name, dirs_exist_ok=True, ignore=ignore)
+                shutil.copytree(
+                    src, tmp / src.name, dirs_exist_ok=True, ignore=partial(ignore, src)
+                )
             elif src.name == META:
                 taken = True
             else:
@@ -1111,13 +1119,6 @@ def _stage(
         )
     main, kind = _pick_main(pages)
     return main, kind, [str(p.relative_to(tmp)) for p in files], sorted(left)
-
-
-def _under(sources: list[Path], path: Path) -> Path:
-    """Where ``path``, in one of the folders ``sources``, would be in the document."""
-    source = next(s for s in sources if path.is_relative_to(s))
-    inside = path.relative_to(source)
-    return inside if len(sources) == 1 else source.name / inside
 
 
 class DocStore:
@@ -1158,9 +1159,9 @@ class DocStore:
         ``index.html`` (or the first renderable file) as the page shown. ``text`` publishes a
         string as ``filename`` instead of reading sources. ``exclude`` lists glob patterns
         skipped inside a directory (hidden files and caches by default; ``()`` or ``None``
-        keeps all). A page's own file named ``meta.json`` that is left out, since it reads
-        like the record of a document or since a room lists none, is named in ``left_out`` in
-        what is returned (never in the record).
+        keeps all). A page's own file named ``meta.json`` in a sub-folder that is left out,
+        since it reads like the record of a document or since a room lists none, is named in
+        ``left_out`` in what is returned (never in the record).
 
         ``replace`` (a document id) publishes a new version of that document instead of a
         new document: same id, same link, the current files kept as a version. It is
