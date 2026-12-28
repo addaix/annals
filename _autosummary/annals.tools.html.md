@@ -9,18 +9,18 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 ### Module Attributes
 
-| [`LINK_CHECKED_SUFFIXES`](#annals.tools.LINK_CHECKED_SUFFIXES)   | the suffixes whose text the link check reads (prose an author writes by hand)                                                       |
-|--------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| [`MAX_LINK_PROBLEMS`](#annals.tools.MAX_LINK_PROBLEMS)       | how many unfollowable relative links one warning names                                                                              |
-| [`UPSERT_LOCK_TTL_S`](#annals.tools.UPSERT_LOCK_TTL_S)       | how long a crashed upsert's lock is honoured before it is recovered                                                                 |
-| [`ROOM_OPENS`](#annals.tools.ROOM_OPENS)              | why a key matters there, as [`annals.keys.KeysFound`](annals.keys.html.md#annals.keys.KeysFound) says it    |
-| [`Readers`](#annals.tools.Readers)                 | why (see [`ROOM_OPENS`](#annals.tools.ROOM_OPENS)) and which files, `None` for all of them; or `None` for nobody |
-| [`LINKS_READ_SUFFIXES`](#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](#annals.tools.show) reads for the annals links a document makes         |
-| [`LINKS_MAX_FILES`](#annals.tools.LINKS_MAX_FILES)         | [`show()`](#annals.tools.show) reads at most this many of a document's text files for links ...            |
-| [`LINKS_MAX_FILE_BYTES`](#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                                     |
-| [`COPY_TRIES`](#annals.tools.COPY_TRIES)              | how many times a document that changes here while it is copied is fetched again                                                     |
-| [`EFFECTS`](#annals.tools.EFFECTS)                 | a surface serves the levels its caller allows.                                                                                      |
-| [`DFLT_EFFECTS`](#annals.tools.DFLT_EFFECTS)            | what an agent or a tool is offered unless its host asks for more (MCP reads this)                                                   |
+| [`LINK_CHECKED_SUFFIXES`](#annals.tools.LINK_CHECKED_SUFFIXES)   | the suffixes whose text the link check reads (prose an author writes by hand)                                                                       |
+|--------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`MAX_LINK_PROBLEMS`](#annals.tools.MAX_LINK_PROBLEMS)       | how many unfollowable relative links one warning names                                                                                              |
+| [`UPSERT_LOCK_TTL_S`](#annals.tools.UPSERT_LOCK_TTL_S)       | how long a crashed upsert's lock is honoured before it is recovered                                                                                 |
+| [`LINK_OPENS`](#annals.tools.LINK_OPENS)              | why a key matters there, as [`annals.keys.KeysFound`](annals.keys.html.md#annals.keys.KeysFound) says it (and `ROOM_OPENS`) |
+| [`Readers`](#annals.tools.Readers)                 | why (see `ROOM_OPENS`) and which files, `None` for all of them; or `None` for nobody                                                                |
+| [`LINKS_READ_SUFFIXES`](#annals.tools.LINKS_READ_SUFFIXES)     | the suffixes whose text [`show()`](#annals.tools.show) reads for the annals links a document makes                         |
+| [`LINKS_MAX_FILES`](#annals.tools.LINKS_MAX_FILES)         | [`show()`](#annals.tools.show) reads at most this many of a document's text files for links ...                            |
+| [`LINKS_MAX_FILE_BYTES`](#annals.tools.LINKS_MAX_FILE_BYTES)    |                                                                                                                                                     |
+| [`COPY_TRIES`](#annals.tools.COPY_TRIES)              | how many times a document that changes here while it is copied is fetched again                                                                     |
+| [`EFFECTS`](#annals.tools.EFFECTS)                 | a surface serves the levels its caller allows.                                                                                                      |
+| [`DFLT_EFFECTS`](#annals.tools.DFLT_EFFECTS)            | what an agent or a tool is offered unless its host asks for more (MCP reads this)                                                                   |
 
 ### Functions
 
@@ -99,17 +99,17 @@ the suffixes whose text [`show()`](#annals.tools.show) reads for the annals link
 
 the suffixes whose text the link check reads (prose an author writes by hand)
 
+### annals.tools.LINK_OPENS *= 'a share link that is live opens it to others'*
+
+why a key matters there, as [`annals.keys.KeysFound`](annals.keys.html.md#annals.keys.KeysFound) says it (and `ROOM_OPENS`)
+
 ### annals.tools.MAX_LINK_PROBLEMS *= 5*
 
 how many unfollowable relative links one warning names
 
-### annals.tools.ROOM_OPENS *= 'a room shows what it holds to people outside'*
-
-why a key matters there, as [`annals.keys.KeysFound`](annals.keys.html.md#annals.keys.KeysFound) says it
-
 ### annals.tools.Readers *= tuple[str, 'set[str] | None'] | None*
 
-why (see [`ROOM_OPENS`](#annals.tools.ROOM_OPENS)) and which files, `None` for
+why (see `ROOM_OPENS`) and which files, `None` for
 all of them; or `None` for nobody
 
 * **Type:**
@@ -496,7 +496,9 @@ ids) takes the references of those documents together, as a pick on the page doe
 Rename a document or a group (its link or id), as the page’s Rename does.
 
 The document keeps the owner’s title when a new version is published over it
-(`publish --replace`). Returns `{id, title}`.
+(`publish --replace`). Returns `{id, title}`. In a room, or under a live share link
+(or in an outbox, where nobody can see whether there is one), a title that may hold a
+key is refused.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

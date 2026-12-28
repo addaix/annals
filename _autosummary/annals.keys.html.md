@@ -33,19 +33,21 @@ looked at, and a share says so.
 | [`TITLE`](#annals.keys.TITLE)      | what a [`Key`](#annals.keys.Key) says instead of a file, when it is not in a file's text |
 | [`NAME`](#annals.keys.NAME)       | what a [`Key`](#annals.keys.Key) says instead of a file, when it is not in a file's text |
 | [`MAX_NAMED`](#annals.keys.MAX_NAMED)  | how many places, or files, one message names                                                                        |
+| [`ROOM_OPENS`](#annals.keys.ROOM_OPENS) | why a key in a room matters, as [`KeysFound`](#annals.keys.KeysFound) says it                  |
 
 ### Functions
 
-| [`default_scanner`](#annals.keys.default_scanner)()               | openloops' scanner, or `None` where it is not installed.                                                                                              |
-|----------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`files_in`](#annals.keys.files_in)(folder)                | The files of the document in `folder`, its earlier versions' too, without the records annals keeps of them.                                           |
-| [`files_in_docs`](#annals.keys.files_in_docs)(store, docs)      | The files that `docs` names, by document, of those in `store`.                                                                                        |
-| [`holds_key`](#annals.keys.holds_key)(title)                | Whether `title` holds what is likely a key: it is then told and linked nowhere.                                                                       |
-| [`is_past`](#annals.keys.is_past)(rel, \*[, depth])       | Whether the file `rel` of a document is one of an earlier version's.                                                                                  |
-| [`listed`](#annals.keys.listed)(things)                  | `things` in one line, the first [`MAX_NAMED`](#annals.keys.MAX_NAMED) of them.                                                   |
-| [`look`](#annals.keys.look)(files, \*[, within, scan]) | Look for keys in `files`, the smallest first, for as long as `within` allows ([`OPENING`](#annals.keys.OPENING) unless given). |
-| [`safe_name`](#annals.keys.safe_name)(name)                 | `name`, a title or the name of a file, as a message may say it.                                                                                       |
-| [`words_of`](#annals.keys.words_of)(title[, tags, doc])    | A page's title and tags, which its readers see too, as a file to look at.                                                                             |
+| [`default_scanner`](#annals.keys.default_scanner)()                  | openloops' scanner, or `None` where it is not installed.                                                                                                     |
+|-------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`files_in`](#annals.keys.files_in)(folder)                   | The files of the document in `folder`, its earlier versions' too, without the records annals keeps of them.                                                  |
+| [`files_in_docs`](#annals.keys.files_in_docs)(store, docs)         | The files that `docs` names, by document, of those in `store`.                                                                                               |
+| [`holds_key`](#annals.keys.holds_key)(title)                   | Whether `title` holds what is likely a key: it is then told and linked nowhere.                                                                              |
+| [`is_past`](#annals.keys.is_past)(rel, \*[, depth])          | Whether the file `rel` of a document is one of an earlier version's.                                                                                         |
+| [`listed`](#annals.keys.listed)(things)                     | `things` in one line, the first [`MAX_NAMED`](#annals.keys.MAX_NAMED) of them.                                                          |
+| [`look`](#annals.keys.look)(files, \*[, within, scan])    | Look for keys in `files`, the smallest first, for as long as `within` allows ([`OPENING`](#annals.keys.OPENING) unless given).        |
+| [`refuse_title`](#annals.keys.refuse_title)(title, \*, opened_by) | `ValueError` for a `title` that others are about to read (`opened_by` says why) and that may hold a key, also a doubtful one: another title is easily given. |
+| [`safe_name`](#annals.keys.safe_name)(name)                    | `name`, a title or the name of a file, as a message may say it.                                                                                              |
+| [`words_of`](#annals.keys.words_of)(title[, tags, doc])       | A page's title and tags, which its readers see too, as a file to look at.                                                                                    |
 
 ### Classes
 
@@ -162,6 +164,10 @@ the time is the limit
 * **Type:**
   nobody waits for this one
 
+### annals.keys.ROOM_OPENS *= 'a room shows what it holds to people outside'*
+
+why a key in a room matters, as [`KeysFound`](#annals.keys.KeysFound) says it
+
 ### annals.keys.Scanner
 
 the kind of each, and where it begins
@@ -249,6 +255,15 @@ Look for keys in `files`, the smallest first, for as long as `within` allows
 
 * **Return type:**
   [`Look`](#annals.keys.Look)
+
+### annals.keys.refuse_title(title, `*`, opened_by)
+
+`ValueError` for a `title` that others are about to read (`opened_by` says why)
+and that may hold a key, also a doubtful one: another title is easily given. It is looked
+at as it will be shown. Returns what to say when it could not be looked at.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### annals.keys.safe_name(name)
 

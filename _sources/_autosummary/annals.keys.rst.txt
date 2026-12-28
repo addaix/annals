@@ -18,6 +18,7 @@ annals.keys
       TITLE
       NAME
       MAX_NAMED
+      ROOM_OPENS
    
    .. rubric:: Functions
 
@@ -30,6 +31,7 @@ annals.keys
       is_past
       listed
       look
+      refuse_title
       safe_name
       words_of
    

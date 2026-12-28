@@ -136,8 +136,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.tools.LINKS_MAX_FILE_BYTES"><code class="docutils literal notranslate"><span class="pre">LINKS_MAX_FILE_BYTES</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.LINKS_READ_SUFFIXES"><code class="docutils literal notranslate"><span class="pre">LINKS_READ_SUFFIXES</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.LINK_CHECKED_SUFFIXES"><code class="docutils literal notranslate"><span class="pre">LINK_CHECKED_SUFFIXES</span></code></a></li>
+<li><a class="reference internal" href="#annals.tools.LINK_OPENS"><code class="docutils literal notranslate"><span class="pre">LINK_OPENS</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.MAX_LINK_PROBLEMS"><code class="docutils literal notranslate"><span class="pre">MAX_LINK_PROBLEMS</span></code></a></li>
-<li><a class="reference internal" href="#annals.tools.ROOM_OPENS"><code class="docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.Readers"><code class="docutils literal notranslate"><span class="pre">Readers</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.UPSERT_LOCK_TTL_S"><code class="docutils literal notranslate"><span class="pre">UPSERT_LOCK_TTL_S</span></code></a></li>
 <li><a class="reference internal" href="#annals.tools.aggregate"><code class="docutils literal notranslate"><span class="pre">aggregate()</span></code></a></li>
@@ -235,11 +235,11 @@ in parity. Nothing here prints or exits; the surfaces do that.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.UPSERT_LOCK_TTL_S" title="annals.tools.UPSERT_LOCK_TTL_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UPSERT_LOCK_TTL_S</span></code></a></p></td>
 <td><p>how long a crashed upsert's lock is honoured before it is recovered</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.ROOM_OPENS" title="annals.tools.ROOM_OPENS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code></a></p></td>
-<td><p>why a key matters there, as <a class="reference internal" href="annals.keys.html#annals.keys.KeysFound" title="annals.keys.KeysFound"><code class="xref py py-class docutils literal notranslate"><span class="pre">annals.keys.KeysFound</span></code></a> says it</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.LINK_OPENS" title="annals.tools.LINK_OPENS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINK_OPENS</span></code></a></p></td>
+<td><p>why a key matters there, as <a class="reference internal" href="annals.keys.html#annals.keys.KeysFound" title="annals.keys.KeysFound"><code class="xref py py-class docutils literal notranslate"><span class="pre">annals.keys.KeysFound</span></code></a> says it (and <code class="docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.tools.Readers" title="annals.tools.Readers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Readers</span></code></a></p></td>
-<td><p>why (see <a class="reference internal" href="#annals.tools.ROOM_OPENS" title="annals.tools.ROOM_OPENS"><code class="xref py py-data docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code></a>) and which files, <code class="docutils literal notranslate"><span class="pre">None</span></code> for all of them; or <code class="docutils literal notranslate"><span class="pre">None</span></code> for nobody</p></td>
+<td><p>why (see <code class="xref py py-data docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code>) and which files, <code class="docutils literal notranslate"><span class="pre">None</span></code> for all of them; or <code class="docutils literal notranslate"><span class="pre">None</span></code> for nobody</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.tools.LINKS_READ_SUFFIXES" title="annals.tools.LINKS_READ_SUFFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LINKS_READ_SUFFIXES</span></code></a></p></td>
 <td><p>the suffixes whose text <a class="reference internal" href="#annals.tools.show" title="annals.tools.show"><code class="xref py py-func docutils literal notranslate"><span class="pre">show()</span></code></a> reads for the annals links a document makes</p></td>
@@ -433,21 +433,21 @@ timer, never by a caller; <code class="docutils literal notranslate"><span class
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="annals.tools.LINK_OPENS">
+<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">LINK_OPENS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'a</span> <span class="pre">share</span> <span class="pre">link</span> <span class="pre">that</span> <span class="pre">is</span> <span class="pre">live</span> <span class="pre">opens</span> <span class="pre">it</span> <span class="pre">to</span> <span class="pre">others'</span></span><a class="headerlink" href="#annals.tools.LINK_OPENS" title="Link to this definition">#</a></dt>
+<dd><p>why a key matters there, as <a class="reference internal" href="annals.keys.html#annals.keys.KeysFound" title="annals.keys.KeysFound"><code class="xref py py-class docutils literal notranslate"><span class="pre">annals.keys.KeysFound</span></code></a> says it (and <code class="docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code>)</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="annals.tools.MAX_LINK_PROBLEMS">
 <span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">MAX_LINK_PROBLEMS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></span><a class="headerlink" href="#annals.tools.MAX_LINK_PROBLEMS" title="Link to this definition">#</a></dt>
 <dd><p>how many unfollowable relative links one warning names</p>
 </dd></dl>
 
 <dl class="py data">
-<dt class="sig sig-object py" id="annals.tools.ROOM_OPENS">
-<span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">ROOM_OPENS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'a</span> <span class="pre">room</span> <span class="pre">shows</span> <span class="pre">what</span> <span class="pre">it</span> <span class="pre">holds</span> <span class="pre">to</span> <span class="pre">people</span> <span class="pre">outside'</span></span><a class="headerlink" href="#annals.tools.ROOM_OPENS" title="Link to this definition">#</a></dt>
-<dd><p>why a key matters there, as <a class="reference internal" href="annals.keys.html#annals.keys.KeysFound" title="annals.keys.KeysFound"><code class="xref py py-class docutils literal notranslate"><span class="pre">annals.keys.KeysFound</span></code></a> says it</p>
-</dd></dl>
-
-<dl class="py data">
 <dt class="sig sig-object py" id="annals.tools.Readers">
 <span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">Readers</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">tuple[str,</span> <span class="pre">'set[str]</span> <span class="pre">|</span> <span class="pre">None']</span> <span class="pre">|</span> <span class="pre">None</span></span><a class="headerlink" href="#annals.tools.Readers" title="Link to this definition">#</a></dt>
-<dd><p>why (see <a class="reference internal" href="#annals.tools.ROOM_OPENS" title="annals.tools.ROOM_OPENS"><code class="xref py py-data docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code></a>) and which files, <code class="docutils literal notranslate"><span class="pre">None</span></code> for
+<dd><p>why (see <code class="xref py py-data docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code>) and which files, <code class="docutils literal notranslate"><span class="pre">None</span></code> for
 all of them; or <code class="docutils literal notranslate"><span class="pre">None</span></code> for nobody</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
@@ -897,7 +897,9 @@ ids) takes the references of those documents together, as a pick on the page doe
 <span class="sig-prename descclassname"><span class="pre">annals.tools.</span></span><span class="sig-name descname"><span class="pre">rename</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/tools.html#rename"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.tools.rename" title="Link to this definition">#</a></dt>
 <dd><p>Rename a document or a group (its link or id), as the page’s Rename does.</p>
 <p>The document keeps the owner’s title when a new version is published over it
-(<code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">--replace</span></code>). Returns <code class="docutils literal notranslate"><span class="pre">{id,</span> <span class="pre">title}</span></code>.</p>
+(<code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">--replace</span></code>). Returns <code class="docutils literal notranslate"><span class="pre">{id,</span> <span class="pre">title}</span></code>. In a room, or under a live share link
+(or in an outbox, where nobody can see whether there is one), a title that may hold a
+key is refused.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
@@ -1172,7 +1174,7 @@ is 14 days unless told, 90 at most: <code class="docutils literal notranslate"><
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=c2d83de2"></script>
+      <script src="../_static/documentation_options.js?v=30b133cb"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

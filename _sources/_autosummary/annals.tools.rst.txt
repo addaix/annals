@@ -11,7 +11,7 @@ annals.tools
       LINK_CHECKED_SUFFIXES
       MAX_LINK_PROBLEMS
       UPSERT_LOCK_TTL_S
-      ROOM_OPENS
+      LINK_OPENS
       Readers
       LINKS_READ_SUFFIXES
       LINKS_MAX_FILES

@@ -154,6 +154,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.keys.OPENING"><code class="docutils literal notranslate"><span class="pre">OPENING</span></code></a></li>
 <li><a class="reference internal" href="#annals.keys.PIECE"><code class="docutils literal notranslate"><span class="pre">PIECE</span></code></a></li>
 <li><a class="reference internal" href="#annals.keys.PUBLISHING"><code class="docutils literal notranslate"><span class="pre">PUBLISHING</span></code></a></li>
+<li><a class="reference internal" href="#annals.keys.ROOM_OPENS"><code class="docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code></a></li>
 <li><a class="reference internal" href="#annals.keys.Scanner"><code class="docutils literal notranslate"><span class="pre">Scanner</span></code></a></li>
 <li><a class="reference internal" href="#annals.keys.TITLE"><code class="docutils literal notranslate"><span class="pre">TITLE</span></code></a></li>
 <li><a class="reference internal" href="#annals.keys.Within"><code class="docutils literal notranslate"><span class="pre">Within</span></code></a><ul>
@@ -168,6 +169,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.keys.is_past"><code class="docutils literal notranslate"><span class="pre">is_past()</span></code></a></li>
 <li><a class="reference internal" href="#annals.keys.listed"><code class="docutils literal notranslate"><span class="pre">listed()</span></code></a></li>
 <li><a class="reference internal" href="#annals.keys.look"><code class="docutils literal notranslate"><span class="pre">look()</span></code></a></li>
+<li><a class="reference internal" href="#annals.keys.refuse_title"><code class="docutils literal notranslate"><span class="pre">refuse_title()</span></code></a></li>
 <li><a class="reference internal" href="#annals.keys.safe_name"><code class="docutils literal notranslate"><span class="pre">safe_name()</span></code></a></li>
 <li><a class="reference internal" href="#annals.keys.words_of"><code class="docutils literal notranslate"><span class="pre">words_of()</span></code></a></li>
 </ul>
@@ -283,6 +285,9 @@ looked at, and a share says so.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.keys.MAX_NAMED" title="annals.keys.MAX_NAMED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_NAMED</span></code></a></p></td>
 <td><p>how many places, or files, one message names</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.keys.ROOM_OPENS" title="annals.keys.ROOM_OPENS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROOM_OPENS</span></code></a></p></td>
+<td><p>why a key in a room matters, as <a class="reference internal" href="#annals.keys.KeysFound" title="annals.keys.KeysFound"><code class="xref py py-class docutils literal notranslate"><span class="pre">KeysFound</span></code></a> says it</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -311,10 +316,13 @@ looked at, and a share says so.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.keys.look" title="annals.keys.look"><code class="xref py py-obj docutils literal notranslate"><span class="pre">look</span></code></a>(files, *[, within, scan])</p></td>
 <td><p>Look for keys in <code class="docutils literal notranslate"><span class="pre">files</span></code>, the smallest first, for as long as <code class="docutils literal notranslate"><span class="pre">within</span></code> allows (<a class="reference internal" href="#annals.keys.OPENING" title="annals.keys.OPENING"><code class="xref py py-data docutils literal notranslate"><span class="pre">OPENING</span></code></a> unless given).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#annals.keys.safe_name" title="annals.keys.safe_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">safe_name</span></code></a>(name)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.keys.refuse_title" title="annals.keys.refuse_title"><code class="xref py py-obj docutils literal notranslate"><span class="pre">refuse_title</span></code></a>(title, *, opened_by)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for a <code class="docutils literal notranslate"><span class="pre">title</span></code> that others are about to read (<code class="docutils literal notranslate"><span class="pre">opened_by</span></code> says why) and that may hold a key, also a doubtful one: another title is easily given.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.keys.safe_name" title="annals.keys.safe_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">safe_name</span></code></a>(name)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">name</span></code>, a title or the name of a file, as a message may say it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#annals.keys.words_of" title="annals.keys.words_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">words_of</span></code></a>(title[, tags, doc])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.keys.words_of" title="annals.keys.words_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">words_of</span></code></a>(title[, tags, doc])</p></td>
 <td><p>A page's title and tags, which its readers see too, as a file to look at.</p></td>
 </tr>
 </tbody>
@@ -497,6 +505,12 @@ the text on either side, so that nothing is cut in two (in characters)</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="annals.keys.ROOM_OPENS">
+<span class="sig-prename descclassname"><span class="pre">annals.keys.</span></span><span class="sig-name descname"><span class="pre">ROOM_OPENS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'a</span> <span class="pre">room</span> <span class="pre">shows</span> <span class="pre">what</span> <span class="pre">it</span> <span class="pre">holds</span> <span class="pre">to</span> <span class="pre">people</span> <span class="pre">outside'</span></span><a class="headerlink" href="#annals.keys.ROOM_OPENS" title="Link to this definition">#</a></dt>
+<dd><p>why a key in a room matters, as <a class="reference internal" href="#annals.keys.KeysFound" title="annals.keys.KeysFound"><code class="xref py py-class docutils literal notranslate"><span class="pre">KeysFound</span></code></a> says it</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="annals.keys.Scanner">
 <span class="sig-prename descclassname"><span class="pre">annals.keys.</span></span><span class="sig-name descname"><span class="pre">Scanner</span></span><a class="headerlink" href="#annals.keys.Scanner" title="Link to this definition">#</a></dt>
 <dd><p>the kind of each, and where it begins</p>
@@ -623,6 +637,19 @@ records annals keeps of them.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="annals.keys.refuse_title">
+<span class="sig-prename descclassname"><span class="pre">annals.keys.</span></span><span class="sig-name descname"><span class="pre">refuse_title</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">opened_by</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/keys.html#refuse_title"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.keys.refuse_title" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for a <code class="docutils literal notranslate"><span class="pre">title</span></code> that others are about to read (<code class="docutils literal notranslate"><span class="pre">opened_by</span></code> says why)
+and that may hold a key, also a doubtful one: another title is easily given. It is looked
+at as it will be shown. Returns what to say when it could not be looked at.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="annals.keys.safe_name">
 <span class="sig-prename descclassname"><span class="pre">annals.keys.</span></span><span class="sig-name descname"><span class="pre">safe_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/keys.html#safe_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.keys.safe_name" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">name</span></code>, a title or the name of a file, as a message may say it.</p>
@@ -690,7 +717,7 @@ records annals keeps of them.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=c2d83de2"></script>
+      <script src="../_static/documentation_options.js?v=30b133cb"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
