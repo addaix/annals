@@ -6,14 +6,15 @@ from fastapi.testclient import TestClient
 
 from annals.share import ScryptHasher, Shares
 from annals.share_api import mk_share_api
-from annals.share_page import with_places
 from annals.store import DocStore
 
 PAGE = """<!doctype html><html><head><title>Long</title><link rel="stylesheet" href="a.css"></head>
 <body><nav><a href="#end">to the end</a> <a href="#own" id="own">own way</a>
-<a href="b.html">b</a></nav><div style="height:4000px"></div><h2 id="end">End</h2><p id="said"></p>
+<a href="b.html">b</a> <a href="#end" id="ticks"><input type="checkbox">tick</a>
+<span id="made"></span></nav><div style="height:4000px"></div><h2 id="end">End</h2><p id="said"></p>
 <script>
 window.loaded = Math.random();
+document.getElementById("made").innerHTML = "<a href=" + "\\u0023end>made by a script</a>";
 document.getElementById("own").addEventListener("click", function (e) {
   e.preventDefault();
   document.querySelector(this.getAttribute("href")).textContent = "scrolled its own way";
@@ -56,7 +57,13 @@ def test_a_link_to_a_place_stays_in_the_page(shared, engine, serve, request):
         page.go_back()
         page.wait_for_function("window.scrollY < 100")
         assert page.url == address and page.evaluate("window.loaded") == first
-        page.click("text=b")
+        page.click("#ticks input")  # a box in a link: the browser ticks it and stays
+        assert page.is_checked("#ticks input") and page.url == address
+        page.click("text=made by a script")
+        page.wait_for_function("window.scrollY > 2000")
+        assert page.evaluate("window.loaded") == first
+        page.wait_for_function("document.querySelector('nav a').getAttribute('href') === '#end'")
+        page.click("nav a[href='b.html']")
         page.wait_for_selector("text=the other page")
         page.close()
     page = ctx.new_page()  # as "Open in a new tab" does
@@ -89,12 +96,10 @@ def test_the_folder_of_a_shared_page_is_the_page(shared, tmp_path):
         (f"/nope/raw/{doc}/{folder}", 404),
     ):
         assert client.get(path).status_code == status, path
-    left_out = shares.create(doc, include=[f"{folder}a.css"])["token"]
-    if f"{folder}index.html" not in shares.status(left_out)[1]["docs"][doc]:
-        assert client.get(f"/{left_out}/raw/{doc}/{folder}").status_code == 404
-
-
-def test_a_page_with_no_such_link_gets_nothing_more():
-    assert with_places(b'<a href="b.html#x">b</a>') == b'<a href="b.html#x">b</a>'
-    for link in (b'<a href="#x">', b"<A HREF = '#x'>", b"<a href=#x>"):
-        assert with_places(link).startswith(link + b"\n<script>")
+    # a new version whose page the link was not made for
+    other = tmp_path / "new" / folder
+    other.mkdir(parents=True)
+    (other / "c.html").write_text(PAGE)
+    store.publish(tmp_path / "new", title="Long", replace=doc)
+    assert store.meta(doc)["main"] == f"{folder}c.html"
+    assert client.get(f"/{token}/raw/{doc}/{folder}").status_code == 404

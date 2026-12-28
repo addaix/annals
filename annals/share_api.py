@@ -780,7 +780,8 @@ def mk_share_api(
         if page is None or dir_of(page) != rel:
             return None
         link = _link(request, token)
-        return f"{link}/" if rec["root"].get("id") == doc_id else f"{link}/d/{doc_id}"
+        alone = rec["root"] == {"kind": "doc", "id": doc_id}
+        return f"{link}/" if alone else f"{link}/d/{doc_id}"
 
     @app.get("/{token}/raw/{doc_id}/{rel:path}")
     def shared_raw(token: str, doc_id: str, rel: str, request: Request) -> Response:

@@ -175,17 +175,16 @@ def with_base(page: bytes, href: str) -> bytes:
     return page[:at] + tag + page[at:]
 
 
-_PLACE_LINK_RE = re.compile(rb"\bhref\s*=\s*[\"']?\s*#", re.I)
-#: A tap on ``<a href="#end">`` goes to that place in the page that is open, as it would with
-#: no ``<base>``. Only when nothing of the page's own answered the tap, and the link is left
-#: as it is written, since a page's own script may read it.
+#: For the length of a tap on ``<a href="#end">``, the link has the address it would have with
+#: no ``<base>``: the page's own. The browser does the rest, or not, as for any link, and the
+#: link is then as it was written again, since a page's own script may read it.
 _PLACES_JS = b"""<script>addEventListener("click", function (e) {
-  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  var a = e.target.closest && e.target.closest("a[href], area[href]");
-  var to = a ? a.getAttribute("href").trim() : "", opens = a && a.getAttribute("target");
-  if (to.charAt(0) !== "#" || a.hasAttribute("download") || (opens && opens.toLowerCase() !== "_self")) return;
-  e.preventDefault();
-  location.href = location.href.split("#")[0] + to;
+  if (e.defaultPrevented) return;
+  var at = e.composedPath()[0], a = at.closest && at.closest("a[href], area[href]");
+  var to = a ? a.getAttribute("href") : "";
+  if (to.trim().charAt(0) !== "#") return;
+  a.setAttribute("href", location.href.split("#")[0] + to.trim());
+  setTimeout(function () { a.setAttribute("href", to); });
 });</script>"""
 
 
@@ -194,10 +193,12 @@ def with_places(page: bytes) -> bytes:
 
     The browser reads ``#end`` against the ``<base>`` like any relative address, so the link
     names the folder of the page's files. The script is at the very end, where it is never
-    inside the page's own script or comment. Without it (no script runs, or the link is
-    opened in a new tab) the share server sends that folder's address on to the page.
+    inside the page's own script or comment, and is on every page: a page's script may make
+    such a link. Without it (no script runs, the tap never comes to the window, an svg's
+    ``xlink:href``, a new tab from the menu) the share server sends that folder's address on
+    to the page.
     """
-    return page + b"\n" + _PLACES_JS + b"\n" if _PLACE_LINK_RE.search(page) else page
+    return page + b"\n" + _PLACES_JS + b"\n"
 
 
 def _doc_html(
