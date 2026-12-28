@@ -9,7 +9,7 @@ later. The server accepts it as ``Authorization: Bearer <token>`` on the API
 named in :data:`annals.api.TOKEN_ROUTES`.
 
 The records are ``tokens/<id>.json`` under the data root (through the store's target, so
-``annals token new`` works over ssh like ``annals publish``)::
+``annals token-new`` works over ssh like ``annals publish``)::
 
     {"id": "...", "name": "cloud-agent", "group": "<gid>", "created": "<iso>",
      "expires": "<iso>", "hash": "<sha256 of the secret>", "revoked": "<iso>" | null}

@@ -12,7 +12,7 @@ Two values matter to a publisher:
   ``<base_url>/shared``, which is where ``annals serve`` mounts it; a platform that runs the
   share server as its own public app sets it (``ANNALS_SHARE_BASE_URL`` or the config file).
 * ``api_url``: where an agent holding a read token reads the API, the one place the token is
-  sent (``annals token new`` prints it as ``ANNALS_API``). Never guessed: ``annals serve`` puts
+  sent (``annals token-new`` prints it as ``ANNALS_API``). Never guessed: ``annals serve`` puts
   the API at ``<base_url>/api``, a platform may serve a tokens-only API as an app of its own
   (``annals.api.mk_token_api``); set it with ``annals configure --api-url``.
 
