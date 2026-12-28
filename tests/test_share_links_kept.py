@@ -185,3 +185,94 @@ def test_a_long_run_of_ports_is_read_once():
     for run in (":1", ".", "1", ":", "1."):
         _url_host("http://h" + run * 20_000 + "x")
     assert time.perf_counter() - start < 3
+
+
+def _shared(text, kind, host):
+    return filter_refs(
+        text, kind, files=set(), shared=lambda i: None, private_hosts={host}
+    )
+
+
+ELSEWHERE = "http://web.example/x"
+
+
+@pytest.mark.parametrize(
+    "host, spelled",
+    [
+        (HOST, "ow\tner.example"),  # a browser deletes it
+        (HOST, "owner\u3002example"),
+        (HOST, "owner\uff0eexample"),
+        (HOST, "\uff4f\uff57\uff4e\uff45\uff52.example"),
+        (HOST, "ow\u00adner.example"),
+        (HOST, "%6Fwner.example"),
+        ("127.0.0.1", "127.1"),
+        ("127.0.0.1", "2130706433"),
+        ("127.0.0.1", "0x7f.0.0.1"),
+        ("127.0.0.1", "0177.0.0.1"),
+        ("[::1]", "[0:0:0:0:0:0:0:1]"),
+        ("xn--bcher-kva.example", "b\u00fccher.example"),
+        ("xn--bcher-kva.example", "BU\u0308CHER.example"),
+        ("b\u00fccher.example", "xn--bcher-kva.example"),
+    ],
+)
+def test_the_owners_host_is_known_in_each_spelling_a_browser_reads(host, spelled):
+    for at in (spelled, f"{spelled}:8765", f"{spelled}."):
+        url = f"http://{at}/notes/"
+        html = f'<a href="{url}">n</a> <a href="{ELSEWHERE}">w</a>'
+        out = _shared(html, "html", host)
+        assert "/notes/" not in out and ELSEWHERE in out
+        if "\t" not in url:  # no url in a text, or in code, has a tab in it
+            assert _shared(f"[n]({url})", "md", host) == "n"
+        if "\t" not in url:
+            code = f"fetch('{url}'); fetch('{ELSEWHERE}')"
+            out = _shared(code, "script", host)
+            assert "/notes/" not in out and ELSEWHERE in out
+
+
+@pytest.mark.parametrize("after", ["\u3002\u7136\u540e", "\uff0e\u7136", "\u201dand", "\u2026more", "\u3001x"])
+def test_what_follows_a_host_in_code_does_not_make_it_another(after):
+    out = _shared(f"// http://{HOST}{after}\nfetch('{ELSEWHERE}')", "script", HOST)
+    assert HOST not in out and after in out and ELSEWHERE in out
+
+
+@pytest.mark.parametrize("end", ["]", ",", ";", "!", "],", ":8765]", ":8765,", "**", "'"])
+@pytest.mark.parametrize("host", [HOST, "127.0.0.1", "[::1]"])
+def test_what_a_sentence_leaves_after_a_link_is_no_part_of_its_host(host, end):
+    assert _url_host(f"http://{host}{end}") == host
+    if end != "'":
+        assert host not in _shared(f"see <http://{host}{end}>", "md", host)
+    if end.endswith("]"):
+        assert host not in _shared(f"// see [http://{host}{end}", "script", host)
+
+
+@pytest.mark.parametrize(
+    "host, other",
+    [
+        (HOST, "owner.example,web.example"),
+        (HOST, "owner-.example"),
+        (HOST, "owner.example-web.example"),
+        (HOST, "xn--owner.example"),
+        ("127.0.0.1", "127.0.0.2"),
+        ("127.0.0.1", "127.0.0.1.web.example"),
+        ("127.0.0.1", "127.256"),
+        ("127.0.0.1", "2130706434"),
+        ("127.0.0.1", "127.0.0.0.1"),
+        ("127.0.0.1", "0127.0.0.1"),  # octal: 87.0.0.1
+        ("[::1]", "[::2]"),
+        ("strasse.example", "stra\u00dfe.example"),
+        ("xn--bcher-kva.example", "bucher.example"),
+    ],
+)
+def test_another_host_is_kept_however_near(host, other):
+    link = f"[n](http://{other}/notes/)"
+    assert _shared(link, "md", host) == link
+
+
+def test_a_long_host_is_read_once():
+    start = time.perf_counter()
+    for run in ("\u00e9", "\u00e9.", "]", "[", "0x", "\u00ad", "9", "9.", "%5D"):
+        for end in ("", "x"):
+            _url_host("http://" + run * 20_000 + end)
+    many = "".join(map(chr, range(0x4E00, 0x9000)))
+    _url_host(f"http://{many}.example")
+    assert time.perf_counter() - start < 3

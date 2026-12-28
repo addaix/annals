@@ -337,8 +337,13 @@ def _outside_scripts(
 #: removal leaves the code around it as it was.
 _CODE_URL_HEAD = r"(?:https?:(?:\\?[/\\]){2}|(?:\\?/){2})"
 _CODE_URL_HEAD_RE = re.compile(_CODE_URL_HEAD, re.I)
-_CODE_URL_RE = re.compile(
-    _CODE_URL_HEAD + r"[\w.~%@:\[\]-]+(?:(?:\\?/)(?:[^\s'\"<>)`\\*]|\\/)*)?", re.I
+_CODE_URL_PATH = r"(?:(?:\\?/)(?:[^\s'\"<>)`\\*]|\\/)*)?"
+_CODE_URL_RE = re.compile(_CODE_URL_HEAD + r"[\w.~%@:\[\]-]+" + _CODE_URL_PATH, re.I)
+#: the same with every other character that a browser may read as one of a host's (an accent
+#: of its own, a fullwidth dot). It takes in what follows a host in some languages too, so it
+#: is asked beside the other, never in its place
+_CODE_URL_ANY_HOST_RE = re.compile(
+    _CODE_URL_HEAD + r"(?:[\w.~%@:\[\]-]|[^\x00-\x7f\s])+" + _CODE_URL_PATH, re.I
 )
 
 
@@ -359,7 +364,8 @@ def _code_refs(text: str, decide: Callable[[str], str | None]) -> str:
         # the comment must stay a comment
         return _CODE_URL_HEAD_RE.match(url).group(0) + REMOVED_LINK
 
-    return _CODE_URL_RE.sub(one, text)
+    text = _CODE_URL_RE.sub(one, text)
+    return text if text.isascii() else _CODE_URL_ANY_HOST_RE.sub(one, text)
 
 
 def _without_scripts(text: str, *, xml: bool = False) -> str:
@@ -802,24 +808,105 @@ def ref_decider(
     return decide
 
 
-_PORTS_AND_DOTS_REVERSED = re.compile(r"(?:\d*:|\.)*")
+#: a port, or what a sentence leaves right after a link, in a text read backwards
+_AFTER_HOST_REVERSED = re.compile(r"(?:\d*:|[^\w-])*")
+#: what a browser deletes from a url before it reads it
+_DELETED_IN_URLS = re.compile(r"[\t\r\n]")
+#: characters that count for nothing in a host's name (UTS 46), so that it is one more spelling
+_IGNORED_IN_HOSTS = re.compile(
+    "[\u00ad\u034f\u180b-\u180f\u200b\u2060\u2064\ufe00-\ufe0f\ufeff]"
+)
+_IPV4_PARTS = re.compile(r"(?:0x[0-9a-f]*|\d+)(?:\.(?:0x[0-9a-f]*|\d+)){0,3}")
+_IPV4_BITS = 32
+_MAX_LABEL = 63  # of a name in the dns
 
 
 def _url_host(url: str) -> str:
-    """The host a browser would connect to for ``url``: backslashes, a scheme without
-    slashes, userinfo, a port, a trailing dot and percent-escapes all read as a browser does."""
+    """The host a browser would connect to for ``url``, in one spelling: backslashes, tabs, a
+    scheme without slashes, userinfo, a port, trailing dots and percent-escapes all read as a
+    browser does, then its name as :func:`_host_name` has it. The punctuation that a sentence
+    leaves after a link is no part of it.
+
+    >>> [_url_host(u) for u in ("http://me@H.example.:80/x", "https:h.example", "//h.example:1,")]
+    ['h.example', 'h.example', 'h.example']
+    >>> [_url_host(u) for u in ("http://0x7f.1", "http://[0:0::1]:8")]
+    ['127.0.0.1', '[::1]']
+    """
     from urllib.parse import unquote
 
+    url = _DELETED_IN_URLS.sub("", url)
     rest = re.sub(r"^[a-z][a-z0-9+.-]*:", "", url.replace("\\", "/"), flags=re.I)
     if _SCHEME_RE.match(url) and not url.lower().startswith(("http", "ws", "ftp")):
         rest = url.replace("\\", "/")
         rest = rest if rest.startswith("//") else "//" + rest.split(":", 1)[1]
     netloc = re.split(r"[/?#]", rest.lstrip("/"), maxsplit=1)[0]
-    host = unquote(netloc.rsplit("@", 1)[-1]).lower()
-    # ports and dots, however many a sentence left at the end; read backwards, so that a long
-    # run of them is read once
-    ends = _PORTS_AND_DOTS_REVERSED.match(host[::-1]).end()
-    return host[: len(host) - ends]
+    host = unquote(netloc.rsplit("@", 1)[-1])
+    if host.startswith("[") and "]" in host:
+        return _host_name(host[: host.index("]") + 1])
+    host = _host_name(host, address=False)
+    # ports, dots and the like, however many are left at the end; read backwards, so that a
+    # long run of them is read once
+    ends = _AFTER_HOST_REVERSED.match(host[::-1]).end()
+    return _host_name(host[: len(host) - ends])
+
+
+def _host_name(host: str, *, address: bool = True) -> str:
+    """``host`` in the one spelling that a browser makes of it: compatible forms of a letter
+    or a dot (fullwidth, ideographic) as the plain one, small letters, a name in another
+    script as its ``xn--`` form, an ip address (``address``) as it is written in full.
+
+    >>> [_host_name(h) for h in ("\uff28\u3002example", "b\u00fccher.example", "2130706433", "[0:0::1]")]
+    ['h.example', 'xn--bcher-kva.example', '127.0.0.1', '[::1]']
+    """
+    import unicodedata
+
+    if not host.isascii():
+        host = unicodedata.normalize("NFKC", _IGNORED_IN_HOSTS.sub("", host).lower())
+        host = unicodedata.normalize("NFC", host.lower()).replace("\u3002", ".")
+        if address:
+            host = ".".join(map(_ascii_label, host.split(".")))
+    host = host.lower()
+    return _ip_address(host) if address else host
+
+
+def _ascii_label(label: str) -> str:
+    if (
+        label.isascii() or len(label) > _MAX_LABEL
+    ):  # too long for a name, in any spelling
+        return label
+    return "xn--" + label.encode("punycode").decode()
+
+
+def _ip_address(host: str) -> str:
+    """``host`` written in full when it is an ip address in a form that browsers take, else as
+    it is. An IPv4 address has one to four parts, each decimal, octal or hexadecimal, and
+    the last holds what the others leave."""
+    import ipaddress
+
+    if host.startswith("["):
+        try:
+            six = ipaddress.IPv6Address(host[1:-1])
+        except ValueError:
+            return host
+        return str(six.ipv4_mapped or f"[{six}]")
+    if not _IPV4_PARTS.fullmatch(host):
+        return host
+    *first, last = host.split(".")
+    try:
+        first, last = [_ipv4_part(p) for p in first], _ipv4_part(last)
+        left = _IPV4_BITS - 8 * len(first)
+        whole = int.from_bytes(bytes(first), "big") << left
+    except ValueError:  # no such digit, or a part over 255
+        return host
+    return str(ipaddress.IPv4Address(whole + last)) if last < 1 << left else host
+
+
+def _ipv4_part(part: str) -> int:
+    base = 16 if part.startswith("0x") else 8 if part.startswith("0") else 10
+    digits = part.removeprefix("0x").lstrip("0") or "0"
+    if len(digits) > _IPV4_BITS:
+        raise ValueError(part)
+    return int(digits, base)
 
 
 def references(text: str, kind: str, *, from_dir: str = "") -> dict[str, Any]:
