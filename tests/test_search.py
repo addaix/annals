@@ -383,12 +383,17 @@ def test_a_search_typed_as_the_page_opens_is_not_kept_as_the_full_list(phone, si
     held, asked = [], []
     phone.route("**/zodal-store-http.min.js*", lambda route: held.append(route))
     phone.on("request", lambda r: "/items" in r.url and asked.append(r.url))
-    phone.clock.install()  # the search typed is asked for when the test says so
+    phone.clock.install(time=0)
+    phone.clock.pause_at(1000)  # stands still: the search typed is asked for when we say so
     phone.goto(site["base"] + "/", wait_until="commit")
     search = phone.locator("input[type=search]")
     search.fill("bus times")
-    while not held:
-        phone.wait_for_timeout(20)
+    for _ in range(50):
+        if held:
+            break
+        phone.wait_for_timeout(100)
+    assert held, "the script was never asked for"
+    phone.wait_for_timeout(600)  # longer than the pause after typing: the clock is still
     held.pop().continue_()
     phone.locator(".list .card").first.wait_for()
     assert [url for url in asked if "q=" in url] == []
