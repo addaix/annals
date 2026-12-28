@@ -410,3 +410,46 @@ def test_a_search_in_the_list_shows_the_matching_highlights_above_the_documents(
     phone.goto(f"{site['base']}/?q=crumb")
     phone.wait_for_selector(".list .card")
     assert phone.locator(".hl-hits").count() == 0
+
+
+def test_a_note_being_typed_comes_back_in_its_tab_and_stays_out_of_the_next(phone, site):
+    _open(phone, site)
+    made = _keep(phone, "85 percent")
+    _dismiss(phone)
+    _open(phone, site, f"?h={made['id']}")
+    phone.get_by_role("button", name="Edit").tap()
+    phone.locator(".mn-textarea").fill("half a thought")
+    # the tab dies as it is: nothing had the time to save the note
+    phone.context.route("**/api/highlights/*", lambda r: r.abort() if r.request.method == "PATCH" else r.continue_())
+    other = phone.context.new_page()
+    for tab, typed in ((other, ""), (phone, "half a thought")):
+        tab.goto(f"{site['base']}/d/{site['doc']}?h={made['id']}")
+        tab.wait_for_selector(".mn-card:not([hidden])")
+        tab.get_by_role("button", name="Edit").tap()
+        assert tab.locator(".mn-textarea").input_value() == typed
+    assert "half a thought" not in phone.evaluate("JSON.stringify({ ...localStorage })")
+
+
+def test_highlight_works_after_the_pages_highlights_failed_to_load(phone, site):
+    """The first load fails; pressing the button loads them again and keeps the passage. The
+    button is not under the message that says so."""
+    down = []
+
+    def answer(route):
+        if route.request.method == "GET" and not down:
+            down.append(1)
+            return route.fulfill(status=503, json={"detail": "away for a moment"})
+        return route.continue_()
+
+    phone.route("**/api/highlights*", answer)
+    _open(phone, site)
+    phone.wait_for_selector(".mn-status:not([hidden])")
+    assert phone.evaluate(SELECT, ["85 percent", 1])
+    phone.wait_for_selector(".mn-pill:not([hidden])")
+    pill, said = (phone.locator(s).bounding_box() for s in (".mn-pill", ".mn-status"))
+    with phone.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/highlights")) as made:
+        phone.locator(".mn-pill").tap()
+    phone.wait_for_selector(".mn-card:not([hidden])")
+    assert list(_stored(site)) == [made.value.json()["id"]]
+    assert phone.evaluate(PAINTED)["mn-yellow"] == ["85 percent"]
+    assert pill["y"] + pill["height"] <= said["y"] or said["y"] + said["height"] <= pill["y"]
