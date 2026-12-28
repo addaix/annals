@@ -1,15 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-28 05:32 UTC** from commit aeb48db on branch main, for **annals 0.0.182** (from pyproject.toml).
+This documentation was built on **2026-12-28 17:37 UTC** from commit 7de1440 on branch main, for **annals 0.0.183** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.183) is behind the latest release on PyPI (0.0.184): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | aeb48db692fc0325714917d39a1dbd186d5b187c |
+| Commit              | 7de14406197825912c18587302420ac7510c98ee |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52230622204                                                                   |
+| Run          | 52347030772                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | aeb48db692fc0325714917d39a1dbd186d5b187c (in the history of the built commit) |
+| Event commit | 7de14406197825912c18587302420ac7510c98ee (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.182, the same as the documented version.
+Latest release: 0.0.184, newer than the documented version (0.0.183).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout aeb48db692fc0325714917d39a1dbd186d5b187c
+git checkout 7de14406197825912c18587302420ac7510c98ee
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

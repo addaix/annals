@@ -64,6 +64,7 @@ password or revoking the link ends every open session.
 | [`filter_refs`](#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                                                                                                                                                                  |
 | [`is_private`](#annals.share.is_private)(store, meta, owners, \*[, read])       | Whether the document of `meta` is private, as [`private_among()`](#annals.share.private_among) says it.                                                                                                                                                                                                                                                |
 | [`line_starts`](#annals.share.line_starts)(text)                                 | Where each line of `text` starts, as `HTMLParser.getpos` counts lines: a newline ends one, and nothing else does (`str.splitlines` knows ten more ends).                                                                                                                                                                                                               |
+| [`linked_scope`](#annals.share.linked_scope)(read_text)                           | `meta -> files`: a document's page and what it shows or links to, page after page.                                                                                                                                                                                                                                                                                     |
 | [`make_share`](#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                                                                                                                                                                 |
 | [`private_among`](#annals.share.private_among)(store, doc_ids, owners, \*[, read]) | The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) by the owner (`owners`: each place the owner's tags may be) or the publisher, or that carry the text of one that is: a combined document, an overview ([`annals.store.made_from()`](annals.store.html.md#annals.store.made_from)). |
 | [`ref_decider`](#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                                                                                               |
@@ -91,9 +92,11 @@ password or revoking the link ends every open session.
 
 ### Exceptions
 
-| [`PrivateShareError`](#annals.share.PrivateShareError)(titles)       | A share would reach documents tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) and was not made with `allow_private`.   |
-|----------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| [`TagFileError`](#annals.share.TagFileError)(message, \*, kind) | The owner's tag file could not be read.                                                                                                    |
+| [`GroupShareError`](#annals.share.GroupShareError)                 | A group was given where one document was to be shared.                                                                                   |
+|----------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| [`OtherTitleError`](#annals.share.OtherTitleError)                 | The document (or group) to share does not have the title that was expected.                                                              |
+| [`PrivateShareError`](#annals.share.PrivateShareError)(titles)       | A share would reach documents tagged [`PRIVATE_TAG`](#annals.share.PRIVATE_TAG) and was not made with `allow_private`. |
+| [`TagFileError`](#annals.share.TagFileError)(message, \*, kind) | The owner's tag file could not be read.                                                                                                  |
 
 ### annals.share.ANNALS_ID *= '\\\\d{8}-\\\\d{6}-[a-z0-9]+(?:-[a-z0-9]+)\*'*
 
@@ -117,6 +120,12 @@ a `<script>` in it is markup to a browser, and `<script/>` is closed
 * **Type:**
   foreign content
 
+### *exception* annals.share.GroupShareError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A group was given where one document was to be shared.
+
 ### annals.share.LOG_AGAIN_S *= 3600.0*
 
 A guard says a cause of refusing again only after this long.
@@ -127,6 +136,12 @@ a `<script>`’s text is code
 
 * **Type:**
   kinds of text that are markup a browser runs scripts in
+
+### *exception* annals.share.OtherTitleError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+The document (or group) to share does not have the title that was expected.
 
 ### annals.share.PRIVATE_TAG *= 'private'*
 
@@ -150,7 +165,7 @@ their content is still filtered as markup, and a `<script>` inside one opens not
 
 the files every share answers under its link, which a page may name relatively
 
-### annals.share.SHARE_FILES *= ('all', 'sources')*
+### annals.share.SHARE_FILES *= ('all', 'sources', 'linked')*
 
 every file, or only its pages and what they show
 
@@ -470,7 +485,17 @@ ends one, and nothing else does (`str.splitlines` knows ten more ends).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False)
+### annals.share.linked_scope(read_text)
+
+`meta -> files`: a document’s page and what it shows or links to, page after page.
+
+A file nothing points at stays out. A document that is not a page goes whole: a folder
+(which shows the list of its files), a gallery, a recording and its transcript, a pdf.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False, expect_title=None, one_document=False)
 
 Make a share link: the one function behind the page’s Share button and `annals share`.
 
@@ -484,7 +509,10 @@ other’s comments. A share reaching a document tagged [`PRIVATE_TAG`](#annals.s
 ([`PrivateShareError`](#annals.share.PrivateShareError)) unless `allow_private`; `private` in the result lists
 the ids of those it reached anyway. One that opens what looks like a key or a token is
 refused too ([`annals.keys.KeysFound`](annals.keys.html.md#annals.keys.KeysFound)) unless `allow_keys`; `keys` then says
-where, and `unchecked` what was not looked at. The other arguments are [`Shares.create()`](#annals.share.Shares.create)’s.
+where, and `unchecked` what was not looked at. `expect_title` is the
+title the person who agreed was told: a reference to anything else is refused
+([`OtherTitleError`](#annals.share.OtherTitleError)). `one_document` refuses a group, which opens every document in
+it under one title ([`GroupShareError`](#annals.share.GroupShareError)). The other arguments are [`Shares.create()`](#annals.share.Shares.create)’s.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

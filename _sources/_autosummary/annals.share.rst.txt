@@ -33,6 +33,7 @@ annals.share
       filter_refs
       is_private
       line_starts
+      linked_scope
       make_share
       private_among
       ref_decider
@@ -63,6 +64,8 @@ annals.share
 
    .. autosummary::
    
+      GroupShareError
+      OtherTitleError
       PrivateShareError
       TagFileError
    

@@ -1,4 +1,4 @@
-> built 2026-12-28 05:32 UTC from aeb48db (main) · annals 0.0.182. Details: build_info.json
+> built 2026-12-28 17:37 UTC from 7de1440 (main) · annals 0.0.183. Details: build_info.json
 
 # index.html.md
 
@@ -278,6 +278,9 @@ annals share <id> --expires 2026-11-30                       # or 12h, 30d, an I
 annals share <id> --include img/chart.png,img/map.png        # only these files (the page always goes)
 annals share <id> --allow-private                           # a document tagged `private`, or made from one, is refused without it
 annals share <id> --allow-keys                              # one that looks like it holds a key or a token is refused without it
+annals share <id> --make-password                            # a new password, said once
+annals share <id> --expect-title "Budget 2027" --one-document # refused when <id> has another title, or is a group (for an agent)
+annals shares --brief                                        # one line per link
 annals shares                                                # live links (--all: revoked and expired too)
 annals unshare <link-or-token>                               # off at once (any form of the link: page, feedback, share.md…)
 ```
@@ -7021,6 +7024,7 @@ password or revoking the link ends every open session.
 | [`filter_refs`](_autosummary/annals.share.html.md#annals.share.filter_refs)(text, kind, \*, files, shared[, ...]) | `text` with every reference outside the share removed (or rewritten).                                                                                                                                                                                                                                                                                                  |
 | [`is_private`](_autosummary/annals.share.html.md#annals.share.is_private)(store, meta, owners, \*[, read])       | Whether the document of `meta` is private, as [`private_among()`](_autosummary/annals.share.html.md#annals.share.private_among) says it.                                                                                                                                                                                                                                                |
 | [`line_starts`](_autosummary/annals.share.html.md#annals.share.line_starts)(text)                                 | Where each line of `text` starts, as `HTMLParser.getpos` counts lines: a newline ends one, and nothing else does (`str.splitlines` knows ten more ends).                                                                                                                                                                                                               |
+| [`linked_scope`](_autosummary/annals.share.html.md#annals.share.linked_scope)(read_text)                           | `meta -> files`: a document's page and what it shows or links to, page after page.                                                                                                                                                                                                                                                                                     |
 | [`make_share`](_autosummary/annals.share.html.md#annals.share.make_share)(shares, ref, \*[, base, include, ...]) | Make a share link: the one function behind the page's Share button and `annals share`.                                                                                                                                                                                                                                                                                 |
 | [`private_among`](_autosummary/annals.share.html.md#annals.share.private_among)(store, doc_ids, owners, \*[, read]) | The metas of those of `doc_ids` that are tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) by the owner (`owners`: each place the owner's tags may be) or the publisher, or that carry the text of one that is: a combined document, an overview ([`annals.store.made_from()`](_autosummary/annals.store.html.md#annals.store.made_from)). |
 | [`ref_decider`](_autosummary/annals.share.html.md#annals.share.ref_decider)(\*, from_dir, files, shared[, ...])   | `url -> new url` (often the same) or `None` (remove it).                                                                                                                                                                                                                                                                                                               |
@@ -7048,9 +7052,11 @@ password or revoking the link ends every open session.
 
 ### Exceptions
 
-| [`PrivateShareError`](_autosummary/annals.share.html.md#annals.share.PrivateShareError)(titles)       | A share would reach documents tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) and was not made with `allow_private`.   |
-|----------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| [`TagFileError`](_autosummary/annals.share.html.md#annals.share.TagFileError)(message, \*, kind) | The owner's tag file could not be read.                                                                                                    |
+| [`GroupShareError`](_autosummary/annals.share.html.md#annals.share.GroupShareError)                 | A group was given where one document was to be shared.                                                                                   |
+|----------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| [`OtherTitleError`](_autosummary/annals.share.html.md#annals.share.OtherTitleError)                 | The document (or group) to share does not have the title that was expected.                                                              |
+| [`PrivateShareError`](_autosummary/annals.share.html.md#annals.share.PrivateShareError)(titles)       | A share would reach documents tagged [`PRIVATE_TAG`](_autosummary/annals.share.html.md#annals.share.PRIVATE_TAG) and was not made with `allow_private`. |
+| [`TagFileError`](_autosummary/annals.share.html.md#annals.share.TagFileError)(message, \*, kind) | The owner's tag file could not be read.                                                                                                  |
 
 ### annals.share.ANNALS_ID *= '\\\\d{8}-\\\\d{6}-[a-z0-9]+(?:-[a-z0-9]+)\*'*
 
@@ -7074,6 +7080,12 @@ a `<script>` in it is markup to a browser, and `<script/>` is closed
 * **Type:**
   foreign content
 
+### *exception* annals.share.GroupShareError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A group was given where one document was to be shared.
+
 ### annals.share.LOG_AGAIN_S *= 3600.0*
 
 A guard says a cause of refusing again only after this long.
@@ -7084,6 +7096,12 @@ a `<script>`’s text is code
 
 * **Type:**
   kinds of text that are markup a browser runs scripts in
+
+### *exception* annals.share.OtherTitleError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+The document (or group) to share does not have the title that was expected.
 
 ### annals.share.PRIVATE_TAG *= 'private'*
 
@@ -7107,7 +7125,7 @@ their content is still filtered as markup, and a `<script>` inside one opens not
 
 the files every share answers under its link, which a page may name relatively
 
-### annals.share.SHARE_FILES *= ('all', 'sources')*
+### annals.share.SHARE_FILES *= ('all', 'sources', 'linked')*
 
 every file, or only its pages and what they show
 
@@ -7427,7 +7445,17 @@ ends one, and nothing else does (`str.splitlines` knows ten more ends).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False)
+### annals.share.linked_scope(read_text)
+
+`meta -> files`: a document’s page and what it shows or links to, page after page.
+
+A file nothing points at stays out. A document that is not a page goes whole: a folder
+(which shows the list of its files), a gallery, a recording and its transcript, a pdf.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### annals.share.make_share(shares, ref, `*`, base=None, include=None, exclude=(), password=None, expires='7d', title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False, expect_title=None, one_document=False)
 
 Make a share link: the one function behind the page’s Share button and `annals share`.
 
@@ -7441,7 +7469,10 @@ other’s comments. A share reaching a document tagged [`PRIVATE_TAG`](_autosumm
 ([`PrivateShareError`](_autosummary/annals.share.html.md#annals.share.PrivateShareError)) unless `allow_private`; `private` in the result lists
 the ids of those it reached anyway. One that opens what looks like a key or a token is
 refused too ([`annals.keys.KeysFound`](_autosummary/annals.keys.html.md#annals.keys.KeysFound)) unless `allow_keys`; `keys` then says
-where, and `unchecked` what was not looked at. The other arguments are [`Shares.create()`](_autosummary/annals.share.html.md#annals.share.Shares.create)’s.
+where, and `unchecked` what was not looked at. `expect_title` is the
+title the person who agreed was told: a reference to anything else is refused
+([`OtherTitleError`](_autosummary/annals.share.html.md#annals.share.OtherTitleError)). `one_document` refuses a group, which opens every document in
+it under one title ([`GroupShareError`](_autosummary/annals.share.html.md#annals.share.GroupShareError)). The other arguments are [`Shares.create()`](_autosummary/annals.share.html.md#annals.share.Shares.create)’s.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -10333,44 +10364,44 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 ### Functions
 
-| [`aggregate`](_autosummary/annals.tools.html.md#annals.tools.aggregate)(group_id, \*[, format, output, ...])     | The files of a group (or one document) as ONE markdown, html or pdf file (nothing is stored).             |
-|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| [`bundle_html`](_autosummary/annals.tools.html.md#annals.tools.bundle_html)(folder, \*[, output, entry, check])    | A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.          |
-| [`configure`](_autosummary/annals.tools.html.md#annals.tools.configure)(\*[, target, base_url, to, outbox, ...]) | Write the publisher config (where to publish, what link to print) and show it.                            |
-| [`copy`](_autosummary/annals.tools.html.md#annals.tools.copy)(refs, \*, to[, source, target, ...])          | Copy documents or groups to a named target, keeping their ids; print the new link.                        |
-| [`dash_reads`](_autosummary/annals.tools.html.md#annals.tools.dash_reads)(stream)                                 | Within it, a `-` given to an operation (a page's text, a password) reads `stream`.                        |
-| [`export`](_autosummary/annals.tools.html.md#annals.tools.export)(doc_id, \*[, format, file, output, ...])    | One markdown file of a document as a `.md` or a titled `.pdf`, as the page's Export gives it.             |
-| [`feedback`](_autosummary/annals.tools.html.md#annals.tools.feedback)(ref, \*[, threads, target, base_url, to]) | The comments readers made on a document's feedback shares, as Markdown.                                   |
-| [`group`](_autosummary/annals.tools.html.md#annals.tools.group)(title, doc_ids, \*[, add_to, target, ...])   | Make a group (one URL for a set of documents) from existing document ids.                                 |
-| [`groups`](_autosummary/annals.tools.html.md#annals.tools.groups)(\*[, target, base_url, to])                 | List groups, newest first.                                                                                |
-| [`highlight_add`](_autosummary/annals.tools.html.md#annals.tools.highlight_add)(doc, exact, \*[, file, prefix, ...]) | Keep a passage of a document as a highlight, as selecting it on the page does.                            |
-| [`highlight_edit`](_autosummary/annals.tools.html.md#annals.tools.highlight_edit)(highlight_id, \*[, name, ...])      | Change a highlight's name, note, tags or colour; its passage never changes.                               |
-| [`highlight_remove`](_autosummary/annals.tools.html.md#annals.tools.highlight_remove)(highlight_id, \*[, reader, ...])  | Delete a highlight.                                                                                       |
-| [`highlights`](_autosummary/annals.tools.html.md#annals.tools.highlights)([q, doc, tag, reader, limit, ...])      | List or search the highlights a reader kept on documents' pages, newest first.                            |
-| [`listen`](_autosummary/annals.tools.html.md#annals.tools.listen)(doc_id, \*[, minutes, instructions, ...])   | Ask for a spoken overview of a document, as its page's Listen button does.                                |
-| [`listen_down`](_autosummary/annals.tools.html.md#annals.tools.listen_down)([reason, link, clear, target, to])     | Say why spoken overviews cannot be made, and where that is being fixed; or clear it.                      |
-| [`listen_work`](_autosummary/annals.tools.html.md#annals.tools.listen_work)(\*[, command, target, to])             | Fulfil the queued overview requests, one at a time (a timer runs this on the server).                     |
-| [`ls`](_autosummary/annals.tools.html.md#annals.tools.ls)([q, trash, limit, target, base_url, to, ...])   | List documents (newest first), optionally filtered by words or showing the bin.                           |
-| [`overview_state`](_autosummary/annals.tools.html.md#annals.tools.overview_state)(doc_id, \*[, target, to])           | Where a document's spoken overview stands (not asked for, queued, made, failed), without asking for one.  |
-| [`page_shell`](_autosummary/annals.tools.html.md#annals.tools.page_shell)(\*[, api, base, title])                 | The page's html shell, for a host that serves the API under its own prefix.                               |
-| [`publish`](_autosummary/annals.tools.html.md#annals.tools.publish)(paths, \*[, title, tags, group, ...])      | Publish one document and print its link; several paths become several documents.                          |
-| [`purge`](_autosummary/annals.tools.html.md#annals.tools.purge)(doc_ids, \*[, target, to])                   | Delete documents that are in the bin for good (not restorable).                                           |
-| [`references`](_autosummary/annals.tools.html.md#annals.tools.references)(ref, \*[, form, also, target, to])      | The references of a document or a group, as its page's References action gives them.                      |
-| [`rename`](_autosummary/annals.tools.html.md#annals.tools.rename)(ref, title, \*[, target, to])               | Rename a document or a group (its link or id), as the page's Rename does.                                 |
-| [`restore`](_autosummary/annals.tools.html.md#annals.tools.restore)(doc_ids, \*[, target, to])                 | Bring documents back from the recycle bin.                                                                |
-| [`serve`](_autosummary/annals.tools.html.md#annals.tools.serve)(\*[, host, port, data_dir, base_path, ...])  | Serve the annals page and API (needs `pip install 'annals[server]'`).                                     |
-| [`share`](_autosummary/annals.tools.html.md#annals.tools.share)(ref, \*[, password, expires, include, ...])  | Make a public link to ONE document (or group) and print it; nothing else is reachable.                    |
-| [`shareable`](_autosummary/annals.tools.html.md#annals.tools.shareable)(doc_id, \*[, target, to])                | What the Share dialog offers for a document: its files, and the other annals documents its text links to. |
-| [`shares`](_autosummary/annals.tools.html.md#annals.tools.shares)(\*[, all, target, base_url, to])            | List share links, newest first (`all`: revoked and expired ones too).                                     |
-| [`show`](_autosummary/annals.tools.html.md#annals.tools.show)(doc_id, \*[, file, output, target, ...])      | A document's metadata, link, the groups it is in, and the annals links in its text.                       |
-| [`still_open`](_autosummary/annals.tools.html.md#annals.tools.still_open)(\*, to[, source, target])               | What the target `to` shows and is withdrawn or closed here: ids and states, no titles.                    |
-| [`tag`](_autosummary/annals.tools.html.md#annals.tools.tag)(doc_id, tags, \*[, target, to])                | Set a document's tags (comma separated; "" clears them), as the page's tag editor does.                   |
-| [`token_new`](_autosummary/annals.tools.html.md#annals.tools.token_new)(group, \*, name[, expires, target, to])  | Make a read token for ONE group: for an agent that cannot reach the store.                                |
-| [`token_revoke`](_autosummary/annals.tools.html.md#annals.tools.token_revoke)(ids, \*[, target, to])                | Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.              |
-| [`tokens`](_autosummary/annals.tools.html.md#annals.tools.tokens)(\*[, all, target, to])                      | List read tokens, newest first (`all`: revoked and expired ones too); never the token.                    |
-| [`tools_with`](_autosummary/annals.tools.html.md#annals.tools.tools_with)([effects])                              | The operations whose effect is in `effects`, in the CLI's order: the list a caller-facing surface serves. |
-| [`trash`](_autosummary/annals.tools.html.md#annals.tools.trash)(doc_ids, \*[, target, to])                   | Move documents to the recycle bin (restorable).                                                           |
-| [`unshare`](_autosummary/annals.tools.html.md#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token, or any form of the link): they stop working at once.                     |
+| [`aggregate`](_autosummary/annals.tools.html.md#annals.tools.aggregate)(group_id, \*[, format, output, ...])     | The files of a group (or one document) as ONE markdown, html or pdf file (nothing is stored).                                                                       |
+|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`bundle_html`](_autosummary/annals.tools.html.md#annals.tools.bundle_html)(folder, \*[, output, entry, check])    | A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.                                                                    |
+| [`configure`](_autosummary/annals.tools.html.md#annals.tools.configure)(\*[, target, base_url, to, outbox, ...]) | Write the publisher config (where to publish, what link to print) and show it.                                                                                      |
+| [`copy`](_autosummary/annals.tools.html.md#annals.tools.copy)(refs, \*, to[, source, target, ...])          | Copy documents or groups to a named target, keeping their ids; print the new link.                                                                                  |
+| [`dash_reads`](_autosummary/annals.tools.html.md#annals.tools.dash_reads)(stream)                                 | Within it, a `-` given to an operation (a page's text, a password) reads `stream`.                                                                                  |
+| [`export`](_autosummary/annals.tools.html.md#annals.tools.export)(doc_id, \*[, format, file, output, ...])    | One markdown file of a document as a `.md` or a titled `.pdf`, as the page's Export gives it.                                                                       |
+| [`feedback`](_autosummary/annals.tools.html.md#annals.tools.feedback)(ref, \*[, threads, target, base_url, to]) | The comments readers made on a document's feedback shares, as Markdown.                                                                                             |
+| [`group`](_autosummary/annals.tools.html.md#annals.tools.group)(title, doc_ids, \*[, add_to, target, ...])   | Make a group (one URL for a set of documents) from existing document ids.                                                                                           |
+| [`groups`](_autosummary/annals.tools.html.md#annals.tools.groups)(\*[, target, base_url, to])                 | List groups, newest first.                                                                                                                                          |
+| [`highlight_add`](_autosummary/annals.tools.html.md#annals.tools.highlight_add)(doc, exact, \*[, file, prefix, ...]) | Keep a passage of a document as a highlight, as selecting it on the page does.                                                                                      |
+| [`highlight_edit`](_autosummary/annals.tools.html.md#annals.tools.highlight_edit)(highlight_id, \*[, name, ...])      | Change a highlight's name, note, tags or colour; its passage never changes.                                                                                         |
+| [`highlight_remove`](_autosummary/annals.tools.html.md#annals.tools.highlight_remove)(highlight_id, \*[, reader, ...])  | Delete a highlight.                                                                                                                                                 |
+| [`highlights`](_autosummary/annals.tools.html.md#annals.tools.highlights)([q, doc, tag, reader, limit, ...])      | List or search the highlights a reader kept on documents' pages, newest first.                                                                                      |
+| [`listen`](_autosummary/annals.tools.html.md#annals.tools.listen)(doc_id, \*[, minutes, instructions, ...])   | Ask for a spoken overview of a document, as its page's Listen button does.                                                                                          |
+| [`listen_down`](_autosummary/annals.tools.html.md#annals.tools.listen_down)([reason, link, clear, target, to])     | Say why spoken overviews cannot be made, and where that is being fixed; or clear it.                                                                                |
+| [`listen_work`](_autosummary/annals.tools.html.md#annals.tools.listen_work)(\*[, command, target, to])             | Fulfil the queued overview requests, one at a time (a timer runs this on the server).                                                                               |
+| [`ls`](_autosummary/annals.tools.html.md#annals.tools.ls)([q, trash, limit, target, base_url, to, ...])   | List documents (newest first), optionally filtered by words or showing the bin.                                                                                     |
+| [`overview_state`](_autosummary/annals.tools.html.md#annals.tools.overview_state)(doc_id, \*[, target, to])           | Where a document's spoken overview stands (not asked for, queued, made, failed), without asking for one.                                                            |
+| [`page_shell`](_autosummary/annals.tools.html.md#annals.tools.page_shell)(\*[, api, base, title])                 | The page's html shell, for a host that serves the API under its own prefix.                                                                                         |
+| [`publish`](_autosummary/annals.tools.html.md#annals.tools.publish)(paths, \*[, title, tags, group, ...])      | Publish one document and print its link; several paths become several documents.                                                                                    |
+| [`purge`](_autosummary/annals.tools.html.md#annals.tools.purge)(doc_ids, \*[, target, to])                   | Delete documents that are in the bin for good (not restorable).                                                                                                     |
+| [`references`](_autosummary/annals.tools.html.md#annals.tools.references)(ref, \*[, form, also, target, to])      | The references of a document or a group, as its page's References action gives them.                                                                                |
+| [`rename`](_autosummary/annals.tools.html.md#annals.tools.rename)(ref, title, \*[, target, to])               | Rename a document or a group (its link or id), as the page's Rename does.                                                                                           |
+| [`restore`](_autosummary/annals.tools.html.md#annals.tools.restore)(doc_ids, \*[, target, to])                 | Bring documents back from the recycle bin.                                                                                                                          |
+| [`serve`](_autosummary/annals.tools.html.md#annals.tools.serve)(\*[, host, port, data_dir, base_path, ...])  | Serve the annals page and API (needs `pip install 'annals[server]'`).                                                                                               |
+| [`share`](_autosummary/annals.tools.html.md#annals.tools.share)(ref, \*[, password, expires, include, ...])  | Make a public link to ONE document (or group) and print it; nothing else is reachable.                                                                              |
+| [`shareable`](_autosummary/annals.tools.html.md#annals.tools.shareable)(doc_id, \*[, target, to])                | What the Share dialog offers for a document: its files, and the other annals documents its text links to.                                                           |
+| [`shares`](_autosummary/annals.tools.html.md#annals.tools.shares)(\*[, all, brief, target, base_url, to])     | List share links, newest first (`all`: revoked and expired ones too; `brief`: one line each, with the title, when it ends, whether it has a password, and the url). |
+| [`show`](_autosummary/annals.tools.html.md#annals.tools.show)(doc_id, \*[, file, output, target, ...])      | A document's metadata, link, the groups it is in, and the annals links in its text.                                                                                 |
+| [`still_open`](_autosummary/annals.tools.html.md#annals.tools.still_open)(\*, to[, source, target])               | What the target `to` shows and is withdrawn or closed here: ids and states, no titles.                                                                              |
+| [`tag`](_autosummary/annals.tools.html.md#annals.tools.tag)(doc_id, tags, \*[, target, to])                | Set a document's tags (comma separated; "" clears them), as the page's tag editor does.                                                                             |
+| [`token_new`](_autosummary/annals.tools.html.md#annals.tools.token_new)(group, \*, name[, expires, target, to])  | Make a read token for ONE group: for an agent that cannot reach the store.                                                                                          |
+| [`token_revoke`](_autosummary/annals.tools.html.md#annals.tools.token_revoke)(ids, \*[, target, to])                | Revoke read tokens (their id from `annals tokens`, or the token): they stop working at once.                                                                        |
+| [`tokens`](_autosummary/annals.tools.html.md#annals.tools.tokens)(\*[, all, target, to])                      | List read tokens, newest first (`all`: revoked and expired ones too); never the token.                                                                              |
+| [`tools_with`](_autosummary/annals.tools.html.md#annals.tools.tools_with)([effects])                              | The operations whose effect is in `effects`, in the CLI's order: the list a caller-facing surface serves.                                                           |
+| [`trash`](_autosummary/annals.tools.html.md#annals.tools.trash)(doc_ids, \*[, target, to])                   | Move documents to the recycle bin (restorable).                                                                                                                     |
+| [`unshare`](_autosummary/annals.tools.html.md#annals.tools.unshare)(links, \*[, target, to])                   | Revoke share links (their token, or any form of the link): they stop working at once.                                                                               |
 
 ### annals.tools.COPY_TRIES *= 3*
 
@@ -10837,7 +10868,7 @@ only on this machine.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### annals.tools.share(ref, `*`, password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False, target=None, base_url=None, to=None)
+### annals.tools.share(ref, `*`, password=None, expires='7d', include=None, exclude=None, title=None, files='all', feedback=False, discuss=False, allow_private=False, allow_keys=False, expect_title=None, one_document=False, make_password=False, target=None, base_url=None, to=None)
 
 Make a public link to ONE document (or group) and print it; nothing else is reachable.
 
@@ -10855,14 +10886,19 @@ is), or ids of other annals pages it links to; by default every file of the docu
 files. `expires` (7 days unless told): `12h`, `30d`, `2w`, a date (`2026-11-01`,
 through that day, UTC), an ISO time, or `never`. `password` gates the link (stored hashed; `-` reads it from
 stdin, on the command line only, so it stays out of the shell history). `files`: `all` (the default) or
-`sources`, only each document’s pages and what they show (for a notebook).
-`feedback`: the readers can also highlight and comment, and `feedback` (printed
+`sources`, only each document’s pages and what they show (for a notebook), or
+`linked`, only its main page and what that shows or links to. The note names what
+stayed out. `feedback`: the readers can also highlight and comment, and `feedback` (printed
 first) is the link to hand over; each reviewer sees only their own comments unless
 `discuss`, which lets them see and answer each other’s.
 A document tagged `private` (or a group holding one) is refused unless
 `allow_private`; with it, the link is made and a warning names what it reaches. So is
 one that looks like it holds a key or a token, unless `allow_keys`: the refusal says
 where it is and never what ([`annals.keys`](_autosummary/annals.keys.html.md#module-annals.keys); needs the `scan` extra).
+`expect_title`: the title the person who agreed was told; the share is refused when
+`ref` has another (for an agent, which holds an id and not a page). `one_document`
+refuses a group. `make_password` gates the link with a new password, returned in
+`password` this one time: no caller has to pass one on a command line.
 
 The link is made by [`annals.share.make_share()`](_autosummary/annals.share.html.md#annals.share.make_share), as the page’s Share button makes
 it: the two give the same link for the same choices.
@@ -10880,14 +10916,15 @@ choices `annals share` takes for what a link may show.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### annals.tools.shares(`*`, all=False, target=None, base_url=None, to=None)
+### annals.tools.shares(`*`, all=False, brief=False, target=None, base_url=None, to=None)
 
-List share links, newest first (`all`: revoked and expired ones too). `closed`
+List share links, newest first (`all`: revoked and expired ones too; `brief`: one
+line each, with the title, when it ends, whether it has a password, and the url). `closed`
 is on a link that opens nothing now, because what it was made for became `private` or
 was made from a page that is in the bin.
 
 * **Return type:**
-  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.show(doc_id, `*`, file=None, output=None, target=None, base_url=None, to=None)
 
@@ -11032,16 +11069,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-28 05:32 UTC** from commit aeb48db on branch main, for **annals 0.0.182** (from pyproject.toml).
+This documentation was built on **2026-12-28 17:37 UTC** from commit 7de1440 on branch main, for **annals 0.0.183** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.183) is behind the latest release on PyPI (0.0.184): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | aeb48db692fc0325714917d39a1dbd186d5b187c |
+| Commit              | 7de14406197825912c18587302420ac7510c98ee |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -11052,9 +11091,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52230622204                                                                   |
+| Run          | 52347030772                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | aeb48db692fc0325714917d39a1dbd186d5b187c (in the history of the built commit) |
+| Event commit | 7de14406197825912c18587302420ac7510c98ee (in the history of the built commit) |
 
 ## Tools
 
@@ -11079,13 +11118,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.182, the same as the documented version.
+Latest release: 0.0.184, newer than the documented version (0.0.183).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout aeb48db692fc0325714917d39a1dbd186d5b187c
+git checkout 7de14406197825912c18587302420ac7510c98ee
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
