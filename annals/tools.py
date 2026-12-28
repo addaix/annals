@@ -48,6 +48,7 @@ from annals.keys import (
     listed,
     look,
     refuse_title,
+    PUBLISHING,
     ROOM_OPENS,
     safe_name,
     words_of,
@@ -496,19 +497,23 @@ def _key_warnings(
 
 def _key_before(room: DocStore, doc_id: str) -> str | None:
     """What to say of a key in the version of ``doc_id`` that was just replaced, which the
-    readers of the ``room`` can still open."""
-    now = room.meta(doc_id)
-    if not (past := now.get("versions")):
-        return None
-    ref = f"{doc_id}{VERSION_SEP}{max(v['n'] for v in past)}"
-    old = room.meta(ref)
-    seen = look([_words_of(old, ref), *files_in_docs(room, {ref: old["files"]})])
+    readers of the ``room`` can still open. The page is there by now, whatever happens here."""
+    try:
+        now = room.meta(doc_id)
+        if now.get("in_trash") or not (past := now.get("versions")):
+            return None
+        ref = f"{doc_id}{VERSION_SEP}{max(v['n'] for v in past)}"
+        old = room.meta(ref)
+        files = files_in_docs(room, {ref: old["files"]})
+        seen = look([_words_of(old, ref), *files], within=PUBLISHING)
+    except (KeyError, OSError, RuntimeError, ValueError):
+        return "the version before could not be looked at for keys and tokens"
     if not seen.keys:
-        return None
+        return f"the version before: {seen.cut_short}" if seen.cut_short else None
     return (
         f"the version before looks like it holds a key or a token: {listed(seen.keys)}; the "
         f"room's readers can still open it, as {ref}. Replace the key; to take the page "
-        f"away with all its versions: annals trash {doc_id}, with the same --to"
+        f"away with all its versions, trash {doc_id} in the same place"
     )
 
 
@@ -743,7 +748,8 @@ def publish(
 
     def look_at_all() -> None:
         """Several pages go to a room together or not at all, as far as keys go: each is
-        looked at before the first is there. (Standard input is read once, as it goes.)"""
+        looked at before the first is there, and once more as it goes, since it may have
+        changed. (Standard input is read once, as it goes.)"""
         for p, *sidecars in units:
             if p == "-":
                 continue
@@ -1203,8 +1209,9 @@ def rename(
     """Rename a document or a group (its link or id), as the page's Rename does.
 
     The document keeps the owner's title when a new version is published over it
-    (``publish --replace``). Returns ``{id, title}``. In a room, or under a live share link,
-    a title that may hold a key is refused.
+    (``publish --replace``). Returns ``{id, title}``. In a room, or under a live share link
+    (or in an outbox, where nobody can see whether there is one), a title that may hold a
+    key is refused.
     """
     settings = _load_there(target=target, to=to)
     store = _store(settings)

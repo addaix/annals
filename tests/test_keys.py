@@ -539,6 +539,52 @@ def test_a_room_says_which_version_still_holds_one(cli, config):
     assert code == 0 and "still open it" not in err
 
 
+def test_a_version_that_cannot_be_looked_at_leaves_the_publish_as_it_is(cli, config, monkeypatch):  # fmt: skip
+    there = _id(cli("publish", _page(config, LIKELY), "--to", "client", "--allow-keys")[1])
+    replace = ("publish", _page(config, CLEAN), "--replace", there, "--to", "client")
+    meta = DocStore.meta
+
+    def gone(self, ref, **how):
+        if "@" in ref:
+            raise KeyError(ref)
+        return meta(self, ref, **how)
+
+    with monkeypatch.context() as m:
+        m.setattr(DocStore, "meta", gone)
+        code, out, err = cli(*replace, "--group", "Set")
+    assert code == 0 and "could not be looked at" in err and "/g/" in out
+    assert cli("trash", there, "--to", "client")[0] == 0
+    code, _, err = cli(*replace)  # in the bin its readers open no version of it
+    assert code == 0 and "still open it" not in err
+
+
+def test_standard_input_goes_to_a_room_in_its_turn(cli, config, monkeypatch):
+    pages = ("publish", _page(config, CLEAN), "-", "--to", "client", "--tags", "t1")
+    monkeypatch.setattr(sys, "stdin", io.StringIO("# Read once\n"))
+    assert cli(*pages)[0] == 0
+    metas = DocStore(config / "room").list()
+    assert len(metas) == 2 and all(m["tags"] == ["t1"] for m in metas)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(LIKELY))
+    code, _, err = cli(*pages)
+    assert code == 1 and "Published before it" in err
+
+
+def test_only_a_room_is_told_of_the_version_before(cli, config):
+    own = _id(cli("publish", _page(config, LIKELY))[1])
+    code, _, err = cli("publish", _page(config, CLEAN), "--replace", own)
+    assert code == 0 and "version before" not in err
+
+
+def test_a_group_title_passes_where_it_is_asked_for_or_not_used(cli, config):
+    page = _page(config, CLEAN)
+    named = ("publish", page, "--to", "client", "--group", DOUBTFUL_TITLE, "--allow-keys")
+    assert cli(*named)[0] == 0
+    group = json.loads(cli("groups", "--to", "client")[1])["groups"][0]["id"]
+    there = _id(cli("publish", page, "--to", "client")[1])
+    added = cli("group", DOUBTFUL_TITLE, there, "--add-to", group, "--to", "client")
+    assert added[0] == 0  # it is ignored
+
+
 def test_a_refusal_for_a_title_says_what_the_link_keeps(cli, config):
     doc = _id(cli("publish", _page(config, CLEAN))[1])
     assert cli("rename", doc, DOUBTFUL_TITLE)[0] == 0
