@@ -1839,7 +1839,8 @@ def _redact_named_meta(path: Path) -> None:
     said = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
     if not isinstance(said, dict):
         raise ValueError(
-            f"refusing to copy {path.parent.name}/{path.name} to a room: it is not a json object"
+            f"refusing to copy {path.parent.name}/{path.name} to a room: it is not a json object. "
+            "Publish the page again with that file under another name, and copy it then"
         )
     path.write_text(json.dumps(without_provenance(said)), encoding="utf-8")
 

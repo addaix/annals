@@ -218,6 +218,7 @@ def test_a_page_with_a_list_in_that_file_is_not_copied_to_a_room(store, places, 
     doc = store.publish(folder(tmp_path, a_md="# A", data__meta_json="[1]"), title="A")["id"]  # fmt: skip
     code, said = places("copy", doc, "--to", "club")
     assert code != 0 and "data/meta.json to a room: it is not a json object" in said
+    assert "under another name" in said
     assert DocStore(tmp_path / "room").list() == []
 
 
