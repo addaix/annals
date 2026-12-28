@@ -142,11 +142,7 @@ def test_a_dot_segment_split_by_an_entity_is_still_a_dot_segment(ws):
     "host", [HOST, f"{HOST}:8765", f"{HOST}.", f"{HOST}.:8765", f" {HOST.upper()}:8765"]
 )
 def test_the_owners_host_is_known_by_its_name_whatever_its_port(host):
-    for url in (
-        f"https://{HOST}/notes/",
-        f"http://{HOST}:8765/notes/",
-        f"//{HOST}:99/x",
-    ):
+    for url in (f"https://{HOST}/notes/", f"http://{HOST}:8765/notes/", f"//{HOST}:99/x"):
         for text, kind in ((f"[n]({url})", "md"), (f'<a href="{url}">n</a>', "html")):
             out = filter_refs(
                 text, kind, files=set(), shared=lambda i: None, private_hosts={host}
@@ -226,6 +222,7 @@ ELSEWHERE = "http://web.example/x"
         (HOST, "ow\u2061ner.example"),
         ("xn--pxavbq.example", "\u039f\u0394\u039f\u03a3.example"),
         ("::1", "[::1]"),
+        ("127.0.0.1", "[::ffff:127.0.0.1]"),
         ("\u039f\u0394\u039f\u03a3.example", "xn--pxavbq.example"),
     ],
 )
@@ -309,6 +306,17 @@ def test_a_link_with_the_owners_host_just_as_it_is_given_goes(host):
         assert "/notes/" not in _shared(f'<a href="{url}">n</a>', "html", host)
         if host[0] not in "*\u2603":  # no letter begins such a host in code
             assert "/notes/" not in _shared(f"f('{url}')", "script", host)
+
+
+def test_a_host_too_long_for_a_browser_is_compared_as_it_is_written():
+    name = "a." * 2100 + "example"
+    assert _shared(f"[n](http://{name}/notes/)", "md", f"{name.upper()}:8765") == "n"
+
+
+def test_the_owners_hosts_may_come_one_by_one():
+    text = f"[n](http://{HOST}/notes/) [n](http://owner\u3002example/notes/)"
+    out = filter_refs(text, "md", files=set(), shared=lambda i: None, private_hosts=iter([HOST]))  # fmt: skip
+    assert out == "n n"
 
 
 def test_a_host_in_code_ends_where_two_slashes_follow_it():

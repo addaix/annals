@@ -916,6 +916,7 @@ def _ip_address(host: str) -> str:
             six = ipaddress.IPv6Address(host[1:-1])
         except ValueError:
             return host
+        # one that holds an IPv4 address reaches the same machine: read as that one
         return str(six.ipv4_mapped or f"[{six}]")
     if not _IPV4_PARTS.fullmatch(host):
         return host
