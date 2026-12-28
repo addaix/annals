@@ -32,7 +32,7 @@ from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
-from annals.store import META, VERSIONS, DocStore, kind_of
+from annals.store import META, VERSIONS, DocStore, kind_of, visible_text
 
 #: finds what looks like a credential in a text: the kind of each, and where it begins
 Scanner = Callable[[str], Iterable[tuple[str, int]]]
@@ -139,6 +139,11 @@ class KeysFound(ValueError):
     def __init__(self, seen: Look, *, opened_by: str):
         self.seen = seen
         also = f" Also {seen.unread}." if seen.unread else ""
+        if any(key.file == TITLE and key.doc for key in seen.keys):
+            also = (
+                " If it is in a page's title, rename the page; if it was in its first title, "
+                f"publish it anew, since the link keeps those words.{also}"
+            )
         self.reason = (
             f"refused: what looks like a key or a token is in {listed(seen.keys)}, and "
             f"{opened_by}. Take it out, and replace it if it was ever outside.{also}"
@@ -288,6 +293,23 @@ def look(
 def holds_key(title: str) -> bool:
     """Whether ``title`` holds what is likely a key: it is then told and linked nowhere."""
     return any(key.likely for key in look([words_of(title)]).keys)
+
+
+#: why a key in a room matters, as :class:`KeysFound` says it
+ROOM_OPENS = "a room shows what it holds to people outside"
+
+
+def refuse_title(title: str, *, opened_by: str) -> str | None:
+    """``ValueError`` for a ``title`` that others are about to read (``opened_by`` says why)
+    and that may hold a key, also a doubtful one: another title is easily given. It is looked
+    at as it will be shown. Returns what to say when it could not be looked at."""
+    seen = look([words_of(visible_text(str(title or "")))])
+    if seen.keys:
+        kinds = listed(dict.fromkeys(key.kind for key in seen.keys))
+        raise ValueError(
+            f"the title may hold a key or a token ({kinds}), and {opened_by}: give another"
+        )
+    return f"the title was {seen.unread}" if seen.unread else None
 
 
 def safe_name(name: str) -> str:

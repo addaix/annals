@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from annals import keys, target as target_mod, tools
 from annals.__main__ import run
-from annals.api import mk_app
+from annals.api import mk_api, mk_app
 from annals.auth import no_auth
 from annals.keys import File, KeysFound, files_in, files_in_docs, look
 from annals.share import Shares, make_share
@@ -28,6 +28,7 @@ LIKELY = f"# Setup\n\ntoken: {SECRET}\n"
 PASSWORD = "tr0ub4dor" + "-and-3-more"
 DOUBTFUL = "# Setup\n\npostgres://bob" + f":{PASSWORD}" + "@db.example.com/x\n"
 EXAMPLE = "# Setup\n\nAKIA" + "IOSFODNN7EXAMPLE\n"
+DOUBTFUL_TITLE = "Set pass" + "word: rotate-weekly-2027"
 CLEAN = "# Setup\n\nNothing here.\n"
 
 
@@ -337,14 +338,14 @@ def test_a_new_version_that_a_live_link_opens_is_asked_about(cli, config):
     page = _page(config, DOUBTFUL)
     assert cli("publish", page, "--replace", doc)[2] == ""  # no link: silent, as ever
     cli("publish", _page(config, CLEAN), "--replace", doc)
-    token = _id(cli("share", doc)[1].splitlines()[0].rstrip("/"))
+    link = cli("share", doc)[1].splitlines()[0]
     _page(config, DOUBTFUL)
     code, _, err = cli("publish", page, "--replace", doc)
     assert code == 1 and "line 3 (url_inline_password)" in err and "is live" in err
     assert DocStore(config / "own").read_text(doc) == CLEAN
     code, _, err = cli("publish", page, "--replace", doc, "--allow-keys")
     assert code == 0 and "is live" in err
-    cli("unshare", token)
+    assert cli("unshare", link)[0] == 0
     assert cli("publish", page, "--replace", doc)[2] == ""
 
 
@@ -475,10 +476,142 @@ def test_nothing_with_a_key_is_published_in_a_room_unasked(cli, config):
     paths = [_page(config, CLEAN, "a.md"), _page(config, DOUBTFUL, "b.md")]
     code, _, err = cli("publish", *paths, "--to", "client")
     assert code == 1 and "b.md, line 3" in err and "--allow-keys" in err
-    (there,) = _in_room(config)
-    assert there["id"] in err  # what went before it is told
-    code, _, err = cli("publish", paths[1], "--to", "client", "--allow-keys")
+    assert not _in_room(config)  # not the page before it either
+    code, _, err = cli("publish", *paths, "--to", "client", "--allow-keys")
     assert code == 0 and "b.md, line 3" in err and len(_in_room(config)) == 2
+
+
+def test_several_clean_pages_go_to_a_room_once_each(cli, config):
+    paths = [_page(config, CLEAN, "a.md"), _page(config, CLEAN + "\nmore", "b.md")]
+    assert cli("publish", *paths, "--to", "client", "--group", "Both")[0] == 0
+    assert len(_in_room(config)) == 2
+
+
+def test_a_doubtful_title_is_asked_about_where_others_read_it(cli, config):
+    page = _page(config, CLEAN)
+    code, _, err = cli("publish", page, "--to", "client", "--group", DOUBTFUL_TITLE)
+    assert code == 1 and "--allow-keys" in err and not _in_room(config)
+    there = _id(cli("publish", page, "--to", "client")[1])
+    group = json.loads(cli("group", "Fine", there, "--to", "client")[1])["id"]
+    own = _id(cli("publish", page)[1])
+    assert cli("rename", own, DOUBTFUL_TITLE)[0] == 0  # one's own page
+    assert cli("rename", own, "Mine")[0] == 0
+    assert cli("share", own)[0] == 0
+    for asked in (
+        ("group", DOUBTFUL_TITLE, there, "--to", "client"),
+        ("rename", group, DOUBTFUL_TITLE, "--to", "client"),
+        ("rename", there, DOUBTFUL_TITLE, "--to", "client"),
+        ("rename", own, DOUBTFUL_TITLE),
+        ("rename", own, DOUBTFUL_TITLE.replace("-", "\u200b-")),  # as it will be shown
+        # a room is one by whatever name it is reached
+        ("group", DOUBTFUL_TITLE, there, "--target", config / "room"),
+        ("rename", group, DOUBTFUL_TITLE, "--target", config / "room"),
+        ("rename", there, DOUBTFUL_TITLE, "--target", config / "room"),
+    ):
+        code, _, err = cli(*asked)
+        assert code == 1 and "give another" in err, asked
+    api = TestClient(mk_api(store=DocStore(config / "own"), listening=False))
+    assert api.patch(f"/docs/{own}", json={"title": DOUBTFUL_TITLE}).status_code == 422
+    assert api.patch(f"/docs/{own}", json={"title": "Ours"}).status_code == 200
+    room = TestClient(mk_api(store=DocStore(config / "room"), listening=False))
+    doubtful = {"title": DOUBTFUL_TITLE, "docs": [there]}
+    assert room.post("/groups", json=doubtful).status_code == 422
+    assert room.post("/groups", json={**doubtful, "title": "Good"}).status_code == 200
+    for path in (f"/docs/{there}", f"/groups/{group}"):
+        assert room.patch(path, json={"title": DOUBTFUL_TITLE}).status_code == 422, path
+        assert room.patch(path, json={"title": "Good"}).status_code == 200, path
+
+
+def test_a_title_that_nothing_looked_at_is_said(cli, config, monkeypatch):
+    there = _id(cli("publish", _page(config, CLEAN), "--to", "client")[1])
+    monkeypatch.setattr("annals.keys.default_scanner", lambda: None)
+    for asked in (("group", "Fine", there), ("rename", there, "Fine")):
+        code, _, err = cli(*asked, "--to", "client")
+        assert code == 0 and "the title was not checked" in err, asked
+
+
+def test_a_room_says_which_version_still_holds_one(cli, config):
+    there = _id(cli("publish", _page(config, LIKELY), "--to", "client", "--allow-keys")[1])
+    clean = _page(config, CLEAN)
+    code, _, err = cli("publish", clean, "--replace", there, "--to", "client")
+    assert code == 0 and f"can still open it, as {there}@1" in err
+    code, _, err = cli("publish", clean, "--replace", there, "--to", "client")
+    assert code == 0 and "still open it" not in err
+
+
+@pytest.mark.parametrize("odd", [KeyError("gone"), {"files": None}, {"files": [1]}])
+def test_a_version_that_cannot_be_looked_at_leaves_the_publish_as_it_is(cli, config, monkeypatch, odd):  # fmt: skip
+    there = _id(cli("publish", _page(config, LIKELY), "--to", "client", "--allow-keys")[1])
+    replace = ("publish", _page(config, CLEAN), "--replace", there, "--to", "client")
+    meta = DocStore.meta
+
+    def gone(self, ref, **how):
+        if "@" in ref and isinstance(odd, Exception):
+            raise odd
+        return {**meta(self, ref, **how), **(odd if "@" in ref else {})}
+
+    with monkeypatch.context() as m:
+        m.setattr(DocStore, "meta", gone)
+        code, out, err = cli(*replace, "--group", "Set")
+    assert code == 0 and "could not be looked at" in err and "/g/" in out
+
+
+def test_nothing_is_said_of_the_version_before_of_a_page_in_the_bin(cli, config):
+    there = _id(cli("publish", _page(config, LIKELY), "--to", "client", "--allow-keys")[1])
+    assert cli("trash", there, "--to", "client")[0] == 0
+    clean = _page(config, CLEAN)
+    code, _, err = cli("publish", clean, "--replace", there, "--to", "client")
+    room = DocStore(config / "room")
+    assert room.meta(there)["in_trash"] and room.meta(there)["versions"]
+    assert code == 0 and "version before" not in err  # its readers open none of them
+
+
+@pytest.mark.parametrize("text", [CLEAN, LIKELY])
+def test_what_was_not_read_of_the_version_before_is_said(cli, config, monkeypatch, text):  # fmt: skip
+    page = config / "site"
+    page.mkdir()
+    (page / "a.md").write_text(text)
+    (page / "big.txt").write_text("word " * 1000)
+    there = _id(cli("publish", page, "--to", "client", "--allow-keys")[1])
+    monkeypatch.setattr(tools, "PUBLISHING", keys.Within(file_bytes=4000, seconds=8))
+    clean = _page(config, CLEAN)
+    code, _, err = cli("publish", clean, "--replace", there, "--to", "client")
+    assert code == 0 and "out of time): big.txt" in err
+    assert ("still open it" in err) == (text == LIKELY)
+
+
+def test_standard_input_goes_to_a_room_in_its_turn(cli, config, monkeypatch):
+    pages = ("publish", _page(config, CLEAN), "-", "--to", "client", "--tags", "t1")
+    monkeypatch.setattr(sys, "stdin", io.StringIO("# Read once\n"))
+    assert cli(*pages)[0] == 0
+    metas = DocStore(config / "room").list()
+    assert len(metas) == 2 and all(m["tags"] == ["t1"] for m in metas)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(LIKELY))
+    code, _, err = cli(*pages)
+    assert code == 1 and "Published before it" in err
+
+
+def test_only_a_room_is_told_of_the_version_before(cli, config):
+    own = _id(cli("publish", _page(config, LIKELY))[1])
+    code, _, err = cli("publish", _page(config, CLEAN), "--replace", own)
+    assert code == 0 and "version before" not in err
+
+
+def test_a_group_title_passes_where_it_is_asked_for_or_not_used(cli, config):
+    page = _page(config, CLEAN)
+    named = ("publish", page, "--to", "client", "--group", DOUBTFUL_TITLE, "--allow-keys")
+    assert cli(*named)[0] == 0
+    group = json.loads(cli("groups", "--to", "client")[1])["groups"][0]["id"]
+    there = _id(cli("publish", page, "--to", "client")[1])
+    added = cli("group", DOUBTFUL_TITLE, there, "--add-to", group, "--to", "client")
+    assert added[0] == 0  # it is ignored
+
+
+def test_a_refusal_for_a_title_says_what_the_link_keeps(cli, config):
+    doc = _id(cli("publish", _page(config, CLEAN))[1])
+    assert cli("rename", doc, DOUBTFUL_TITLE)[0] == 0
+    code, _, err = cli("share", doc)
+    assert code == 1 and "publish it anew" in err
 
 
 def test_a_copy_to_a_room_is_refused_whole(cli, config):

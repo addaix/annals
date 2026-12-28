@@ -47,6 +47,9 @@ from annals.keys import (
     is_past,
     listed,
     look,
+    refuse_title,
+    PUBLISHING,
+    ROOM_OPENS,
     safe_name,
     words_of,
 )
@@ -461,8 +464,7 @@ MAX_LINK_PROBLEMS = 5
 UPSERT_LOCK_TTL_S = 120
 
 
-#: why a key matters there, as :class:`annals.keys.KeysFound` says it
-ROOM_OPENS = "a room shows what it holds to people outside"
+#: why a key matters there, as :class:`annals.keys.KeysFound` says it (and ``ROOM_OPENS``)
 LINK_OPENS = "a share link that is live opens it to others"
 OUTBOX_OPENS = (
     "a share link may open it to others where this goes, which is not seen here"
@@ -491,6 +493,29 @@ def _key_warnings(
         if left_out and any(seen.keys for seen, _ in found):
             said.append(f"{name}: its title and its tags go without it")
     return said
+
+
+def _key_before(room: DocStore, doc_id: str) -> str | None:
+    """What to say of a key in the version of ``doc_id`` that was just replaced, which the
+    readers of the ``room`` can still open. The page is there by now, whatever happens here."""
+    try:
+        now = room.meta(doc_id)
+        if now.get("in_trash") or not (past := now.get("versions")):
+            return None
+        ref = f"{doc_id}{VERSION_SEP}{max(v['n'] for v in past)}"
+        old = room.meta(ref)
+        files = files_in_docs(room, {ref: old["files"]})
+        seen = look([_words_of(old, ref), *files], within=PUBLISHING)
+    except Exception:  # noqa: BLE001 (a record may be odd in any way)
+        return "the version before could not be looked at for keys and tokens"
+    if not seen.keys:
+        return f"the version before: {seen.cut_short}" if seen.cut_short else None
+    return (
+        f"the version before looks like it holds a key or a token: {listed(seen.keys)}; the "
+        f"room's readers can still open it, as {ref}. Replace the key; to take the page "
+        f"away with all its versions, trash {doc_id} in the same place"
+        + (f". Also {seen.cut_short}" if seen.cut_short else "")
+    )
 
 
 def _unread(seen: Look, opened_by: str) -> str | None:
@@ -628,6 +653,9 @@ def publish(
         )
     if group:  # refused before anything is published: a retry must not publish twice
         group = clean_title(group)
+        if settings.room and not allow_keys:
+            if (seen := look([words_of(group)])).keys:
+                raise KeysFound(seen, opened_by=ROOM_OPENS)
     if add_to:
         try:
             store.group(add_to)
@@ -712,6 +740,33 @@ def publish(
             raise KeysFound(shown, opened_by=opened_by)
         looks.append([(shown, opened_by), (rest, "")])
 
+    class _Looked(Exception):
+        """Ends a publish once its page was looked at: nothing of it is written."""
+
+    def look_first(path: str, folder: Path, meta: dict[str, Any]) -> None:
+        look_for_keys(path, folder, meta)
+        raise _Looked
+
+    def look_at_all() -> None:
+        """Several pages go to a room together or not at all, as far as keys go: each is
+        looked at before the first is there, and once more as it goes, since it may have
+        changed. (Standard input is read once, as it goes.)"""
+        for p, *sidecars in units:
+            if p == "-":
+                continue
+            try:
+                store.publish(
+                    *(Path(q) for q in (p, *sidecars)),
+                    tags=tag_list,
+                    pdf=False,
+                    exclude=left_out,
+                    check=partial(look_first, p),
+                )
+            except _Looked:
+                pass
+        looks.clear()
+        renamed.clear()
+
     link_warnings = []
     glance_warnings = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
@@ -720,6 +775,10 @@ def publish(
         _standard_input()  # refused before anything is published
     replace_id = None
     created = True
+    left_out = (
+        *(() if all_files else DFLT_EXCLUDE),
+        *((META,) if settings.room else ()),  # an outbox of one too
+    )
     if upsert is not None:
         if len(units) > 1:
             raise ValueError("--upsert takes one path: the new version of one document")
@@ -764,10 +823,7 @@ def publish(
                     artifact=artifact,
                     pdf=not no_pdf,
                     check=partial(look_for_keys, p),
-                    exclude=(
-                        *(() if all_files else DFLT_EXCLUDE),
-                        *((META,) if settings.room else ()),  # an outbox of one too
-                    ),
+                    exclude=left_out,
                 )
                 glance_warnings.append(_glance_warning_for_file(Path(p), meta))
             docs.append(
@@ -780,6 +836,8 @@ def publish(
             published.append((p, meta))
 
     def publish_units_or_say() -> None:
+        if settings.room and not allow_keys and len(units) > 1:
+            look_at_all()
         try:
             publish_units()
         except KeysFound as e:
@@ -801,6 +859,11 @@ def publish(
     else:
         publish_units_or_say()
     result: dict[str, Any] = docs[0] if len(docs) == 1 else {"docs": docs}
+    before = (
+        _key_before(store, replace_id)
+        if replace_id and settings.room and not settings.outbox
+        else None
+    )
     if upsert is not None:
         result["created"] = created
     if not no_link_check:
@@ -812,7 +875,7 @@ def publish(
                 store=None if settings.outbox else store,
             )
         )
-    key_warnings = _key_warnings(published, looks, renamed)
+    key_warnings = [*_key_warnings(published, looks, renamed), before]
     warnings = [w for w in key_warnings + link_warnings + glance_warnings if w]
     if not settings.configured:
         warnings.insert(
@@ -1147,9 +1210,13 @@ def rename(
     """Rename a document or a group (its link or id), as the page's Rename does.
 
     The document keeps the owner's title when a new version is published over it
-    (``publish --replace``). Returns ``{id, title}``.
+    (``publish --replace``). Returns ``{id, title}``. In a room, or under a live share link
+    (or in an outbox, where nobody can see whether there is one), a title that may hold a
+    key is refused.
     """
-    store = _store(load_settings(target=target, to=to))
+    settings = _load_there(target=target, to=to)
+    store = _store(settings)
+    unread = None
     kind, name = _parse_ref(ref)
     if kind != "group" and not _is_document(store, name) and _is_group(store, name):
         kind = "group"  # a bare group id
@@ -1158,13 +1225,21 @@ def rename(
             store.group(name)
         except (KeyError, ValueError):
             raise ValueError(f"no such group: {name}") from None
+        if settings.room:
+            unread = refuse_title(title, opened_by=ROOM_OPENS)
         g = store.rename_group(name, title)
-        return {"id": g["id"], "title": g["title"]}
+        return _warned({"id": g["id"], "title": g["title"]}, unread)
     _document_meta(
         store, ref
     )  # a missing id is a plain error, before anything is written
+    if reads := _readers_there(settings)(name):
+        unread = refuse_title(title, opened_by=reads[0])
     m = store.rename(name, title)
-    return {"id": m["id"], "title": m["title"]}
+    return _warned({"id": m["id"], "title": m["title"]}, unread)
+
+
+def _warned(result: dict[str, Any], warning: str | None) -> dict[str, Any]:
+    return {**result, "warning": warning} if warning else result
 
 
 def _is_document(store: DocStore, name: str) -> bool:
@@ -1287,19 +1362,23 @@ def group(
     is ignored. The documents must exist and not be in the bin; the title is cleaned (see
     :func:`annals.store.clean_title`).
     """
-    settings = load_settings(target=target, base_url=base_url, to=to)
+    settings = _load_there(target=target, base_url=base_url, to=to)
     store = _store(settings)
+    unread = None
+    if settings.room and not add_to:
+        unread = refuse_title(title, opened_by=ROOM_OPENS)
     g = (
         store.add_to_group(add_to, _as_list(doc_ids))
         if add_to
         else store.make_group(title, _as_list(doc_ids))
     )
-    return {
+    made = {
         "id": g["id"],
         "title": g["title"],
         "docs": g["docs"],
         "url": _group_url(settings, g["id"]),
     }
+    return _warned(made, unread)
 
 
 def groups(
