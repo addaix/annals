@@ -175,6 +175,31 @@ def with_base(page: bytes, href: str) -> bytes:
     return page[:at] + tag + page[at:]
 
 
+_PLACE_LINK_RE = re.compile(rb"\bhref\s*=\s*[\"']?\s*#", re.I)
+#: A tap on ``<a href="#end">`` goes to that place in the page that is open, as it would with
+#: no ``<base>``. Only when nothing of the page's own answered the tap, and the link is left
+#: as it is written, since a page's own script may read it.
+_PLACES_JS = b"""<script>addEventListener("click", function (e) {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  var a = e.target.closest && e.target.closest("a[href], area[href]");
+  var to = a ? a.getAttribute("href").trim() : "", opens = a && a.getAttribute("target");
+  if (to.charAt(0) !== "#" || a.hasAttribute("download") || (opens && opens.toLowerCase() !== "_self")) return;
+  e.preventDefault();
+  location.href = location.href.split("#")[0] + to;
+});</script>"""
+
+
+def with_places(page: bytes) -> bytes:
+    """``page``, served with a ``<base>``, whose links to a place in it stay in it.
+
+    The browser reads ``#end`` against the ``<base>`` like any relative address, so the link
+    names the folder of the page's files. The script is at the very end, where it is never
+    inside the page's own script or comment. Without it (no script runs, or the link is
+    opened in a new tab) the share server sends that folder's address on to the page.
+    """
+    return page + b"\n" + _PLACES_JS + b"\n" if _PLACE_LINK_RE.search(page) else page
+
+
 def _doc_html(
     meta: Mapping[str, Any],
     files: Sequence[str],

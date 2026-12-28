@@ -117,6 +117,7 @@ from annals.share_page import (
     designed_page,
     page_body,
     with_base,
+    with_places,
 )
 from annals.sources import with_thumb
 from annals.store import PAGE_KINDS, TEXT_KINDS, DocStore, kind_of
@@ -524,6 +525,7 @@ def mk_share_api(
             serve_html(body, media_relay=False),
             scope.raw_url(doc_id, dir_of(rel)),
         )
+        body = with_places(body)
         csp = f"{RAW_SANDBOX_CSP}; frame-ancestors 'none'"
         if fb := _fb(rec):
             body, csp = with_agent(body, fb.agent_tag()), fb.page_csp(csp)
@@ -768,9 +770,26 @@ def mk_share_api(
             raise HTTPException(404, "no such file in this share")
         return rec, files, doc_file_path(store, doc_id, rel)
 
+    def _page_of_folder(
+        token: str, doc_id: str, rel: str, request: Request
+    ) -> str | None:
+        if rel and not rel.endswith("/"):
+            return None  # a file's address
+        rec = _open(token, request, doc_id)
+        page = designed_page(*_shared_files(rec, doc_id))
+        if page is None or dir_of(page) != rel:
+            return None
+        link = _link(request, token)
+        return f"{link}/" if rec["root"].get("id") == doc_id else f"{link}/d/{doc_id}"
+
     @app.get("/{token}/raw/{doc_id}/{rel:path}")
     def shared_raw(token: str, doc_id: str, rel: str, request: Request) -> Response:
-        """An included file as itself (byte ranges); a page's references filtered."""
+        """An included file as itself (byte ranges); a page's references filtered.
+
+        The folder that a shared html page names as its ``<base>`` is that page: a link
+        to a place in it (``#end``) comes here, and goes on to the page's own address."""
+        if (page := _page_of_folder(token, doc_id, rel, request)) is not None:
+            return RedirectResponse(page, status_code=307, headers=NO_STORE)
         rec, files, path = _shared_path(token, doc_id, rel, request)
         if _is_text(rel):
             # text is always sent filtered, never as the bytes on disk (a link or an id
