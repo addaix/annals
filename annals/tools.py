@@ -506,7 +506,7 @@ def _key_before(room: DocStore, doc_id: str) -> str | None:
         old = room.meta(ref)
         files = files_in_docs(room, {ref: old["files"]})
         seen = look([_words_of(old, ref), *files], within=PUBLISHING)
-    except (KeyError, OSError, RuntimeError, ValueError):
+    except Exception:  # noqa: BLE001 (a record may be odd in any way)
         return "the version before could not be looked at for keys and tokens"
     if not seen.keys:
         return f"the version before: {seen.cut_short}" if seen.cut_short else None
@@ -514,6 +514,7 @@ def _key_before(room: DocStore, doc_id: str) -> str | None:
         f"the version before looks like it holds a key or a token: {listed(seen.keys)}; the "
         f"room's readers can still open it, as {ref}. Replace the key; to take the page "
         f"away with all its versions, trash {doc_id} in the same place"
+        + (f". Also {seen.cut_short}" if seen.cut_short else "")
     )
 
 

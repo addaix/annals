@@ -539,23 +539,45 @@ def test_a_room_says_which_version_still_holds_one(cli, config):
     assert code == 0 and "still open it" not in err
 
 
-def test_a_version_that_cannot_be_looked_at_leaves_the_publish_as_it_is(cli, config, monkeypatch):  # fmt: skip
+@pytest.mark.parametrize("odd", [KeyError("gone"), {"files": None}, {"files": [1]}])
+def test_a_version_that_cannot_be_looked_at_leaves_the_publish_as_it_is(cli, config, monkeypatch, odd):  # fmt: skip
     there = _id(cli("publish", _page(config, LIKELY), "--to", "client", "--allow-keys")[1])
     replace = ("publish", _page(config, CLEAN), "--replace", there, "--to", "client")
     meta = DocStore.meta
 
     def gone(self, ref, **how):
-        if "@" in ref:
-            raise KeyError(ref)
-        return meta(self, ref, **how)
+        if "@" in ref and isinstance(odd, Exception):
+            raise odd
+        return {**meta(self, ref, **how), **(odd if "@" in ref else {})}
 
     with monkeypatch.context() as m:
         m.setattr(DocStore, "meta", gone)
         code, out, err = cli(*replace, "--group", "Set")
     assert code == 0 and "could not be looked at" in err and "/g/" in out
+
+
+def test_nothing_is_said_of_the_version_before_of_a_page_in_the_bin(cli, config):
+    there = _id(cli("publish", _page(config, LIKELY), "--to", "client", "--allow-keys")[1])
     assert cli("trash", there, "--to", "client")[0] == 0
-    code, _, err = cli(*replace)  # in the bin its readers open no version of it
-    assert code == 0 and "still open it" not in err
+    clean = _page(config, CLEAN)
+    code, _, err = cli("publish", clean, "--replace", there, "--to", "client")
+    room = DocStore(config / "room")
+    assert room.meta(there)["in_trash"] and room.meta(there)["versions"]
+    assert code == 0 and "version before" not in err  # its readers open none of them
+
+
+@pytest.mark.parametrize("text", [CLEAN, LIKELY])
+def test_what_was_not_read_of_the_version_before_is_said(cli, config, monkeypatch, text):  # fmt: skip
+    page = config / "site"
+    page.mkdir()
+    (page / "a.md").write_text(text)
+    (page / "big.txt").write_text("word " * 1000)
+    there = _id(cli("publish", page, "--to", "client", "--allow-keys")[1])
+    monkeypatch.setattr(tools, "PUBLISHING", keys.Within(file_bytes=4000, seconds=8))
+    clean = _page(config, CLEAN)
+    code, _, err = cli("publish", clean, "--replace", there, "--to", "client")
+    assert code == 0 and "out of time): big.txt" in err
+    assert ("still open it" in err) == (text == LIKELY)
 
 
 def test_standard_input_goes_to_a_room_in_its_turn(cli, config, monkeypatch):
