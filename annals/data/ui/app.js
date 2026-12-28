@@ -2088,6 +2088,17 @@
     var q = new URLSearchParams(location.search); q.set("h", x.id);
     return location.pathname + "?" + q;
   }
+  /* a note being typed stays in this tab and goes with it: the widget's own default would keep it
+     in the browser for a week, for whoever opens the page there next */
+  function hlDrafts(id) {
+    function key(x) { return NAME + ":manicules:draft:" + id + ":" + x; }
+    function quietly(f) { try { return f(); } catch (e) { return null; /* storage is blocked or full: the text is still on screen */ } }
+    return {
+      read: function (x) { return quietly(function () { return JSON.parse(sessionStorage.getItem(key(x)) || "null"); }); },
+      write: function (x, fields) { quietly(function () { sessionStorage.setItem(key(x), JSON.stringify(fields)); }); },
+      forget: function (x) { quietly(function () { sessionStorage.removeItem(key(x)); }); }
+    };
+  }
   function hlError(e) { if (e && e.status === 401) { toLogin(); return true; } return false; }
   /* body: the element the file is rendered into; kind: the file's; titleSel: where the page's
      title is. A markdown file is highlighted as rendered, never in its source view: a passage
@@ -2105,7 +2116,7 @@
         focus: new URLSearchParams(location.search).get("h"),
         linkTo: function (x) { return location.origin + hlHref(x); },
         listHref: BASE + "/highlights", onNavigate: go, onError: hlError,
-        storageKey: NAME + ":manicules",   /* every app of this origin shares its storage: say whose */
+        drafts: hlDrafts(source().id),
         /* the address names the highlight being looked at, and stops naming it once its card is
            closed: a reload (a phone waking a sleeping tab) then returns to where the reader was */
         onFocusChange: function (id) {

@@ -152,12 +152,10 @@
           "maxLength": 200
         },
         "comment": {
-          "default": "",
           "type": "string",
           "maxLength": 10000
         },
         "tags": {
-          "default": [],
           "maxItems": 50,
           "type": "array",
           "items": {
