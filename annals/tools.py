@@ -2835,6 +2835,24 @@ def _split(x) -> list[str]:
     return [i.strip() for i in items if i and i.strip()]
 
 
+def _share_line(share: dict[str, Any]) -> str:
+    """One share on one line, for :func:`shares`' ``brief``."""
+    said = [
+        f"until {share['expires'][:10]}" if share["expires"] else "never ends",
+        *(["password"] if share["protected"] else []),
+        *(["a group"] if share["root"]["kind"] == "group" else []),
+        *(
+            ["revoked"]
+            if share["revoked"]
+            else ["closed"]
+            if share.get("closed")
+            else []
+        ),
+    ]
+    title = " ".join(str(share["title"] or "").split())[:80]
+    return f"{title} ({', '.join(said)}): {share['url'] or share['id']}"
+
+
 def _share_out(settings: Settings, rec: dict[str, Any]) -> dict[str, Any]:
     from annals.share import share_links, share_url
 
@@ -2856,6 +2874,36 @@ def _share_out(settings: Settings, rec: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+#: What a made password is drawn from: no letter or digit another can be taken for.
+_PASSWORD_LETTERS = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def _new_password(groups: int = 3, size: int = 4) -> str:
+    """A password that can be read aloud: ``kmtr-7wpx-hq4n`` (about 59 bits)."""
+    import secrets
+
+    return "-".join(
+        "".join(secrets.choice(_PASSWORD_LETTERS) for _ in range(size))
+        for _ in range(groups)
+    )
+
+
+def _refuse_other_annals(ref: str, settings: Settings) -> None:
+    """Refuse a link of another site: the document here with that id is not the one it names."""
+    from urllib.parse import urlsplit
+
+    said, ours = urlsplit(ref.strip()), urlsplit(settings.base_url)
+    if not said.hostname or ours.hostname in ("127.0.0.1", "localhost", "::1"):
+        return  # an id, or an annals that knows no public address of its own
+    here = said.hostname == ours.hostname
+    if not (here and said.path.startswith(ours.path.rstrip("/") + "/")):
+        raise ValueError(
+            f"refused: that link is not of this annals ({settings.base_url}), so nothing was "
+            "shared. Name the annals that has it with --to, or set this one's address with "
+            "`annals configure --base-url`."
+        )
+
+
 def share(
     ref: str,
     *,
@@ -2870,6 +2918,8 @@ def share(
     allow_private: bool = False,
     allow_keys: bool = False,
     expect_title: str | None = None,
+    one_document: bool = False,
+    make_password: bool = False,
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
@@ -2890,16 +2940,19 @@ def share(
     files. ``expires`` (7 days unless told): ``12h``, ``30d``, ``2w``, a date (``2026-11-01``,
     through that day, UTC), an ISO time, or ``never``. ``password`` gates the link (stored hashed; ``-`` reads it from
     stdin, on the command line only, so it stays out of the shell history). ``files``: ``all`` (the default) or
-    ``sources``, only each document's pages and what they show (for a notebook).
-    ``feedback``: the readers can also highlight and comment, and ``feedback`` (printed
+    ``sources``, only each document's pages and what they show (for a notebook), or
+    ``linked``, only its main page and what that shows or links to. The note names what
+    stayed out. ``feedback``: the readers can also highlight and comment, and ``feedback`` (printed
     first) is the link to hand over; each reviewer sees only their own comments unless
     ``discuss``, which lets them see and answer each other's.
     A document tagged ``private`` (or a group holding one) is refused unless
     ``allow_private``; with it, the link is made and a warning names what it reaches. So is
     one that looks like it holds a key or a token, unless ``allow_keys``: the refusal says
     where it is and never what (:mod:`annals.keys`; needs the ``scan`` extra).
-    ``expect_title``: words of the title the person who agreed was told; the share is
-    refused when ``ref`` is something else (for an agent, which holds an id and not a page).
+    ``expect_title``: the title the person who agreed was told; the share is refused when
+    ``ref`` has another (for an agent, which holds an id and not a page). ``one_document``
+    refuses a group. ``make_password`` gates the link with a new password, returned in
+    ``password`` this one time: no caller has to pass one on a command line.
 
     The link is made by :func:`annals.share.make_share`, as the page's Share button makes
     it: the two give the same link for the same choices.
@@ -2909,6 +2962,11 @@ def share(
         password = _standard_input().readline().rstrip("\n")
     from annals.share import make_share
 
+    if make_password:
+        if password is not None:
+            raise ValueError("give a password or have one made, not both")
+        password = _new_password()
+    _refuse_other_annals(ref, settings)
     rec = make_share(
         _shares(settings),
         _parse_ref(ref)[1],
@@ -2924,6 +2982,7 @@ def share(
         allow_private=allow_private,
         allow_keys=allow_keys,
         expect_title=expect_title,
+        one_document=one_document,
     )
     out = _share_out(settings, rec)
     notes = [f"expires {out['expires']}" if out["expires"] else "never expires"]
@@ -2931,6 +2990,12 @@ def share(
         notes.append("password-protected")
     n = sum(out["files"].values())
     notes.append(f"{n} file{'s' if n != 1 else ''} shared")
+    if files != "all" and rec["root"]["kind"] == "doc":
+        root = rec["root"]["id"]
+        every = _shares(settings).store.meta(root).get("files") or ()
+        if out_of_it := [f for f in every if f not in set(rec["docs"][root])]:
+            named = ", ".join(out_of_it[:5]) + (", ..." if len(out_of_it) > 5 else "")
+            notes.append(f"{len(out_of_it)} left out: {named}")
     if out["links"].get("feedback"):
         notes.append(
             "readers can comment"
@@ -2948,6 +3013,8 @@ def share(
         "protected": out["protected"],
         "note": ", ".join(notes),
     }
+    if make_password:
+        result["password"] = password
     if rec.get("private"):
         result["private"] = rec["private"]
     from urllib.parse import urlsplit
@@ -2981,17 +3048,20 @@ def share(
 def shares(
     *,
     all: bool = False,
+    brief: bool = False,
     target: str | None = None,
     base_url: str | None = None,
     to: str | None = None,
-) -> dict[str, Any]:
-    """List share links, newest first (``all``: revoked and expired ones too). ``closed``
+) -> str | dict[str, Any]:
+    """List share links, newest first (``all``: revoked and expired ones too; ``brief``: one
+    line each, with the title, when it ends, whether it has a password, and the url). ``closed``
     is on a link that opens nothing now, because what it was made for became ``private`` or
     was made from a page that is in the bin."""
     settings = load_settings(target=target, base_url=base_url, to=to)
     links = _shares(settings)
     recs = links.with_closed(links.list(all=all))
-    return {"shares": [_share_out(settings, r) for r in recs]}
+    out = [_share_out(settings, r) for r in recs]
+    return "\n".join(map(_share_line, out)) or "no links" if brief else {"shares": out}
 
 
 def feedback(

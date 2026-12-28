@@ -1198,7 +1198,7 @@ def feedback_of(record: dict[str, Any]) -> dict[str, Any] | None:
 
 
 #: what of each document a share reaches: every file, or only its pages and what they show
-SHARE_FILES = ("all", "sources")
+SHARE_FILES = ("all", "sources", "linked")
 
 
 def make_share(
@@ -1217,6 +1217,7 @@ def make_share(
     allow_private: bool = False,
     allow_keys: bool = False,
     expect_title: str | None = None,
+    one_document: bool = False,
 ) -> dict[str, Any]:
     """Make a share link: the one function behind the page's Share button and ``annals share``.
 
@@ -1230,9 +1231,10 @@ def make_share(
     (:class:`PrivateShareError`) unless ``allow_private``; ``private`` in the result lists
     the ids of those it reached anyway. One that opens what looks like a key or a token is
     refused too (:class:`annals.keys.KeysFound`) unless ``allow_keys``; ``keys`` then says
-    where, and ``unchecked`` what was not looked at. ``expect_title`` holds words of the
+    where, and ``unchecked`` what was not looked at. ``expect_title`` is the
     title the person who agreed was told: a reference to anything else is refused
-    (:class:`OtherTitleError`). The other arguments are :meth:`Shares.create`'s.
+    (:class:`OtherTitleError`). ``one_document`` refuses a group, which opens every document in
+    it under one title (:class:`GroupShareError`). The other arguments are :meth:`Shares.create`'s.
     """
     if discuss and not feedback:
         raise ValueError("discuss is a kind of feedback share: pass feedback too")
@@ -1252,6 +1254,10 @@ def make_share(
         from annals.notebook import source_scope  # annals.notebook imports this module
 
         files_of = source_scope(shares.store.read_text)
+    if files == "linked":
+        files_of = linked_scope(shares.store.read_text)
+    if one_document:
+        _refuse_group(shares.store, ref)
     if expect_title is not None:
         _refuse_other_title(shares.store, ref, expect_title)
     rec = shares.create(
@@ -1278,21 +1284,88 @@ class OtherTitleError(ValueError):
 
 
 def _title_words(text: str) -> list[str]:
-    folded = unicodedata.normalize("NFKD", text)
-    plain = "".join(c for c in folded if not unicodedata.combining(c)).casefold()
-    return re.findall(r"[^\W_]+", plain)
+    """A title's words, for a comparison that forgives what speech and typing change.
+
+    Case goes, and the accents of Latin letters; not the marks of other scripts, nor ``+``
+    and ``#``, which make another word.
+
+    >>> _title_words("Résumé: C++") == _title_words("resume c++") != _title_words("resume c#")
+    True
+    """
+    kept, latin = [], False
+    for c in unicodedata.normalize("NFD", text):
+        if unicodedata.combining(c):
+            if not latin:
+                kept.append(c)
+            continue
+        latin = "LATIN" in unicodedata.name(c, "")
+        kept.append(c)
+    plain = unicodedata.normalize("NFC", "".join(kept)).casefold()
+    words = "".join(
+        c if c.isalnum() or c in "+#" or unicodedata.category(c)[0] == "M" else " "
+        for c in plain
+    )
+    return words.split()
+
+
+def linked_scope(
+    read_text: Callable[[str, str], str],
+) -> Callable[[Mapping[str, Any]], list[str]]:
+    """``meta -> files``: a document's page and what it shows or links to, page after page.
+
+    A file nothing points at stays out. A document that is not a page goes whole: a folder
+    (which shows the list of its files), a gallery, a recording and its transcript, a pdf.
+    """
+
+    def files_of(meta: Mapping[str, Any]) -> list[str]:
+        files, main = list(meta.get("files", [])), meta["main"]
+        if (meta.get("kind") or kind_of(main)) not in ("md", "html"):
+            return files
+        keep, to_read = {main}, [main]
+        while to_read:
+            rel = to_read.pop()
+            try:
+                text = read_text(meta["id"], rel)
+            except (KeyError, OSError, ValueError):  # a picture, or not there
+                continue
+            from_dir = rel.rpartition("/")[0]
+            found = set(references(text, kind_of(rel), from_dir=from_dir)["files"])
+            fresh = [f for f in files if f in found - keep]
+            keep.update(fresh)
+            to_read += fresh
+        return [f for f in files if f in keep]
+
+    return files_of
+
+
+class GroupShareError(ValueError):
+    """A group was given where one document was to be shared."""
+
+
+def _refuse_group(store, ref: str) -> None:
+    check_id(ref)
+    try:
+        store.meta(ref)
+    except KeyError:
+        n = len(store.group(ref).get("docs") or ())
+        raise GroupShareError(
+            f"refused: {ref} is a group of {n} documents, not one document. "
+            "Nothing was shared."
+        ) from None
 
 
 def _refuse_other_title(store, ref: str, expected: str) -> None:
-    """Refuse unless ``expected`` is words of ``ref``'s title, in a row (case, accents and punctuation aside)."""
+    """Refuse unless ``expected`` is ``ref``'s whole title (case, accents and punctuation aside)."""
     check_id(ref)
     try:
         title = store.meta(ref).get("title")
     except KeyError:
         title = store.group(ref).get("title")
     want, have = _title_words(expected), _title_words(title or "")
-    n = len(want)
-    if not n or not any(have[i : i + n] == want for i in range(len(have) - n + 1)):
+    same = bool(want) and want == have
+    if (
+        not same and expected.strip() != (title or "").strip()
+    ):  # a title of symbols only
         raise OtherTitleError(
             f"refused: {ref} is titled {title or '(none)'!r}, not {expected!r}. "
             "Nothing was shared."

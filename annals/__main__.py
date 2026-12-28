@@ -26,6 +26,7 @@ PUBLISH_KEYS = frozenset(
         "private",
         "expires",
         "protected",
+        "password",
         "brought_back",
         "left_out",
     }
@@ -35,6 +36,7 @@ LINK_FORMS = (
     ("page", "the page itself, with no comment panel"),
     ("markdown", "as Markdown, for an agent"),
     ("pdf", "as PDF, images inside"),
+    ("password", "its password, said this once"),
 )
 #: expected failures: one line on stderr and exit 1, no traceback
 EXPECTED_ERRORS = (
@@ -62,17 +64,18 @@ def _egress(result, *, out=None, err=None, as_json: bool = False) -> int:
     """Print a link when there is one (that is what an agent wants back), else JSON.
 
     ``as_json`` prints the result dict as JSON and nothing else on stdout, for a program
-    that calls the CLI. Warnings and notes stay on stderr either way.
+    that calls the CLI, its ``warning`` and ``note`` with it. Both are said on stderr either way.
     """
     out = out or sys.stdout
     if result is None:
         return 0
+    whole = result if not isinstance(result, dict) else dict(result)
     if isinstance(result, dict) and result.get("warning"):
         print(f"annals: warning: {result.pop('warning')}", file=err or sys.stderr)
     if isinstance(result, dict) and result.get("note"):
         print(f"annals: {result.pop('note')}", file=err or sys.stderr)
     if as_json and not isinstance(result, str):
-        print(json.dumps(result, indent=1, ensure_ascii=False), file=out)
+        print(json.dumps(whole, indent=1, ensure_ascii=False), file=out)
         return 0
     if isinstance(result, str):
         print(result, file=out, end="" if result.endswith("\n") else "\n")

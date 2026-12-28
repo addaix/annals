@@ -274,7 +274,9 @@ annals share <id> --expires 2026-11-30                       # or 12h, 30d, an I
 annals share <id> --include img/chart.png,img/map.png        # only these files (the page always goes)
 annals share <id> --allow-private                           # a document tagged `private`, or made from one, is refused without it
 annals share <id> --allow-keys                              # one that looks like it holds a key or a token is refused without it
-annals share <id> --expect-title "budget 2027"               # refused when <id> is titled otherwise (for an agent)
+annals share <id> --make-password                            # a new password, said once
+annals share <id> --expect-title "Budget 2027" --one-document # refused when <id> has another title, or is a group (for an agent)
+annals shares --brief                                        # one line per link
 annals shares                                                # live links (--all: revoked and expired too)
 annals unshare <link-or-token>                               # off at once (any form of the link: page, feedback, share.md…)
 ```
