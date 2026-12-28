@@ -14,6 +14,9 @@ PAGE = """<!doctype html><html><head><title>Long</title><link rel="stylesheet" h
 <span id="made"></span> <a href="#end"><span id="icon"></span></a> <a href="#end" id="next">next</a></nav><div style="height:4000px"></div><h2 id="end">End</h2><p id="said"></p>
 <script>
 window.loaded = Math.random();
+window.errors = [];
+addEventListener("error", function (e) { errors.push(e.message); });
+function matches(row) { throw new Error("the page's own, called with " + row); }
 document.getElementById("made").innerHTML = "<a href=" + "\\u0023end>made by a script</a>";
 document.getElementById("icon").attachShadow({mode: "open"}).innerHTML = "<b>icon</b>";
 document.getElementById("next").addEventListener("click", function () {
@@ -69,6 +72,8 @@ def test_a_link_to_a_place_stays_in_the_page(shared, engine, serve, request):
             page.wait_for_function("window.scrollY > 2000")
         assert page.evaluate("window.loaded") == first
         page.wait_for_function("document.querySelector('nav a').getAttribute('href') === '#end'")
+        page.click("#end")  # no link: nothing of the page's is called
+        assert page.evaluate("window.errors") == []
         # and an address that the page gives its link during the tap stays
         page.wait_for_function("document.getElementById('next').getAttribute('href') === '#said'")
         page.click("nav a[href='b.html']")

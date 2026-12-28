@@ -178,9 +178,12 @@ def with_base(page: bytes, href: str) -> bytes:
 #: For a tap on ``<a href="#end">``, the link is lent the address it would have with no
 #: ``<base>``: the page's own. The browser does the rest, or not, as for any link. Then the
 #: link has its own address back, unless the page gave it another meanwhile.
+#: (``matches`` is taken from ``Element``: a page may have one of its own.)
 _PLACES_JS = b"""<script>addEventListener("click", function (e) {
   if (e.defaultPrevented) return;
-  var a = e.composedPath().find(function (n) { return n.matches && n.matches("a[href], area[href]"); });
+  var a = e.composedPath().find(function (n) {
+    return n instanceof Element && Element.prototype.matches.call(n, "a[href], area[href]");
+  });
   var own = a ? a.getAttribute("href") : "";
   if (own.trim().charAt(0) !== "#") return;
   var lent = location.href.split("#")[0] + own.trim();
