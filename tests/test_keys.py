@@ -437,6 +437,20 @@ def test_a_group_with_one_such_page_is_asked_about(cli, config):
     assert code == 1 and f"b.md of {said['docs'][1]['id']}" in err
 
 
+def test_a_refusal_has_a_reason_for_a_person_beside_the_api_s_words(config):
+    store = DocStore(config / "own")
+    doc = store.publish(text=LIKELY, title="S", tags=["private"])["id"]
+    client = TestClient(mk_app(store=store, authorizer=no_auth))
+    for sent, allow, about in (
+        ({}, "allow_private", "tagged 'private'"),
+        ({"allow_private": True}, "allow_keys", "line 3 (github_token)"),
+    ):
+        said = client.post("/annals/api/shares", json={"ref": doc, **sent}).json()
+        assert said["allow"] == allow and about in said["reason"]
+        assert "allow_" not in said["reason"]
+        assert said["detail"] == f"{said['reason']} Send {allow}: true to share it anyway."
+
+
 def test_one_consent_never_stands_for_the_other(config):
     store = DocStore(config / "own")
     doc = store.publish(text=LIKELY, title="S", tags=["private"])["id"]

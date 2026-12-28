@@ -1610,7 +1610,7 @@ def configure(
     public app). ``--room`` marks a target an outside audience reads (a client's room): what
     is published or copied to it carries no provenance; kept by later changes, like
     ``--outbox``. ``--api-url`` is where an agent holding a read token reads the API
-    (``annals token new`` prints it as ``ANNALS_API``): ``<base-url>/api`` under ``annals
+    (``annals token-new`` prints it as ``ANNALS_API``): ``<base-url>/api`` under ``annals
     serve``, or a platform's tokens-only app. With no arguments, shows the resolved settings
     without writing.
     """

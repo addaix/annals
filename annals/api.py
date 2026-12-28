@@ -1489,7 +1489,8 @@ def _mk_api(
 
         A share reaching a document tagged ``private`` is a 409 unless ``allow_private``,
         and one that opens what looks like a key or a token is a 409 unless ``allow_keys``;
-        ``allow`` in the answer names which.
+        ``allow`` in the answer names which, ``reason`` says why in words for a person
+        (the page shows it above its button), and ``detail`` adds what to send.
         ``expires`` defaults to 7 days; ``"never"`` (or ``null``) makes a lasting link.
         ``"files": "sources"`` shares only each document's pages and what they show
         (:func:`annals.notebook.source_scope`), for a notebook; ``"all"`` is the default.
@@ -1544,7 +1545,8 @@ def _mk_api(
         except (PrivateShareError, KeysFound) as e:  # the page offers to share anyway
             allow = "allow_keys" if isinstance(e, KeysFound) else "allow_private"
             said = f"{e.reason} Send {allow}: true to share it anyway."
-            return JSONResponse({"detail": said, "allow": allow}, status_code=409)
+            answer = {"detail": said, "reason": e.reason, "allow": allow}
+            return JSONResponse(answer, status_code=409)
         except ValueError as e:
             raise HTTPException(422, str(e))
 
