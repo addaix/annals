@@ -1222,7 +1222,8 @@
     }
     var seq = 0, inFlight = null;
     function load() {
-      var sig = scope + "|" + state.q, my = ++seq;
+      /* the search as it is now: more may be typed before the request is made */
+      var q = state.q, sig = scope + "|" + q, my = ++seq;
       /* the listing asked for before this one is answered by nobody now: stop it, so the
          server stops too (#125) instead of finishing a search for a word still being typed */
       if (inFlight) inFlight.abort();
@@ -1231,11 +1232,11 @@
         rows = lastList.rows; groups = lastList.groups; hls = lastList.hls || []; loading = false; render(); return;
       }
       loading = true; failed = null; render();
-      var reqs = [itemsProvider({ source: source, trash: trash, signal: inFlight && inFlight.signal }).then(function (p) { return viaStore(p.getList({ search: state.q || undefined })); })];
+      var reqs = [itemsProvider({ source: source, trash: trash, signal: inFlight && inFlight.signal }).then(function (p) { return viaStore(p.getList({ search: q || undefined })); })];
       if (scope === "published") reqs.push(api("/groups"));
       /* the passages the reader kept that match, shown above the documents: they are per reader,
          so they are not a source, and a failure here never fails the search */
-      var hlReq = state.q && HIGHLIGHTS && !trash ? api("/highlights?q=" + encodeURIComponent(state.q)).then(function (b) { return b.data || []; }).catch(function () { return []; }) : Promise.resolve([]);
+      var hlReq = q && HIGHLIGHTS && !trash ? api("/highlights?q=" + encodeURIComponent(q)).then(function (b) { return b.data || []; }).catch(function () { return []; }) : Promise.resolve([]);
       Promise.all(reqs.concat([hlReq, loadOpened()])).then(function (res) {
         if (my !== seq) return;  /* a newer search is on its way */
         res.pop();   /* the opens: kept in openedRec */
