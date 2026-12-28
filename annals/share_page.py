@@ -175,6 +175,35 @@ def with_base(page: bytes, href: str) -> bytes:
     return page[:at] + tag + page[at:]
 
 
+#: For a tap on ``<a href="#end">``, the link is lent the address it would have with no
+#: ``<base>``: the page's own. The browser does the rest, or not, as for any link. Then the
+#: link has its own address back, unless the page gave it another meanwhile.
+#: (``matches`` is taken from ``Element``: a page may have one of its own.)
+_PLACES_JS = b"""<script>addEventListener("click", function (e) {
+  if (e.defaultPrevented) return;
+  var a = e.composedPath().find(function (n) {
+    return n instanceof Element && Element.prototype.matches.call(n, "a[href], area[href]");
+  });
+  var own = a ? a.getAttribute("href") : "";
+  if (own.trim().charAt(0) !== "#") return;
+  var lent = location.href.split("#")[0] + own.trim();
+  a.setAttribute("href", lent);
+  setTimeout(function () { if (a.getAttribute("href") === lent) a.setAttribute("href", own); });
+});</script>"""
+
+
+def with_places(page: bytes) -> bytes:
+    """``page``, served with a ``<base>``, whose links to a place in it stay in it.
+
+    The browser reads ``#end`` against the ``<base>`` like any relative address, so the link
+    names the folder of the page's files. The script comes after everything the page closes,
+    and is on every page: a page's script may make such a link. Without it (no script runs,
+    the tap is not seen to be on a link, a new tab from the menu) the share server sends that
+    folder's address on to the page.
+    """
+    return page + b"\n" + _PLACES_JS + b"\n"
+
+
 def _doc_html(
     meta: Mapping[str, Any],
     files: Sequence[str],
