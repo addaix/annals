@@ -1,4 +1,4 @@
-> built 2026-12-28 03:59 UTC from ea63a18 (main) · annals 0.0.176. Details: build_info.json
+> built 2026-12-28 04:15 UTC from 52d2a75 (main) · annals 0.0.177. Details: build_info.json
 
 # index.html.md
 
@@ -7692,6 +7692,7 @@ served as itself at its own link, filtered and sandboxed as `/raw` serves it, wi
 | [`designed_page`](_autosummary/annals.share_page.html.md#annals.share_page.designed_page)(meta, files)                   | The html file a document's page *is*, when it is one, else `None`.                                                                                     |
 | [`page_body`](_autosummary/annals.share_page.html.md#annals.share_page.page_body)(docs, \*, title, read_text, scope) | The page's content and its description: `(html, plain text of ~280 chars)`.                                                                            |
 | [`with_base`](_autosummary/annals.share_page.html.md#annals.share_page.with_base)(page, href)                        | `page` with `<base href>` as its first element, so its relative references (images, styles, its other pages) resolve where the share serves its files. |
+| [`with_places`](_autosummary/annals.share_page.html.md#annals.share_page.with_places)(page)                            | `page`, served with a `<base>`, whose links to a place in it stay in it.                                                                               |
 
 ### Classes
 
@@ -7816,6 +7817,19 @@ opens it. `max_bytes`: [`STATIC_MAX_BYTES`](_autosummary/annals.share_page.html.
 The page’s own `<base>` and referrer `<meta>` go: either would send its requests,
 or the link, elsewhere. The tag goes right after the doctype, where the parser puts it
 in the head whatever comes later (a `<head>` written in a comment, say).
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
+### annals.share_page.with_places(page)
+
+`page`, served with a `<base>`, whose links to a place in it stay in it.
+
+The browser reads `#end` against the `<base>` like any relative address, so the link
+names the folder of the page’s files. The script comes after everything the page closes,
+and is on every page: a page’s script may make such a link. Without it (no script runs,
+the tap is not seen to be on a link, a new tab from the menu) the share server sends that
+folder’s address on to the page.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
@@ -10931,18 +10945,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-28 03:59 UTC** from commit ea63a18 on branch main, for **annals 0.0.176** (from pyproject.toml).
+This documentation was built on **2026-12-28 04:15 UTC** from commit 52d2a75 on branch main, for **annals 0.0.177** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.176) is behind the latest release on PyPI (0.0.177): `pip install annals` gives newer code than these docs describe.
+- The documented version (0.0.177) is behind the latest release on PyPI (0.0.178): `pip install annals` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | ea63a18181188fc4a631174ffab626b1b612d612 |
+| Commit              | 52d2a75b2c5ec37748893df673ad22bd1cb7b6d8 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10953,9 +10967,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52219209447                                                                   |
+| Run          | 52221044856                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | ea63a18181188fc4a631174ffab626b1b612d612 (in the history of the built commit) |
+| Event commit | 52d2a75b2c5ec37748893df673ad22bd1cb7b6d8 (in the history of the built commit) |
 
 ## Tools
 
@@ -10980,13 +10994,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.177, newer than the documented version (0.0.176).
+Latest release: 0.0.178, newer than the documented version (0.0.177).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout ea63a18181188fc4a631174ffab626b1b612d612
+git checkout 52d2a75b2c5ec37748893df673ad22bd1cb7b6d8
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

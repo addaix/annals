@@ -57,6 +57,7 @@ served as itself at its own link, filtered and sandboxed as `/raw` serves it, wi
 | [`designed_page`](#annals.share_page.designed_page)(meta, files)                   | The html file a document's page *is*, when it is one, else `None`.                                                                                     |
 | [`page_body`](#annals.share_page.page_body)(docs, \*, title, read_text, scope) | The page's content and its description: `(html, plain text of ~280 chars)`.                                                                            |
 | [`with_base`](#annals.share_page.with_base)(page, href)                        | `page` with `<base href>` as its first element, so its relative references (images, styles, its other pages) resolve where the share serves its files. |
+| [`with_places`](#annals.share_page.with_places)(page)                            | `page`, served with a `<base>`, whose links to a place in it stay in it.                                                                               |
 
 ### Classes
 
@@ -181,6 +182,19 @@ opens it. `max_bytes`: [`STATIC_MAX_BYTES`](#annals.share_page.STATIC_MAX_BYTES)
 The page’s own `<base>` and referrer `<meta>` go: either would send its requests,
 or the link, elsewhere. The tag goes right after the doctype, where the parser puts it
 in the head whatever comes later (a `<head>` written in a comment, say).
+
+* **Return type:**
+  [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
+
+### annals.share_page.with_places(page)
+
+`page`, served with a `<base>`, whose links to a place in it stay in it.
+
+The browser reads `#end` against the `<base>` like any relative address, so the link
+names the folder of the page’s files. The script comes after everything the page closes,
+and is on every page: a page’s script may make such a link. Without it (no script runs,
+the tap is not seen to be on a link, a new tab from the menu) the share server sends that
+folder’s address on to the page.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)

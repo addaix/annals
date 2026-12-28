@@ -28,6 +28,7 @@ annals.share\_page
       designed_page
       page_body
       with_base
+      with_places
    
    .. rubric:: Classes
 

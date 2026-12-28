@@ -149,6 +149,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#annals.share_page.designed_page"><code class="docutils literal notranslate"><span class="pre">designed_page()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share_page.page_body"><code class="docutils literal notranslate"><span class="pre">page_body()</span></code></a></li>
 <li><a class="reference internal" href="#annals.share_page.with_base"><code class="docutils literal notranslate"><span class="pre">with_base()</span></code></a></li>
+<li><a class="reference internal" href="#annals.share_page.with_places"><code class="docutils literal notranslate"><span class="pre">with_places()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -274,6 +275,9 @@ served as itself at its own link, filtered and sandboxed as <code class="docutil
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.share_page.with_base" title="annals.share_page.with_base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">with_base</span></code></a>(page, href)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">page</span></code> with <code class="docutils literal notranslate"><span class="pre">&lt;base</span> <span class="pre">href&gt;</span></code> as its first element, so its relative references (images, styles, its other pages) resolve where the share serves its files.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.share_page.with_places" title="annals.share_page.with_places"><code class="xref py py-obj docutils literal notranslate"><span class="pre">with_places</span></code></a>(page)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">page</span></code>, served with a <code class="docutils literal notranslate"><span class="pre">&lt;base&gt;</span></code>, whose links to a place in it stay in it.</p></td>
 </tr>
 </tbody>
 </table>
@@ -461,6 +465,22 @@ in the head whatever comes later (a <code class="docutils literal notranslate"><
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.share_page.with_places">
+<span class="sig-prename descclassname"><span class="pre">annals.share_page.</span></span><span class="sig-name descname"><span class="pre">with_places</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">page</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/share_page.html#with_places"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.share_page.with_places" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">page</span></code>, served with a <code class="docutils literal notranslate"><span class="pre">&lt;base&gt;</span></code>, whose links to a place in it stay in it.</p>
+<p>The browser reads <code class="docutils literal notranslate"><span class="pre">#end</span></code> against the <code class="docutils literal notranslate"><span class="pre">&lt;base&gt;</span></code> like any relative address, so the link
+names the folder of the page’s files. The script comes after everything the page closes,
+and is on every page: a page’s script may make such a link. Without it (no script runs,
+the tap is not seen to be on a link, a new tab from the menu) the share server sends that
+folder’s address on to the page.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -503,7 +523,7 @@ in the head whatever comes later (a <code class="docutils literal notranslate"><
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2ac29e20"></script>
+      <script src="../_static/documentation_options.js?v=8eba1a39"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
