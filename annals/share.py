@@ -344,7 +344,7 @@ _CODE_URL_RE = re.compile(_CODE_URL_HEAD + r"[\w.~%@:\[\]-]+" + _CODE_URL_PATH, 
 #: languages too, so it is asked beside the other, never in its place
 _CODE_URL_ANY_HOST_RE = re.compile(
     rf"{_CODE_URL_HEAD}(?:(?!{_CODE_URL_HEAD})(?:[\w.~%@:\[\]-]|[^\x00-\x7f\s]))+"
-    rf"(?:(?!{_CODE_URL_HEAD}){_CODE_URL_PATH})",
+    rf"(?:(?!{_CODE_URL_HEAD}){_CODE_URL_PATH})?",
     re.I,
 )
 
@@ -777,8 +777,12 @@ def ref_decider(
     from html import unescape
 
     # a Host header has the port in it, and the host of a link is read without one
+    private_hosts = list(private_hosts)
     given = [h.lower() for h in private_hosts]
-    hosts = {*given}.union(*(_url_hosts(_host_url(h.strip())) for h in given)) - {""}
+    hosts = {*given, *(_url_host(f"//{h.strip()}") for h in given)}
+    for h in private_hosts:  # an IPv6 address may be given without its brackets
+        hosts |= _browser_hosts(f"//{h.strip()}") | _browser_hosts(f"//[{h.strip()}]")
+    hosts -= {""}
 
     def decide(url: str) -> str | None:
         url = unescape(url).strip()
@@ -796,7 +800,7 @@ def ref_decider(
             return None
         if _SCHEME_RE.match(url) or url.startswith("//"):
             try:
-                named = _url_hosts(url, in_text=True)
+                named = {_url_host(url)} | _browser_hosts(url, in_text=True)
             except ValueError:
                 return None
             if named & hosts:
@@ -810,9 +814,10 @@ def ref_decider(
     return decide
 
 
-#: ports and dots, and all that a sentence may leave right after a link, in a text read
-#: backwards: a long run of them, however many are at the end, is read once
+#: ports and dots at the end of a host. It is matched against the host read backwards, so
+#: that a long run of them is read once
 _PORTS_AND_DOTS_REVERSED = re.compile(r"(?:\d*:|\.)*")
+#: the same, with the punctuation that a sentence may leave right after a link
 _AFTER_HOST_REVERSED = re.compile(r"(?:\d*:|[^\w-])*")
 #: what a browser deletes from a url before it reads it
 _DELETED_IN_URLS = re.compile(r"[\t\r\n]")
@@ -824,51 +829,49 @@ _IGNORED_IN_HOSTS = re.compile(
 _IPV4_PARTS = re.compile(r"(?:0x[0-9a-f]*|\d+)(?:\.(?:0x[0-9a-f]*|\d+)){0,3}")
 _IPV4_BITS = 32
 _MAX_LABEL = 63  # of a name in the dns
+_MAX_HOST = 4096  # far over what a name may have, for one with many ignored characters
 
 
-def _url_hosts(url: str, *, in_text: bool = False) -> set[str]:
-    """The names of the host a browser would connect to for ``url``: as it is written, and in
-    the one spelling of :func:`_host_name`. Backslashes, tabs, a scheme without slashes,
-    userinfo, a port, trailing dots and percent-escapes all read as a browser does. With
-    ``in_text``, also the name without the punctuation that a sentence leaves after a link.
+def _url_host(url: str) -> str:
+    """The host of ``url`` as it is written, in small letters, without a port or a trailing
+    dot: backslashes, a scheme without slashes, userinfo and percent-escapes all read as a
+    browser does."""
+    return _without_end(_PORTS_AND_DOTS_REVERSED, _raw_host(url).lower())
 
-    >>> [_url_hosts(u) for u in ("http://me@H.example.:80/x", "https:h.example", "//0x7f.1")]
-    [{'h.example'}, {'h.example'}, {'0x7f.1', '127.0.0.1'}]
-    >>> sorted(_url_hosts("//h.example:1,", in_text=True))
+
+def _browser_hosts(url: str, *, in_text: bool = False) -> set[str]:
+    """The host of ``url`` in the one spelling that a browser makes of it
+    (:func:`_host_name`). A link that is ``in_text`` has a second reading, without the
+    punctuation that a sentence leaves after it.
+
+    >>> [_browser_hosts(u) for u in ("http://me@0x7f.1:80/x", "//[0:0::1]:8", "//\uff28.example.")]
+    [{'127.0.0.1'}, {'[::1]'}, {'h.example'}]
+    >>> sorted(_browser_hosts("//h.example:1,", in_text=True))
     ['h.example', 'h.example:1,']
     """
+    host = _raw_host(_DELETED_IN_URLS.sub("", url))
+    if len(host) > _MAX_HOST:
+        return set()
+    if host.startswith("[") and "]" in host:
+        return {_host_name(host[: host.index("]") + 1])}
+    host = _host_name(host, address=False)
+    ends = [_PORTS_AND_DOTS_REVERSED, *([_AFTER_HOST_REVERSED] if in_text else [])]
+    return {_host_name(name) for name in {_without_end(end, host) for end in ends}}
+
+
+def _raw_host(url: str) -> str:
     from urllib.parse import unquote
 
-    url = _DELETED_IN_URLS.sub("", url)
     rest = re.sub(r"^[a-z][a-z0-9+.-]*:", "", url.replace("\\", "/"), flags=re.I)
     if _SCHEME_RE.match(url) and not url.lower().startswith(("http", "ws", "ftp")):
         rest = url.replace("\\", "/")
         rest = rest if rest.startswith("//") else "//" + rest.split(":", 1)[1]
     netloc = re.split(r"[/?#]", rest.lstrip("/"), maxsplit=1)[0]
-    host = unquote(netloc.rsplit("@", 1)[-1])
-
-    def before(end: re.Pattern, name: str) -> str:
-        return name[: len(name) - end.match(name[::-1]).end()]
-
-    names = {before(_PORTS_AND_DOTS_REVERSED, host.lower())}
-    if host.startswith("[") and "]" in host:
-        return names | {_host_name(host[: host.index("]") + 1])}
-    plain = _host_name(host, address=False)
-    names.add(_host_name(before(_PORTS_AND_DOTS_REVERSED, plain)))
-    if in_text:
-        names.add(_host_name(before(_AFTER_HOST_REVERSED, plain)))
-    return names
+    return unquote(netloc.rsplit("@", 1)[-1])
 
 
-def _host_url(host: str) -> str:
-    """The url of ``host``, which may be an IPv6 address without its brackets."""
-    import ipaddress
-
-    try:
-        ipaddress.IPv6Address(host)
-    except ValueError:
-        return f"//{host}"
-    return f"//[{host}]"
+def _without_end(reversed_end: re.Pattern, host: str) -> str:
+    return host[: len(host) - reversed_end.match(host[::-1]).end()]
 
 
 def _host_name(host: str, *, address: bool = True) -> str:
@@ -896,9 +899,8 @@ def _folded(name: str) -> str:
 
 
 def _ascii_label(label: str) -> str:
-    if (
-        label.isascii() or len(label) > _MAX_LABEL
-    ):  # too long for a name, in any spelling
+    # one that is too long is no name, in any spelling
+    if label.isascii() or len(label) > _MAX_LABEL:
         return label
     return "xn--" + label.encode("punycode").decode()
 

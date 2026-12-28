@@ -9,7 +9,7 @@ from urllib.parse import unquote
 import pytest
 from fastapi.testclient import TestClient
 
-from annals.share import ScryptHasher, ShareRefs, Shares, _url_hosts, filter_refs
+from annals.share import ScryptHasher, ShareRefs, Shares, _browser_hosts, _url_host, filter_refs
 from annals.share_api import mk_share_api
 from annals.store import DocStore
 
@@ -187,7 +187,7 @@ def test_a_server_on_a_port_removes_links_to_its_own_host(tmp_path):
 def test_a_long_run_of_ports_is_read_once():
     start = time.perf_counter()
     for run in (":1", ".", "1", ":", "1."):
-        _url_hosts("http://h" + run * 20_000 + "x", in_text=True)
+        _url_host("http://h" + run * 20_000 + "x")
     assert time.perf_counter() - start < 3
 
 
@@ -226,6 +226,7 @@ ELSEWHERE = "http://web.example/x"
         (HOST, "ow\u2061ner.example"),
         ("xn--pxavbq.example", "\u039f\u0394\u039f\u03a3.example"),
         ("::1", "[::1]"),
+        ("\u039f\u0394\u039f\u03a3.example", "xn--pxavbq.example"),
     ],
 )
 def test_the_owners_host_is_known_in_each_spelling_a_browser_reads(host, spelled):
@@ -236,7 +237,6 @@ def test_the_owners_host_is_known_in_each_spelling_a_browser_reads(host, spelled
         assert "/notes/" not in out and ELSEWHERE in out
         if "\t" not in url:  # no url in a text, or in code, has a tab in it
             assert _shared(f"[n]({url})", "md", host) == "n"
-        if "\t" not in url:
             code = f"fetch('{url}'); fetch('{ELSEWHERE}')"
             out = _shared(code, "script", host)
             assert "/notes/" not in out and ELSEWHERE in out
@@ -256,7 +256,7 @@ def test_what_follows_a_host_in_code_does_not_make_it_another(after):
 )
 @pytest.mark.parametrize("host", [HOST, "127.0.0.1", "[::1]"])
 def test_what_a_sentence_leaves_after_a_link_is_no_part_of_its_host(host, end):
-    assert host in _url_hosts(f"http://{host}{end}", in_text=True)
+    assert host in _browser_hosts(f"http://{host}{end}", in_text=True)
     if end != "'":
         assert host not in _shared(f"see <http://{host}{end}>", "md", host)
     if end.endswith("]"):
@@ -291,10 +291,30 @@ def test_a_long_host_is_read_once():
     start = time.perf_counter()
     for run in ("\u00e9", "\u00e9.", "]", "[", "0x", "\u00ad", "9", "9.", "%5D"):
         for end in ("", "x"):
-            _url_hosts("http://" + run * 20_000 + end, in_text=True)
+            for n in (1_000, 20_000):
+                _browser_hosts("http://" + run * n + end, in_text=True)
     many = "".join(map(chr, range(0x4E00, 0x9000)))
-    _url_hosts(f"http://{many}.example", in_text=True)
+    _browser_hosts(f"http://{many[:4000]}.example", in_text=True)
     assert time.perf_counter() - start < 3
+
+
+@pytest.mark.parametrize(
+    "host",
+    [HOST, "OWNER.example.", f"{HOST}:8765", "a_b.example", "localhost", "*", "\u2603", "x" * 70 + "\u00e9.example",
+     "127.0.0.1", "0x7f.1", "[::1]:8765", "2001:db8::1", "fe80::1", "2001:db8::a:8765", "b\u00fccher.example"],
+)  # fmt: skip
+def test_a_link_with_the_owners_host_just_as_it_is_given_goes(host):
+    for url in (f"http://{host}/notes/", f"//{host}/notes/", f"http://u@{host}/notes/"):
+        assert _shared(f"[n]({url})", "md", host) == "n"
+        assert "/notes/" not in _shared(f'<a href="{url}">n</a>', "html", host)
+        if host[0] not in "*\u2603":  # no letter begins such a host in code
+            assert "/notes/" not in _shared(f"f('{url}')", "script", host)
+
+
+def test_a_host_in_code_ends_where_two_slashes_follow_it():
+    assert "owner" not in _shared("f('http://owner\u3002example//notes/')", "script", HOST)
+    near = "'\u00e9 http://owner.examplex//notes/'"
+    assert _shared(near, "script", HOST) == near
 
 
 def test_a_url_right_after_another_in_code_is_judged_by_itself():
