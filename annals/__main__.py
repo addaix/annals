@@ -24,6 +24,8 @@ PUBLISH_KEYS = frozenset(
         "pdf",
         "page",
         "private",
+        "expires",
+        "protected",
         "brought_back",
         "left_out",
     }

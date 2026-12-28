@@ -2943,6 +2943,9 @@ def share(
         "pdf": out["links"].get("pdf"),
         "id": out["id"],
         "title": out["title"],
+        # the note says both in words, on stderr; these are for a program
+        "expires": out["expires"],
+        "protected": out["protected"],
         "note": ", ".join(notes),
     }
     if rec.get("private"):

@@ -33,3 +33,20 @@ def test_a_group_goes_by_its_own_title(store):
     make_share(Shares(store), group["id"], expect_title="meeting papers")
     with pytest.raises(OtherTitleError):
         make_share(Shares(store), group["id"], expect_title="Budget")
+
+
+def test_the_command_answers_a_program_with_the_end_date_and_a_person_with_the_bare_link(
+    store, tmp_path, monkeypatch, capsys
+):
+    import json
+
+    from annals.__main__ import run
+
+    monkeypatch.setenv("ANNALS_TARGET", str(tmp_path / "data"))
+    monkeypatch.setenv("ANNALS_BASE_URL", "http://127.0.0.1:1/annals")
+    doc = store.publish(text="x", title="Budget")
+    assert not run(["share", doc["id"], "--expect-title", "budget", "--json"])
+    said = json.loads(capsys.readouterr().out)
+    assert said["expires"] and said["protected"] is False
+    assert not run(["share", doc["id"]])
+    assert capsys.readouterr().out.strip().splitlines()[1:] == []
