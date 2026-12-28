@@ -1,7 +1,7 @@
 """Read a document or a group by its link over HTTPS, with a read token: for an agent that cannot reach the store.
 
 A cloud session, a phone-only session or a chat has no ssh to the server and no annals config.
-Given a read token for one group (``annals token new <group> --name <who>``, made where the
+Given a read token for one group (``annals token-new <group> --name <who>``, made where the
 store is, which also prints the API address the token is for), it can still read that group
 by link::
 
@@ -45,7 +45,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 #: the read token, from the environment only
 ENV_TOKEN = "ANNALS_TOKEN"
-#: the API's address, the one place the token is sent (``annals token new`` prints it)
+#: the API's address, the one place the token is sent (``annals token-new`` prints it)
 ENV_API = "ANNALS_API"
 #: what annals answers (with a 401) to a token it does not know (``annals.api.TOKEN_REFUSED``)
 TOKEN_REFUSED = "invalid or expired token"
@@ -276,12 +276,12 @@ def reader_for(
     if not api and env.get("ANNALS_TOKEN_ORIGIN"):
         raise PermissionError(
             f"ANNALS_TOKEN_ORIGIN is no longer read: set {ENV_API} to the API address "
-            "`annals token new` prints (the token is sent only under it)"
+            "`annals token-new` prints (the token is sent only under it)"
         )
     if not api:
         raise PermissionError(
             f"{ENV_TOKEN} is set but not where it is for: set {ENV_API} to the address "
-            "`annals token new` printed, the only place the token is sent"
+            "`annals token-new` printed, the only place the token is sent"
         )
     if not is_link(api):
         raise ValueError(f"{ENV_API} is not a web address: {api}")
