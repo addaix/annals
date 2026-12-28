@@ -139,6 +139,8 @@ class KeysFound(ValueError):
     def __init__(self, seen: Look, *, opened_by: str):
         self.seen = seen
         also = f" Also {seen.unread}." if seen.unread else ""
+        if any(key.file == TITLE and key.doc for key in seen.keys):
+            also = f" A page's link keeps the words of its first title: publish it anew to change them.{also}"
         self.reason = (
             f"refused: what looks like a key or a token is in {listed(seen.keys)}, and "
             f"{opened_by}. Take it out, and replace it if it was ever outside.{also}"
@@ -288,6 +290,16 @@ def look(
 def holds_key(title: str) -> bool:
     """Whether ``title`` holds what is likely a key: it is then told and linked nowhere."""
     return any(key.likely for key in look([words_of(title)]).keys)
+
+
+def refuse_title(title: str, *, opened_by: str) -> None:
+    """``ValueError`` for a ``title`` that others are about to read (``opened_by`` says why)
+    and that may hold a key, also a doubtful one: another title is easily given."""
+    if keys := look([words_of(title)]).keys:
+        kinds = listed(dict.fromkeys(key.kind for key in keys))
+        raise ValueError(
+            f"the title may hold a key or a token ({kinds}), and {opened_by}: give another"
+        )
 
 
 def safe_name(name: str) -> str:

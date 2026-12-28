@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from annals import keys, target as target_mod, tools
 from annals.__main__ import run
-from annals.api import mk_app
+from annals.api import mk_api, mk_app
 from annals.auth import no_auth
 from annals.keys import File, KeysFound, files_in, files_in_docs, look
 from annals.share import Shares, make_share
@@ -28,6 +28,7 @@ LIKELY = f"# Setup\n\ntoken: {SECRET}\n"
 PASSWORD = "tr0ub4dor" + "-and-3-more"
 DOUBTFUL = "# Setup\n\npostgres://bob" + f":{PASSWORD}" + "@db.example.com/x\n"
 EXAMPLE = "# Setup\n\nAKIA" + "IOSFODNN7EXAMPLE\n"
+DOUBTFUL_TITLE = "Set pass" + "word: rotate-weekly-2027"
 CLEAN = "# Setup\n\nNothing here.\n"
 
 
@@ -461,10 +462,54 @@ def test_nothing_with_a_key_is_published_in_a_room_unasked(cli, config):
     paths = [_page(config, CLEAN, "a.md"), _page(config, DOUBTFUL, "b.md")]
     code, _, err = cli("publish", *paths, "--to", "client")
     assert code == 1 and "b.md, line 3" in err and "--allow-keys" in err
-    (there,) = _in_room(config)
-    assert there["id"] in err  # what went before it is told
-    code, _, err = cli("publish", paths[1], "--to", "client", "--allow-keys")
+    assert not _in_room(config)  # not the page before it either
+    code, _, err = cli("publish", *paths, "--to", "client", "--allow-keys")
     assert code == 0 and "b.md, line 3" in err and len(_in_room(config)) == 2
+
+
+def test_several_clean_pages_go_to_a_room_once_each(cli, config):
+    paths = [_page(config, CLEAN, "a.md"), _page(config, CLEAN + "\nmore", "b.md")]
+    assert cli("publish", *paths, "--to", "client", "--group", "Both")[0] == 0
+    assert len(_in_room(config)) == 2
+
+
+def test_a_doubtful_title_is_asked_about_where_others_read_it(cli, config):
+    page = _page(config, CLEAN)
+    code, _, err = cli("publish", page, "--to", "client", "--group", DOUBTFUL_TITLE)
+    assert code == 1 and "--allow-keys" in err and not _in_room(config)
+    there = _id(cli("publish", page, "--to", "client")[1])
+    group = json.loads(cli("group", "Fine", there, "--to", "client")[1])["id"]
+    own = _id(cli("publish", page)[1])
+    assert cli("rename", own, DOUBTFUL_TITLE)[0] == 0  # one's own page
+    assert cli("rename", own, "Mine")[0] == 0
+    assert cli("share", own)[0] == 0
+    for asked in (
+        ("group", DOUBTFUL_TITLE, there, "--to", "client"),
+        ("rename", group, DOUBTFUL_TITLE, "--to", "client"),
+        ("rename", there, DOUBTFUL_TITLE, "--to", "client"),
+        ("rename", own, DOUBTFUL_TITLE),
+    ):
+        code, _, err = cli(*asked)
+        assert code == 1 and "give another" in err, asked
+    api = TestClient(mk_api(store=DocStore(config / "own"), listening=False))
+    assert api.patch(f"/docs/{own}", json={"title": DOUBTFUL_TITLE}).status_code == 422
+    assert api.patch(f"/docs/{own}", json={"title": "Ours"}).status_code == 200
+
+
+def test_a_room_says_which_version_still_holds_one(cli, config):
+    there = _id(cli("publish", _page(config, LIKELY), "--to", "client", "--allow-keys")[1])
+    clean = _page(config, CLEAN)
+    code, _, err = cli("publish", clean, "--replace", there, "--to", "client")
+    assert code == 0 and f"can still open it, as {there}@1" in err
+    code, _, err = cli("publish", clean, "--replace", there, "--to", "client")
+    assert code == 0 and "still open it" not in err
+
+
+def test_a_refusal_for_a_title_says_what_the_link_keeps(cli, config):
+    doc = _id(cli("publish", _page(config, CLEAN))[1])
+    assert cli("rename", doc, DOUBTFUL_TITLE)[0] == 0
+    code, _, err = cli("share", doc)
+    assert code == 1 and "publish it anew" in err
 
 
 def test_a_copy_to_a_room_is_refused_whole(cli, config):

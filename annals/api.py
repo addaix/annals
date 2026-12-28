@@ -63,7 +63,7 @@ from annals import highlights as hl_log, listening as listen_log, overview
 from annals import bulk, originals, prefs as prefs_log
 from annals import opened as opened_log
 from annals.highlights_api import mk_router as mk_highlights_router
-from annals.keys import KeysFound
+from annals.keys import KeysFound, refuse_title
 from annals.linkcheck import path_links
 from annals.auth import Authorizer, TrustedHeader, authorizer_from_env, no_auth
 from annals.media import add_media_relay, media_version
@@ -1125,6 +1125,8 @@ def _mk_api(
         title = _new_title(patch)
         _meta_or_404(store, doc_id)
         try:
+            if any(doc_id in link["docs"] for link in shares.list()):
+                refuse_title(title, opened_by="a share link that is live shows it")
             return store.rename(doc_id, title)
         except KeyError:  # gone between the check and the write
             raise HTTPException(404, "no such document")

@@ -47,6 +47,7 @@ from annals.keys import (
     is_past,
     listed,
     look,
+    refuse_title,
     safe_name,
     words_of,
 )
@@ -493,6 +494,24 @@ def _key_warnings(
     return said
 
 
+def _key_before(room: DocStore, doc_id: str) -> str | None:
+    """What to say of a key in the version of ``doc_id`` that was just replaced, which the
+    readers of the ``room`` can still open."""
+    now = room.meta(doc_id)
+    if not (past := now.get("versions")):
+        return None
+    ref = f"{doc_id}{VERSION_SEP}{max(v['n'] for v in past)}"
+    old = room.meta(ref)
+    seen = look([_words_of(old, ref), *files_in_docs(room, {ref: old["files"]})])
+    if not seen.keys:
+        return None
+    return (
+        f"the version before looks like it holds a key or a token: {listed(seen.keys)}; the "
+        f"room's readers can still open it, as {ref}. To take the page away with all its "
+        f"versions: annals trash {doc_id}, with the same --to"
+    )
+
+
 def _unread(seen: Look, opened_by: str) -> str | None:
     """What to say of what was not looked at: all of it only where others read it for sure."""
     return seen.unread if opened_by in (ROOM_OPENS, LINK_OPENS) else seen.cut_short
@@ -628,6 +647,9 @@ def publish(
         )
     if group:  # refused before anything is published: a retry must not publish twice
         group = clean_title(group)
+        if settings.room and not allow_keys:
+            if (seen := look([words_of(group)])).keys:
+                raise KeysFound(seen, opened_by=ROOM_OPENS)
     if add_to:
         try:
             store.group(add_to)
@@ -712,6 +734,32 @@ def publish(
             raise KeysFound(shown, opened_by=opened_by)
         looks.append([(shown, opened_by), (rest, "")])
 
+    class _Looked(Exception):
+        """Ends a publish once its page was looked at: nothing of it is written."""
+
+    def look_first(path: str, folder: Path, meta: dict[str, Any]) -> None:
+        look_for_keys(path, folder, meta)
+        raise _Looked
+
+    def look_at_all() -> None:
+        """Several pages go to a room together or not at all, as far as keys go: each is
+        looked at before the first is there. (Standard input is read once, as it goes.)"""
+        for p, *sidecars in units:
+            if p == "-":
+                continue
+            try:
+                store.publish(
+                    *(Path(q) for q in (p, *sidecars)),
+                    tags=tag_list,
+                    pdf=False,
+                    exclude=left_out,
+                    check=partial(look_first, p),
+                )
+            except _Looked:
+                pass
+        looks.clear()
+        renamed.clear()
+
     link_warnings = []
     glance_warnings = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
@@ -720,6 +768,10 @@ def publish(
         _standard_input()  # refused before anything is published
     replace_id = None
     created = True
+    left_out = (
+        *(() if all_files else DFLT_EXCLUDE),
+        *((META,) if settings.room else ()),  # an outbox of one too
+    )
     if upsert is not None:
         if len(units) > 1:
             raise ValueError("--upsert takes one path: the new version of one document")
@@ -764,10 +816,7 @@ def publish(
                     artifact=artifact,
                     pdf=not no_pdf,
                     check=partial(look_for_keys, p),
-                    exclude=(
-                        *(() if all_files else DFLT_EXCLUDE),
-                        *((META,) if settings.room else ()),  # an outbox of one too
-                    ),
+                    exclude=left_out,
                 )
                 glance_warnings.append(_glance_warning_for_file(Path(p), meta))
             docs.append(
@@ -780,6 +829,8 @@ def publish(
             published.append((p, meta))
 
     def publish_units_or_say() -> None:
+        if settings.room and not allow_keys and len(units) > 1:
+            look_at_all()
         try:
             publish_units()
         except KeysFound as e:
@@ -801,6 +852,11 @@ def publish(
     else:
         publish_units_or_say()
     result: dict[str, Any] = docs[0] if len(docs) == 1 else {"docs": docs}
+    before = (
+        _key_before(store, replace_id)
+        if replace_id and settings.room and not settings.outbox
+        else None
+    )
     if upsert is not None:
         result["created"] = created
     if not no_link_check:
@@ -812,7 +868,7 @@ def publish(
                 store=None if settings.outbox else store,
             )
         )
-    key_warnings = _key_warnings(published, looks, renamed)
+    key_warnings = [*_key_warnings(published, looks, renamed), before]
     warnings = [w for w in key_warnings + link_warnings + glance_warnings if w]
     if not settings.configured:
         warnings.insert(
@@ -1147,9 +1203,11 @@ def rename(
     """Rename a document or a group (its link or id), as the page's Rename does.
 
     The document keeps the owner's title when a new version is published over it
-    (``publish --replace``). Returns ``{id, title}``.
+    (``publish --replace``). Returns ``{id, title}``. Where others read it at once (in a
+    room, or by a live share link) a title that may hold a key is refused.
     """
-    store = _store(load_settings(target=target, to=to))
+    settings = load_settings(target=target, to=to)
+    store = _store(settings)
     kind, name = _parse_ref(ref)
     if kind != "group" and not _is_document(store, name) and _is_group(store, name):
         kind = "group"  # a bare group id
@@ -1158,11 +1216,15 @@ def rename(
             store.group(name)
         except (KeyError, ValueError):
             raise ValueError(f"no such group: {name}") from None
+        if settings.room:
+            refuse_title(title, opened_by=ROOM_OPENS)
         g = store.rename_group(name, title)
         return {"id": g["id"], "title": g["title"]}
     _document_meta(
         store, ref
     )  # a missing id is a plain error, before anything is written
+    if reads := _readers_there(settings)(name):
+        refuse_title(title, opened_by=reads[0])
     m = store.rename(name, title)
     return {"id": m["id"], "title": m["title"]}
 
@@ -1289,6 +1351,8 @@ def group(
     """
     settings = load_settings(target=target, base_url=base_url, to=to)
     store = _store(settings)
+    if settings.room and not add_to:
+        refuse_title(title, opened_by=ROOM_OPENS)
     g = (
         store.add_to_group(add_to, _as_list(doc_ids))
         if add_to
