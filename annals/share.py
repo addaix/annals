@@ -339,11 +339,13 @@ _CODE_URL_HEAD = r"(?:https?:(?:\\?[/\\]){2}|(?:\\?/){2})"
 _CODE_URL_HEAD_RE = re.compile(_CODE_URL_HEAD, re.I)
 _CODE_URL_PATH = r"(?:(?:\\?/)(?:[^\s'\"<>)`\\*]|\\/)*)?"
 _CODE_URL_RE = re.compile(_CODE_URL_HEAD + r"[\w.~%@:\[\]-]+" + _CODE_URL_PATH, re.I)
-#: the same with every other character that a browser may read as one of a host's (an accent
-#: of its own, a fullwidth dot). It takes in what follows a host in some languages too, so it
-#: is asked beside the other, never in its place
+#: the same with every other character that a browser may read as one of a host's (a combining
+#: mark, a fullwidth dot), up to the next url. It takes in what follows a host in some
+#: languages too, so it is asked beside the other, never in its place
 _CODE_URL_ANY_HOST_RE = re.compile(
-    _CODE_URL_HEAD + r"(?:[\w.~%@:\[\]-]|[^\x00-\x7f\s])+" + _CODE_URL_PATH, re.I
+    rf"{_CODE_URL_HEAD}(?:(?!{_CODE_URL_HEAD})(?:[\w.~%@:\[\]-]|[^\x00-\x7f\s]))+"
+    rf"(?:(?!{_CODE_URL_HEAD}){_CODE_URL_PATH})",
+    re.I,
 )
 
 
@@ -776,7 +778,7 @@ def ref_decider(
 
     # a Host header has the port in it, and the host of a link is read without one
     given = [h.lower() for h in private_hosts]
-    hosts = {*given, *(_url_host(f"//{h.strip()}") for h in given)} - {""}
+    hosts = {*given}.union(*(_url_hosts(_host_url(h.strip())) for h in given)) - {""}
 
     def decide(url: str) -> str | None:
         url = unescape(url).strip()
@@ -794,10 +796,10 @@ def ref_decider(
             return None
         if _SCHEME_RE.match(url) or url.startswith("//"):
             try:
-                host = _url_host(url)
+                named = _url_hosts(url, in_text=True)
             except ValueError:
                 return None
-            if host in hosts:
+            if named & hosts:
                 return None  # the owner's own host: some other private page
             return url  # elsewhere on the web: not ours to hide
         if url.startswith(("/", "\\")):
@@ -808,29 +810,32 @@ def ref_decider(
     return decide
 
 
-#: a port, or what a sentence leaves right after a link, in a text read backwards
+#: ports and dots, and all that a sentence may leave right after a link, in a text read
+#: backwards: a long run of them, however many are at the end, is read once
+_PORTS_AND_DOTS_REVERSED = re.compile(r"(?:\d*:|\.)*")
 _AFTER_HOST_REVERSED = re.compile(r"(?:\d*:|[^\w-])*")
 #: what a browser deletes from a url before it reads it
 _DELETED_IN_URLS = re.compile(r"[\t\r\n]")
 #: characters that count for nothing in a host's name (UTS 46), so that it is one more spelling
 _IGNORED_IN_HOSTS = re.compile(
-    "[\u00ad\u034f\u180b-\u180f\u200b\u2060\u2064\ufe00-\ufe0f\ufeff]"
+    "[\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u2060-\u2064\u206a-\u206f\u3164"
+    "\ufe00-\ufe0f\ufeff\uffa0\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0100-\U000e01ef]"
 )
 _IPV4_PARTS = re.compile(r"(?:0x[0-9a-f]*|\d+)(?:\.(?:0x[0-9a-f]*|\d+)){0,3}")
 _IPV4_BITS = 32
 _MAX_LABEL = 63  # of a name in the dns
 
 
-def _url_host(url: str) -> str:
-    """The host a browser would connect to for ``url``, in one spelling: backslashes, tabs, a
-    scheme without slashes, userinfo, a port, trailing dots and percent-escapes all read as a
-    browser does, then its name as :func:`_host_name` has it. The punctuation that a sentence
-    leaves after a link is no part of it.
+def _url_hosts(url: str, *, in_text: bool = False) -> set[str]:
+    """The names of the host a browser would connect to for ``url``: as it is written, and in
+    the one spelling of :func:`_host_name`. Backslashes, tabs, a scheme without slashes,
+    userinfo, a port, trailing dots and percent-escapes all read as a browser does. With
+    ``in_text``, also the name without the punctuation that a sentence leaves after a link.
 
-    >>> [_url_host(u) for u in ("http://me@H.example.:80/x", "https:h.example", "//h.example:1,")]
-    ['h.example', 'h.example', 'h.example']
-    >>> [_url_host(u) for u in ("http://0x7f.1", "http://[0:0::1]:8")]
-    ['127.0.0.1', '[::1]']
+    >>> [_url_hosts(u) for u in ("http://me@H.example.:80/x", "https:h.example", "//0x7f.1")]
+    [{'h.example'}, {'h.example'}, {'0x7f.1', '127.0.0.1'}]
+    >>> sorted(_url_hosts("//h.example:1,", in_text=True))
+    ['h.example', 'h.example:1,']
     """
     from urllib.parse import unquote
 
@@ -841,13 +846,29 @@ def _url_host(url: str) -> str:
         rest = rest if rest.startswith("//") else "//" + rest.split(":", 1)[1]
     netloc = re.split(r"[/?#]", rest.lstrip("/"), maxsplit=1)[0]
     host = unquote(netloc.rsplit("@", 1)[-1])
+
+    def before(end: re.Pattern, name: str) -> str:
+        return name[: len(name) - end.match(name[::-1]).end()]
+
+    names = {before(_PORTS_AND_DOTS_REVERSED, host.lower())}
     if host.startswith("[") and "]" in host:
-        return _host_name(host[: host.index("]") + 1])
-    host = _host_name(host, address=False)
-    # ports, dots and the like, however many are left at the end; read backwards, so that a
-    # long run of them is read once
-    ends = _AFTER_HOST_REVERSED.match(host[::-1]).end()
-    return _host_name(host[: len(host) - ends])
+        return names | {_host_name(host[: host.index("]") + 1])}
+    plain = _host_name(host, address=False)
+    names.add(_host_name(before(_PORTS_AND_DOTS_REVERSED, plain)))
+    if in_text:
+        names.add(_host_name(before(_AFTER_HOST_REVERSED, plain)))
+    return names
+
+
+def _host_url(host: str) -> str:
+    """The url of ``host``, which may be an IPv6 address without its brackets."""
+    import ipaddress
+
+    try:
+        ipaddress.IPv6Address(host)
+    except ValueError:
+        return f"//{host}"
+    return f"//[{host}]"
 
 
 def _host_name(host: str, *, address: bool = True) -> str:
@@ -858,15 +879,20 @@ def _host_name(host: str, *, address: bool = True) -> str:
     >>> [_host_name(h) for h in ("\uff28\u3002example", "b\u00fccher.example", "2130706433", "[0:0::1]")]
     ['h.example', 'xn--bcher-kva.example', '127.0.0.1', '[::1]']
     """
-    import unicodedata
+    from unicodedata import normalize
 
     if not host.isascii():
-        host = unicodedata.normalize("NFKC", _IGNORED_IN_HOSTS.sub("", host).lower())
-        host = unicodedata.normalize("NFC", host.lower()).replace("\u3002", ".")
+        host = _folded(normalize("NFKC", _folded(_IGNORED_IN_HOSTS.sub("", host))))
+        host = normalize("NFC", host).replace("\u3002", ".")
         if address:
             host = ".".join(map(_ascii_label, host.split(".")))
     host = host.lower()
     return _ip_address(host) if address else host
+
+
+def _folded(name: str) -> str:
+    """``name`` in small letters, one by one; two that others fold are letters of their own."""
+    return "".join(c if c in "\u00df\u03c2" else c.casefold() for c in name)
 
 
 def _ascii_label(label: str) -> str:
