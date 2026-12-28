@@ -2,6 +2,9 @@
 
 import io
 import json
+import os
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -220,7 +223,7 @@ def test_a_page_with_a_list_in_that_file_is_not_copied_to_a_room(store, places, 
     doc = store.publish(folder(tmp_path, a_md="# A", data__meta_json="[1]"), title="A")["id"]  # fmt: skip
     code, said = places("copy", doc, "--to", "club")
     assert code != 0 and "data/meta.json to a room: it is not a json object" in said
-    assert "a new page with that file under another name" in said
+    assert "a new page with it under another name" in said
     assert DocStore(tmp_path / "room").list() == []
 
 
@@ -435,6 +438,65 @@ def test_a_name_that_is_told_holds_no_key_and_stays_in_its_line(places, tmp_path
     code, said = places("publish", src)
     assert code == 0 and "left out: " in said and key not in said
     assert "\nannals: warning: two" not in said and "\x1b" not in said
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="other disks take no such name")
+def test_a_name_that_is_no_utf_8_stops_nothing(store, places, tmp_path):
+    src = folder(tmp_path, a_md="# A")
+    odd = Path(os.fsdecode(os.fsencode(src) + b"/caf\xe9"))
+    odd.mkdir()
+    (odd / "meta.json").write_text("{not json")
+    code, said = places("publish", src)
+    assert code == 0 and "left out: caf?/meta.json" in said
+    (odd / "meta.json").write_text(DATA)
+    for argv in (("publish", src), ("copy", store.publish(src, title="B")["id"])):
+        code, said = places(*argv, "--to", "club")
+        assert code == 0 and "caf?/meta.json, since a room" in said, argv
+    (odd / "meta.json").write_text("[1]")
+    code, said = places("copy", store.publish(src, title="C")["id"], "--to", "club")
+    assert code == 1 and "refusing to copy caf?/meta.json" in said
+
+
+def test_a_refusal_holds_no_key_and_stays_in_its_line(store, places, tmp_path):
+    key = "ghp_" + "a1B2c3D4e5F6" * 3
+    for name in (key, "one\ntwo\x1b[31m"):
+        src = tmp_path / "pages" / str(len(name))
+        (src / name).mkdir(parents=True)
+        (src / "a.md").write_text("# A")
+        (src / name / "meta.json").write_text("[1]")
+        doc = store.publish(src, title="A")["id"]
+        code, said = places("copy", doc, "--to", "club", "--allow-keys")
+        assert code == 1 and "refusing to copy" in said
+        assert key not in said and "\ntwo" not in said and "\x1b" not in said
+
+
+def test_what_a_pattern_or_its_place_leaves_out_is_neither_read_nor_named(store, places, tmp_path, monkeypatch):  # fmt: skip
+    src = folder(tmp_path, a_md="# A", data__meta_json=DATA, meta_json="{}")
+    code, said = places("publish", src, "--to", "club")
+    assert code == 0 and said.count("meta.json,") == 1 and "data/meta.json," in said
+    read = type(src).read_text
+
+    def refused(path, *args, **kw):
+        if path.parent.parent == src or path.parent == src and path.name == "meta.json":
+            raise PermissionError(13, "Permission denied", str(path))
+        return read(path, *args, **kw)
+
+    monkeypatch.setattr(type(src), "read_text", refused)
+    for exclude in (["*.json"], ["*.json", "meta.json"]):
+        doc = store.publish(src, title="A", exclude=exclude)
+        assert doc["files"] == ["a.md"] and "left_out" not in doc
+    assert store.publish(src, title="A", exclude=["meta.json"])["left_out"] == ["data/meta.json"]  # fmt: skip
+
+
+def test_a_name_is_told_once_and_only_when_no_file_has_that_place(store, tmp_path):
+    for name, text in (("p", "{not json"), ("q", DATA)):
+        (tmp_path / name / "x" / "data").mkdir(parents=True)
+        (tmp_path / name / "x" / "a.md").write_text("# A")
+        (tmp_path / name / "x" / "data" / "meta.json").write_text(text)
+    left, there = tmp_path / "p" / "x", tmp_path / "q" / "x"
+    assert store.publish(left, left, title="A")["left_out"] == ["x/data/meta.json"]
+    both = store.publish(left, there, title="B")
+    assert "x/data/meta.json" in both["files"] and "left_out" not in both
 
 
 def test_each_is_told_by_its_own_reason(places, tmp_path):

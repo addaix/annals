@@ -470,6 +470,11 @@ OUTBOX_OPENS = (
 )
 
 
+def _told(path: str) -> str:
+    """``path`` as a message can say it: on one line, no key in it, whatever its bytes are."""
+    return safe_name(visible_text(path.encode("utf-8", "replace").decode("utf-8")))
+
+
 def _named_meta_warning(files: list[str], *, room: bool, of: str = "") -> str | None:
     """What to say of a page's own files named ``meta.json`` that are not shown."""
     if not files:
@@ -477,7 +482,7 @@ def _named_meta_warning(files: list[str], *, room: bool, of: str = "") -> str | 
     for_the_room = [f for f in files if room and Path(f).name == META]
     records = [f for f in files if f not in for_the_room]
     said = [
-        f"{listed(safe_name(visible_text(f)) for f in named)}, since {why}"
+        f"{listed(map(_told, named))}, since {why}"
         for named, why in (
             (for_the_room, f"a room shows no file named {META}"),
             (
@@ -1847,11 +1852,11 @@ def _redact_named_meta(path: Path) -> None:
     the copy."""
     said = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
     if not isinstance(said, dict):
-        named = safe_name(visible_text(f"{path.parent.name}/{path.name}"))
+        named = _told(f"{path.parent.name}/{path.name}")
         raise ValueError(
             f"refusing to copy {named} to a room: it is not a json object. Publish a new page "
-            "with that file under another name, and copy that one (a new version of this page "
-            "would not do: the one before it still holds the file)"
+            "with it under another name, and copy that one (a new version of this page would "
+            "not do: the one before it still holds it)"
         )
     path.write_text(json.dumps(without_provenance(said)), encoding="utf-8")
 
