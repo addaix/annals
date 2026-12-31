@@ -8,6 +8,7 @@
 - [annals.aggregate](annals.aggregate.html.md): Many markdown files as ONE markdown document: a title, a table of contents, a section per file.
 - [annals.answers](annals.answers.html.md): What a published page sent back: the result of a test, a filled form, a choice.
 - [annals.auth](annals.auth.html.md): The auth seam: who may read the annals.
+- [annals.beside](annals.beside.html.md): The files an html page loads from beside it, which Chrome refuses behind a login (#267).
 - [annals.bulk](annals.bulk.html.md): Bulk actions: one action over a selection of items, in one request.
 - [annals.bundle](annals.bundle.html.md): One html file from a built web app, so it renders in the page’s sandbox.
 - [annals.catalog](annals.catalog.html.md): The catalog: every source’s items as one list, with search and the owner’s tags.

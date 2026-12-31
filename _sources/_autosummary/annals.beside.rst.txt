@@ -1,0 +1,19 @@
+annals.beside
+=============
+
+.. automodule:: annals.beside
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      MAX_NAMED
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      beside_warning
+      files_beside
+   

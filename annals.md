@@ -1,4 +1,4 @@
-> built 2026-12-31 20:30 UTC from 6154505 (main) · annals 0.0.184. Details: build_info.json
+> built 2026-12-31 21:30 UTC from f45f441 (main) · annals 0.0.186. Details: build_info.json
 
 # index.html.md
 
@@ -65,7 +65,7 @@ A folder skips hidden files and caches (`.*`, `__pycache__`, `*.pyc`); `--all-fi
 
 ### A web app as a page (`bundle-html`)
 
-A published html page runs in a sandbox that refuses module scripts and sibling files, so a stock Vite build loads blank. `annals bundle-html dist/ -o page.html --check` makes one html file from the built folder (styles inline, the script inline and classic after the root element, icon links and a Content-Security-Policy meta dropped), refuses an ES module with imports and says to build an IIFE, and with `--check` loads the result under the same sandbox policy and lists the console errors (needs Playwright and a browser). Then `annals publish page.html`. The code is `annals.bundle`.
+A published html page runs in a sandbox that refuses module scripts and sibling files, so a stock Vite build loads blank. `annals bundle-html dist/ -o page.html --check` makes one html file from the built folder (styles inline, the script inline and classic after the root element, icon links and a Content-Security-Policy meta dropped), refuses an ES module with imports and says to build an IIFE, and with `--check` loads the result under the same sandbox policy and lists the console errors (needs Playwright and a browser). Then `annals publish page.html`. The code is `annals.bundle`. Behind a login, Chrome also refuses the files that a page loads from beside it (a script, a style, an image, a sound), though an iPhone shows them; `annals publish` warns when a page’s tags do that.
 
 ### Diagrams written as Mermaid
 
@@ -1291,6 +1291,7 @@ Move documents to the recycle bin (restorable).
 |----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`answers`](_autosummary/annals.answers.html.md#module-annals.answers)                     | What a published page sent back: the result of a test, a filled form, a choice.                                                                    |
 | [`auth`](_autosummary/annals.auth.html.md#module-annals.auth)                           | The auth seam: who may read the annals.                                                                                                            |
+| [`beside`](_autosummary/annals.beside.html.md#module-annals.beside)                       | The files an html page loads from beside it, which Chrome refuses behind a login (#267).                                                           |
 | [`bulk`](_autosummary/annals.bulk.html.md#module-annals.bulk)                           | Bulk actions: one action over a selection of items, in one request.                                                                                |
 | [`bundle`](_autosummary/annals.bundle.html.md#module-annals.bundle)                       | One html file from a built web app, so it renders in the page's sandbox.                                                                           |
 | [`catalog`](_autosummary/annals.catalog.html.md#module-annals.catalog)                     | The catalog: every source's items as one list, with search and the owner's tags.                                                                   |
@@ -1762,6 +1763,60 @@ Everyone is `owner`. Only for a server that listens on localhost.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
+# _autosummary/annals.beside.html.md
+
+# annals.beside
+
+The files an html page loads from beside it, which Chrome refuses behind a login (#267).
+
+A published html page runs in a sandboxed frame with an origin of its own. Chromium sends no
+`SameSite` login cookie with what such a frame asks for, so an annals behind a login answers
+401 to the page’s own script, style, image or sound: the page is empty or silent in Chrome and
+on Android. WebKit (every browser on an iPhone) sends the cookie, so the same page looks right
+there. [`beside_warning()`](_autosummary/annals.beside.html.md#annals.beside.beside_warning) says so when the page is published; it never refuses one.
+
+It reads the tags of the page only: a file that a script asks for later is not seen.
+
+### Module Attributes
+
+| [`MAX_NAMED`](_autosummary/annals.beside.html.md#annals.beside.MAX_NAMED)   | how many names a warning gives   |
+|--------------------------------------------------------------|----------------------------------|
+
+### Functions
+
+| [`beside_warning`](_autosummary/annals.beside.html.md#annals.beside.beside_warning)(html, files, \*[, page])   | What Chrome will refuse of a page behind a login, in one line, or `None`.         |
+|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [`files_beside`](_autosummary/annals.beside.html.md#annals.beside.files_beside)(html, files, \*[, page])     | Which of `files` (names in the document's folder) the page `page` loads by a tag. |
+
+### annals.beside.MAX_NAMED *= 3*
+
+how many names a warning gives
+
+### annals.beside.beside_warning(html, files, `*`, page='index.html')
+
+What Chrome will refuse of a page behind a login, in one line, or `None`.
+
+```pycon
+>>> beside_warning('<p>All in one file</p>', {"index.html"}) is None
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.beside.files_beside(html, files, `*`, page='index.html')
+
+Which of `files` (names in the document’s folder) the page `page` loads by a tag.
+
+```pycon
+>>> files_beside('<script src="app.js?v=2"></script><img src="https://x.org/a.png">', {"app.js", "a.png"})
+['app.js']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 
 # _autosummary/annals.bulk.html.md
@@ -11238,7 +11293,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-31 20:30 UTC** from commit 6154505 on branch main, for **annals 0.0.184** (from pyproject.toml).
+This documentation was built on **2026-12-31 21:30 UTC** from commit f45f441 on branch main, for **annals 0.0.186** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11247,9 +11302,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 6154505c6204360e9a64ccdfe26133e31ccf8ebd |
+| Commit              | f45f441e73573158f504950bd51fb3e583af1d82 |
 | Branch              | main                                     |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.0.186                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/annals         |
 
@@ -11258,9 +11313,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 53032086591                                                                   |
+| Run          | 53039904274                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 6154505c6204360e9a64ccdfe26133e31ccf8ebd (in the history of the built commit) |
+| Event commit | 7a0547f45741d3315cf0397c07b6488b8d38a8f0 (in the history of the built commit) |
 
 ## Tools
 
@@ -11285,13 +11340,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.184, the same as the documented version.
+Latest release: 0.0.186, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 6154505c6204360e9a64ccdfe26133e31ccf8ebd
+git checkout f45f441e73573158f504950bd51fb3e583af1d82
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

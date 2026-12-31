@@ -38,6 +38,7 @@
    answers
    api
    auth
+   beside
    bulk
    bundle
    catalog
