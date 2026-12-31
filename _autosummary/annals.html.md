@@ -837,6 +837,8 @@ link finds its own place (`to` names one explicitly). A group’s link gives the
 and its documents’ links. `links` are the links to other annals documents and groups
 found in the document’s text files, on any annals this machine can read: follow them
 with `annals show` or `annals aggregate`. To read the text, use `annals aggregate <link>`.
+`answers`, when the page sent any back, says how many and when the last one came:
+`annals answers <link>` reads them.
 
 `file` (one of the listed `files`, such as the `<stem>.pdf` annals printed for an
 html page) with `output` (a path) saves that file, read-only, as the owner: nothing
@@ -856,6 +858,7 @@ Move documents to the recycle bin (restorable).
 
 | [`aggregate`](annals.aggregate.html.md#module-annals.aggregate)                 | Many markdown files as ONE markdown document: a title, a table of contents, a section per file.                                                    |
 |----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`answers`](annals.answers.html.md#module-annals.answers)                     | What a published page sent back: the result of a test, a filled form, a choice.                                                                    |
 | [`auth`](annals.auth.html.md#module-annals.auth)                           | The auth seam: who may read the annals.                                                                                                            |
 | [`bulk`](annals.bulk.html.md#module-annals.bulk)                           | Bulk actions: one action over a selection of items, in one request.                                                                                |
 | [`bundle`](annals.bundle.html.md#module-annals.bundle)                       | One html file from a built web app, so it renders in the page's sandbox.                                                                           |

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="violet" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>annals.answers - annals</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="annals.auth" href="annals.auth.html" /><link rel="prev" title="annals.aggregate" href="annals.aggregate.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="annals.answers"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="annals.answers.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>annals</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/annals" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="annals.html">annals</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="annals.aggregate.html">annals.aggregate</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">annals.answers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.auth.html">annals.auth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.bulk.html">annals.bulk</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.bundle.html">annals.bundle</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.catalog.html">annals.catalog</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.combine.html">annals.combine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.config.html">annals.config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.docfilter.html">annals.docfilter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.feedback.html">annals.feedback</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.feedback_comments.html">annals.feedback_comments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.feedback_notice.html">annals.feedback_notice</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.glance.html">annals.glance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.highlights.html">annals.highlights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.jsonstore.html">annals.jsonstore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.keys.html">annals.keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.linkcheck.html">annals.linkcheck</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.listening.html">annals.listening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.mcp.html">annals.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.media.html">annals.media</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.notebook.html">annals.notebook</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.opened.html">annals.opened</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.originals.html">annals.originals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.overview.html">annals.overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.pagepdf.html">annals.pagepdf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.prefs.html">annals.prefs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.records.html">annals.records</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.references.html">annals.references</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.remote.html">annals.remote</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.render.html">annals.render</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.requirements.html">annals.requirements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.search.html">annals.search</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.search_meaning.html">annals.search_meaning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.sessions.html">annals.sessions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share.html">annals.share</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share_guard.html">annals.share_guard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.share_page.html">annals.share_page</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.sources.html">annals.sources</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.still_open.html">annals.still_open</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.store.html">annals.store</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tables.html">annals.tables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tags.html">annals.tags</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.target.html">annals.target</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.text.html">annals.text</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.titles.html">annals.titles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tokens.html">annals.tokens</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.tools.html">annals.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#annals.answers.AnswerStore"><code class="docutils literal notranslate"><span class="pre">AnswerStore</span></code></a><ul>
+<li><a class="reference internal" href="#annals.answers.AnswerStore.valid"><code class="docutils literal notranslate"><span class="pre">AnswerStore.valid()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#annals.answers.Full"><code class="docutils literal notranslate"><span class="pre">Full</span></code></a></li>
+<li><a class="reference internal" href="#annals.answers.MAX_PER_DOCUMENT"><code class="docutils literal notranslate"><span class="pre">MAX_PER_DOCUMENT</span></code></a></li>
+<li><a class="reference internal" href="#annals.answers.add"><code class="docutils literal notranslate"><span class="pre">add()</span></code></a></li>
+<li><a class="reference internal" href="#annals.answers.clean"><code class="docutils literal notranslate"><span class="pre">clean()</span></code></a></li>
+<li><a class="reference internal" href="#annals.answers.for_document"><code class="docutils literal notranslate"><span class="pre">for_document()</span></code></a></li>
+<li><a class="reference internal" href="#annals.answers.forget"><code class="docutils literal notranslate"><span class="pre">forget()</span></code></a></li>
+<li><a class="reference internal" href="#annals.answers.of_target"><code class="docutils literal notranslate"><span class="pre">of_target()</span></code></a></li>
+<li><a class="reference internal" href="#annals.answers.rows"><code class="docutils literal notranslate"><span class="pre">rows()</span></code></a></li>
+<li><a class="reference internal" href="#annals.answers.version_of"><code class="docutils literal notranslate"><span class="pre">version_of()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">annals</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="annals.html"><span itemprop="name">annals</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">annals.answers</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-annals.answers">
+<span id="annals-answers"></span><h1>annals.answers<a class="headerlink" href="#module-annals.answers" title="Link to this heading">#</a></h1>
+<p>What a published page sent back: the result of a test, a filled form, a choice.</p>
+<p>A published html page runs in a sandboxed frame with no origin, so it holds no login and can
+write nowhere. It can speak to the annals page around it, which is signed in: the frame posts
+<code class="docutils literal notranslate"><span class="pre">{annals:</span> <span class="pre">&quot;answer&quot;,</span> <span class="pre">id,</span> <span class="pre">about,</span> <span class="pre">text}</span></code>, the page keeps it here through <code class="docutils literal notranslate"><span class="pre">POST</span>
+<span class="pre">/docs/&lt;id&gt;/answers</span></code> with the reader’s own login, and tells the frame <code class="docutils literal notranslate"><span class="pre">{annals:</span>
+<span class="pre">&quot;answer-kept&quot;,</span> <span class="pre">id,</span> <span class="pre">ok}</span></code>. No address is added that somebody without that login can write to.
+Whoever published the page reads the answers with <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">answers</span> <span class="pre">&lt;link&gt;</span></code>; <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">show</span></code>
+says how many there are.</p>
+<p>An answer, as stored and listed:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="s2">"mf3k-1"</span><span class="p">,</span> <span class="s2">"at"</span><span class="p">:</span> <span class="s2">"2026-12-20T10:00:00.120+00:00"</span><span class="p">,</span> <span class="s2">"reader"</span><span class="p">:</span> <span class="s2">"me@example.com"</span><span class="p">,</span>
+</span><span data-line="2"> <span class="s2">"about"</span><span class="p">:</span> <span class="s2">"Speed test"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"60 frames a second"</span><span class="p">,</span> <span class="s2">"version"</span><span class="p">:</span> <span class="mi">2</span><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>It is what was sent from the page’s frame while that reader had it open (by the page, or by
+another one that its script went to): <strong>data, never an approval or an instruction</strong>, since
+nothing proves that the reader read it or tapped. The same <code class="docutils literal notranslate"><span class="pre">id</span></code> sent again answers what
+was kept, so a retry keeps one. <code class="docutils literal notranslate"><span class="pre">version</span></code> is the page’s, when it is known. Answers belong
+to the document, not to a reader: everybody who may open it on this server may read them.</p>
+<p>Records live under the data root, one JSON file per document (<code class="docutils literal notranslate"><span class="pre">answers/&lt;doc</span> <span class="pre">id&gt;.json</span></code>),
+apart from the document’s own files: a new version keeps them, purging the document deletes
+them. <a class="reference internal" href="#annals.answers.for_document" title="annals.answers.for_document"><code class="xref py py-func docutils literal notranslate"><span class="pre">for_document()</span></code></a> is the seam (<code class="docutils literal notranslate"><span class="pre">mk_api(answers=...)</span></code>).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">clean</span><span class="p">({</span><span class="s2">"id"</span><span class="p">:</span> <span class="s2">"a1"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="s2">" 60 frames a second "</span><span class="p">,</span> <span class="s2">"about"</span><span class="p">:</span> <span class="s2">"Speed  test"</span><span class="p">},</span> <span class="n">reader</span><span class="o">=</span><span class="s2">"me"</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="s2">"T"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('a1', {'at': 'T', 'reader': 'me', 'about': 'Speed test', 'text': '60 frames a second'})</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">clean</span><span class="p">({</span><span class="s2">"id"</span><span class="p">:</span> <span class="s2">"a1"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="s2">""</span><span class="p">},</span> <span class="n">reader</span><span class="o">=</span><span class="s2">"me"</span><span class="p">)</span>
+</span><span data-line="4"><span class="gt">Traceback (most recent call last):</span>
+</span><span data-line="5"><span class="c">...</span>
+</span><span data-line="6"><span class="gr">ValueError</span>: <span class="n">an answer needs a text</span>
+</span></pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.answers.MAX_PER_DOCUMENT" title="annals.answers.MAX_PER_DOCUMENT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_PER_DOCUMENT</span></code></a></p></td>
+<td><p>answers kept for one document; a page that sends without end is refused, never the owner's disk</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.answers.add" title="annals.answers.add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add</span></code></a>(records, body, *, reader[, version])</p></td>
+<td><p>Keep what the page sent, once per id; answers it as listed.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.answers.clean" title="annals.answers.clean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clean</span></code></a>(body, *, reader[, now])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(id,</span> <span class="pre">answer)</span></code> from what the page sent; <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> says what is wrong with it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.answers.for_document" title="annals.answers.for_document"><code class="xref py py-obj docutils literal notranslate"><span class="pre">for_document</span></code></a>(root)</p></td>
+<td><p>The default seam: each document's answers in <code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/answers/&lt;doc</span> <span class="pre">id&gt;.json</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.answers.forget" title="annals.answers.forget"><code class="xref py py-obj docutils literal notranslate"><span class="pre">forget</span></code></a>(target, doc_id)</p></td>
+<td><p>Delete a purged document's answers through <code class="docutils literal notranslate"><span class="pre">target</span></code>, copies of a damaged file included.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.answers.of_target" title="annals.answers.of_target"><code class="xref py py-obj docutils literal notranslate"><span class="pre">of_target</span></code></a>(target, doc_id)</p></td>
+<td><p>A document's answers read through <code class="docutils literal notranslate"><span class="pre">target</span></code> (a folder here or over ssh), newest first.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#annals.answers.rows" title="annals.answers.rows"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rows</span></code></a>(records)</p></td>
+<td><p>The answers, newest first, each with its <code class="docutils literal notranslate"><span class="pre">id</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.answers.version_of" title="annals.answers.version_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">version_of</span></code></a>(meta, said)</p></td>
+<td><p>The version of the page that sent an answer: an older version's page names itself in <code class="docutils literal notranslate"><span class="pre">meta</span></code>; else the one the page around it had on screen (<code class="docutils literal notranslate"><span class="pre">said</span></code>), when the document has it.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.answers.AnswerStore" title="annals.answers.AnswerStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AnswerStore</span></code></a>(path)</p></td>
+<td><p>One document's answers: <code class="docutils literal notranslate"><span class="pre">{answer</span> <span class="pre">id:</span> <span class="pre">{&quot;at&quot;,</span> <span class="pre">&quot;reader&quot;,</span> <span class="pre">&quot;about&quot;,</span> <span class="pre">&quot;text&quot;,</span> <span class="pre">&quot;version&quot;?}}</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Exceptions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#annals.answers.Full" title="annals.answers.Full"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Full</span></code></a></p></td>
+<td><p>This document holds as many answers as are kept.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py class">
+<dt class="sig sig-object py" id="annals.answers.AnswerStore">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">AnswerStore</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/answers.html#AnswerStore"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.AnswerStore" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="annals.jsonstore.html#annals.jsonstore.JsonFileStore" title="annals.jsonstore.JsonFileStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">JsonFileStore</span></code></a></p>
+<p>One document’s answers: <code class="docutils literal notranslate"><span class="pre">{answer</span> <span class="pre">id:</span> <span class="pre">{&quot;at&quot;,</span> <span class="pre">&quot;reader&quot;,</span> <span class="pre">&quot;about&quot;,</span> <span class="pre">&quot;text&quot;,</span> <span class="pre">&quot;version&quot;?}}</span></code>.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="annals.answers.AnswerStore.valid">
+<span class="sig-name descname"><span class="pre">valid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/answers.html#AnswerStore.valid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.AnswerStore.valid" title="Link to this definition">#</a></dt>
+<dd><p>An answer is a dict with a text and a time.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="annals.answers.Full">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">Full</span></span><a class="reference internal" href="../_modules/annals/answers.html#Full"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.Full" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p>
+<p>This document holds as many answers as are kept.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="annals.answers.MAX_PER_DOCUMENT">
+<span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">MAX_PER_DOCUMENT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">200</span></span><a class="headerlink" href="#annals.answers.MAX_PER_DOCUMENT" title="Link to this definition">#</a></dt>
+<dd><p>answers kept for one document; a page that sends without end is refused, never the owner’s disk</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.answers.add">
+<span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">records</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">reader</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/answers.html#add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.add" title="Link to this definition">#</a></dt>
+<dd><p>Keep what the page sent, once per id; answers it as listed. <a class="reference internal" href="#annals.answers.Full" title="annals.answers.Full"><code class="xref py py-class docutils literal notranslate"><span class="pre">Full</span></code></a> when no more are kept.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.answers.clean">
+<span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">clean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">reader</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/answers.html#clean"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.clean" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(id,</span> <span class="pre">answer)</span></code> from what the page sent; <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> says what is wrong with it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.answers.for_document">
+<span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">for_document</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/answers.html#for_document"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.for_document" title="Link to this definition">#</a></dt>
+<dd><p>The default seam: each document’s answers in <code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/answers/&lt;doc</span> <span class="pre">id&gt;.json</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference internal" href="#annals.answers.AnswerStore" title="annals.answers.AnswerStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">AnswerStore</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.answers.forget">
+<span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">forget</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/answers.html#forget"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.forget" title="Link to this definition">#</a></dt>
+<dd><p>Delete a purged document’s answers through <code class="docutils literal notranslate"><span class="pre">target</span></code>, copies of a damaged file included.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.answers.of_target">
+<span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">of_target</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/answers.html#of_target"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.of_target" title="Link to this definition">#</a></dt>
+<dd><p>A document’s answers read through <code class="docutils literal notranslate"><span class="pre">target</span></code> (a folder here or over ssh), newest first.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.answers.rows">
+<span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">records</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/answers.html#rows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.rows" title="Link to this definition">#</a></dt>
+<dd><p>The answers, newest first, each with its <code class="docutils literal notranslate"><span class="pre">id</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="annals.answers.version_of">
+<span class="sig-prename descclassname"><span class="pre">annals.answers.</span></span><span class="sig-name descname"><span class="pre">version_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">said</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/answers.html#version_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.answers.version_of" title="Link to this definition">#</a></dt>
+<dd><p>The version of the page that sent an answer: an older version’s page names itself in
+<code class="docutils literal notranslate"><span class="pre">meta</span></code>; else the one the page around it had on screen (<code class="docutils literal notranslate"><span class="pre">said</span></code>), when the document has
+it. <code class="docutils literal notranslate"><span class="pre">None</span></code> when that is not known: never a guess, since a newer one may be live by then.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">version_of</span><span class="p">({</span><span class="s2">"version"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span> <span class="mi">2</span><span class="p">),</span> <span class="n">version_of</span><span class="p">({</span><span class="s2">"version"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span> <span class="mi">4</span><span class="p">),</span> <span class="n">version_of</span><span class="p">({</span><span class="s2">"version"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">(2, None, None)</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">version_of</span><span class="p">({</span><span class="s2">"version"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"version_of"</span><span class="p">:</span> <span class="s2">"d"</span><span class="p">},</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">1</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="annals.aggregate.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">annals.aggregate</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="annals.auth.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">annals.auth</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/annals" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=ccc0296c"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

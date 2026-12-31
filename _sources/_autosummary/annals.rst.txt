@@ -35,6 +35,7 @@
    :recursive:
 
    aggregate
+   answers
    api
    auth
    bulk

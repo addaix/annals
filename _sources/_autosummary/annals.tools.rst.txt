@@ -25,6 +25,7 @@ annals.tools
    .. autosummary::
    
       aggregate
+      answers
       bundle_html
       configure
       copy

@@ -1,17 +1,15 @@
 # About this build
 
-This documentation was built on **2026-12-28 17:37 UTC** from commit 7de1440 on branch main, for **annals 0.0.183** (from pyproject.toml).
+This documentation was built on **2026-12-31 20:30 UTC** from commit 6154505 on branch main, for **annals 0.0.184** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.183) is behind the latest release on PyPI (0.0.184): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 7de14406197825912c18587302420ac7510c98ee |
+| Commit              | 6154505c6204360e9a64ccdfe26133e31ccf8ebd |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +20,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52347030772                                                                   |
+| Run          | 53032086591                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 7de14406197825912c18587302420ac7510c98ee (in the history of the built commit) |
+| Event commit | 6154505c6204360e9a64ccdfe26133e31ccf8ebd (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +47,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.184, newer than the documented version (0.0.183).
+Latest release: 0.0.184, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 7de14406197825912c18587302420ac7510c98ee
+git checkout 6154505c6204360e9a64ccdfe26133e31ccf8ebd
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

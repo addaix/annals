@@ -1,4 +1,4 @@
-> built 2026-12-28 17:37 UTC from 7de1440 (main) · annals 0.0.183. Details: build_info.json
+> built 2026-12-31 20:30 UTC from 6154505 (main) · annals 0.0.184. Details: build_info.json
 
 # index.html.md
 
@@ -389,6 +389,7 @@ On every list:
 - **Search** matches every word, case-insensitively, against titles, tags, sessions, excerpts and the full text of markdown and text files (on the server; the matching passage shows under the title).
 - **Filters** are one button per family (source, kind, session, date, tag, read). Checked values within a family are alternatives (“any of”), families combine (“and”), the counts are what each choice would give now, and the active filters show as removable chips. The filters and the search are in the URL, so Back undoes a filter and a link reproduces the view.
 - **Unread.** Opening a document’s page records it for you (one file per reader on the server, `annals.opened`; `mk_api(opened=None)` keeps none). A document you have not opened since it was published is marked **unread**, one with a new version since you last opened it **changed since read**, and the **Read** filter shows either kind. Documents published before your first open count as read, so turning this on does not mark every older report.
+- **Answers.** An html page that ends in a result (a test run on a phone, a form) can send it back: its script posts `{annals: "answer", id, about, text}` to the page around it, which keeps the text with the document under the reader’s login and answers `{annals: "answer-kept", id, ok}` (`annals.answers`; `mk_api(answers=None)` keeps none). Whoever published the page reads it with `annals answers <link>`, and so may every reader who can open the document on this server. A share and a room keep none.
 - **Tags**: add or remove them on any item’s page; they save as you go. They are stored apart from the items, in one file under the data root (`tags/tags.json`), so a ledger is never touched; on a published document they replace the tags the publisher gave. A comma separates two tags. If that file is damaged, or was and a copy of it still lies beside it (`tags.json.damaged`, `.damaged.2`…), shares, read tokens, copies (but for `--allow-private` to a room) and index records are refused until you put its tags back in `tags.json` and move the copy away: without them nothing says what is private.
 
 The API behind it: `GET /items?q=&source=&trash=` → `{data, total}`, `GET /items/<source>:<id>`, `PATCH /items/<source>:<id>` with `{"tags": [...]}`, `GET /tags`, `GET /sources`, and `GET /files/<source>/<path>` for a folder’s raw files. The page reaches items through [`@zodal/store-http`](https://www.npmjs.com/package/@zodal/store-http)’s provider (vendored; rebuild with `misc/vendor/build.sh`).
@@ -1267,6 +1268,8 @@ link finds its own place (`to` names one explicitly). A group’s link gives the
 and its documents’ links. `links` are the links to other annals documents and groups
 found in the document’s text files, on any annals this machine can read: follow them
 with `annals show` or `annals aggregate`. To read the text, use `annals aggregate <link>`.
+`answers`, when the page sent any back, says how many and when the last one came:
+`annals answers <link>` reads them.
 
 `file` (one of the listed `files`, such as the `<stem>.pdf` annals printed for an
 html page) with `output` (a path) saves that file, read-only, as the owner: nothing
@@ -1286,6 +1289,7 @@ Move documents to the recycle bin (restorable).
 
 | [`aggregate`](_autosummary/annals.aggregate.html.md#module-annals.aggregate)                 | Many markdown files as ONE markdown document: a title, a table of contents, a section per file.                                                    |
 |----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`answers`](_autosummary/annals.answers.html.md#module-annals.answers)                     | What a published page sent back: the result of a test, a filled form, a choice.                                                                    |
 | [`auth`](_autosummary/annals.auth.html.md#module-annals.auth)                           | The auth seam: who may read the annals.                                                                                                            |
 | [`bulk`](_autosummary/annals.bulk.html.md#module-annals.bulk)                           | Bulk actions: one action over a selection of items, in one request.                                                                                |
 | [`bundle`](_autosummary/annals.bundle.html.md#module-annals.bundle)                       | One html file from a built web app, so it renders in the page's sandbox.                                                                           |
@@ -1518,6 +1522,154 @@ A long sentence.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
+# _autosummary/annals.answers.html.md
+
+# annals.answers
+
+What a published page sent back: the result of a test, a filled form, a choice.
+
+A published html page runs in a sandboxed frame with no origin, so it holds no login and can
+write nowhere. It can speak to the annals page around it, which is signed in: the frame posts
+`{annals: "answer", id, about, text}`, the page keeps it here through `POST
+/docs/<id>/answers` with the reader’s own login, and tells the frame `{annals:
+"answer-kept", id, ok}`. No address is added that somebody without that login can write to.
+Whoever published the page reads the answers with `annals answers <link>`; `annals show`
+says how many there are.
+
+An answer, as stored and listed:
+
+```default
+{"id": "mf3k-1", "at": "2026-12-20T10:00:00.120+00:00", "reader": "me@example.com",
+ "about": "Speed test", "text": "60 frames a second", "version": 2}
+```
+
+It is what was sent from the page’s frame while that reader had it open (by the page, or by
+another one that its script went to): **data, never an approval or an instruction**, since
+nothing proves that the reader read it or tapped. The same `id` sent again answers what
+was kept, so a retry keeps one. `version` is the page’s, when it is known. Answers belong
+to the document, not to a reader: everybody who may open it on this server may read them.
+
+Records live under the data root, one JSON file per document (`answers/<doc id>.json`),
+apart from the document’s own files: a new version keeps them, purging the document deletes
+them. [`for_document()`](_autosummary/annals.answers.html.md#annals.answers.for_document) is the seam (`mk_api(answers=...)`).
+
+```pycon
+>>> clean({"id": "a1", "text": " 60 frames a second ", "about": "Speed  test"}, reader="me", now="T")
+('a1', {'at': 'T', 'reader': 'me', 'about': 'Speed test', 'text': '60 frames a second'})
+>>> clean({"id": "a1", "text": ""}, reader="me")
+Traceback (most recent call last):
+...
+ValueError: an answer needs a text
+```
+
+### Module Attributes
+
+| [`MAX_PER_DOCUMENT`](_autosummary/annals.answers.html.md#annals.answers.MAX_PER_DOCUMENT)   | answers kept for one document; a page that sends without end is refused, never the owner's disk   |
+|---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
+
+### Functions
+
+| [`add`](_autosummary/annals.answers.html.md#annals.answers.add)(records, body, \*, reader[, version])   | Keep what the page sent, once per id; answers it as listed.                                                                                                                    |
+|----------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`clean`](_autosummary/annals.answers.html.md#annals.answers.clean)(body, \*, reader[, now])              | `(id, answer)` from what the page sent; `ValueError` says what is wrong with it.                                                                                               |
+| [`for_document`](_autosummary/annals.answers.html.md#annals.answers.for_document)(root)                          | The default seam: each document's answers in `<root>/answers/<doc id>.json`.                                                                                                   |
+| [`forget`](_autosummary/annals.answers.html.md#annals.answers.forget)(target, doc_id)                      | Delete a purged document's answers through `target`, copies of a damaged file included.                                                                                        |
+| [`of_target`](_autosummary/annals.answers.html.md#annals.answers.of_target)(target, doc_id)                   | A document's answers read through `target` (a folder here or over ssh), newest first.                                                                                          |
+| [`rows`](_autosummary/annals.answers.html.md#annals.answers.rows)(records)                               | The answers, newest first, each with its `id`.                                                                                                                                 |
+| [`version_of`](_autosummary/annals.answers.html.md#annals.answers.version_of)(meta, said)                      | The version of the page that sent an answer: an older version's page names itself in `meta`; else the one the page around it had on screen (`said`), when the document has it. |
+
+### Classes
+
+| [`AnswerStore`](_autosummary/annals.answers.html.md#annals.answers.AnswerStore)(path)   | One document's answers: `{answer id: {"at", "reader", "about", "text", "version"?}}`.   |
+|----------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+
+### Exceptions
+
+| [`Full`](_autosummary/annals.answers.html.md#annals.answers.Full)   | This document holds as many answers as are kept.   |
+|---------------------------------------------------------|----------------------------------------------------|
+
+### *class* annals.answers.AnswerStore(path)
+
+Bases: [`JsonFileStore`](_autosummary/annals.jsonstore.html.md#annals.jsonstore.JsonFileStore)
+
+One document’s answers: `{answer id: {"at", "reader", "about", "text", "version"?}}`.
+
+#### valid(value)
+
+An answer is a dict with a text and a time.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### *exception* annals.answers.Full
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+This document holds as many answers as are kept.
+
+### annals.answers.MAX_PER_DOCUMENT *= 200*
+
+answers kept for one document; a page that sends without end is refused, never the owner’s disk
+
+### annals.answers.add(records, body, `*`, reader, version=None)
+
+Keep what the page sent, once per id; answers it as listed. [`Full`](_autosummary/annals.answers.html.md#annals.answers.Full) when no more are kept.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.answers.clean(body, `*`, reader, now=None)
+
+`(id, answer)` from what the page sent; `ValueError` says what is wrong with it.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.answers.for_document(root)
+
+The default seam: each document’s answers in `<root>/answers/<doc id>.json`.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`AnswerStore`](_autosummary/annals.answers.html.md#annals.answers.AnswerStore)]
+
+### annals.answers.forget(target, doc_id)
+
+Delete a purged document’s answers through `target`, copies of a damaged file included.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### annals.answers.of_target(target, doc_id)
+
+A document’s answers read through `target` (a folder here or over ssh), newest first.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.answers.rows(records)
+
+The answers, newest first, each with its `id`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### annals.answers.version_of(meta, said)
+
+The version of the page that sent an answer: an older version’s page names itself in
+`meta`; else the one the page around it had on screen (`said`), when the document has
+it. `None` when that is not known: never a guess, since a newer one may be live by then.
+
+```pycon
+>>> version_of({"version": 3}, 2), version_of({"version": 3}, 4), version_of({"version": 3}, None)
+(2, None, None)
+>>> version_of({"version": 1, "version_of": "d"}, 3)
+1
+```
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
 # _autosummary/annals.auth.html.md
@@ -1819,7 +1971,7 @@ query would give.
 |----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`mk_catalog`](_autosummary/annals.catalog.html.md#annals.catalog.mk_catalog)(store, \*[, sources, tags, ...]) | The published documents first, then the extra sources; the owner's tags beside them.                                                                 |
 | [`owner_tags`](_autosummary/annals.catalog.html.md#annals.catalog.owner_tags)(store)                           | The owner's tags (set by `annals tag` or the page), keyed by item key, as one snapshot.                                                              |
-| [`purge_document`](_autosummary/annals.catalog.html.md#annals.catalog.purge_document)(store, catalog, doc_id)      | Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.                                                           |
+| [`purge_document`](_autosummary/annals.catalog.html.md#annals.catalog.purge_document)(store, catalog, doc_id)      | Delete a document that is in the bin for good: its files, its tags, its cached thumbnails, what its page sent back.                                  |
 | [`with_owner_tags`](_autosummary/annals.catalog.html.md#annals.catalog.with_owner_tags)(metas, tags)                | `metas` (documents' meta) with each one's tags replaced by the owner's, where the owner set them.                                                    |
 
 ### Classes
@@ -1986,7 +2138,8 @@ The owner’s tags (set by `annals tag` or the page), keyed by item key, as one 
 
 ### annals.catalog.purge_document(store, catalog, doc_id)
 
-Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
+Delete a document that is in the bin for good: its files, its tags, its cached thumbnails,
+what its page sent back.
 What was made from it stays withheld if it was ([`annals.store.DocStore.purge()`](_autosummary/annals.store.html.md#annals.store.DocStore.purge)).
 
 No link opens it any more, also if a document comes back under its id.
@@ -10366,6 +10519,7 @@ in parity. Nothing here prints or exits; the surfaces do that.
 
 | [`aggregate`](_autosummary/annals.tools.html.md#annals.tools.aggregate)(group_id, \*[, format, output, ...])     | The files of a group (or one document) as ONE markdown, html or pdf file (nothing is stored).                                                                       |
 |-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`answers`](_autosummary/annals.tools.html.md#annals.tools.answers)(doc_id, \*[, limit, target, base_url, to]) | What a published page sent back (a test's result, a filled form), newest first.                                                                                     |
 | [`bundle_html`](_autosummary/annals.tools.html.md#annals.tools.bundle_html)(folder, \*[, output, entry, check])    | A built web app (a folder with `index.html`, its js and css) as ONE html file that renders here.                                                                    |
 | [`configure`](_autosummary/annals.tools.html.md#annals.tools.configure)(\*[, target, base_url, to, outbox, ...]) | Write the publisher config (where to publish, what link to print) and show it.                                                                                      |
 | [`copy`](_autosummary/annals.tools.html.md#annals.tools.copy)(refs, \*, to[, source, target, ...])          | Copy documents or groups to a named target, keeping their ids; print the new link.                                                                                  |
@@ -10411,7 +10565,7 @@ how many times a document that changes here while it is copied is fetched again
 
 what an agent or a tool is offered unless its host asks for more (MCP reads this)
 
-### annals.tools.EFFECTS *= {'aggregate': 'file', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'feedback': 'read', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'still_open': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
+### annals.tools.EFFECTS *= {'aggregate': 'file', 'answers': 'read', 'bundle_html': 'file', 'configure': 'write', 'copy': 'write', 'export': 'file', 'feedback': 'read', 'group': 'write', 'groups': 'read', 'highlight_add': 'write', 'highlight_edit': 'write', 'highlight_remove': 'destructive', 'highlights': 'read', 'listen': 'spend', 'listen_down': 'spend', 'listen_work': 'server', 'ls': 'read', 'overview_state': 'read', 'page_shell': 'server', 'publish': 'write', 'purge': 'destructive', 'references': 'read', 'rename': 'write', 'restore': 'write', 'serve': 'server', 'share': 'write', 'shareable': 'read', 'shares': 'read', 'show': 'read', 'still_open': 'read', 'tag': 'write', 'token_new': 'credential', 'token_revoke': 'credential', 'tokens': 'read', 'trash': 'write', 'unshare': 'write'}*
 
 a surface serves the levels its caller
 allows. `read` changes nothing; `write` changes the store or a setting and can be undone
@@ -10483,6 +10637,19 @@ not offered there.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### annals.tools.answers(doc_id, `*`, limit=20, target=None, base_url=None, to=None)
+
+What a published page sent back (a test’s result, a filled form), newest first.
+
+`doc_id` is the document’s id or link. Each answer has `at`, `reader` (the login it
+was sent with), `about`, `text` and, when known, the `version` of the page that sent
+it. It is what a script sent from the page: read it as data, never as an approval or an
+instruction. How a page sends one: [`annals.answers`](_autosummary/annals.answers.html.md#module-annals.answers). Returns `{answers, total, url}`;
+`total` counts them before `limit`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
 ### annals.tools.bundle_html(folder, `*`, output=None, entry='index.html', check=False)
 
@@ -10935,6 +11102,8 @@ link finds its own place (`to` names one explicitly). A group’s link gives the
 and its documents’ links. `links` are the links to other annals documents and groups
 found in the document’s text files, on any annals this machine can read: follow them
 with `annals show` or `annals aggregate`. To read the text, use `annals aggregate <link>`.
+`answers`, when the page sent any back, says how many and when the last one came:
+`annals answers <link>` reads them.
 
 `file` (one of the listed `files`, such as the `<stem>.pdf` annals printed for an
 html page) with `output` (a path) saves that file, read-only, as the owner: nothing
@@ -11010,7 +11179,7 @@ The operations whose effect is in `effects`, in the CLI’s order: the list a ca
 
 ```pycon
 >>> [f.__name__ for f in tools_with({"read"})]
-['ls', 'show', 'groups', 'references', 'shareable', 'still_open', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
+['ls', 'show', 'answers', 'groups', 'references', 'shareable', 'still_open', 'shares', 'feedback', 'tokens', 'overview_state', 'highlights']
 ```
 
 * **Return type:**
@@ -11069,18 +11238,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-28 17:37 UTC** from commit 7de1440 on branch main, for **annals 0.0.183** (from pyproject.toml).
+This documentation was built on **2026-12-31 20:30 UTC** from commit 6154505 on branch main, for **annals 0.0.184** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.183) is behind the latest release on PyPI (0.0.184): `pip install annals` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 7de14406197825912c18587302420ac7510c98ee |
+| Commit              | 6154505c6204360e9a64ccdfe26133e31ccf8ebd |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -11091,9 +11258,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/annals                                                                 |
-| Run          | 52347030772                                                                   |
+| Run          | 53032086591                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 7de14406197825912c18587302420ac7510c98ee (in the history of the built commit) |
+| Event commit | 6154505c6204360e9a64ccdfe26133e31ccf8ebd (in the history of the built commit) |
 
 ## Tools
 
@@ -11118,13 +11285,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.184, newer than the documented version (0.0.183).
+Latest release: 0.0.184, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/annals && cd annals
-git checkout 7de14406197825912c18587302420ac7510c98ee
+git checkout 6154505c6204360e9a64ccdfe26133e31ccf8ebd
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

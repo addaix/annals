@@ -28,7 +28,7 @@ query would give.
 |----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`mk_catalog`](#annals.catalog.mk_catalog)(store, \*[, sources, tags, ...]) | The published documents first, then the extra sources; the owner's tags beside them.                                                                 |
 | [`owner_tags`](#annals.catalog.owner_tags)(store)                           | The owner's tags (set by `annals tag` or the page), keyed by item key, as one snapshot.                                                              |
-| [`purge_document`](#annals.catalog.purge_document)(store, catalog, doc_id)      | Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.                                                           |
+| [`purge_document`](#annals.catalog.purge_document)(store, catalog, doc_id)      | Delete a document that is in the bin for good: its files, its tags, its cached thumbnails, what its page sent back.                                  |
 | [`with_owner_tags`](#annals.catalog.with_owner_tags)(metas, tags)                | `metas` (documents' meta) with each one's tags replaced by the owner's, where the owner set them.                                                    |
 
 ### Classes
@@ -195,7 +195,8 @@ The owner’s tags (set by `annals tag` or the page), keyed by item key, as one 
 
 ### annals.catalog.purge_document(store, catalog, doc_id)
 
-Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
+Delete a document that is in the bin for good: its files, its tags, its cached thumbnails,
+what its page sent back.
 What was made from it stays withheld if it was ([`annals.store.DocStore.purge()`](annals.store.html.md#annals.store.DocStore.purge)).
 
 No link opens it any more, also if a document comes back under its id.

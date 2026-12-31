@@ -1,0 +1,36 @@
+annals.answers
+==============
+
+.. automodule:: annals.answers
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      MAX_PER_DOCUMENT
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      add
+      clean
+      for_document
+      forget
+      of_target
+      rows
+      version_of
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      AnswerStore
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      Full
+   

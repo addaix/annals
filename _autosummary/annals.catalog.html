@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="annals.html">annals</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="annals.aggregate.html">annals.aggregate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="annals.answers.html">annals.answers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.auth.html">annals.auth</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.bulk.html">annals.bulk</a></li>
 <li class="toctree-l3"><a class="reference internal" href="annals.bundle.html">annals.bundle</a></li>
@@ -231,7 +232,7 @@ query would give.</p>
 <td><p>The owner's tags (set by <code class="docutils literal notranslate"><span class="pre">annals</span> <span class="pre">tag</span></code> or the page), keyed by item key, as one snapshot.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#annals.catalog.purge_document" title="annals.catalog.purge_document"><code class="xref py py-obj docutils literal notranslate"><span class="pre">purge_document</span></code></a>(store, catalog, doc_id)</p></td>
-<td><p>Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.</p></td>
+<td><p>Delete a document that is in the bin for good: its files, its tags, its cached thumbnails, what its page sent back.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#annals.catalog.with_owner_tags" title="annals.catalog.with_owner_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">with_owner_tags</span></code></a>(metas, tags)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">metas</span></code> (documents' meta) with each one's tags replaced by the owner's, where the owner set them.</p></td>
@@ -468,7 +469,8 @@ The API, and any CLI or agent tool that tags items, build their catalog here.</p
 <dl class="py function">
 <dt class="sig sig-object py" id="annals.catalog.purge_document">
 <span class="sig-prename descclassname"><span class="pre">annals.catalog.</span></span><span class="sig-name descname"><span class="pre">purge_document</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalog</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/annals/catalog.html#purge_document"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#annals.catalog.purge_document" title="Link to this definition">#</a></dt>
-<dd><p>Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
+<dd><p>Delete a document that is in the bin for good: its files, its tags, its cached thumbnails,
+what its page sent back.
 What was made from it stays withheld if it was (<a class="reference internal" href="annals.store.html#annals.store.DocStore.purge" title="annals.store.DocStore.purge"><code class="xref py py-meth docutils literal notranslate"><span class="pre">annals.store.DocStore.purge()</span></code></a>).</p>
 <p>No link opens it any more, also if a document comes back under its id.</p>
 <p><code class="docutils literal notranslate"><span class="pre">PermissionError</span></code> for one that is not in the bin. Every surface purges through here.</p>
@@ -536,7 +538,7 @@ What was made from it stays withheld if it was (<a class="reference internal" hr
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=0749b9a1"></script>
+      <script src="../_static/documentation_options.js?v=ccc0296c"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
