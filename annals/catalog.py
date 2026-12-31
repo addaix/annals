@@ -491,10 +491,10 @@ def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict[str, 
     store._purge(doc_id, owner_tags=catalog.tags.get(key) or ())
     catalog.forget(key)
     catalog.refresh()
+    forget_answers(store.target, doc_id)
     root = store.target.local_path(".")
     if root is not None:
         shutil.rmtree(root / THUMB_CACHE / doc_id, ignore_errors=True)
-        forget_answers(root, doc_id)
     return {"ok": True, "id": doc_id}
 
 

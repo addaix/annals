@@ -49,6 +49,27 @@ def test_a_page_sends_its_answer_and_is_told(tmp_path, serve, chromium):
     assert [(a["about"], a["text"]) for a in got["answers"]] == [
         ("Speed test", "60 frames a second")
     ]
+    assert got["answers"][0]["version"] == 1
+
+
+def test_a_page_that_never_stops_sending_is_stopped(tmp_path, serve, chromium):
+    store = DocStore(tmp_path / "data")
+    flood = """<!doctype html><title>Flood</title><p id=n></p><script>
+      var n = 0, no = 0; function go() { parent.postMessage({annals: "answer", id: "k" + n, text: "x"}, "*"); }
+      addEventListener("message", function (e) { if (e.data.annals !== "answer-kept") return;
+        if (!e.data.ok) no++; n++; document.getElementById("n").textContent = n + " " + no; if (n < 60) go(); }); go();</script>"""
+    doc = store.publish(text=flood, title="Flood", filename="flood.html")
+    page = chromium.new_page()
+    try:
+        page.goto(f"{serve(store)}/d/{doc['id']}")
+        said = page.frame_locator("iframe.frame").locator("#n")
+        said.get_by_text("60 40", exact=True).wait_for(timeout=15000)
+    finally:
+        page.close()
+    got = tools.answers(
+        doc["id"], target=str(store.target.root), base_url="https://h/a"
+    )
+    assert got["total"] == 20
 
 
 def test_a_page_is_told_when_it_was_not_kept(tmp_path, serve, chromium):

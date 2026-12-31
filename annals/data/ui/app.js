@@ -1306,7 +1306,7 @@
     var files = m.files || [];
     return {
       title: m.title, main: m.main, text: m.text, sizes: m.sizes || {}, files: files, pdf: m.pdf || null,
-      answerTo: m.id,   /* a page of this document may send an answer back */
+      answerTo: { doc: m.id, version: m.version || 1 },   /* a page of this document may send an answer back */
       raw: function (rel) { return rawUrl(m.id, rel); },
       exportUrl: function (fmt, rel) { return exportUrl(m.id, fmt, rel === m.main ? "" : rel); },
       view: function (rel) { return (m.file_kinds || {})[rel] === "file" ? null : fileUrl(m.id, rel); },
@@ -1848,7 +1848,7 @@
       actions.push({ id: "copy-text", section: "copy", label: "Copy text", hint: "Copy the file's text", icon: "copy", run: function () { return copyText(t2); } });
     } else if (kind === "html") {
       var pageFrame = h("iframe", { class: "frame", src: ctx.raw(rel), sandbox: FRAME_SANDBOX, title: ctx.title });
-      if (ctx.answerTo) pageFrame.answerTo = ctx.answerTo;
+      if (ctx.answerTo) pageFrame.answers = { doc: ctx.answerTo.doc, version: ctx.answerTo.version, busy: false, sent: 0, said: false };
       container.appendChild(pageFrame);
     } else if (kind === "audio") {
       container.appendChild(audioPlayer(ctx, rel));
@@ -3816,24 +3816,30 @@
   /* -------- answers: a published page sends its result back ------------------------- */
   /* The page is in a sandboxed frame with no login, so it asks this one: {annals: "answer",
      id, about, text} from the frame on screen is kept with the document (annals.answers),
-     and the frame is told {annals: "answer-kept", id, ok}. A toast says that it happened:
-     the page wrote in the reader's name. A share or a room has no answerTo: nothing is kept. */
-  var ANSWER_TOAST_MS = 4000;
+     and the frame is told {annals: "answer-kept", id, ok}. A toast says that it happened,
+     since it is kept under the reader's login. A share and a room keep none. One at a time
+     and so many per view: a page's script may not write without end. */
+  var ANSWER = { toastMs: 4000, textMax: 20000, perView: 20 };   /* textMax: annals.answers.MAX_TEXT_LEN */
   window.addEventListener("message", function (e) {
     var m = e.data;
-    if (!m || m.annals !== "answer" || !e.source) return;
+    if (!m || m.annals !== "answer" || !e.source || SHARE || READER) return;
     var frames = document.querySelectorAll("iframe.frame"), from = null;
     for (var i = 0; i < frames.length; i++) if (frames[i].contentWindow === e.source) from = frames[i];
-    if (!from || !from.answerTo || SHARE || READER) return;
+    var to = from && from.answers;
+    if (!to) return;
     function reply(ok, why) { try { e.source.postMessage({ annals: "answer-kept", id: m.id, ok: ok, error: why }, "*"); } catch (_) { /* the frame is gone */ } }
     if (!ANSWERS) return reply(false, "answers are not kept here");
+    if (typeof m.text !== "string" || m.text.length > ANSWER.textMax) return reply(false, "an answer is a text of at most " + ANSWER.textMax + " characters");
+    if (to.busy) return reply(false, "one answer at a time");
+    if (to.sent >= ANSWER.perView) return reply(false, "too many answers from one page");
+    to.busy = true; to.sent++;
     /* not api(): a page's script must not be able to send this one to the login page */
-    fetch(API + "/docs/" + encodeURIComponent(from.answerTo) + "/answers", {
+    fetch(API + "/docs/" + encodeURIComponent(to.doc) + "/answers", {
       method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: m.id, about: m.about, text: m.text })
+      body: JSON.stringify({ id: m.id, about: m.about, text: m.text, version: to.version })
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { if (!r.ok || !b.id) throw new Error(typeof b.detail === "string" ? b.detail : "not kept"); }); })
-      .then(function () { reply(true); toast("This page sent its answer; it is kept with the document", ANSWER_TOAST_MS); })
-      .catch(function (err) { reply(false, String(err.message || err)); });
+      .then(function () { to.busy = false; reply(true); if (!to.said) { to.said = true; toast("This page sent its answer; it is kept with the document", ANSWER.toastMs); } })
+      .catch(function (err) { to.busy = false; reply(false, String(err.message || err)); });
   });
 
   /* -------- audio: every spoken overview, and what you have heard of each ----------- */

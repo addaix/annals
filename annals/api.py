@@ -1034,21 +1034,24 @@ def _mk_api(
     @api.get("/docs/{doc_id}/answers")
     def list_answers(doc_id: str) -> dict[str, Any]:
         """What this document's page sent back, newest first: ``{"answers": [...]}``
-        (:mod:`annals.answers`). A version answers for its document."""
+        (:mod:`annals.answers`), whoever sent it. A version answers for its document."""
         return {"answers": answers_log.rows(_answers(doc_id)[0].snapshot())}
 
     @api.post("/docs/{doc_id}/answers", dependencies=[Depends(_require_same_origin)])
     def add_answer(
         doc_id: str, request: Request, body: dict[str, Any] = Body(...)
     ) -> dict[str, Any]:
-        """Keep what the page sent: ``{"text", "about"?, "id"?}``. The same ``id`` again keeps
-        one. A document in the bin takes none (409), nor one that is full (429)."""
+        """Keep what the page sent: ``{"text", "about"?, "id"?, "version"?}`` (the version that
+        was on screen). The same ``id`` again keeps one. A document in the bin takes none (409), nor one that is full (429)."""
         records, meta = _answers(doc_id)
         if meta.get("in_trash"):
             raise HTTPException(409, "this document is in the bin")
         try:
             return answers_log.add(
-                records, body, reader=reader(request), version=meta.get("version")
+                records,
+                body,
+                reader=reader(request),
+                version=answers_log.version_of(meta, body.get("version")),
             )
         except answers_log.Full as e:
             raise HTTPException(429, str(e))
@@ -2119,7 +2122,8 @@ def _wants_html(request: Request) -> bool:
     return request.method == "GET" and "text/html" in request.headers.get("accept", "")
 
 
-#: the routes that write only a reader's own records (what they opened, heard, chose, sent): no
+#: the routes that write only records about reading (what a reader opened, heard, chose, what a
+#: page sent back): no
 #: source changes, so the catalog's listings stay (a page view records an open)
 _READER_RECORD_PATH = re.compile(
     r"^/(?:(?:opened|listening|prefs)(?:/[^/]+)?|docs/[^/]+/answers)$"

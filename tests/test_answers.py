@@ -47,15 +47,28 @@ def test_the_same_id_keeps_the_first(store):
     first = me.post(url, json={"id": "a", "text": "one"}).json()
     assert me.post(url, json={"id": "a", "text": "two"}).json() == first
     assert len(me.get(url).json()["answers"]) == 1
+    kept = store.target.root / A.FOLDER / f"{doc['id']}.json"
+    before = kept.stat().st_ino  # every write makes a new file
+    me.post(url, json={"id": "a", "text": "three"})
+    assert kept.stat().st_ino == before
 
 
 def test_answers_outlive_a_new_version_and_say_which_one_sent_them(store):
     doc, me = _page(store), _client(store)
     _page(store, replace=doc["id"])
-    me.post(f"/docs/{doc['id']}/answers", json={"text": "new"})
+    url = f"/docs/{doc['id']}/answers"
+    me.post(url, json={"text": "new", "version": 2})
+    me.post(url, json={"text": "opened before the new one came", "version": 1})
     me.post(f"/docs/{doc['id']}@1/answers", json={"text": "old"})
-    got = me.get(f"/docs/{doc['id']}/answers").json()["answers"]
-    assert {a["text"]: a["version"] for a in got} == {"new": 2, "old": 1}
+    me.post(url, json={"text": "unknown"})
+    me.post(url, json={"text": "made up", "version": 9})
+    assert {a["text"]: a.get("version") for a in me.get(url).json()["answers"]} == {
+        "new": 2,
+        "opened before the new one came": 1,
+        "old": 1,
+        "unknown": None,
+        "made up": None,
+    }
 
 
 @pytest.mark.parametrize(
@@ -137,7 +150,20 @@ def test_the_command_and_show_read_them(store):
     got = tools.answers(doc["id"], **where)
     assert got["total"] == 1 and got["answers"][0]["text"] == "60"
     assert got["url"].endswith(doc["id"])
-    assert tools.show(doc["id"], **where)["answers"] == got["answers"]
+    assert tools.answers(doc["id"], limit=0, **where) == {**got, "answers": []}
+    last = got["answers"][0]["at"]
+    assert tools.show(doc["id"], **where)["answers"] == {"total": 1, "last": last}
+
+
+def test_a_purge_leaves_the_answers_of_a_document_whose_id_starts_the_same(store):
+    folder = store.target.root / A.FOLDER
+    folder.mkdir(parents=True)
+    a, b = "20261220-100000-a-1234", "20261220-100000-a-1234.json"
+    mine = [f"{a}.json{x}" for x in ("", ".lock", ".damaged", ".damaged.2")]
+    for name in [*mine, f"{b}.json"]:
+        (folder / name).write_text("{}")
+    A.forget(store.target, a)
+    assert [p.name for p in folder.iterdir()] == [f"{b}.json"]
 
 
 def test_a_damaged_file_reads_as_no_answers(store):
