@@ -61,7 +61,7 @@ A folder skips hidden files and caches (`.*`, `__pycache__`, `*.pyc`); `--all-fi
 
 ### A web app as a page (`bundle-html`)
 
-A published html page runs in a sandbox that refuses module scripts and sibling files, so a stock Vite build loads blank. `annals bundle-html dist/ -o page.html --check` makes one html file from the built folder (styles inline, the script inline and classic after the root element, icon links and a Content-Security-Policy meta dropped), refuses an ES module with imports and says to build an IIFE, and with `--check` loads the result under the same sandbox policy and lists the console errors (needs Playwright and a browser). Then `annals publish page.html`. The code is `annals.bundle`.
+A published html page runs in a sandbox that refuses module scripts and sibling files, so a stock Vite build loads blank. `annals bundle-html dist/ -o page.html --check` makes one html file from the built folder (styles inline, the script inline and classic after the root element, icon links and a Content-Security-Policy meta dropped), refuses an ES module with imports and says to build an IIFE, and with `--check` loads the result under the same sandbox policy and lists the console errors (needs Playwright and a browser). Then `annals publish page.html`. The code is `annals.bundle`. Behind a login, Chrome also refuses the files that a page loads from beside it (a script, a style, an image, a sound), though an iPhone shows them; `annals publish` warns when a page's tags do that.
 
 ### Diagrams written as Mermaid
 

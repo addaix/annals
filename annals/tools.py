@@ -443,6 +443,21 @@ def _glance_warning_for_file(path: Path, meta: dict[str, Any]) -> str | None:
         return None
 
 
+def _beside_warning_for_file(path: Path, meta: dict[str, Any]) -> str | None:
+    """What Chrome will refuse of a published html page (a folder's: its main file)."""
+    from annals.beside import beside_warning
+
+    if meta.get("kind") != "html" or not meta.get("main"):
+        return None
+    page = path / meta["main"] if path.is_dir() else path
+    try:
+        text = page.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    w = beside_warning(text, meta.get("files", []), page=meta["main"])
+    return f"{safe_name(page.name)}: {w}" if w else None
+
+
 @contextmanager
 def _upsert_lock(store: DocStore, key: str, value: str, *, wait: float = 60):
     """Serialise upserts of one ``key=value`` on a store (a lock beside the documents)."""
@@ -798,6 +813,7 @@ def publish(
 
     link_warnings = []
     glance_warnings = []
+    beside_warnings: list[str | None] = []
     left_warnings: list[str | None] = []
     published: list[tuple[str, dict[str, Any]]] = []  # (path, meta) of each unit
     units = _with_sidecars(_as_list(paths))
@@ -856,6 +872,7 @@ def publish(
                     exclude=left_out,
                 )
                 glance_warnings.append(_glance_warning_for_file(Path(p), meta))
+                beside_warnings.append(_beside_warning_for_file(Path(p), meta))
             docs.append(
                 {
                     "id": meta["id"],
@@ -913,7 +930,7 @@ def publish(
             )
         )
     key_warnings = [*_key_warnings(published, looks, renamed), before]
-    said = key_warnings + left_warnings + link_warnings + glance_warnings
+    said = [*key_warnings, *left_warnings, *beside_warnings, *link_warnings, *glance_warnings]  # fmt: skip
     warnings = [w for w in said if w]
     if not settings.configured:
         warnings.insert(
