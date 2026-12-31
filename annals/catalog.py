@@ -474,13 +474,15 @@ def _tag_list(value) -> list[str]:
 
 
 def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict[str, Any]:
-    """Delete a document that is in the bin for good: its files, its tags, its cached thumbnails.
+    """Delete a document that is in the bin for good: its files, its tags, its cached thumbnails,
+    what its page sent back.
     What was made from it stays withheld if it was (:meth:`annals.store.DocStore.purge`).
 
     No link opens it any more, also if a document comes back under its id.
 
     ``PermissionError`` for one that is not in the bin. Every surface purges through here.
     """
+    from annals.answers import forget as forget_answers
     from annals.share import Shares
 
     key = mk_key(PUBLISHED, doc_id)
@@ -489,6 +491,7 @@ def purge_document(store: DocStore, catalog: Catalog, doc_id: str) -> dict[str, 
     store._purge(doc_id, owner_tags=catalog.tags.get(key) or ())
     catalog.forget(key)
     catalog.refresh()
+    forget_answers(store.target, doc_id)
     root = store.target.local_path(".")
     if root is not None:
         shutil.rmtree(root / THUMB_CACHE / doc_id, ignore_errors=True)
