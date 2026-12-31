@@ -61,7 +61,7 @@ from fastapi.staticfiles import StaticFiles
 
 from annals import highlights as hl_log, listening as listen_log, overview
 from annals import bulk, originals, prefs as prefs_log
-from annals import opened as opened_log
+from annals import answers as answers_log, opened as opened_log
 from annals.highlights_api import mk_router as mk_highlights_router
 from annals.keys import ROOM_OPENS, KeysFound, refuse_title
 from annals.linkcheck import path_links
@@ -395,6 +395,7 @@ def mk_api(
     highlights: hl_log.ForReader | bool | None = True,
     prefs: prefs_log.ForReader | bool | None = True,
     opened: opened_log.ForReader | bool | None = True,
+    answers: answers_log.ForDocument | bool | None = True,
     reader: Callable[[Request], str] | None = None,
     title: str = APP_NAME,
     room: bool = False,
@@ -473,6 +474,7 @@ def mk_api(
             "highlights": callable(highlights),
             "prefs": callable(prefs),
             "opened": callable(opened),
+            "answers": callable(answers),
             "reader": reader is not None,
             "notify": callable(notify),
         }
@@ -500,6 +502,8 @@ def mk_api(
         prefs = prefs_log.for_reader(store.target.root) if local else None
     if opened is True:
         opened = opened_log.for_reader(store.target.root) if local else None
+    if answers is True:
+        answers = answers_log.for_document(store.target.root) if local else None
     if tags is None:  # one tag store, whichever API below answers
         tags = default_tags(store)
     if sources is None:
@@ -522,6 +526,7 @@ def mk_api(
         highlights=highlights or None,
         prefs=prefs or None,
         opened=opened or None,
+        answers=answers or None,
         reader=reader or reader_of,
         title=title,
         links=page_link_rows,
@@ -749,6 +754,7 @@ def _mk_room(
         highlights=None,
         prefs=None,
         opened=None,
+        answers=None,
         reader=reader_of,
         title=title,
         room=True,
@@ -770,6 +776,7 @@ def _mk_api(
     highlights: hl_log.ForReader | None,
     prefs: prefs_log.ForReader | None,
     opened: opened_log.ForReader | None,
+    answers: answers_log.ForDocument | None,
     reader: Callable[[Request], str],
     title: str,
     room: bool = False,
@@ -1016,6 +1023,37 @@ def _mk_api(
         ):  # an older version: the document as it is now is not read
             return records.get(meta["version_of"]) or {}
         return _modified(records, meta["id"], lambda r: opened_log.record_open(r))
+
+    # -- answers: what a published page sent back, through the page around its frame ----
+    def _answers(doc_id: str) -> tuple[answers_log.AnswerStore, dict[str, Any]]:
+        if answers is None:
+            raise HTTPException(404, "answers are not kept here")
+        meta = _meta_or_404(store, doc_id, settle=False)
+        return answers(meta.get("version_of") or meta["id"]), meta
+
+    @api.get("/docs/{doc_id}/answers")
+    def list_answers(doc_id: str) -> dict[str, Any]:
+        """What this document's page sent back, newest first: ``{"answers": [...]}``
+        (:mod:`annals.answers`). A version answers for its document."""
+        return {"answers": answers_log.rows(_answers(doc_id)[0].snapshot())}
+
+    @api.post("/docs/{doc_id}/answers", dependencies=[Depends(_require_same_origin)])
+    def add_answer(
+        doc_id: str, request: Request, body: dict[str, Any] = Body(...)
+    ) -> dict[str, Any]:
+        """Keep what the page sent: ``{"text", "about"?, "id"?}``. The same ``id`` again keeps
+        one. A document in the bin takes none (409), nor one that is full (429)."""
+        records, meta = _answers(doc_id)
+        if meta.get("in_trash"):
+            raise HTTPException(409, "this document is in the bin")
+        try:
+            return answers_log.add(
+                records, body, reader=reader(request), version=meta.get("version")
+            )
+        except answers_log.Full as e:
+            raise HTTPException(429, str(e))
+        except ValueError as e:
+            raise HTTPException(422, str(e))
 
     # -- preferences: each reader's page settings, kept for all their devices ----------
     def _prefs(request: Request):
@@ -1603,13 +1641,14 @@ def _mk_api(
         show a reader's view (no owner controls), ``highlights`` that readers' highlights
         are kept here (the page then offers them), ``prefs`` that their settings are (the page
         then offers Settings), ``opened`` that the documents each reader opened are (the page
-        then marks the unread ones)."""
+        then marks the unread ones), ``answers`` that what a page sends back is kept."""
         return {
             "sources": catalog.sources_info(),
             "room": room,
             "highlights": highlights is not None,
             "prefs": prefs is not None,
             "opened": opened is not None,
+            "answers": answers is not None,
             "links": [dict(x) for x in links],
         }
 
@@ -2080,9 +2119,11 @@ def _wants_html(request: Request) -> bool:
     return request.method == "GET" and "text/html" in request.headers.get("accept", "")
 
 
-#: the routes that write only a reader's own records (what they opened, heard, chose): no
+#: the routes that write only a reader's own records (what they opened, heard, chose, sent): no
 #: source changes, so the catalog's listings stay (a page view records an open)
-_READER_RECORD_PATH = re.compile(r"^/(?:opened|listening|prefs)(?:/[^/]+)?$")
+_READER_RECORD_PATH = re.compile(
+    r"^/(?:(?:opened|listening|prefs)(?:/[^/]+)?|docs/[^/]+/answers)$"
+)
 
 
 class _RefreshAfterWrites:
@@ -2411,6 +2452,7 @@ def mk_app(
     highlights: hl_log.ForReader | bool | None = True,
     prefs: prefs_log.ForReader | bool | None = True,
     opened: opened_log.ForReader | bool | None = True,
+    answers: answers_log.ForDocument | bool | None = True,
     title: str = APP_NAME,
     links: Sequence[Mapping[str, str]] | None = None,
     notify: feedback_notice.Notify | bool | None = None,
@@ -2419,7 +2461,7 @@ def mk_app(
 
     Every argument has a working default (the local data dir; auth from the environment,
     which is none on a bare machine, so bind to localhost). ``sources``, ``tags`` and
-    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights``, ``prefs``, ``opened``, ``links`` (the owner's other pages) and ``notify`` (a notice of new feedback comments); ``overviews`` defaults to
+    ``search`` are :func:`mk_api`'s, and so are ``overviews``, ``listening``, ``highlights``, ``prefs``, ``opened``, ``answers``, ``links`` (the owner's other pages) and ``notify`` (a notice of new feedback comments); ``overviews`` defaults to
     ``ANNALS_OVERVIEWS`` (unset: off; ``*``: every reader; else the readers offered them,
     separated by commas), so a server started from a factory can turn them on. Share links are served, ungated, at ``{base_path}/shared/<token>/``
     (:func:`annals.share_api.mk_share_api`).
@@ -2479,6 +2521,7 @@ def mk_app(
         highlights=highlights,
         prefs=prefs,
         opened=opened,
+        answers=answers,
         links=links,
         notify=notify,
     )

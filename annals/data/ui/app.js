@@ -43,6 +43,7 @@
   var READER = false;  /* a room (mk_api(room=True), told by /sources): reading only, no owner controls */
   var HIGHLIGHTS = false;  /* readers' highlights are kept here (told by /sources) */
   var OPENED = false;  /* the documents each reader opened are recorded (annals.opened; told by /sources) */
+  var ANSWERS = false;  /* what a page sends back is kept (annals.answers; told by /sources) */
   var UI = (CFG.ui || API + "/ui").replace(/\/$/, "");
   var app = document.getElementById("app");
   var toastEl;
@@ -356,7 +357,7 @@
   /* The sources, for the navigation: published first, then folders read in place. */
   var sourcesReady;
   function sources() {
-    sourcesReady = sourcesReady || api("/sources").then(function (b) { READER = !!b.room; LINKS = b.room ? [] : (b.links || []); HIGHLIGHTS = !!b.highlights; PREFS = !!b.prefs; OPENED = !!b.opened; return b.sources || []; }).catch(function () { sourcesReady = null; return [{ name: "published", title: "Published" }]; });
+    sourcesReady = sourcesReady || api("/sources").then(function (b) { READER = !!b.room; LINKS = b.room ? [] : (b.links || []); HIGHLIGHTS = !!b.highlights; PREFS = !!b.prefs; OPENED = !!b.opened; ANSWERS = !!b.answers; return b.sources || []; }).catch(function () { sourcesReady = null; return [{ name: "published", title: "Published" }]; });
     return sourcesReady;
   }
   var knownSources = [{ name: "published", title: "Published" }];
@@ -1305,6 +1306,7 @@
     var files = m.files || [];
     return {
       title: m.title, main: m.main, text: m.text, sizes: m.sizes || {}, files: files, pdf: m.pdf || null,
+      answerTo: m.id,   /* a page of this document may send an answer back */
       raw: function (rel) { return rawUrl(m.id, rel); },
       exportUrl: function (fmt, rel) { return exportUrl(m.id, fmt, rel === m.main ? "" : rel); },
       view: function (rel) { return (m.file_kinds || {})[rel] === "file" ? null : fileUrl(m.id, rel); },
@@ -1845,7 +1847,9 @@
       textOf(ctx, rel).then(function (t) { t2 = t; pre.textContent = t; pre.removeAttribute("data-loading"); drawn(ctx); }).catch(function (e) { pre.textContent = String(e.message || e); });
       actions.push({ id: "copy-text", section: "copy", label: "Copy text", hint: "Copy the file's text", icon: "copy", run: function () { return copyText(t2); } });
     } else if (kind === "html") {
-      container.appendChild(h("iframe", { class: "frame", src: ctx.raw(rel), sandbox: FRAME_SANDBOX, title: ctx.title }));
+      var pageFrame = h("iframe", { class: "frame", src: ctx.raw(rel), sandbox: FRAME_SANDBOX, title: ctx.title });
+      if (ctx.answerTo) pageFrame.answerTo = ctx.answerTo;
+      container.appendChild(pageFrame);
     } else if (kind === "audio") {
       container.appendChild(audioPlayer(ctx, rel));
     } else if (kind === "image" || kind === "video" || kind === "pdf") {
@@ -3808,6 +3812,29 @@
       ]);
     }).catch(function (e) { page(NAME, [], [h("div", { class: "empty" }, [String(e.message || e)])]); });
   }
+
+  /* -------- answers: a published page sends its result back ------------------------- */
+  /* The page is in a sandboxed frame with no login, so it asks this one: {annals: "answer",
+     id, about, text} from the frame on screen is kept with the document (annals.answers),
+     and the frame is told {annals: "answer-kept", id, ok}. A toast says that it happened:
+     the page wrote in the reader's name. A share or a room has no answerTo: nothing is kept. */
+  var ANSWER_TOAST_MS = 4000;
+  window.addEventListener("message", function (e) {
+    var m = e.data;
+    if (!m || m.annals !== "answer" || !e.source) return;
+    var frames = document.querySelectorAll("iframe.frame"), from = null;
+    for (var i = 0; i < frames.length; i++) if (frames[i].contentWindow === e.source) from = frames[i];
+    if (!from || !from.answerTo || SHARE || READER) return;
+    function reply(ok, why) { try { e.source.postMessage({ annals: "answer-kept", id: m.id, ok: ok, error: why }, "*"); } catch (_) { /* the frame is gone */ } }
+    if (!ANSWERS) return reply(false, "answers are not kept here");
+    /* not api(): a page's script must not be able to send this one to the login page */
+    fetch(API + "/docs/" + encodeURIComponent(from.answerTo) + "/answers", {
+      method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: m.id, about: m.about, text: m.text })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { if (!r.ok || !b.id) throw new Error(typeof b.detail === "string" ? b.detail : "not kept"); }); })
+      .then(function () { reply(true); toast("This page sent its answer; it is kept with the document", ANSWER_TOAST_MS); })
+      .catch(function (err) { reply(false, String(err.message || err)); });
+  });
 
   /* -------- audio: every spoken overview, and what you have heard of each ----------- */
   /* annals.listening keeps, per reader and document, the seconds heard (a union of spans,
